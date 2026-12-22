@@ -187,7 +187,7 @@ void crashSaveFault(void) {
     while (TRUE) {}
 }
 
-/* @draft 0x800B7460 us crashSaveMemory
+/* @implements 0x800B7460 us crashSaveMemory
    WHAT IT DOES: with the cheat on, writes to the pak that the allocator had no room
    HOW: made up registers: who asked, how much and the colour, the cause -1; then stops for good
    WAITS: never ends with the cheat on
@@ -202,13 +202,13 @@ void crashSaveMemory(u32 address, s32 size, u32 colour) {
 
     if (menuActiveCodes() & CHEAT_CRASH_DUMP) {
         bzero(&thread, sizeof(OSThread));
-        thread.context.pc = address;
-        thread.context.fp0.f.f_odd = gCrashNotes[0];
-        thread.context.fp0.f.f_even = gCrashNotes[1];
-        thread.context.fp2.f.f_odd = gCrashNotes[2];
+        thread.context.pc = (u64) address;          /* made as wide as the other registers */
         thread.context.a0 = size;
         thread.context.a1 = colour;
         thread.context.cause = CAUSE_MEMORY;
+        thread.context.fp0.f.f_odd = gCrashNotes[0];
+        thread.context.fp0.f.f_even = gCrashNotes[1];
+        thread.context.fp2.f.f_odd = gCrashNotes[2];
         bcopy(&thread, dump.thread, sizeof(OSThread));
         bzero(dump.stack, STACK_BYTES);
         history = objectLogGet(&index, &size);

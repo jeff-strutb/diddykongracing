@@ -14,8 +14,8 @@ Measured 2026-12-22 by `python3 tools/progress.py --write`.
 | Game code (what is counted) | 1,716 | 815,440 |  |
 | Written in C | 1,716 | 815,440 | 100.0% |
 | **M1** certified: byte exact or behaviour exact | 1,715 | 815,360 | 100.0% |
-| Byte exact | 1,714 | 811,968 | 99.6% |
-| **M2** byte exact and fully symbolic | 1,713 | 811,888 | 99.6% |
+| Byte exact | 1,715 | 812,568 | 99.6% |
+| **M2** byte exact and fully symbolic | 1,714 | 812,488 | 99.6% |
 
 | Area | Bytes | M1 | M2 |
 |---|---:|---:|---:|
@@ -25,7 +25,7 @@ Measured 2026-12-22 by `python3 tools/progress.py --write`.
 | tracks | 87,608 | 100.0% | 100.0% |
 | drawing | 67,444 | 100.0% | 100.0% |
 | audio | 59,008 | 100.0% | 100.0% |
-| system | 42,692 | 99.8% | 98.4% |
+| system | 42,692 | 99.8% | 99.8% |
 | effects | 38,736 | 100.0% | 100.0% |
 | saves | 20,080 | 100.0% | 100.0% |
 | math | 5,664 | 100.0% | 100.0% |
@@ -35,10 +35,9 @@ The system library (257 functions, 66,096 bytes) is not counted.
 
 ## What is open
 
-- 2 of the 1,716 functions do not compile to the ROM's own words yet: `objectCollidePair` and
-  `crashSaveMemory`. The behaviour check finds no difference in either and reached 99% and 100% of their code;
-  that is evidence from many runs and not a proof (it finds 95% of planted errors).
-  [docs/handover/open.md](docs/handover/open.md) says what is known about both.
+- 1 of the 1,716 functions does not compile to the ROM's own words yet: `objectCollidePair`. The behaviour
+  check finds no difference in it and reached 99% of its code; that is evidence from many runs and not a
+  proof (it finds 95% of planted errors). [docs/handover/open.md](docs/handover/open.md) says what is known.
 - `programStart` is byte exact as assembly. Its C is not certified, as it sets the stack pointer, which C
   cannot say. It is the one function that M1 does not count (80 bytes, so M1 rounds to 100.0%).
 - `python3 tools/equiv.py` runs the behaviour check and names what is not certified.
