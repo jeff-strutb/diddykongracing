@@ -1,11 +1,53 @@
 # Diddy Kong Racing (N64) decompilation
 
+## Bring your classic game to a new generation
+
+**Jeffrey Wilbur, Strut B, LLC** ·
+[retro@strutb.com](mailto:retro@strutb.com)
+
+If you hold the rights to a classic game, I would love to help it live again. This repository shows what I do: I take
+a shipped cartridge back to readable, commented source that compiles to the original's own bytes, prove that it behaves
+exactly as the original did, and then run that source natively on today's hardware, with no emulation of any
+processor. Here all but one of the game's 1,716 functions are byte exact, and Diddy Kong Racing Remastered is the whole
+game, native on macOS, Windows and Linux. From there a game can grow: modern frame rates, widescreen, and builds for
+the platforms your players use, all without losing the game your players remember.
+
+- **Preserve** it: source you own and can read, maintain and build on, recovered from the code that shipped, checked
+  against the original at every step.
+- **Remaster** it: modern frame rates, screens and controls, on the platforms your audience plays on today, with the
+  feel of the original intact.
+- **Reach new players**, and give your longtime fans the version they always pictured.
+
+If you have a game you would like to see again, write to me at
+[retro@strutb.com](mailto:retro@strutb.com).
+
+## Diddy Kong Racing
+
 A decompilation of *Diddy Kong Racing* for the Nintendo 64 (USA, `NDYE`) to C, with the parts that were
 written in assembly as assembly. Every function of the game is written. Each one either compiles to
 the ROM's own words or is checked by machine to do the same; the table says how much is which.
 
 The native game, **Diddy Kong Racing Remastered**, is built from that C and runs on macOS, Windows and Linux with
 no emulation ([below](#the-native-game-diddy-kong-racing-remastered)).
+
+## License, and no claim to the game
+
+**I claim no ownership whatsoever of the decompiled source code.** *Diddy Kong Racing*, its code and its assets belong
+to its rights holders. The C and assembly in this repository are a reconstruction of their work, recovered so that they
+compile back to the original bytes, and the native game's C is made from it. It is not mine to own, license or give
+away, and nothing here says otherwise. No game data ships in this repository: every build starts from your own copy of
+the cartridge.
+
+This project exists for preservation and for love of this game, so that the racer Rare made for the Nintendo 64 in
+1997 can still be read, studied, built and played long after the cartridges and hardware it shipped on are gone.
+
+The work that is my own (the tools and the native game's platform code) is dedicated to the public domain under
+[CC0 1.0 Universal](LICENSE). Anyone may use it for any purpose, with no permission or credit needed.
+
+**Why CC0.** A preservation project should claim as little as possible. CC0 asserts nothing over the reconstructed
+game, and it gives everything that is mine to the public domain, with a fallback licence for countries where copyright
+cannot be waived outright. That fallback is why CC0 was chosen over the Unlicense, which has the same intent but no
+fallback.
 
 ## The native game: Diddy Kong Racing Remastered
 
