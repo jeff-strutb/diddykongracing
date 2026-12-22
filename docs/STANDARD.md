@@ -46,9 +46,8 @@ ran; such a function is not counted.
   from a return.
 - `--control` tests the tool: byte-exact functions must come out EQUAL, and copies with one
   instruction changed must be found.
-  Measured on 2026-12-22, before the changes named above:
-  of 1,410 byte-exact functions 1,359 came out EQUAL, 45 THIN, 6 could not be run and none
-  was called different. Of 2,788 changed copies 2,646 were found (95%). Of the first 60 it missed, 49 were
+  On 2026-12-22, of 1,427 byte-exact functions 1,374 came out EQUAL, 50 THIN, 3 could not be run and none
+  was called different. Of 2,822 changed copies 2,683 were found (95%). Of the first 60 it missed, 49 were
   called EQUAL: a constant, a mask or an offset changed where no run showed the difference.
 
 ## The image

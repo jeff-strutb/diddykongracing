@@ -36,8 +36,8 @@ The system library (257 functions, 66,096 bytes) is not counted.
 ## What is open
 
 - 60 functions do not compile to the ROM's own words yet; 9 of them are within four instructions. 59 are
-  certified by the behaviour check, which is evidence from many runs and not a proof (it found 95% of
-  planted errors when that was last measured, before its latest changes).
+  certified by the behaviour check, which is evidence from many runs and not a proof (it finds 95% of
+  planted errors).
 - 2 functions are not certified. For `crashSaveMemory` the check found no difference but reached 84% of the
   code; the rest is the remainder of a loop that never runs. `programStart` sets the stack pointer, which C
   cannot say; it is byte exact as assembly.
