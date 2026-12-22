@@ -1,0 +1,19 @@
+field,name,evidence
+racer_8C,stretch,objectDrawPrepare gives it to the drawing as gObjectStretch and racersSpawn sets it to 1
+racer_20A,lamps,objectDrawPrepare picks the frame of the lamp batches by its low 4 bits and the dark bit 0x40
+racer_160,drawYaw,racerPoseSet adds it to the yaw for the drawing only
+racer_162,drawPitch,racerPoseSet adds it to the pitch for the drawing only
+racer_164,drawRoll,racerPoseSet adds it to the roll for the drawing only
+racer_78,drawX,objectDrawPrepare adds it to the place and objectDrawFinish takes it off
+racer_7C,drawY,see racer_78
+racer_80,drawZ,see racer_78
+hdr_72,scrollTexture,objectScrollTexture moves this texture; 255 is none
+hdr_73,scrollModel,objectScrollTexture: which model; 255 is all
+hdr_74,scrollStepU,objectScrollTexture: the step a tick in u
+hdr_75,scrollStepV,objectScrollTexture: the step a tick in v
+hdr_5B,stepListCount,objectStepNoise checks its list number against it
+hdr_5C,stepLists,objectStepNoise takes the asset of the step frames from here on
+hdr_52,spawnCount,objectSpawn counts it up for each object made
+mdl_50,animatedBatches,objectAnimateTextures does nothing when it is 0
+mdl_52,animationTicks,objectsTick puts the ticks there and objectDrawModel uses them once
+bat_1,bodyVertexCount,objectDrawBatches gives these vertices the body matrix and the rest the head one

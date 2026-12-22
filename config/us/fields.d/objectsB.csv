@@ -1,0 +1,13 @@
+field,name,evidence
+lvl_4B,laps,raceUpdatePlaces ends a racer's race when its laps reach it
+racer_1D8,finished,raceUpdatePlaces sets it when a racer is done
+racer_1AC,finishPlace,raceUpdatePlaces gives it the next free place at the finish
+racer_1AA,racePlace,raceUpdatePlaces counts who is before the racer
+racer_190,checkpointsPassed,raceUpdatePlaces orders the racers by it first
+racer_192,nextCheckpoint,racerDistanceTo starts at that checkpoint
+racer_193,lap,raceUpdatePlaces compares it with the level's laps
+racer_2C,forwardSpeed,racerBump works it out along the racer's direction
+racer_30,sideSpeed,racerBump works it out across the racer's direction
+racer_1D6,vehicle,the collision code tells hovercraft and car apart by it
+racer_A8,wayLeft,racerDistanceTo takes that part of the way to the next checkpoint
+racer_128,lapTimes,timesUpdateRecords adds them up for each lap

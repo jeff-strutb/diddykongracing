@@ -1,0 +1,61 @@
+start,file,kind,evidence
+0x80000400,system/entry.s,asm,the ROM's boot stub: clears .bss and jumps to the game's start
+0x80000450,audio/music.c,game,.bss 0x80115CE8-0x80115F79; padded start
+0x80002660,audio/audiomgr.c,game,.bss 0x80110004-0x80119B08; padded start; the string names the file audiomgr.c
+0x800031C0,audio/soundplayer.c,game,.bss 0x80119C28
+0x80004B40,audio/vehiclesound.c,game,.bss 0x80119C30-0x80119C3C; padded start
+0x80008040,audio/audiolines.c,game,.bss 0x80119C40-0x8011AC18
+0x8000A710,audio/audioline3d.c,game,padded start; no .bss of its own
+0x8000B020,objects/objects.c,game,.bss 0x8011AD20-0x8011B078; padded start
+0x800245F0,objects/objshade.s,asm,branch-likely and register use no IDO -mips1 object has
+0x800249E0,tracks/tracks.c,game,.bss 0x8011B0A0-0x8011D4BC; padded start
+0x80031130,tracks/collision.s,asm,branch-likely and register use no IDO -mips1 object has; padded start
+0x80031B60,objects/lights.c,game,.data 0x800DC950; padded start
+0x80033CC0,objects/objbehaviour.c,game,.bss 0x8011D4D0-0x8011D4E2; padded start
+0x80042D20,racing/racer.c,game,.bss 0x8011D4F0-0x8011D5B8; padded start
+0x8005C2F0,racing/boss1.c,game,.bss 0x8011D5C0; padded start
+0x8005D0D0,racing/boss2.c,game,.bss 0x8011D5D0; padded start
+0x8005D820,racing/boss3.c,game,.bss 0x8011D5E0; padded start
+0x8005E4C0,racing/boss4.c,game,.bss 0x8011D5F0; padded start
+0x8005EA90,racing/boss5.c,game,.bss 0x8011D600; padded start
+0x8005F310,racing/boss6.c,game,.bss 0x8011D610
+0x8005F850,objects/models.c,game,.bss 0x8011D620-0x8011D644; padded start
+0x80061D30,objects/animate.s,asm,branch-likely; padded start
+0x80062290,audio/seqplayer.c,game,padded start; an altered sequence player linked among the game's objects
+0x80063A90,audio/seqcommands.c,game,padded starts; the sequence player's small calls
+0x80063C30,audio/sndplayer.c,game,.data 0x800DCEB0; padded start
+0x80064950,audio/reverb.c,game,padded start; altered effects unit linked among the game's objects
+0x80065130,audio/synth.c,game,padded start; altered synthesizer linked among the game's objects
+0x80065BD0,system/boot.c,game,.bss 0x8011D750-0x8011F760; padded start
+0x80065EA0,drawing/camera.c,game,.bss 0x80120AC0-0x801210A0; padded start
+0x8006A10C,system/joypad.c,game,.bss 0x801210E0-0x80121153
+0x8006A6B0,racing/level.c,game,.bss 0x80121160-0x801211C8; padded start
+0x8006C330,system/game.c,game,.bss 0x801211F0-0x80123560
+0x8006F510,math/mathutil.s,asm,64-bit registers and COP0 use no IDO -mips1 object has
+0x80070B30,system/memory.c,game,.bss 0x80123580-0x80123DCC; padded start
+0x80071D30,saves/pakrumble.c,game,.bss 0x80123DD0-0x80123FF0
+0x80072250,saves/savedata.c,game,.bss 0x80124010-0x801241F4; padded start
+0x80076BA0,system/romload.c,game,.bss 0x80124200-0x80124290; padded start
+0x80077050,drawing/framecopy.c,game,padded start; no .bss of its own
+0x80077450,drawing/rcp.c,game,.bss 0x801242A0-0x80126100; padded start
+0x80079350,system/sched.c,game,.data 0x800DE730; padded start
+0x8007A310,drawing/video.c,game,.bss 0x80126260-0x80126310; padded start
+0x8007AC70,drawing/textures.c,game,.bss 0x80126320-0x80126384; padded start
+0x8007F640,drawing/screens.c,game,padded start; the SCREEN error string
+0x8007F900,menus/menu.c,game,.bss 0x80126390-0x80126CC0; padded start
+0x8009ECF0,menus/raceui.c,game,.bss 0x80126CD0-0x80127194; padded start
+0x800AB1F0,effects/weather.c,game,.bss 0x80127BB0-0x80127C40; padded start
+0x800AE270,effects/particles.c,game,.bss 0x80127C80-0x80127C88; padded start
+0x800B4940,system/print.c,game,.bss 0x80127CA0-0x801285D8
+0x800B6F50,system/crash.c,game,.bss 0x801295E0-0x80129FBC
+0x800B7D20,tracks/waves.c,game,.bss 0x80129FC0-0x8012A728; padded start
+0x800C01D8,drawing/transition.c,game,.bss 0x8012A730-0x8012A77C
+0x800C29F0,menus/textbox.c,game,.bss 0x8012A780-0x8012A7D4; padded start
+0x800C3C00,drawing/font.c,game,.bss 0x8012A7E0-0x8012A7F4; padded start
+0x800C6000,system/stackcheck.c,game,.bss 0x8012A800-0x8012D1E8
+0x800C6170,system/inflate.c,game,.bss 0x8012AAD0-0x8012AAD8
+0x800C68C0,system/inflateblock.s,asm,register use no IDO object has; padded start
+0x800C7340,,library,libultra and libaudio: nothing here calls the game except the altered audio pieces above; all COP0 and cache code is here
+0x800C7350,menus/sceneload.c,game,its thread calls menuChangeScene; .bss 0x8012AAF0-0x8012CCC0 and .data 0x800E3770-0x800E3780 of its own
+0x800C7560,,library,libaudio again: alHeapInit
+0x800D7780,,ucode,RSP microcode

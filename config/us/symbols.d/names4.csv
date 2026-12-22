@@ -1,0 +1,109 @@
+addr,name,evidence
+0x000ECB60,gRomTableStart,romInit copies the table of files from this ROM address into gRomTable
+0x000ECC30,gRomFilesStart,romLoadFile adds a file's start from gRomTable to this ROM address
+0x800DC66C,gAudioVolume,audioFullVolume sets it to 256 and scales the four sound groups by it; musicSetVolume scales the tune by it
+0x80115F78,gAudioVolumeMode,audioFullVolume keeps its argument there and acts only when it is 0
+0x800DC874,gFadeLevelIn,trackInit starts it: black uncovered in 40 frames
+0x800DC87C,gIrisLevelIn,trackInit starts it for level model 0 at entrance 0: an iris that opens in 70 frames
+0x800DD3F4,gFadeLevelFreed,gameFreeLevel and menuFreeScene start it after levelFree: black uncovered in 20 frames
+0x800DD408,gFadeToScene,raceStartScene starts it: white covers the screen in 30 frames
+0x800DD41C,gFadeExit,exitStart and the other exits start it: black covers the screen in 30 frames
+0x800DD424,gFadeExitSlow,exitStart starts it for kinds 3 and 4: black covers the screen in 260 frames
+0x800DE490,gRcpReply,the reply rcpStartOther and rcpStartOther2 and rcpStart2 put in their tasks
+0x800DE4E0,gRcpResetDL,rcpResetState calls this list: it sets the geometry mode and clip ratios
+0x800DE520,gRcpDrawingDL,rcpStartDrawing calls this list after setting the two buffers
+0x800DE598,gBackgroundTexturesDL,backgroundDrawTextures calls this list first
+0x800DE5E0,gBackgroundCheckerDL,backgroundDrawChecker calls this list first
+0x800DE628,gTexturesDL,texturesDraw calls this list first
+0x800DE670,gTexturesScaledDL,texturesDrawScaled calls this list first
+0x800DE6A8,gTexturesScaledModesOpaque,texturesDrawScaled takes two commands from it by its flags when the opacity is 255
+0x800DE6E8,gTexturesScaledModesClear,texturesDrawScaled takes two commands from it by its flags for any other opacity
+0x800DE7C4,gSpriteUsesTextureModes,spriteSetMode sets it; spriteSetFlags then takes gTextureModes in place of gSpriteModes
+0x800DE7C8,gTextureModesNoFog,the texture modes for flags with DRAW_NO_FOG
+0x800DE848,gSpriteModesCoverageSave,spriteSetFlags takes it for flag 0x200: its two render modes save the coverage
+0x800DE868,gSpriteModes,spriteSetFlags takes two commands from it by the flags less 16
+0x800DE8E8,gTextureModes,the texture modes of the usual case: indexed by the flags
+0x800DECE8,gTextureModesPrimitive,the texture modes for flag 0x10: they multiply by the primitive colour in place of the shade
+0x800DEDE8,gTextureModesDecal,the texture modes for flag 0x800 with a depth test: their render modes have the decal depth mode
+0x800DEEE8,gUntexturedModesNoFog,the modes without a texture for flags with DRAW_NO_FOG
+0x800DEF28,gUntexturedModes,the modes without a texture: indexed by the low four flags
+0x800DF028,gPlainModesDecal,the texture modes while gDrawPlain is set for flag 0x800 with a depth test: decal depth mode
+0x800DF0A8,gPlainModes,the texture modes while gDrawPlain is set
+0x800DF1A8,gTwoLayerModes,textureSetTwoLayers takes two commands from it by the low five flags
+0x800DF3A8,gColouredDL,drawColoured calls this list first for modes 0 and 1
+0x800DF3D8,gColouredZBufferDL,drawColoured calls this list first for modes from 2 on: unlike gColouredDL it sets the Z buffer bit
+0x800DF410,gColouredModes,drawColoured takes two commands from it for each of its three ways
+0x800DF440,gScreenModeDL,screenDraw sends its two commands before the strips
+0x800E2CDC,gParticleSkipOff,particleDraw ignores skipFlags once it is 512 or more; particlesInit sets it to 0
+0x800E2EF4,gPrintGlyphs,first and last column of each character of the three debug fonts
+0x800E2FB8,gPrintDL,printDraw calls this list before the text
+0x800E302C,gCrashNoteNames,crashPrint prints these three texts before the numbers in gCrashNotes: setup control print
+0x800E3900,osViModeTable,videoSetHardware and schedCreate index it by mode number with 14 modes for each television
+0x800E4620,osViModeNtscLpn1,OSViMode whose type byte is 0: the first of the NTSC modes
+0x800E4670,osViModePalLpn1,OSViMode whose type byte is 14: the first of the PAL modes
+0x800E46C0,osViModeMpalLpn1,OSViMode whose type byte is 28: the first of the MPAL modes
+0x800E4710,osViModeNtscLan1,OSViMode whose type byte is 2; videoSetHardware takes it for mode 3
+0x800E4760,osViModePalLan1,OSViMode whose type byte is 16; videoSetHardware takes it for mode 3 on PAL
+0x800E47B0,osViModeMpalLan1,OSViMode whose type byte is 30; videoSetHardware takes it for mode 3 on MPAL
+0x800E4800,__osPiAccessQueueEnabled,__osPiCreateAccessQueue sets it to 1 and piCreateManager calls that only while it is 0
+0x8012D1E8,__osPiAccessQueue,__osPiCreateAccessQueue makes it with one message; piCreateManager stores it as acsQueue
+0x800E98D0,gAudioMicrocodeData,audioBuildFrame gives it as ucode_data of the sound task
+0x800EA3A0,gGfxDramMicrocodeData,ucode_data of the tasks that run gGfxDramMicrocode
+0x800EABA0,gGfxMicrocodeData,ucode_data of the tasks that run gGfxMicrocode
+0x8011B0C4,gShadowsOff,shadowDraw and waterEffectDraw draw nothing unless it is 0; trackDraw clears it
+0x8011B0F8,gBlockEdgePlanesOff,blockBuildPlanes stops after the face planes when it is set; trackInit sets it for race types 6 and 7
+0x8011D314,gTrackCameraX,trackDrawView copies the camera's x there
+0x8011D318,gTrackCameraY,trackDrawView copies the camera's y there
+0x8011D31C,gTrackCameraZ,trackDrawView copies the camera's z there
+0x8011D750,gIdleStackTop,bootMain gives it to osCreateThread as the idle thread's stack
+0x801210FC,gJoypadEventMsg,joypadInit gives it to osSetEventMesg as the message of the serial event
+0x801242A0,gGfxTaskStack,dram_stack of every graphics task
+0x801246A0,gGfxTaskOutput,output_buff of the graphics tasks: the RDP commands an RSP program leaves in memory
+0x801271B0,gGfxTaskYieldData,yield_data_ptr of every graphics task
+0x80125EC0,gRcpUnusedQueue,rcpInit makes this queue and nothing else uses it
+0x80125EF0,gRcpUnusedMsgs,the eight messages of gRcpUnusedQueue
+0x80126110,gSchedRspBusy,schedRetrace sets it when a list is on the RSP and not hung; nothing reads it
+0x80126114,gSchedRdpBusy,schedRetrace sets it when a list is on the RDP and not hung; nothing reads it
+0x80126118,gSchedYieldTime,schedYield stores osGetTime there when it asks a list to yield
+0x8012635C,gSpriteLoadArgument,spriteLoad keeps its second argument there; nothing reads it
+0x8012D3F0,gBssEnd,0x41490 bytes after gBssStart; memInit starts the main pool there
+0x80000C68,musicSetLeastFxMix,calls seqpSetLeastFxMix with gMusicPlayer
+0x8000A710,seqEmpty,an empty function before the voice code
+0x8000E184,sharedTurnShowsSecond,cameraDrawView and trackDraw use camera 1 for the single view when it gives 1
+0x800C7350,menuSceneThreadStart,makes and starts thread 30 which waits for message 10 and then calls menuChangeScene
+0x800C73BC,menuSceneThreadStop,calls osStopThread with the thread of menuSceneThreadStart
+0x800C7D04,alCSeqNextEvent,takes the event of the track with the fewest ticks left from a compact sequence and fills an ALEvent
+0x800C83EC,__alCSeqNextDelta,gives the fewest ticks left of a compact sequence's tracks and 0 when no track is valid
+0x800C9090,alEvtqFlushType,unlinks every event of one type and puts it into the free list with interrupts masked
+0x800C9D54,debugPrintf,formats its arguments with a writer that drops the text; every caller passes a message for the programmer
+0x800CA0B0,alFilterNew,fills an ALFilter: no source and the two handlers and the type
+0x800CA0D0,alEnvmixerPull,the pull handler alFilterNew gets for AL_ENVMIX; its assertion names env.c
+0x800CAA7C,alEnvmixerParam,the parameter handler alFilterNew gets for AL_ENVMIX
+0x800CB540,alLoadParam,the parameter handler alFilterNew gets for AL_ADPCM: it takes the wave table and picks the pull handler by its type
+0x800CBBEC,alAdpcmPull,the pull handler alLoadParam picks for wave table type 0; it writes audio command 0x0B to load the code book
+0x800CC090,alResampleParam,the parameter handler alFilterNew gets for AL_RESAMPLE
+0x800CC17C,alResamplePull,the pull handler alFilterNew gets for AL_RESAMPLE; it limits the ratio to 1.99996
+0x800CC390,alMainBusParam,the parameter handler alFilterNew gets for AL_MAINBUS: it adds a source
+0x800CC3C0,alMainBusPull,the pull handler alFilterNew gets for AL_MAINBUS: it clears two buffers and mixes every source into them
+0x800CC4E0,alSaveParam,the parameter handler alFilterNew gets for AL_SAVE: it sets the source or the output address
+0x800CC514,alSavePull,the pull handler alFilterNew gets for AL_SAVE: it interleaves both sides and saves them to memory
+0x800CC5A0,osInitialize,sets the status and floating point registers and copies the four exception vectors; bootMain calls it first
+0x800CD250,osDpSetStatus,writes its argument to the RDP status register 0xA410000C
+0x800CD260,osSetTime,stores its 64 bits in the words osGetTime adds to
+0x800D18D0,osDpGetStatus,returns the RDP status register 0xA410000C
+0x800D18E0,osDpSetNextBuffer,returns -1 while the RDP is busy; else writes start and end of a command list to 0xA4100000 and 0xA4100004
+0x800D1990,osCreateViManager,once only: makes the retrace and counter messages and starts a thread for them at the given priority
+0x800D1DF0,osSpTaskYielded,tests bit 0x100 of the RSP status and marks the task's flags
+0x800D1E70,osViGetCurrentFramebuffer,returns the buffer of the video context __osViSwapContext made current
+0x800D1EB0,osViGetNextFramebuffer,returns the buffer of the video context osViSwapBuffer writes to
+0x800D200C,osSpTaskLoad,writes the task header to 0x04000FC0 and its boot code to 0x04001000 by RSP DMA
+0x800D2240,osSpTaskYield,calls __osSpSetStatus with 0x400: the signal that asks a task to yield
+0x800D2470,__osGetActiveQueue,returns the head of the thread list osCreateThread puts every thread on
+0x800D2480,__osPiCreateAccessQueue,makes the one message queue piCreateManager stores as acsQueue and sends its first message
+0x800D2680,osEPiRawStartDma,waits for the PI and writes its four DMA registers with the address of a handle added; stored as edma
+0x800D2760,__osDevMgrMain,entry of the PI manager's thread; it serves the requests of OSDevMgr's queue
+0x800D7600,gAudioMicrocode,audioBuildFrame gives it as ucode of the sound task
+0x800D84C0,gRspBootStart,ucode_boot of every RSP task
+0x800D8590,gRspBootEnd,less gRspBootStart it is ucode_boot_size of every RSP task
+0x800D9790,gGfxDramMicrocode,ucode of the tasks of rcpStartOther2 and rcpStart2: they have SCHED_DRAM and an output buffer
+0x800DA970,gGfxMicrocode,ucode of the tasks of rcpStart and rcpStartOther: they have no output buffer

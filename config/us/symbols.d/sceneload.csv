@@ -1,0 +1,9 @@
+addr,name,evidence
+0x8012AAF0,gSceneThread,osCreateThread in menuSceneThreadStart
+0x8012ACA0,gSceneQueue,the thread's queue of two messages
+0x8012ACB8,gSceneMessages,messages of gSceneQueue
+0x8012ACC0,gSceneStack,ends at 0x8012CCC0 which osCreateThread is given
+0x800E3770,gScenePending,set by sceneLoadStart and cleared by the thread after menuChangeScene
+0x800E3774,gSceneLevel,first argument of menuChangeScene
+0x800E3778,gSceneCutscene,third argument of menuChangeScene
+0x800E377C,gSceneDelay,counted down by sceneLoadTick from 4

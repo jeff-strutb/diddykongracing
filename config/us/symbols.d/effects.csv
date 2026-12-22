@@ -1,0 +1,100 @@
+addr,name,evidence
+0x800E2850,gWeatherKinds,weatherStart copies its row of 44 bytes into gSnow; the row of type 1 starts the rain
+0x800E28D4,gSnowFlakes,weatherStart gives each of its 16 byte entries a random place
+0x800E28D8,gSnow,the row of gWeatherKinds in use with its sway table and texture
+0x800E2904,gSnowVertex,the one of the two vertex buffers this frame fills and draws
+0x800E2908,gSnowVertexCount,snowBuildVertices adds four for each flake in view
+0x800E290C,gSnowTriangles,weatherStart writes two triangles for each four vertices
+0x800E2910,gSnowVisible,snowBuildVertices notes the number of each flake in view
+0x800E2914,gSnowVertices,the two vertex buffers weatherStart allocates
+0x800E291C,gWeatherAssets,weatherInit loads file 19 there: texture and sprite numbers
+0x800E2920,gWeatherAssetCount,weatherInit counts that file up to its -1
+0x80127BB0,gSnowCount,how many flakes weatherStart made
+0x80127BB4,gSnowActive,gSnowCount scaled by the intensity
+0x80127BB8,gWeather,wind and intensity and opacity with their steps and targets
+0x80127BF8,gWeatherDepth,weatherSetDepth keeps the nearest and farthest depth there
+0x80127C00,gSnowBatchVertices,snowDraw sends that many vertices at once
+0x80127C04,gSnowBatchTriangles,snowDraw sends that many triangles at once
+0x80127C08,gSnowBuffer,which of gSnowVertices is next
+0x80127C0C,gWeatherDL,weatherUpdate keeps the display list there while it draws
+0x80127C10,gWeatherMtx,weatherUpdate keeps the matrix pointer there while it draws
+0x80127C14,gWeatherVtx,weatherUpdate keeps the vertex pointer there while it draws
+0x80127C18,gWeatherTri,weatherUpdate keeps the triangle pointer there while it draws
+0x80127C1C,gWeatherCamera,weatherUpdate keeps the camera there
+0x80127C20,gWeatherView,weatherUpdate keeps the view matrix there
+0x800E2928,gFlareSetupDL,flareDraw runs these commands before it fills the screen
+0x800E2980,gFlareCore,the pictures flareSet chooses for the light itself
+0x800E29A0,gFlareSetA,pictures along the line of the flare: choice 1
+0x800E29E0,gFlareSetB,pictures along the line of the flare: choice 2
+0x800E2A30,gFlareSetC,pictures along the line of the flare: choice 3
+0x800E2A80,gFlareObject,the object flareSet was given
+0x800E2A84,gFlareHidden,flareDraw draws nothing while it is set
+0x800E2A88,gFlareBlockerCount,how many objects are in gFlareBlockers
+0x80127C24,gFlareNear,the pictures drawn on the first line
+0x80127C28,gFlareFar,the pictures drawn on the second line
+0x80127C2C,gFlareMiddle,the pictures drawn at the light itself
+0x80127C30,gFlareDirection,where the light comes from: a unit vector
+0x80127C40,gFlareBlockers,objects that hide the flare from a camera near them
+0x800E2A8C,gRainCorners,the four corners rainDrawLayer turns with the camera
+0x800E2AAC,gRainVertices,sixteen vertices rainDrawLayer uses in turn
+0x800E2B4C,gRainSplashes,eight splashes rainSplashes places on the ground
+0x800E2C2C,gRainLayers,the two sheets of rain with their speed and colours
+0x800E2C5C,gRainOn,set by rainInit and cleared by rainFree
+0x800E2C60,gRainIntensity,moves to gRainIntensityTarget by gRainIntensityStep
+0x800E2C64,gRainIntensityStep,rainChange divides the way by the time
+0x800E2C68,gRainIntensityTarget,rainChange keeps its first argument there
+0x800E2C6C,gRainOpacity,moves to gRainOpacityTarget by gRainOpacityStep
+0x800E2C70,gRainOpacityStep,rainChange divides the way by the time
+0x800E2C74,gRainOpacityTarget,rainChange keeps its second argument there
+0x800E2C78,gRainTimer,ticks left of the change
+0x800E2C7C,gThunderTimer,ticks to the next thunder
+0x800E2C80,gLightningTimer,ticks from the sound to the flash
+0x800E2C84,gRainSplashTimer,ticks to the next splash
+0x800E2C8C,gRainSplashSprite,the sprite rainSplashes draws
+0x800E2C90,gRainVertex,the first of gRainVertices the next sheet uses
+0x800E2C94,gRainSound,the handle of the sound rainPlaySound moves about
+0x800E2C98,gLightningTransition,the screen transition rainThunder starts
+0x800E2CA0,gTriParticleCount,particles of kind 1 in use
+0x800E2CA4,gTriParticlesFull,set when no particle of kind 1 was left
+0x800E2CA8,gTriParticles,the particles of kind 1
+0x800E2CAC,gQuadParticleCount,particles of kind 2 in use
+0x800E2CB0,gQuadParticlesFull,set when no particle of kind 2 was left
+0x800E2CB4,gQuadParticles,the particles of kind 2
+0x800E2CB8,gSpriteParticleCount,particles of kind 128 in use
+0x800E2CBC,gSpriteParticlesFull,set when no particle of kind 128 was left
+0x800E2CC0,gSpriteParticles,the particles of kind 128
+0x800E2CC4,gLineParticleCount,particles of kind 3 in use
+0x800E2CC8,gLineParticlesFull,set when no particle of kind 3 was left
+0x800E2CCC,gLineParticles,the particles of kind 3
+0x800E2CD0,gTrailParticleCount,particles of kind 4 in use
+0x800E2CD4,gTrailParticlesFull,set when no particle of kind 4 was left
+0x800E2CD8,gTrailParticles,the particles of kind 4
+0x800E2CE0,gParticleVertices,the vertices of all particles with a model
+0x800E2CE4,gParticleTriangles,the triangles of the particles of kinds 1 and 2
+0x800E2CE8,gParticleDescCount,emittersInit counts gParticleDescs into it
+0x800E2CEC,gParticleDescData,file 41: what gParticleDescs points into
+0x800E2CF0,gParticleDescs,file 40: offsets that emittersInit makes pointers
+0x800E2CF4,gEmitterDescCount,emittersInit counts gEmitterDescs into it
+0x800E2CF8,gEmitterDescData,file 43: what gEmitterDescs points into
+0x800E2CFC,gEmitterDescs,file 42: offsets that emittersInit makes pointers
+0x800E2D00,gParticleColour,a colour for the next particle in place of its own; 0 for none
+0x800E2D08,gLineTriangles,the triangles all particles of kind 3 share
+0x800E2D58,gLineTexCoords,emittersScrollTextures adds the phase to these and stores them in gLineTriangles
+0x800E2D78,gTrailTriangles,the triangles all particles of kind 4 share
+0x800E2DF8,gTrailTexCoords,emittersScrollTextures adds the phase to these and stores them in gTrailTriangles
+0x800E2E28,gParticleTexPhase,emittersScrollTextures moves it on by 64 a tick
+0x800E2E2C,gParticleGravity,eight pulls downward chosen by bits 4 to 6 of a particle's flags
+0x800E2E4C,gTriParticleMax,how many particles of kind 1 there are
+0x800E2E50,gQuadParticleMax,how many particles of kind 2 there are
+0x800E2E54,gSpriteParticleMax,how many particles of kind 128 there are
+0x800E2E58,gLineParticleMax,how many particles of kind 3 there are
+0x800E2E5C,gTrailParticleMax,how many particles of kind 4 there are
+0x800E2E60,gParticleSprites,the sprites of file 47 kept loaded
+0x800E2E64,gParticleSpriteCount,how many of them
+0x800E2E68,gTriShape,the corners particleMakeTriangle copies
+0x800E2E74,gQuadShape,the corners particleMakeQuad copies
+0x800E2E84,gRacerParticleColours,emittersUpdateRacer picks from it by the low 4 bits of a racer's surface
+0x800E2EC4,gWheelParticleColours,emittersUpdateRacer blends a wheel's particles to it as the car slides
+0x800E2EEC,gParticleOpacityScale,how strong a new particle is: 256 is full
+0x80127C80,gParticleRate,the ticks particleUpdate was given
+0x80127C88,gHoverSprayScale,for each racer: grows to 256 while a hovercraft's spray is on

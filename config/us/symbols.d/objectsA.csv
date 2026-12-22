@@ -1,0 +1,56 @@
+addr,name,evidence
+0x800DC74C,gBoostVertices,boostsInit makes two buffers used in turn by gBoostBuffer
+0x800DC754,gBoostTriangles,the same for the cones' triangles
+0x800DC75C,gShieldObject,racerDrawShield draws it for each racer with a shield
+0x800DC760,gBoostNextFree,boostShow takes it when asked for boost -1
+0x800DC764,gMagnetObject,racerDrawMagnet draws it
+0x800DC768,gBoostCircle,eight points boostBuildCone scales by the radius
+0x800DC7A8,gRacerObjectIds,racersSpawn takes the object number by vehicle and character
+0x800DC80C,gBossObjectIds,the object numbers of the vehicles from 5 on
+0x8011AD28,gObjectStretch,objectDrawPrepare sets it and func_80069484 scales with it
+0x8011AD30,gObjectTint,objectDrawModel multiplies the light with it
+0x8011AD58,gObjectScratch,objectSpawn builds the object there first
+0x8011AD64,gObjectHeaderOffsets,file 33 loaded by objectsInit
+0x8011AD68,gObjectKindCount,counted from gObjectHeaderOffsets up to its -1
+0x8011AD6C,gObjectAssets,file 15 loaded by objectsInit
+0x8011AD70,gObjectAssetOffsets,file 16 loaded by objectsInit
+0x8011AD78,gLaterLists,display lists laterListsDraw calls again
+0x8011ADA0,gObjectAssetCount,counted from gObjectAssetOffsets up to its -1
+0x8011ADA4,gLaterListCount,number of gLaterLists
+0x8011ADB0,gRaceCountdown,objectsTick takes the ticks off until it is 0
+0x8011ADB8,gRaceCountdownBefore,gRaceCountdown at the start of objectsTick
+0x8011ADBC,gRaceTicks,counts the ticks while gRaceCountdown is 0
+0x8011ADD0,gRacerLift,racerPoseSet adds it to y and racerPoseClear takes it off
+0x8011AE08,gDoors,sixteen doors set by doorSet and doorAdd
+0x8011AE48,gObjectHeaders,objectHeaderLoad keeps the headers by kind
+0x8011AE4C,gObjectHeaderUses,counted up by objectHeaderLoad and down by objectHeaderRelease
+0x8011AE50,gNewShadowTexture,objectInitShadow keeps it for objectSpawn to free on failure
+0x8011AE54,gNewWaterTexture,the same for objectInitWaterEffect
+0x8011AE58,gObjects,the list of all objects and particles
+0x8011AE5C,gObjectCount,number of gObjects
+0x8011AE60,gFirstTickedObject,the loops over gObjects that move or draw start there
+0x8011AE64,gObjectParticleCount,objectListAddParticle counts up and objectDestroy down
+0x8011AE68,gObjectPool,the memory objects and headers come from
+0x8011AE98,gObjectMapEntries,the entries of the two maps
+0x8011AEA0,gObjectMapSizes,bytes of the entries of the two maps
+0x8011AEA8,gObjectMapIds,the numbers of the two maps
+0x8011AEB0,gObjectMaps,the memory of the two maps
+0x8011AEB8,gObjectIdToKind,file 35: objectSpawn looks the kind up by an entry's number
+0x8011AEBC,gLastObjectId,the last number in gObjectIdToKind that is not 0
+0x8011AEC0,gCurrentObjectMap,objectMapLoad puts the map's slot there
+0x8011AEC4,gObjectsToFree,objectFree puts the object there
+0x8011AEC8,gObjectsToFreeCount,number of gObjectsToFree
+0x8011AEE4,gRacers,racersSpawn puts them there in the order of their start
+0x8011AEEC,gRacersByIndex,the same by Racer.racerIndex
+0x8011AEF0,gRacerCount,number of gRacers
+0x8011AFF8,gBoostMaxVertices,first argument of boostsInit
+0x8011AFFC,gBoostVertexCount,vertices used this frame
+0x8011B000,gBoostMaxTriangles,second argument of boostsInit
+0x8011B004,gBoostTriangleCount,triangles used this frame
+0x8011B008,gBoostBuffer,which of the two buffers is written this frame
+0x8011B010,gShieldPhases,the angles of racerDrawShield come from it
+0x8011B020,gBoostObjects,the ten boosts boostsInit makes
+0x8011B048,gBoostShapes,boostShow notes the vehicle whose shape is used
+0x8011B058,gBoostLooks,boostShow notes whose sprite and texture are used
+0x8011B068,gBoostUnclaimed,boostShow clears it so that the next frame leaves the boost alone
+0x8011B078,gMagnetStates,phase and opacity of racerDrawMagnet by racer

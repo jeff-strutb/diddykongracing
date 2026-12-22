@@ -1,0 +1,6 @@
+field,name,evidence
+hdr_3D,neverLit,objectSetLights leaves an object with it as it is
+hdr_71,litFromSides,objectSetLights gives such an object the directions of its two brightest lights and others one mixed colour
+mdl_C,facets,modelMakePlanes writes a ModelFacet for each solid triangle there
+mdl_10,planes,modelMakePlanes writes four numbers for each plane there
+mdl_32,numberOfFacets,modelMakePlanes stores the number of solid triangles

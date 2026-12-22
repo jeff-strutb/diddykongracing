@@ -1,0 +1,88 @@
+field,name,evidence
+anm_2A,delay,ActorState has the wait before the start there; doorOpenerLoop holds no door open before it is over
+anm_2C,loopMode,ActorState has it there; characterSelectLoop keeps time with the music when it is 1
+chk_4,dirY,checkpointsInit stores the y of the turned direction between dirX and dirZ
+chk_C,planeOffset,checkpointsInit: the constant of the checkpoint's plane beside its direction
+chk_3B,turnSign,checkpointPassed copies it to the racer's turnSign when it is not 0
+cpe_19,turnSign,checkpointsInit copies it into the checkpoint's field of the same name
+door_11,balloonsCopy,doorInit stores the entry's balloons there as well as in balloons
+gst_114,bestRacers,timesUpdateRecords: 0 is the racer with the best race and 1 the one with the best lap
+gst_116,bestLap,timesUpdateRecords stores the number of the best lap
+gst_14,challengeFlags,bits 0 to 2: Taj offers the challenge of a vehicle; bits 3 to 5: it was won
+hdr_0,waterEffectFrameStep,objectInitWaterEffect shifts it by 8 into the effect's frameStep
+hdr_8,waterEffectScale,objectInitWaterEffect copies it into the effect's scale
+hdr_24,lightEntries,objectInitLights makes a light from each entry
+hdr_28,ambientLight,objectInitShading gives it to shadingSet as the light everywhere
+hdr_2C,directLight,objectInitShading gives it to shadingSet as the light from one side
+hdr_34,shadowTextureId,objectInitShadow loads the shadow's texture by it
+hdr_38,waterTextureId,objectInitWaterEffect loads the effect's texture by it
+hdr_3A,ownLightR,objectInitShading copies it to the light's red for a kind that is never lit
+hdr_3B,ownLightG,see hdr_3A
+hdr_3C,ownLightB,see hdr_3A
+hdr_3E,directPitch,objectInitShading: the pitch of the light's direction
+hdr_40,directYaw,objectInitShading: the last angle of shadingSet which it uses as yaw
+hdr_50,radius,objectSpawn multiplies it by the scale into the object's radius
+hit_12,weight,objectCollidePair does not move what has 0 and pushes the lighter racer more
+hit_16,cylinderBottom,objectCollidePair ignores what is lower than ten times it
+hit_17,cylinderTop,objectCollidePair ignores what is higher than ten times it
+inst_14,lastAnimFrame,objectAnimate does nothing when the object's animFrame is still the same
+lvl_B8,bossIndex,racersSpawn copies its first byte to gBossIndex
+map_4,zeros,mapFinish writes three zero words there behind the size
+mdl_1C,balls,objectCollideModelBalls reads pairs from it: a vertex and the radius of the ball around it
+mdl_20,ballsLength,objectCollideModelBalls: the numbers in the list of balls; two for each
+mdl_3C,radius,objectHitModels passes over models farther away than it times the scale
+mdl_4C,movingPlaces,objectAnimate reads for each vertex the number of its moving place or -1
+mfd_1,level,MusicGate of musiczones.c has it there: how far the change is
+mfd_2,length,MusicGate has the change's length in seconds there
+mfd_40,song,musicZonesUpdate acts only while this tune plays
+mfe_1A,length,musicFadeInit copies it into the zone's length
+mfe_1B,song,musicFadeInit copies it into the zone's song
+mpe_1C,song,musicPointInit copies it into the point's song
+mpt_1C,song,musicZonesUpdate acts only while this tune plays
+mse_8,channels,musicSetInit copies it into the point's channels
+mse_A,radius,musicSetInit copies it into the point's radius
+mse_B,song,musicSetInit copies it into the point's song
+mst_0,channels,MusicChange of musiczones.c has it there: a bit for each channel that plays
+mst_2,radius,MusicChange has it there in units of 4
+mst_3,song,MusicChange has the tune there
+obj_2C,kind,objectSpawn stores the header's number; objectHeaderRelease is called with it
+obj_34,radius,trackObjectInView and objectSplitByPlane take it as the object's radius
+obj_38,cutMark,objectMarkCut adds the mark of a cut to it
+obj_44,vertices,objectDrawModel points it at the instance's vertices of this frame
+own_18,weaponType,WeaponState has the weapon's type there; objectDrawSprite asks for the bubble
+shade_E,secondR,objectSetLights stores the colour of the second brightest light
+shade_F,secondG,see shade_E
+shade_10,secondB,see shade_E
+shade_18,primaryR,objectDrawModel sets the primary colour from it for a kind lit from sides
+shade_19,primaryG,see shade_18
+shade_1A,primaryB,see shade_18
+shade_1C,directX,shadingSet stores the direction of the direct light
+shade_1E,directY,see shade_1C
+shade_20,directZ,see shade_1C
+shade_22,directRoll,shadingSet uses it as the third angle of the transform: the roll
+shade_24,directPitch,shadingSet uses it as the second angle: the pitch
+shade_26,directYaw,shadingSet uses it as the first angle: the yaw
+shade_28,ambientLight,modelLight multiplies it into the light every vertex gets
+shade_2C,directLight,modelLight multiplies it into the light by the direction
+sln_9,volume,lineSoundInit hands it to audioLineAdd as the volume
+sln_10,minVolume,lineSoundInit hands it to audioLineAdd as the minimum
+sln_11,pitch,lineSoundInit hands it to audioLineAdd as the pitch
+sln_12,squared,lineSoundInit hands it to audioLineAdd as the kind of fall-off
+sln_13,priority,lineSoundInit hands it to audioLineAdd as the priority
+sln_C,lineIndex,lineSoundInit hands it to audioLineAdd as the line's number
+sln_D,pointIndex,lineSoundInit hands it to audioLineAdd as the point of the line
+sln_E,hearingRange,lineSoundInit hands it to audioLineAdd as the range
+snd_18,keySound,ActorState has the sound of the last key there; objectDestroy stops it
+snd_1C,shotSound,WeaponState has the sound of a weapon there; objectDestroy stops it for weapons and lasers
+snd_20,movingSound,AnimatedData has the sound that moves with the object there; objectDestroy stops it
+spt_C,volume,pointSoundInit hands it to soundPointAdd as the volume
+spt_D,minVolume,pointSoundInit hands it to soundPointAdd as the least volume
+spt_E,pitch,pointSoundInit hands it to soundPointAdd as the pitch
+spt_F,squared,pointSoundInit hands it to soundPointAdd as the kind of fall-off
+spt_10,priority,pointSoundInit hands it to soundPointAdd as the priority
+stp_10,raceTime,timesUpdateRecords stores the sum of the racer's laps
+wat_C,frame,ShadowData has the texture's frame there and the effect is read as one
+wat_E,frameStep,ShadowData has it there: added to the frame each time
+wbe_8,colourChecked,weaponBalloonInit sets it to 0 when it is not below the number of colours; the colour used is another
+rent_8,roll,racerInit reads the entry through the RacerEntry of racercar.h which has the roll there
+rent_A,pitch,racerInit reads the entry through the RacerEntry of racercar.h which has the pitch there

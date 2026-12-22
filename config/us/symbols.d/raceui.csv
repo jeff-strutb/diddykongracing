@@ -1,0 +1,79 @@
+addr,name,evidence
+0x800E1E64,gHudStart,copied into every set by hudReset
+0x800E25C4,gHudPlacesTwo,hudReset moves the elements by it with two players
+0x800E2684,gHudPlacesFour,hudReset moves the elements by it with three or four
+0x800E2770,gHudSounds,hudUpdateSounds turns them up and down
+0x800E2790,gHudShowsTurns,turned over by a button in hudDrawView; tested by hudDrawTurnSign
+0x800E2794,gHudPages,by layout and player; a button goes through four values
+0x800E27A4,gHudShowsMap,hudDrawAll draws the map when it is 1
+0x800E27A8,gHudShowsMapKept,hudReset keeps gHudShowsMap[1] in it during a challenge
+0x800E27AC,gHudLapColours,colour of each lap time in hudDrawTimeTrial
+0x800E27B8,gHudTurnsFlash,ticks the sign flashes in hudDrawTurnSign
+0x800E27BC,gHudRacerColours,by the character: colour of the mark on the map
+0x800E2834,gHudColour,given to the texture drawing by hudDrawElement
+0x800E2838,gHudTopSpeed,hudDrawSpeed keeps the highest speed
+0x80126CD0,gHudSlide,0 to gHudSlideEnd; the elements move by it when they leave
+0x80126CD1,gHudLeaving,set by hudHide and cleared each frame
+0x80126CD2,gHudOff,hudDrawView returns when set
+0x80126CD3,gHudLeave,bit 0 slides and bit 1 fades the elements
+0x80126CD4,gHudStartStage,goes up by one with each sound of the start
+0x80126CD5,gHudStretch,hudDrawElement draws 1.1 times as high on PAL
+0x80126CD8,gHudAssetAges,frames since each asset was drawn; freed after 60
+0x80126CDC,gHud,the set of the view that is drawn
+0x80126CE0,gHudViewSets,one set of 59 elements for each view
+0x80126CF0,gHudAssetIds,asset file 17: which picture each asset is
+0x80126CF4,gHudAssets,the loaded pictures
+0x80126CF8,gHudAssetCount,counted in gHudAssetIds up to -1
+0x80126CFC,gHudDlist,the display list while the displays are drawn
+0x80126D00,gHudMtx,the matrices while the displays are drawn
+0x80126D04,gHudVertices,the vertices while the displays are drawn
+0x80126D08,gHudView,set from func_80066220 in hudDrawView
+0x80126D0C,gHudLayout,set from func_80066210: players less one
+0x80126D10,gHudPlayer,the player whose buttons count for the view
+0x80126D14,gHudMapLeft,from func_8007CA68 in hudLoadMap
+0x80126D18,gHudMapTop,from func_8007CA68 in hudLoadMap
+0x80126D1C,gHudMapWidth,from func_8007C8E0 in hudLoadMap
+0x80126D20,gHudMapHeight,from func_8007C8E0 in hudLoadMap
+0x80126D24,gHudOffsetX,320 at the start and counted down to 0; added to every x
+0x80126D28,gHudBounceX,swings to 0 after gHudOffsetX has come to 0
+0x80126D2C,gHudBounceAngle,the sine of it is the bounce
+0x80126D30,gHudBounceSize,halved with each bounce
+0x80126D34,gHudInPlace,1 when the bounce is over
+0x80126D35,gHudBouncing,1 while it bounces
+0x80126D36,gHudTimeHidden,the blinking time was not drawn last frame
+0x80126D37,gHudViews,set from func_8006652C
+0x80126D38,gHudWrongWaySaid,which of two sayings comes next in hudDrawWrongWay
+0x80126D3C,gHudStartLine,handle of what a racer says before the start
+0x80126D40,gHudVoice,handle of the voice that speaks
+0x80126D44,gHudBalloonSound,handle of the sound for a new balloon
+0x80126D48,gHudLastVoice,so that a line is not said twice in a row
+0x80126D4C,gHudLapVoiceWait,ticks until the lap is commented
+0x80126D50,gHudGhostVoiceWait,ticks until the ghost is commented again
+0x80126D54,gHudMapR,LevelModel.model_38 bits 16 to 23
+0x80126D55,gHudMapG,LevelModel.model_38 bits 8 to 15
+0x80126D56,gHudMapB,LevelModel.model_38 bits 0 to 7
+0x80126D58,gHudMapX,where hudDrawAll puts the map
+0x80126D5C,gHudMapY,where hudDrawAll puts the map
+0x80126D60,gHudLevel,set from func_8006BDB0
+0x80126D64,gHudLapVoices,one more line to choose from after the first lap
+0x80126D65,gHudWatchNextFace,texture beside the face of the stopwatch
+0x80126D66,gHudWatchFace,texture of the stopwatch model that is its face
+0x80126D67,gHudWatchPose,animation of the stopwatch
+0x80126D68,gHudWatchSwings,its animation turns round at the end
+0x80126D69,gHudWatchSpeed,frames of its animation in a tick
+0x80126D6C,gHudWrongWayWait,ticks until the wrong way is said again
+0x80126D70,gHudFinishTune,set at the start; when sound 0 is silent the music gets its voices back
+0x80126D71,gHudGhostRace,func_8001B640 was not 0 when the race began
+0x80126D74,gHudLaterTime,ticks until gHudLaterSound is said
+0x80126D78,gHudLaterOwner,who asked for it
+0x80126D7C,gHudLaterSound,the sound hudSayLater was given
+0x80126D80,gHudTextures,textures collected by hudDrawElement and drawn at once
+0x80127180,gHudTextureCount,how many are in gHudTextures
+0x80127184,gHudState,set from func_8006EA90
+0x80127188,gHudCoinRace,set from func_8000E1DC; the silver coins are drawn
+0x80127189,gHudFinishMoved,hudDrawFinish has moved its elements for two in one adventure
+0x8012718A,gHudSwapped,set from func_8000E158; view 0 shows player 1
+0x8012718B,gHudSlideEnd,60 or on PAL 50
+0x8012718C,gHudPakX,where the message about the pak is written
+0x80127190,gHudPakY,where the message about the pak is written
+0x80127194,gHudPakColour,colour cycle of that message

@@ -1,0 +1,6 @@
+addr,name,evidence
+0x8011D4DC,gRocketSounds,rocketUpdateSound starts a sound only while it is below 8 and counts it up
+0x800DCAA8,gButterflyTriangles,butterflyInit copies the corners and texture places of its eight triangles from there
+0x800DCB28,gButterflyCorners,butterflyInit copies the places of its six corners from there
+0x800DCA94,gTTDoorPictures0,ttDoorUpdate takes the model of the half with side 0 from it by the pieces of the amulet
+0x800DCA9C,gTTDoorPictures1,ttDoorUpdate takes the model of the other half from it

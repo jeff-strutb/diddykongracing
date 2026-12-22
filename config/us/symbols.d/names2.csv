@@ -1,0 +1,83 @@
+addr,name,evidence
+0x80000310,osCicId,the word the boot code leaves there; objectDrawModel compares it with the number of the 6103 lockout chip
+0x800DC6F0,gFadeChallengeStart,challengeStart begins this transition when both racers stand ready
+0x800DC6F8,gFadeFinishSkipped,finishUpdate begins it when a player ends the winning scene with A
+0x800DC708,gStartTurn,racersSpawn adds it once to the first racer's angle; raceStartTurnedRound sets it to half a turn
+0x800DC71C,gRaceIsScene,raceIsScene gives it; racersSpawn sets it for the race of six the computer drives
+0x800DC720,gDrawsMagnet,racerDrawMagnet sets it around its call of objectDrawBatches which then loads the texture another way
+0x800DC73C,gSharedTurn,sharedTurn gives it: which of the two players of a shared adventure has his turn
+0x800DC740,gSharedRace,racersSpawn sets it when two share the adventure; sharedTurn gives 0 without it
+0x800DC744,gRacersSwapDue,set when the second player ended before the first; objectsFreeAll and finishUpdate then call racersSwap and clear it
+0x800DC748,gSharedSecondView,set after a shared race in which gSharedTurn was 1; trackDraw and cameraDrawView then take view 1
+0x800DC820,gBossRaceVehicles,racersSpawn takes the player's vehicle and the boss's from the pair of gBossIndex
+0x800DC840,gSceneCharacters,racersSpawn takes the characters of the six racers of the scene from it
+0x800DC848,gMoveAnywhere,objectMoveAnywhere sets it; objectMove then lets one move leave the level
+0x800DC84C,gMagnetColours,racerDrawMagnet takes the environment colour from it by the magnet's kind
+0x800DC858,gFadeFinishStart,finishUpdate begins it 50 frames before the winning scene
+0x800DC860,gFadeFinishScene,finishUpdate begins it to uncover the winning scene
+0x800DCEA0,gTrackDrawSum,modelsInit compares the sum of the code bytes of trackDraw with it
+0x800DCEA4,gTrackDrawSize,modelsInit adds up so many bytes of trackDraw
+0x8011AD20,gRacersMixed,racersAreMixed gives it: the racers drive different vehicles
+0x8011AD21,gActorSignalSlot,objectsTick turns it over; the entry of gActorSignals counted in this frame
+0x8011AD22,gActorSignals,actorReachKey counts keys with a signal there; actorsGetSignals gives the other frame's count
+0x8011AD24,gRacersJustSpawned,racersSpawn sets it and objectsTick clears it; objectHitModels keeps no contacts while it is set
+0x8011AD25,gBossIndex,racersSpawn copies it from the level's header; picks the pair of gBossRaceVehicles
+0x8011AD26,gActorsRestart,actorsStart puts the actors of every cutscene at their start when it is set and clears it
+0x8011AD34,gGhostObject,racersSpawn puts the object of the player's ghost there
+0x8011AD38,gGhostLoadResult,racersSpawn stores what ghostLoad returned; -1 when it was not asked
+0x8011AD3C,gBossRace,racersSpawn: 1 in a boss race; 2 only while the racers of a scene are made
+0x8011AD3E,gActorCameraCount,actorMake and actorStart count it up for each camera and give it as the priority
+0x8011AD40,gVehicleChangeRacer,racerChangeVehicle keeps the old racer's object there; nothing reads it
+0x8011AD44,gVehicleChangeDelay,racerChangeVehicle sets 4 and racerChangeVehicleTick counts it down to the new racer
+0x8011AD45,gVehicleChangeTo,racerChangeVehicle keeps the new vehicle there for racerChangeVehicleTick
+0x8011AD46,gVehicleChangeX,racerChangeVehicle keeps the racer's x there and the new one starts at it
+0x8011AD48,gVehicleChangeY,see 0x8011AD46
+0x8011AD4A,gVehicleChangeZ,see 0x8011AD46
+0x8011AD4C,gVehicleChangeYaw,racerChangeVehicle keeps the racer's yaw there for the new one
+0x8011ADA8,gLastTicks,objectsTick stores the ticks of the frame at its end; objectCollidePair divides the push by it
+0x8011ADAC,gObjectListsMade,objectsTick makes the checkpoints and the keys of the cutscene anew while it is 0 and sets it
+0x8011ADB4,gRaceOver,raceUpdatePlaces sets it to 1 or -1 when the race ends; racersSpawn clears it
+0x8011ADC0,gNextFinishPlace,raceUpdatePlaces gives it as finishPlace to who finishes and counts it up
+0x8011ADC4,gRaceWon,raceUpdatePlaces and raceMarkWon set it when a player's win counts; handed to postRaceInit
+0x8011ADC5,gStartVehicle,racersSpawn keeps the vehicle of the last start there and copies it to gPlayerVehicle
+0x8011ADD5,gDoorsHeldOpen,doorOpenerLoop sets it by doorsHoldOpen; doorUpdate then takes the distance as 0
+0x8011AE02,gAirZippersShown,airZipperLoop hides the zipper while it is 0; racersSpawn sets it by the vehicles
+0x8011AE03,gSilverCoinsOut,objectMapLoad works it out; silverCoinInit leaves the coins only while it is set
+0x8011AE6C,gSolidObjects,objectsCollide lists the objects whose models have solid faces there
+0x8011AE70,gSolidObjectCount,objectsCollide counts gSolidObjects with it
+0x8011AE74,gActorKeys,cutsceneInit lists the objects of kind 49 there sorted by track and order
+0x8011AE78,gActorKeyCount,cutsceneInit stores the length of gActorKeys
+0x8011AE7A,gCutscene,cutsceneGetId gives it: the number of the cutscene set
+0x8011AE7C,gObjectListSplit,objectListSplit keeps the place of the first other object there until the list changes
+0x8011AE7E,gCutsceneChanged,cutsceneSetId sets it for another cutscene; cutsceneInit then starts the actors and clears it
+0x8011AE80,gCourseGhostTime,courseGhostLoad gets the time of the course's ghost there; timesUpdateRecords compares the race with it
+0x8011AE82,gPlayerVehicle,racersSpawn stores the player's vehicle; the times and ghosts are kept by it
+0x8011AE84,gCourseGhostVehicle,courseGhostLoad stores the vehicle that belongs to the course; racersSpawn makes its ghost with it
+0x8011AE8C,gObjectDL,objectDraw takes the display list there for all it calls and gives it back
+0x8011AE90,gObjectMtx,objectDraw takes the next free matrix there and gives it back
+0x8011AE94,gObjectVtx,objectDraw takes the next free vertex there and gives it back
+0x8011AECC,gCheckpoints,checkpointsInit makes the table: the main road in order and then the branches
+0x8011AED0,gCheckpointCount,checkpointCount gives it: the checkpoints of the main road
+0x8011AEE8,gRacersByPlace,racersGetByPlace gives it; raceUpdatePlaces puts the racers' objects in by their places
+0x8011AEF4,gTimeTrialChosen,timeTrialSet sets it and timeTrialIsChosen gives it
+0x8011AEF5,gTimeTrial,raceIsTimeTrial gives it; racersSpawn copies gTimeTrialChosen when the level allows it
+0x8011AF00,gIntroSkipState,objectsTick: 0 new and 1 A skips and B leaves before the countdown and 2 never
+0x8011AF04,gNodes,nodesInit puts each node's object at its number there
+0x8011AF30,gLevelShading,shadingSetLevel sets it: the level's own light
+0x8011AFF4,gModelContacts,contactNew takes one of its 16 entries for an object that stands on a model
+0x8000E1CC,airZippersAreShown,airZipperLoop hides the zipper when it gives 0
+0x8000E1DC,silverCoinsAreOut,silverCoinInit frees the coin unless it gives 1
+0x80011364,objectsNothing,empty and unreached
+0x8001D248,nodesNothing,empty and unreached
+0x800228DC,actorNothing,empty and unreached
+0x8002458C,kindNothing,empty and unreached
+0x80037D60,animatedNothing,empty and unreached
+0x80038330,animatedNothing2,empty and unreached
+0x800387C0,animatedNothing3,empty and unreached
+0x800235C0,doorsAreHeldOpen,doorUpdate opens the world gates and boss doors when it gives 1
+0x800235D0,doorsHoldOpen,doorOpenerLoop calls it with 1 while its animation runs
+0x8003FC44,explosionMake,makes the object of an explosion or puff of smoke with its sound and size
+0x80052188,wardenIsCalled,gives 1 once after Z on surface 12 or wardenCallSet with 2; wardenLoop then comes to the player
+0x800521B8,wardenCallSet,sets what wardenIsCalled tests: 2 calls the warden and 1 only keeps camera and opacity in racerInit
+0x8005A3B0,racersHold,the next racerUpdate clears the player's stick and buttons and the vehicle brakes
+0x8005C25C,surfaceDragSpoil,modelsInit calls it when trackDraw was changed; it raises the drag of surface 0 to 0.05

@@ -1,0 +1,128 @@
+addr,name,evidence
+0x800C7560,alHeapInit,sets base cur len and count of a heap
+0x800C76A4,alBnkfNew,turns the offsets of a bank file into pointers
+0x800C77A8,alSeqFileNew,turns the offsets of a sequence file into pointers
+0x800C77F0,alHeapDBAlloc,takes num * size bytes rounded to 16 from a heap
+0x800C7850,alCSPSetVol,posts event 10 with a volume to a sequence player
+0x800C7890,alCSPGetTempo,microseconds a beat from uspt and the sequence's division
+0x800C78E0,alCSPSetChlPan,posts controller 10 for a channel
+0x800C7940,alCSPSetChlVol,posts controller 7 for a channel
+0x800C79A0,alCSPGetChlVol,reads a channel's volume with the library's own stride of 16
+0x800C79C0,alCSPGetChlFXMix,reads a channel's effect mix with the library's own stride of 16
+0x800C79E0,alCSPSetTempo,posts the tempo meta event
+0x800C7A50,alCSPGetState,reads the sequence player's state
+0x800C7A60,alCSPSetBank,posts event 14 with a bank
+0x800C7FFC,alCSeqNew,prepares a compact sequence of 16 tracks
+0x800C8560,alCSPSetSeq,posts event 13 with a sequence
+0x800C85A0,alCSPPlay,posts event 15
+0x800C85D0,alCSPStop,posts event 17
+0x800C8760,alUnlink,takes a node out of a list
+0x800C8790,alLink,puts a node behind another
+0x800C87B4,alClose,clears alGlobals
+0x800C87EC,alInit,sets alGlobals once and makes the synthesizer
+0x800C8AF0,osStopThread,sets a thread's state to stopped and takes it off its queue
+0x800C91AC,alEvtqPostEvent,puts an event into a queue by its time
+0x800C92D0,alEvtqNextEvent,takes the first event of a queue and gives its time
+0x800C935C,alEvtqNew,puts all items into the free list
+0x800C93D0,alSynAddPlayer,puts a client at the head of the synthesizer's
+0x800C9508,alSynAllocVoice,takes a physical voice by priority
+0x800C9650,alSynSetVol,posts a volume change to a voice
+0x800C96F0,alSynStartVoice,posts a start with a wave table
+0x800C9780,alSynSetPitch,posts a pitch change to a voice
+0x800C9810,alSynSetFXMix,posts an effect mix change to a voice
+0x800C98B0,alSynStopVoice,posts a stop to a voice
+0x800C9930,alSynFreeVoice,gives a physical voice back
+0x800C99E0,alCents2Ratio,2 to the power of cents over 1200
+0x800C9A30,osSetIntMask,reads and sets the processor's and the RCP's interrupt masks
+0x800C9AD0,sqrtf,the square root instruction alone
+0x800C9AE0,alSynSetPriority,stores a voice's priority
+0x800E3780,alGlobals,set by alInit to the audio thread's globals
+0x800DC630,gMusicPlayer,the sequence player made with 24 voices
+0x800DC634,gJinglePlayer,the sequence player made with 16 voices
+0x800DC638,gMusicLevel,kept by musicSetVolume
+0x800DC63C,gJingleVolume,kept by jingleSetVolume
+0x800DC640,gMusicOn,musicPlay queues only when set
+0x800DC644,gJingleLocked,set by jinglePlayLocked
+0x800DC648,gMusicLocked,musicPlay and musicStop do nothing when set
+0x800DC64C,gMusicBeatCount,the processor's counter at the last musicBeat
+0x800DC650,gMusicFade,1.0 when no fade runs
+0x800DC654,gMusicMasterVolume,at most 256
+0x800DC658,gDelayedSoundCount,counts gDelayedSounds
+0x800DC65C,gMusicNext,the tune musicStartQueued starts
+0x800DC660,gJingleNext,the jingle musicStartQueued starts
+0x800DC670,gMusicVoicesLocked,musicSetVoiceLimit does nothing when set
+0x80115CE8,gAudioHeap,given to alHeapInit
+0x800EBF60,gAudioHeapMemory,the audio heap's 0x29D88 bytes
+0x80115CF8,gSequences,the sequence file
+0x80115CFC,gMusicBuffer,the tune is loaded there
+0x80115D00,gJingleBuffer,the jingle is loaded there
+0x80115D04,gMusicId,the tune that plays
+0x80115D05,gJingleId,the jingle that plays
+0x80115D08,gMusicStartTempo,the tempo read when a tune is asked for
+0x80115D0C,gSequenceSizes,each sequence's length made even
+0x80115D10,gMusicBank,the bank of the sequence players
+0x80115D14,gSoundBank,the bank of the sound effects
+0x80115D18,gSoundTable,rows of 10 bytes
+0x80115D1C,gMusicTable,rows of 3 bytes
+0x80115D20,gSoundCount,the table's size over 10
+0x80115D24,gMusicCount,the table's size over 3
+0x80115D28,gSoundTableSize,bytes of gSoundTable
+0x80115D2C,gMusicTableSize,bytes of gMusicTable
+0x80115D30,gMusicTempo,beats a minute
+0x80115D34,gMusicBeatTime,milliseconds into two beats
+0x80115D38,gMusicFadeTime,ticks into the fade
+0x80115D3C,gMusicFadeLength,ticks and below 0 for a fade out
+0x80115D40,gMusicStarted,musicStopPlayer stops only when set
+0x80115D41,gJingleStarted,musicStopPlayer stops only when set
+0x80115D48,gDelayedSounds,eight entries of 8 bytes counted down by musicUpdate
+0x80115D88,gMusicSeq,the tune's compact sequence
+0x80115E80,gJingleSeq,the jingle's compact sequence
+0x80115F79,gAudioMuteMode,kept by audioSetMuteMode
+0x80115F7C,gMusicNextChannels,the channels of the queued tune and -1 for none given
+0x80115F80,gSoundUnowned,the owner's pointer of a sound nobody owns
+0x80115F84,gSoundUnownedAt,as gSoundUnowned for soundPlayAt
+0x80115F88,gSoundUnownedRaw,as gSoundUnowned for soundPlayRaw
+0x80115F90,gAudioScheduler,given to schedTaskQueue
+0x80115F94,gAudioManagerHeap,the heap of the synthesizer's configuration
+0x80115F98,gAudioManager,command lists and output buffers and thread and queues and globals
+0x80116220,gAudioClient,the audio thread's entry with the scheduler
+0x80116230,gAudioStack,the audio thread's stack of 0x3000 bytes
+0x80119230,gDmaState,the buffers in use and the free ones
+0x80119240,gDmaBuffers,fifty of 0x14 bytes
+0x80119628,gAudioMinFrameSize,the frame size less 16
+0x8011962C,gAudioFrameSize,samples in a retrace rounded up to 16
+0x80119630,gAudioMaxFrameSize,the frame size and 112
+0x80119634,gAudioCmdCount,set by the synthesizer's frame
+0x80119638,gAudioCheckOffset,counted up while the program is summed
+0x80119640,gDmaIoMessages,one for each buffer
+0x80119AF0,gDmaQ,osPiStartDma's queue
+0x80119B08,gDmaMessages,gDmaQ's fifty messages
+0x800DC680,gAudioFrame,counted by audioDmaAge
+0x800DC684,gDmaNext,transfers started this frame
+0x800DC688,gAudioCmdList,0 and 1 by turns
+0x800DC68C,gAudioCheckFailed,set when the program's sum is not the one kept
+0x800DC690,gAudioCheckSum,the sum kept
+0x800DC694,gAudioCheckSize,bytes summed
+0x800DC698,gAudioLastData,the buffer given to the interface last
+0x800DC69C,gAudioLastSize,its bytes
+0x800DC6A0,gAudioFirstTime,tested when the interface ran dry
+0x800DC6B0,gSoundList,head and tail and free sound states
+0x800DC6BC,gSoundPlayer,points to the sound player at 0x80119BD0
+0x800DC6C0,gSoundMasterVolume,at most 256
+0x800DC6C4,gSoundVoices,sounds with a voice
+0x80119C28,gSoundGroups,the volume groups' volumes
+0x80119C30,gVehicleSlots,the two other racers heard
+0x80119C38,gVehicleSound,the engine at work
+0x80119C3C,gVehicleRacer,the racer at work
+0x800DC6D0,gVehicleSoundsOn,vehicleSoundUpdate does nothing when 0
+0x800DC6D4,gVehicleSlotTimer,ticks until a slot may be taken again
+0x800DC6D8,gVehicleSlotsFresh,the slots are cleared once
+0x80119C40,gSoundDefs,the table soundGetTable gives
+0x80119C44,gSoundPoints,the points in use
+0x80119C48,gSoundPointPool,forty of 36 bytes
+0x80119C4C,gSoundPointsFree,index of the last free point
+0x80119C50,gSoundPointsUnused,the free points
+0x80119C58,gSoundLines,seven of 0x180 bytes
+0x8011A6D8,gReverbLines,seven of 0xC0 bytes
+0x8011AC18,gLineJinglesOff,set by lineJinglesStop
+0x800DC6E0,gSoundPointCount,points in use

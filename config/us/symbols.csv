@@ -1,0 +1,101 @@
+addr,name,evidence
+0x8006F64C,guMtxXFMF,same code as libultra libultra/gu/mtxxfm.c
+0x800C78D0,osGetCount,same code as libultra libultra/os/getcount.s
+0x800C8600,osAiSetFrequency,same code as libultra libultra/io/aisetfreq.c
+0x800C8820,osCreateMesgQueue,same code as libultra libultra/os/createmesgqueue.c
+0x800C8850,osCreateThread,same code as libultra libultra/os/createthread.c
+0x800C89A0,osStartThread,same code as libultra libultra/os/startthread.c
+0x800C8BB0,osRecvMesg,same code as libultra libultra/os/recvmesg.c
+0x800C8CF0,osVirtualToPhysical,same code as libultra libultra/os/virtualtophysical.c
+0x800C8D70,osAiSetNextBuffer,same code as libultra libultra/io/aisetnextbuf.c
+0x800C8E20,osAiGetLength,same code as libultra libultra/io/aigetlen.c
+0x800C8E30,osSendMesg,same code as libultra libultra/os/sendmesg.c
+0x800C8F80,osPiStartDma,same code as libultra libultra/io/pidma.c
+0x800C9B30,__d_to_ll,same code as libultra libultra/libc/llcvt.c
+0x800C9B4C,__f_to_ll,same code as libultra libultra/libc/llcvt.c
+0x800C9B68,__d_to_ull,same code as libultra libultra/libc/llcvt.c
+0x800C9C08,__f_to_ull,same code as libultra libultra/libc/llcvt.c
+0x800C9CA4,__ll_to_d,same code as libultra libultra/libc/llcvt.c
+0x800C9CBC,__ll_to_f,same code as libultra libultra/libc/llcvt.c
+0x800C9CD4,__ull_to_d,same code as libultra libultra/libc/llcvt.c
+0x800C9D08,__ull_to_f,same code as libultra libultra/libc/llcvt.c
+0x800C9DA0,bcopy,same code as libultra libultra/libc/bcopy.s
+0x800CC840,osSetThreadPri,same code as libultra libultra/os/setthreadpri.c
+0x800CC920,guPerspectiveF,same code as libultra libultra/gu/perspective.c
+0x800CCB50,guPerspective,same code as libultra libultra/gu/perspective.c
+0x800CCBB0,osSetEventMesg,same code as libultra libultra/os/seteventmesg.c
+0x800CCC20,osContInit,same code as libultra libultra/io/controller.c
+0x800CCE18,__osContGetInitData,called by osContInit
+0x800CCEE8,__osPackRequestData,same code as libultra libultra/io/controller.c
+0x800CCFE0,osContStartReadData,same code as libultra libultra/io/contreaddata.c
+0x800CD0A4,osContGetReadData,same code as libultra libultra/io/contreaddata.c
+0x800CD14C,__osPackReadData,same code as libultra libultra/io/contreaddata.c
+0x800CD240,__osSpSetStatus,same code as libultra libultra/io/spsetstat.c
+0x800CD600,__osSiCreateAccessQueue,called by osContInit
+0x800CD650,__osSiGetAccess,called by osContStartReadData
+0x800CD694,__osSiRelAccess,called by osContStartReadData
+0x800CD6C0,__osSiRawStartDma,same code as libultra libultra/io/sirawdma.c
+0x800CE170,memcpy,same code as libultra libultra/libc/string.c
+0x800CE19C,strlen,same code as libultra libultra/libc/string.c
+0x800CE1C4,strchr,same code as libultra libultra/libc/string.c
+0x800CEA60,__ull_rshift,same code as libultra libultra/libc/ll.c
+0x800CEAC8,__ull_div,same code as libultra libultra/libc/ll.c
+0x800CEB04,__ll_lshift,same code as libultra libultra/libc/ll.c
+0x800CEB6C,__ll_div,same code as libultra libultra/libc/ll.c
+0x800CEBC8,__ll_mul,same code as libultra libultra/libc/ll.c
+0x800CEBF8,__ull_divremi,same code as libultra libultra/libc/ll.c
+0x800CEC58,__ll_mod,same code as libultra libultra/libc/ll.c
+0x800CECF4,__ll_rshift,same code as libultra libultra/libc/ll.c
+0x800D04E0,bzero,same code as libultra libultra/libc/bzero.s
+0x800D17F0,osInvalDCache,same code as libultra libultra/os/invaldcache.s
+0x800D18A0,osWritebackDCacheAll,same code as libultra libultra/os/writebackdcacheall.s
+0x800D1CA0,osViSetMode,same code as libultra libultra/io/visetmode.c
+0x800D1D10,osViBlack,same code as libultra libultra/io/viblack.c
+0x800D1D80,osViSetEvent,same code as libultra libultra/io/visetevent.c
+0x800D1EF0,_VirtualToPhysicalTask,same code as libultra libultra/io/sptask.c
+0x800D216C,osSpTaskStartGo,same code as libultra libultra/io/sptask.c
+0x800D21B0,osGetTime,same code as libultra libultra/os/gettime.c
+0x800D2260,osViSetSpecialFeatures,same code as libultra libultra/io/visetspecial.c
+0x800D2420,osViSwapBuffer,same code as libultra libultra/io/viswapbuf.c
+0x800D2540,osGetThreadPri,same code as libultra libultra/os/getthreadpri.c
+0x800D2560,__osDisableInt,same code as libultra libultra/os/interrupt.s
+0x800D2580,__osRestoreInt,same code as libultra libultra/os/interrupt.s
+0x800D25A0,osPiRawStartDma,same code as libultra libultra/io/pirawdma.c
+0x800D2C70,__osDequeueThread,same code as libultra libultra/os/thread.c
+0x800D32CC,__osEnqueueAndYield,called by osJamMesg
+0x800D33CC,__osEnqueueThread,called by osSetThreadPri
+0x800D3414,__osPopThread,called by osJamMesg
+0x800D3424,__osDispatchThread,called by osStartThread
+0x800D35B0,__osProbeTLB,same code as libultra libultra/os/probetlb.s
+0x800D3670,__osAiDeviceBusy,same code as libultra libultra/io/ai.c
+0x800D36A0,osJamMesg,same code as libultra libultra/os/jammesg.c
+0x800D37F0,osPiGetCmdQueue,same code as libultra libultra/io/pigetcmdq.c
+0x800D4560,__osSetSR,same code as libultra libultra/os/setsr.s
+0x800D4570,__osGetSR,same code as libultra libultra/os/getsr.s
+0x800D4580,__osSetFpcCsr,same code as libultra libultra/os/setfpccsr.s
+0x800D4590,__osSiRawReadIo,same code as libultra libultra/io/sirawread.c
+0x800D45E0,__osSiRawWriteIo,same code as libultra libultra/io/sirawwrite.c
+0x800D4630,osWritebackDCache,same code as libultra libultra/os/writebackdcache.s
+0x800D46B0,osInvalICache,same code as libultra libultra/os/invalicache.s
+0x800D4730,osMapTLBRdb,same code as libultra libultra/os/maptlbrdb.s
+0x800D4790,osPiReadIo,same code as libultra libultra/io/pireadio.c
+0x800D4840,guMtxF2L,same code as libultra libultra/gu/mtxutil.c
+0x800D4940,guMtxIdentF,same code as libultra libultra/gu/mtxutil.c
+0x800D49C8,guMtxIdent,same code as libultra libultra/gu/mtxutil.c
+0x800D49F8,guMtxL2F,same code as libultra libultra/gu/mtxutil.c
+0x800D4AB0,cosf,same code as libultra libultra/gu/cosf.c
+0x800D4C20,sinf,same code as libultra libultra/gu/sinf.c
+0x800D4DE0,osSetTimer,same code as libultra libultra/os/settimer.c
+0x800D4EC0,__osTimerServicesInit,same code as libultra libultra/os/timerintr.c
+0x800D4F4C,__osTimerInterrupt,same code as libultra libultra/os/timerintr.c
+0x800D50C4,__osSetTimerIntr,same code as libultra libultra/os/timerintr.c
+0x800D5138,__osInsertTimer,same code as libultra libultra/os/timerintr.c
+0x800D52C0,__osSiDeviceBusy,same code as libultra libultra/io/si.c
+0x800D6090,__osViSwapContext,same code as libultra libultra/io/viswapcontext.c
+0x800D6400,__osSpSetPc,same code as libultra libultra/io/spsetpc.c
+0x800D6440,__osSpRawStartDma,same code as libultra libultra/io/sprawdma.c
+0x800D64D0,__osSpDeviceBusy,same code as libultra libultra/io/sp.c
+0x800D6500,__osResetGlobalIntMask,same code as libultra libultra/os/resetglobalintmask.c
+0x800D6560,__osEPiRawWriteIo,same code as libultra libultra/io/epirawwrite.c
+0x800D65B0,osYieldThread,same code as libultra libultra/os/yieldthread.c
+0x800D7460,__osSetCompare,same code as libultra libultra/os/setcompare.s

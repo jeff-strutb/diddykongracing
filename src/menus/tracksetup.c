@@ -1,0 +1,656 @@
+/* tracksetup.c: how a chosen track is raced: the vehicles, race or time trial, how many races, and
+ * the start of the screen shown before a track of the adventure (trackvehicle.c).
+ * gMenuStage of the set-up is a SET_UP_ number.
+ */
+#include "menuselect.h"
+
+#define SET_UP_ADVENTURE -1             /* with every track open: the first or second adventure */
+#define SET_UP_VEHICLES 0
+#define SET_UP_KIND 1                   /* one player: race or time trial */
+#define SET_UP_CONFIRM 2                /* two players: how many races */
+#define SET_UP_CONFIRM_RACES 3
+
+#define TEXT_RACES 136
+#define TEXT_FIRST_ADVENTURE 146        /* the next is the second */
+
+#define SOUND_VEHICLES_TAKEN 305
+#define VOICE_RACE 306
+#define VOICE_TIME_TRIAL_A 321
+#define VOICE_TIME_TRIAL_B 327
+#define TEXTBOX_CLOSE 10000             /* textboxShow */
+#define TEXTBOX_CHALLENGE 60            /* the first world's; one for each */
+
+#define SPRITE_RACES 0
+#define SPRITE_VERSUS 7
+#define SPRITE_COINS 11                 /* 12: of the second adventure */
+
+#define RACE_HUB 5
+
+/* the box for how many races, and the places of the three numbers in it */
+typedef struct RacesBox {
+    MenuBox box;                /* 0x00 */
+    s16 places[3][2];           /* 0x10 */
+} RacesBox;
+
+extern MenuTexture *gVehiclePictures[VEHICLES][3]; /* a vehicle's picture, and its line taken and not */
+extern MenuTexture *gTimeTrialPictures[2][3];   /* the same for race and time trial */
+extern MenuTexture *gPlayerSigns[PLAYERS]; /* the players' signs */
+extern s16 gPlayerSignPlaces[][2];             /* their places by how many players */
+extern s16 gVehicleSignPlaces[];                /* the x of the vehicles' lines by how many players */
+extern RacesBox gTrackRacesBox;
+extern MenuBox gTrackAdventureBox;              /* the box for the adventure */
+extern s16 gTrackVehicleTextures[];                /* the textures and sprites of trackvehicle.c */
+extern s16 gTrackVehicleSprites[];
+
+/* @implements 0x80090ED8 us trackSetUpVoice
+   WHAT IT DOES: says that a race is chosen
+   HOW: once: the handle tells whether it was said
+   WAITS: no
+   entry: frames passed; exit: gTrackRaceVoice */
+void trackSetUpVoice(s32 updateRate) {
+    if (gMenuStage == SET_UP_KIND && gTrackTimeTrial == 0 && gTrackRaceVoice == NULL) {
+        soundPlay(VOICE_RACE, &gTrackRaceVoice);
+    }
+}
+
+/* @draft 0x80090F30 us trackSetUpDraw
+   WHAT IT DOES: draws the set-up of a race over the running level
+   HOW: the records at the top, below them the vehicles for each player, or what gMenuStage asks for
+   WAITS: no
+   entry: frames passed; exit: gMenuDlist */
+void trackSetUpDraw(s32 updateRate) {
+    s32 i;
+    s32 j;
+    s32 y;
+    s32 lineY;
+    s32 place;
+    s32 width;
+    s32 textWidth;
+    s32 glow;
+    s32 offsetY;
+    s32 vehicles;
+    s32 name = 0;               /* three letters and the end */
+    s32 choosingRaces;
+    s16 (*signs)[2];
+    char *title;
+    GameState *state;
+
+    offsetY = 0;
+    choosingRaces = FALSE;
+    state = gameStateGet();
+    if (osTvType == OS_TV_PAL) {
+        offsetY = 12;
+    }
+    if (gMenuControllers == 2 && gTrackColumn < COLUMN_TROPHY && gMenuStage >= SET_UP_CONFIRM) {
+        choosingRaces = TRUE;
+    }
+    screenTurnOff(0, 1);
+    menuSetCamera();
+    cameraDrawFlat(&gMenuDlist, &gMenuMtx);
+    if (gMenuDelay < 0) {
+        if (gTrackShownColumn == COLUMN_TROPHY) {
+            i = SPRITE_TROPHY;
+        } else if (gTrackShownColumn == COLUMN_CHALLENGE) {
+            i = SPRITE_CHALLENGE;
+        } else {
+            i = SPRITE_TRACK;
+        }
+        gMenuSprites[i].trans.x = 0.0f;
+        gMenuSprites[i].trans.y = 0.0f;
+        if (osTvType == OS_TV_PAL) {
+            gMenuModelStretch = 1.2f;
+        }
+        menuSpriteDraw(i);
+        gMenuModelStretch = 1.0f;
+    }
+    if (gMenuDelay >= -22 && gMenuDelay < 31) {
+        if (gMenuDelay < 0) {
+            gMenuSpriteOpacity = gMenuDelay * 16 + 255;
+        } else {
+            gMenuSpriteOpacity = 255;
+        }
+        if (gMenuSpriteOpacity < 0) {
+            gMenuSpriteOpacity = 0;
+        }
+        vehicles = levelGetVehicles(gTrackLevel);
+        title = levelGetName(gTrackLevel);
+        fontSelect(2);
+        fontSetColour(192, 192, 255, 0, gMenuSpriteOpacity);
+        fontSetBackColour(0, 0, 0, 0);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 43, title, ALIGN_CENTRE);
+        glow = gMenuBlink * 8;
+        if (glow > 255) {
+            glow = 511 - glow;
+        }
+        textWindowSetFill(WINDOW_MENU, 255, glow, 0, gMenuSpriteOpacity);
+        if (gMenuStage == SET_UP_ADVENTURE || (gMenuStage == SET_UP_CONFIRM && gTrackColumn == COLUMN_TROPHY && menuSettingBit0())) {
+            width = fontTextWidth(gMenuText[TEXT_FIRST_ADVENTURE], 0, 0);
+            textWidth = fontTextWidth(gMenuText[TEXT_FIRST_ADVENTURE + 1], 0, 0);
+            if (width < textWidth) {
+                width = textWidth;
+            }
+            if (width < gTrackAdventureBox.width) {
+                width = gTrackAdventureBox.width;
+            } else {
+                width += 12;
+            }
+            menuPanelMake(&gMenuDlist, -(width >> 1), 120 - gTrackAdventureBox.y, width, gTrackAdventureBox.height, gTrackAdventureBox.borderWidth,
+                          gTrackAdventureBox.borderHeight, gMenuSpriteOpacity + 0xB0E0C000, gMenuTextures[TEXTURE_PANEL]);
+            menuPanelsSwap();
+            fontSelect(0);
+            y = gTrackAdventureBox.textY + gTrackAdventureBox.y + offsetY + 1;
+            for (i = 0; i != 2; i++) {
+                lineY = y;
+                for (j = 0; j != 4; j += 2) {
+                    if (j == 0) {
+                        fontSetColour(0, 0, 0, 255, gMenuSpriteOpacity >> 1);
+                    } else {
+                        fontSetColour(255, 255, 255, (i == gTrackSecondAdventure) ? glow : 0, gMenuSpriteOpacity);
+                    }
+                    fontDrawAt(&gMenuDlist, 161 - j, lineY, gMenuText[TEXT_FIRST_ADVENTURE + i], ALIGN_CENTRE);
+                    lineY -= 2;
+                }
+                y += 16;
+            }
+        }
+        if (gTrackColumn < COLUMN_TROPHY) {
+            fontSelect(0);
+            fontSetColour(255, 64, 64, 96, gMenuSpriteOpacity);
+            fontDrawAt(&gMenuDlist, 56, offsetY + 72, gMenuText[TEXT_BEST_TIME], 8);
+            fontDrawAt(&gMenuDlist, 56, offsetY + 92, gMenuText[TEXT_BEST_LAP], 8);
+            fontSetColour(255, 128, 255, 96, gMenuSpriteOpacity);
+            nameUnpack(state->recordsC[gTrackVehicles[0]][gTrackLevel], (char *) &name, 3);
+            fontDrawAt(&gMenuDlist, 250, offsetY + 72, (char *) &name, ALIGN_CENTRE);
+            nameUnpack(state->recordsA[gTrackVehicles[0]][gTrackLevel], (char *) &name, 3);
+            fontDrawAt(&gMenuDlist, 250, offsetY + 92, (char *) &name, ALIGN_CENTRE);
+            menuDrawTime(state->recordsD[gTrackVehicles[0]][gTrackLevel], 22, 53, 128, 255, 255, 0);
+            menuDrawTime(state->recordsB[gTrackVehicles[0]][gTrackLevel], 22, 33, 255, 192, 255, 0);
+            if (gMenuStage != SET_UP_ADVENTURE) {
+                if (gMenuControllers == 1) {
+                    textWindowSetBox(WINDOW_MENU, 134, offsetY + 112, 186, offsetY + 137);
+                    textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_MENU);
+                    if (gMenuStage <= SET_UP_VEHICLES) {
+                        texturesDraw(&gMenuDlist, gVehicleSign, 136, offsetY + 114, 255, 255, 255, gMenuSpriteOpacity);
+                    } else {
+                        texturesDraw(&gMenuDlist, gTimeTrialSign, 136, offsetY + 114, 255, 255, 255, gMenuSpriteOpacity);
+                        y = offsetY + 151;
+                        for (i = 0; i != 2; i++) {
+                            if (i == gTrackTimeTrial) {
+                                texturesDraw(&gMenuDlist, gTimeTrialPictures[i][1], 104, y, 255, 255, 255, gMenuSpriteOpacity);
+                            } else {
+                                texturesDraw(&gMenuDlist, gTimeTrialPictures[i][2], 104, y, 255, 255, 255, gMenuSpriteOpacity);
+                            }
+                            y += 24;
+                        }
+                    }
+                } else if (!choosingRaces) {
+                    place = (gMenuControllers - 1) * gMenuControllers;
+                    signs = (s16 (*)[2]) &gPlayerSignPlaces[0][place];
+                    textWidth = gMenuControllers;
+                    for (i = 0; i < textWidth; i++) {
+                        if ((gMenuControllers == 1 && i == gMenuStage) || (gMenuControllers >= 2 && !gTrackReady[i])) {
+                            textWindowSetBox(WINDOW_MENU, signs[0][0] - 2, signs[0][1] + offsetY - 2, signs[0][0] + 50, signs[0][1] + offsetY + 23);
+                            textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_MENU);
+                        }
+                        texturesDraw(&gMenuDlist, gPlayerSigns[i], signs[0][0], signs[0][1] + offsetY, 255, 255, 255, gMenuSpriteOpacity);
+                        signs++;
+                    }
+                }
+                if ((gMenuControllers >= 2 || gMenuStage == SET_UP_VEHICLES) && !choosingRaces) {
+                    place = ((gMenuControllers - 1) * gMenuControllers) >> 1;
+                    y = offsetY + 139;
+                    for (i = 0; i != VEHICLES; i++) {
+                        if (vehicles & (1 << i)) {
+                            for (j = 0; j < gMenuControllers; j++) {
+                                if (i == gTrackVehicles[j]) {
+                                    texturesDraw(&gMenuDlist, gVehiclePictures[i][1], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
+                                } else if (state->courseFlags[gTrackLevel] & COURSE_WON) {
+                                    texturesDraw(&gMenuDlist, gVehiclePictures[i][2], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
+                                } else {
+                                    texturesDraw(&gMenuDlist, gVehiclePictures[i][2], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity / 2);
+                                }
+                            }
+                            y += 24;
+                        }
+                    }
+                }
+                lineY = offsetY + 139;
+                y = lineY;
+                if (gTrackVehicles[0] == VEHICLE_PLANE) {
+                    y += 2;
+                }
+                if (gMenuControllers == 1) {
+                    if (gMenuStage == SET_UP_VEHICLES) {
+                        texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0]][0], 149, y, 255, 255, 255, gMenuSpriteOpacity);
+                    } else {
+                        texturesDraw(&gMenuDlist, gTimeTrialPictures[gTrackTimeTrial][0], 149, lineY, 255, 255, 255, gMenuSpriteOpacity);
+                    }
+                }
+                if (gMenuControllers == 2 && !choosingRaces) {
+                    texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0]][0], 79, y, 255, 255, 255, gMenuSpriteOpacity);
+                    y = lineY;
+                    if (gTrackVehicles[1] == VEHICLE_PLANE) {
+                        y += 2;
+                    }
+                    texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[1]][0], 176, y, 255, 255, 255, gMenuSpriteOpacity);
+                }
+                drawReset(&gMenuDlist);
+                if (gMenuControllers < 3 && !choosingRaces) {
+                    gMenuSprites[SPRITE_VERSUS].trans.y = -52.0f;
+                    if (gMenuControllers == 1) {
+                        gMenuSprites[SPRITE_VERSUS].trans.x = 21.0f;
+                        menuSpriteDraw(SPRITE_VERSUS);
+                    } else {
+                        gMenuSprites[SPRITE_VERSUS].trans.x = -48.0f;
+                        menuSpriteDraw(SPRITE_VERSUS);
+                        gMenuSprites[SPRITE_VERSUS].trans.x = 48.0f;
+                        menuSpriteDraw(SPRITE_VERSUS);
+                    }
+                }
+                if (choosingRaces) {
+                    width = fontTextWidth(gMenuText[TEXT_RACES], 0, 0);
+                    if (gTrackRacesBox.box.width - 12 < width) {
+                        width += 12;
+                    } else {
+                        width = gTrackRacesBox.box.width;
+                    }
+                    menuPanelMake(&gMenuDlist, -(width >> 1), 120 - gTrackRacesBox.box.y, width, gTrackRacesBox.box.height,
+                                  gTrackRacesBox.box.borderWidth, gTrackRacesBox.box.borderHeight, 0xB0E0C0FF, gMenuTextures[TEXTURE_PANEL]);
+                    menuPanelsSwap();
+                    fontSelect(0);
+                    fontSetColour(0, 0, 0, 255, 128);
+                    fontDrawAt(&gMenuDlist, gTrackRacesBox.box.textX + gTrackRacesBox.box.x + 1, gTrackRacesBox.box.textY + gTrackRacesBox.box.y + offsetY + 1,
+                                  gMenuText[TEXT_RACES], ALIGN_CENTRE);
+                    fontSetColour(255, 255, 255, 0, 255);
+                    fontDrawAt(&gMenuDlist, gTrackRacesBox.box.textX + gTrackRacesBox.box.x - 1, gTrackRacesBox.box.textY + gTrackRacesBox.box.y + offsetY - 1,
+                                  gMenuText[TEXT_RACES], ALIGN_CENTRE);
+                    spriteSetFrameDirect(TRUE);
+                    spriteSetMode(FALSE);
+                    for (i = 0; i != 3; i++) {
+                        if (i == gTrackRaces) {
+                            if (gMenuStage < SET_UP_CONFIRM_RACES) {
+                                gMenuSpriteB = gMenuSpriteG = 255 - glow;
+                            } else {
+                                gMenuSpriteG = 0;
+                                gMenuSpriteB = 0;
+                            }
+                        }
+                        gMenuSprites[SPRITE_RACES].trans.x = gTrackRacesBox.places[i][0] + gTrackRacesBox.box.x - 160;
+                        gMenuSprites[SPRITE_RACES].trans.y = -gTrackRacesBox.places[i][1] - gTrackRacesBox.box.y + 120;
+                        gMenuSprites[SPRITE_RACES].frame = i * 2 + 2;
+                        menuSpriteDraw(SPRITE_RACES);
+                        gMenuSpriteG = 255;
+                        gMenuSpriteB = 255;
+                    }
+                    spriteSetMode(TRUE);
+                    spriteSetFrameDirect(FALSE);
+                }
+            }
+        }
+        if (gTrackColumn < COLUMN_TROPHY) {
+            spriteSetMode(FALSE);
+            i = SPRITE_COINS;
+            if (gIsSecondAdventure) {
+                i = SPRITE_COINS + 1;
+            }
+            gMenuSprites[i].trans.y = 42.0f;
+            if ((state->courseFlags[gTrackLevel] & COURSE_WON) || menuSettingBit0()) {
+                gMenuSprites[i].trans.x = -128.0f;
+                menuSpriteDraw(i);
+            }
+            if ((state->courseFlags[gTrackLevel] & COURSE_SILVER_COINS) || menuSettingBit0()) {
+                gMenuSprites[i].trans.x = 120.0f;
+                menuSpriteDraw(i);
+            }
+            spriteSetMode(TRUE);
+        }
+        if (gMenuControllers == 1 && gMenuStage >= SET_UP_VEHICLES && trackFindBonus(gTrackLevel) >= 0) {
+            texturesDraw(&gMenuDlist, gStaffTimeSign, 204, offsetY + 122, 255, 255, 255, gMenuSpriteOpacity);
+            drawReset(&gMenuDlist);
+        }
+        if (gTrackColumn != COLUMN_CHALLENGE && ((gMenuStage == SET_UP_CONFIRM && !choosingRaces) ||
+            (gMenuStage == SET_UP_CONFIRM_RACES && choosingRaces) || gMenuStage == 4)) {
+            fontSelect(2);
+            fontSetColour(255, 255, 255, 0, gMenuSpriteOpacity);
+            if (gTrackColumn >= COLUMN_TROPHY) {
+                offsetY += 24;
+            }
+            fontDrawAt(&gMenuDlist, 160, offsetY + 172, "OK?", ALIGN_CENTRE);
+        }
+        gMenuSpriteOpacity = 255;
+    }
+}
+
+/* @draft 0x80092188 us trackSetUpInput
+   WHAT IT DOES: runs the set-up: the adventure, the vehicles, race or time trial, the start
+   HOW: gMenuStage says what is chosen; a trophy race and a challenge have no vehicles to choose. On
+   the way back the level's view shrinks into its window again
+   WAITS: no
+   entry: frames passed; exit: the choices, gMenuDelay, the next part of the screen */
+void trackSetUpInput(s32 updateRate) {
+    s32 height;
+    s32 old;
+    s32 vehicles;
+    s32 step;
+    f32 scale;
+    s32 i;
+    s32 back;
+    s32 chosen;
+    s32 moved;
+    s32 delay;
+    GameState *state;
+
+    delay = gMenuDelay;
+    state = gameStateGet();
+    if (gTrackVoiceTimer != 0) {
+        gTrackVoiceTimer += updateRate;
+    }
+    if (gTrackColumn == COLUMN_CHALLENGE && gMenuStage != SET_UP_CONFIRM) {
+        gMenuStage = SET_UP_CONFIRM;
+        if (gTrackColumn == COLUMN_CHALLENGE) {
+            textboxShow(gTrackRow + TEXTBOX_CHALLENGE);
+        }
+    }
+    if (gTrackColumn == COLUMN_TROPHY && gMenuStage != SET_UP_ADVENTURE && gMenuStage != SET_UP_CONFIRM) {
+        gMenuStage = SET_UP_CONFIRM;
+    }
+    if (gLevelNameSounds[gTrackLevel] != -1 && gTrackVoiceTimer >= 7) {
+        soundPlay(gLevelNameSounds[gTrackLevel], NULL);
+        gTrackVoiceTimer = 0;
+    }
+    if (gMenuDelay < 0) {
+        step = gMenuDelay + 25;
+        if (step > 20) {
+            step = 20;
+        }
+        if (step < 0) {
+            step = 0;
+        }
+        height = (step + 20) * gScreenHalfHeight / 40;
+        screenSetBox(0, 80 - step * 4, gScreenHalfHeight - height, step * 4 + 240, height + gScreenHalfHeight);
+        scale = (f32) step / 20.0f + 1.0f;
+        gMenuSprites[SPRITE_TRACK].trans.scale = gMenuSpritesStart[SPRITE_TRACK].trans.scale * scale;
+        gMenuSprites[SPRITE_CHALLENGE].trans.scale = gMenuSpritesStart[SPRITE_CHALLENGE].trans.scale * scale;
+        gMenuSprites[SPRITE_TROPHY].trans.scale = gMenuSpritesStart[SPRITE_TROPHY].trans.scale * scale;
+    }
+    if (gMenuDelay > 0) {
+        gTitleVolume -= updateRate * 4;
+    }
+    if (gMenuDelay > 40) {
+        trackSetScreen(TRACKS_DONE);
+    } else if (gMenuDelay < -30) {
+        gMenuCounter = 0;
+        trackSetScreen(TRACKS_CHOOSE);
+        screenSetBox(0, 80, gScreenHalfHeight - (gScreenHalfHeight >> 1), 240, (gScreenHalfHeight >> 1) + gScreenHalfHeight);
+    }
+    screenTurnOn(0, 1);
+    if (delay == 0) {
+        vehicles = levelGetVehicles(gTrackLevel);
+        back = FALSE;
+        chosen = FALSE;
+        moved = FALSE;
+        switch (gMenuStage) {
+            case SET_UP_ADVENTURE:
+                if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
+                    if (gTrackColumn == COLUMN_TROPHY) {
+                        gMenuStage = SET_UP_CONFIRM;
+                    } else {
+                        gMenuStage = SET_UP_VEHICLES;
+                    }
+                    chosen = TRUE;
+                } else if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
+                    gMenuDelay = -1;
+                    back = TRUE;
+                } else if (gMenuStickNewY[ALL_PLAYERS] > 0 && gTrackSecondAdventure) {
+                    gTrackSecondAdventure = 0;
+                    moved = TRUE;
+                } else if (gMenuStickNewY[ALL_PLAYERS] < 0 && !gTrackSecondAdventure) {
+                    gTrackSecondAdventure = 1;
+                    moved = TRUE;
+                }
+                break;
+            case SET_UP_VEHICLES:
+                for (i = 0; i < gMenuControllers; i++) {
+                    if (gMenuButtons[i] & CONT_B) {
+                        back = TRUE;
+                        if (gPlayersReady == 0) {
+                            if (menuSettingBit0()) {
+                                gMenuStage = SET_UP_ADVENTURE;
+                            } else {
+                                gMenuDelay = -1;
+                            }
+                        } else if (gTrackReady[i]) {
+                            gPlayersReady--;
+                            gTrackReady[i] = FALSE;
+                        }
+                    } else if (gMenuButtons[i] & BUTTONS_ACCEPT) {
+                        if (!gTrackReady[i]) {
+                            gTrackReady[i] = TRUE;
+                            gPlayersReady++;
+                            chosen = TRUE;
+                        }
+                    } else if (!gTrackReady[i] && (state->courseFlags[gTrackLevel] & COURSE_WON)) {
+                        old = gTrackVehicles[i];
+                        if (gMenuStickNewY[i] > 0) {
+                            do {
+                                gTrackVehicles[i]--;
+                            } while (!((1 << gTrackVehicles[i]) & vehicles) && gTrackVehicles[i] >= 0);
+                        }
+                        if (gMenuStickNewY[i] < 0) {
+                            do {
+                                gTrackVehicles[i]++;
+                            } while (!((1 << gTrackVehicles[i]) & vehicles) && gTrackVehicles[i] < VEHICLES);
+                        }
+                        if (old != gTrackVehicles[i]) {
+                            if (gTrackVehicles[i] < 0 || gTrackVehicles[i] >= VEHICLES) {
+                                gTrackVehicles[i] = old;
+                            } else {
+                                moved = TRUE;
+                            }
+                        }
+                    }
+                }
+                if (gPlayersReady == gMenuControllers) {
+                    back = FALSE;
+                    chosen = FALSE;
+                    moved = FALSE;
+                    if (gMenuControllers >= 2) {
+                        gMenuStage = SET_UP_CONFIRM;
+                    } else {
+                        gMenuStage = SET_UP_KIND;
+                    }
+                    soundPlay(SOUND_VEHICLES_TAKEN, NULL);
+                }
+                break;
+            case SET_UP_KIND:
+                if (gMenuButtons[0] & BUTTONS_ACCEPT) {
+                    gMenuStage = SET_UP_CONFIRM;
+                    chosen = TRUE;
+                } else if (gMenuButtons[0] & CONT_B) {
+                    gTrackReady[0] = FALSE;
+                    gPlayersReady = 0;
+                    gMenuStage = SET_UP_VEHICLES;
+                    back = TRUE;
+                }
+                if (gMenuStickNewY[0] > 0 && gTrackTimeTrial > 0) {
+                    if (gTrackTimeTrialVoice != NULL) {
+                        soundStop(gTrackTimeTrialVoice);
+                    }
+                    gTrackTimeTrial--;
+                    moved = TRUE;
+                }
+                if (gMenuStickNewY[0] < 0 && gTrackTimeTrial <= 0) {
+                    moved = TRUE;
+                    if (gTrackRaceVoice != NULL) {
+                        soundStop(gTrackRaceVoice);
+                    }
+                    if (randomRange(0, 255) >= 128) {
+                        soundPlay(VOICE_TIME_TRIAL_A, &gTrackTimeTrialVoice);
+                    } else {
+                        soundPlay(VOICE_TIME_TRIAL_B, &gTrackTimeTrialVoice);
+                    }
+                    gTrackTimeTrial++;
+                }
+                break;
+            case SET_UP_CONFIRM:
+            case SET_UP_CONFIRM_RACES:
+                if (gMenuStage == SET_UP_CONFIRM && gMenuControllers == 2 && gTrackColumn < COLUMN_TROPHY) {
+                    if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
+                        gMenuStage = SET_UP_CONFIRM_RACES;
+                        chosen = TRUE;
+                    } else if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
+                        gMenuStage = SET_UP_VEHICLES;
+                        gPlayersReady--;
+                        if (gMenuButtons[0] & CONT_B) {
+                            gTrackReady[0] = FALSE;
+                        } else {
+                            gTrackReady[1] = FALSE;
+                        }
+                        back = TRUE;
+                    } else if (gMenuStickNewX[ALL_PLAYERS] < 0 && gTrackRaces > 0) {
+                        moved = TRUE;
+                        gTrackRaces--;
+                    } else if (gMenuStickNewX[ALL_PLAYERS] > 0 && gTrackRaces < 2) {
+                        moved = TRUE;
+                        gTrackRaces++;
+                    }
+                } else if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
+                    gMenuDelay = 1;
+                    backgroundSetDraw(NULL);
+                    gTrackDrawnBehind = FALSE;
+                    transitionsEnable();
+                    transitionBegin(gFadeMenuOut);
+                    if (gTrackColumn == COLUMN_CHALLENGE) {
+                        textboxShow(TEXTBOX_CLOSE);
+                    }
+                    chosen = TRUE;
+                } else if (gTrackColumn >= COLUMN_TROPHY) {
+                    if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
+                        back = TRUE;
+                        if (gTrackColumn == COLUMN_TROPHY && menuSettingBit0()) {
+                            gMenuStage = SET_UP_ADVENTURE;
+                        } else {
+                            gMenuDelay = -1;
+                        }
+                        if (gTrackColumn == COLUMN_CHALLENGE) {
+                            textboxShow(TEXTBOX_CLOSE);
+                        }
+                    }
+                } else if (gMenuControllers == 1) {
+                    if (gMenuButtons[0] & CONT_B) {
+                        gMenuStage = SET_UP_KIND;
+                        back = TRUE;
+                    }
+                } else if (gMenuControllers == 2) {
+                    if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
+                        gMenuStage = SET_UP_CONFIRM;
+                        back = TRUE;
+                    }
+                } else {
+                    for (i = 0; i < gMenuControllers; i++) {
+                        if (gMenuButtons[i] & CONT_B) {
+                            gPlayersReady--;
+                            gTrackReady[i] = FALSE;
+                            gMenuStage = SET_UP_VEHICLES;
+                            back = TRUE;
+                        }
+                    }
+                }
+                break;
+        }
+        if (back) {
+            soundPlay(SOUND_BACK, NULL);
+        } else if (chosen) {
+            soundPlay(SOUND_SELECT, NULL);
+        } else if (moved) {
+            soundPlay(SOUND_MOVE, NULL);
+        }
+        gameSetVehicle(gTrackVehicles[0]);
+        if (gMenuControllers >= 2 || gTrackColumn >= COLUMN_TROPHY) {
+            timeTrialSet(0);
+        } else {
+            timeTrialSet(gTrackTimeTrial);
+        }
+        gIsSecondAdventure = gTrackSecondAdventure;
+    }
+}
+
+/* @implements 0x80092BE0 us trackFindBonus
+   WHAT IT DOES: finds a level among those with a staff time and tells whether it was beaten
+   HOW: table 28 lists the levels to -1; from bit 4 of gMenuSettings on there is a bit for each
+   WAITS: no
+   entry: the level; exit: its place in the table, -1 when it is not there or its bit is off */
+s32 trackFindBonus(s32 level) {
+    s32 i;
+    s32 found;
+    s8 *levels;
+
+    levels = assetGet(28);
+    i = 0;
+    found = -1;
+    while (levels[i] != -1 && found < 0) {
+        if (level == levels[i]) {
+            found = i;
+        }
+        i++;
+    }
+    if (found >= 0 && !(gMenuSettings & (0x10 << found))) {
+        found = -1;
+    }
+    return found;
+}
+
+/* @draft 0x80092C84 us trackEntryInit
+   WHAT IT DOES: opens the screen shown before a track of the adventure
+   HOW: the level's name is spoken; only a track that was won, or a challenge, is shown with its
+   records and vehicles, otherwise gMenuStage is -1 and the race starts at once
+   WAITS: for the textures from the ROM
+   entry: the state's LevelReturn; exit: gMenuStage, gTrackVehicles[0] */
+void trackEntryInit(void) {
+    s32 level;
+    s32 raceType;
+    GameState *state;
+
+    state = gameStateGet();
+    gTrackLevel = 0;
+    gMenuBlink = 0;
+    gMenuDelay = 0;
+    level = state->levelReturn->levels[0];
+    gTrackVehicles[0] = levelGetVehicle(level);
+    raceType = levelGetRaceType(level);
+    if (raceType == RACE_HUB || raceType == RACE_BOSS || (!(raceType & RACE_CHALLENGE) && !(state->courseFlags[level] & COURSE_WON))) {
+        if (gLevelNameSounds[level] != -1) {
+            soundPlayDelayed(gLevelNameSounds[level], NULL, 1.0f);
+        }
+        gMenuStage = -1;
+    } else {
+        if (gLevelNameSounds[level] != -1) {
+            soundPlayDelayed(gLevelNameSounds[level], NULL, 0.5f);
+        }
+        musicSetVoiceLimit(24);
+        musicPlay(TUNE_TRACKS);
+        musicLock();
+        gMenuStage = 0;
+        menuTexturesLoad(gTrackVehicleTextures);
+        menuSpritesLoad(gTrackVehicleSprites);
+        menuSetPairTextures();
+        gCarSignChosen[0].texture = gMenuTextures[31];
+        gCarSign[0].texture = gMenuTextures[30];
+        gHovercraftSignChosen[0].texture = gMenuTextures[33];
+        gHovercraftSign[0].texture = gMenuTextures[32];
+        gPlaneSignChosen[0].texture = gMenuTextures[35];
+        gPlaneSign[0].texture = gMenuTextures[34];
+        gVehicleSign[0].texture = gMenuTextures[48];
+        gStaffTimeSign[0].texture = gMenuTextures[94];
+        transitionBegin(gFadeMenuIn);
+        gMenuBlink = 0;
+        gMenuDelay = 0;
+        gTrackVoiceTimer = 30;
+        fontLoad(2);
+        menuChangeScene(level, -1, 1);
+    }
+    textWindowClear(WINDOW_MENU);
+    if (levelGetRaceType(level) & RACE_CHALLENGE) {
+        textboxShow(levelGetWorld(level) + 59);
+    }
+}

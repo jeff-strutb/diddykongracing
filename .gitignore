@@ -1,0 +1,9 @@
+build/
+orig/
+references/
+tools/toolchains/ido53/
+__pycache__/
+*.pyc
+*.o
+.DS_Store
+temp*

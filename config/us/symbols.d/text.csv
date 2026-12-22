@@ -1,0 +1,97 @@
+addr,name,evidence
+0x800E31A0,gTransitionsOff,transitionBegin starts nothing while it is set
+0x800E31A4,gTransitionDelay,transitionUpdate counts it down before a transition moves
+0x800E31A8,gTransitionReturns,transitionFadeUpdate turns the fade back once when it is set
+0x800E31AC,gTransitionState,transitionBegin returns it: 0 none and 1 running and -1 over
+0x800E31B0,gTransitionTicks,the transition's duration and counted down by the updates
+0x800E31B4,gTransitionHold,counted down after gTransitionTicks; 0xFFFF never ends
+0x800E31B8,gTransitionDuration,the duration kept for the way back of a fade
+0x800E31BC,gTransitionCovers,1 when the transition's type has not the bit 0x80
+0x800E31C0,gTransitionVertices,transitionShapeBegin makes the two vertex buffers
+0x800E31C8,gTransitionTriangles,transitionShapeBegin makes the two triangle buffers
+0x800E31D0,gTransitionBuffer,transitionUpdate turns it from 0 to 1 and back each frame
+0x800E31D8,gTransitionFlatMode,display list before the full screen rectangle of a fade
+0x800E3230,gTransitionSidesPlaces,places of the shape of kind 1
+0x800E3268,gTransitionEndsPlaces,places of the shape of kind 2
+0x800E32A0,gTransitionBarsOpen,first place of each vertex of kinds 1 and 2
+0x800E32AC,gTransitionBarsClosed,last place of each vertex of kinds 1 and 2
+0x800E32B8,gTransitionBarsCorners,three vertices for each triangle of kinds 1 and 2
+0x800E32D0,gTransitionBarsAlpha,alpha of each vertex of kinds 1 and 2
+0x800E32DC,gTransitionSlantPlaces,places of the shape of kind 5
+0x800E330C,gTransitionSlantOpen,first place of each vertex of kind 5
+0x800E3318,gTransitionSlantClosed,last place of each vertex of kind 5
+0x800E3324,gTransitionSlantCorners,three vertices for each triangle of kind 5
+0x800E3338,gTransitionSlantAlpha,alpha of each vertex of kind 5
+0x800E3344,gTransitionWavesPlaces,places of the shape of kind 4
+0x800E3440,gTransitionWavesClosed,last place of each vertex of kind 4
+0x800E349C,gTransitionWavesOpen,first place of each vertex of kind 4
+0x800E34F8,gTransitionWavesAlpha,alpha of each vertex of kind 4
+0x800E3554,gTransitionWavesCorners,three vertices for each triangle of kind 4
+0x800E3648,gTransitionShapeMode,display list before the vertices of a shape
+0x8012A730,gTransitionKind,the switches of transitionBegin and transitionUpdate and transitionDraw
+0x8012A734,gTransitionR,colour from the transition asked for
+0x8012A735,gTransitionG,colour from the transition asked for
+0x8012A736,gTransitionB,colour from the transition asked for
+0x8012A737,gTransitionA,transitionFadeUpdate writes the fade's alpha there
+0x8012A738,gTransitionFixedR,transitionColourUpdate adds gTransitionStepR to it
+0x8012A73C,gTransitionFixedG,transitionColourUpdate adds gTransitionStepG to it
+0x8012A740,gTransitionFixedB,transitionColourUpdate adds gTransitionStepB to it
+0x8012A744,gTransitionStepR,the colour's difference divided by the ticks
+0x8012A748,gTransitionStepG,the colour's difference divided by the ticks
+0x8012A74C,gTransitionStepB,the colour's difference divided by the ticks
+0x8012A750,gTransitionAlpha,the fade's alpha 0 to 255
+0x8012A754,gTransitionAlphaStep,added to gTransitionAlpha for each tick
+0x8012A758,gIrisWidth,the ellipse's half width in transitionIrisUpdate
+0x8012A75C,gIrisHeight,the ellipse's half height in transitionIrisUpdate
+0x8012A760,gIrisWidthStep,added to gIrisWidth for each tick
+0x8012A764,gIrisHeightStep,added to gIrisHeight for each tick
+0x8012A768,gIrisWidthEnd,gIrisWidth when the time is over
+0x8012A76C,gIrisHeightEnd,gIrisHeight when the time is over
+0x8012A770,gTransitionPlaces,transitionShapeUpdate copies the vertices' places from there
+0x8012A774,gTransitionSteps,added to gTransitionPlaces for each tick
+0x8012A778,gTransitionPlacesEnd,gTransitionPlaces when the time is over
+0x8012A77C,gTransitionVertexCount,vertices of the shape that runs
+0x8012A780,gTextboxIndex,textboxShow reads a part of the text index there
+0x8012A784,gTextboxNext,textboxDraw goes on to the next page when it is set
+0x8012A785,gTextboxTicks,textboxUpdate counts a second down with it
+0x8012A786,gTextboxSeconds,textboxUpdate goes on to the next page when it is over
+0x8012A787,gTextboxButtons,textboxDraw takes no buttons when it is 0
+0x8012A788,gTextboxCommand12,the value of a message's command 12
+0x8012A789,gTextboxShown,textboxState returns 0 without it
+0x8012A78A,gTextboxIgnoreInput,textboxDraw takes no buttons in the first frame
+0x8012A78E,gTextboxPage,textboxDraw skips as many pages
+0x8012A790,gTextboxCount,textboxShow refuses numbers from it on
+0x8012A798,gTextboxBuffers,textboxShow loads messages into them in turn
+0x8012A7A0,gTextboxText,the message that is shown
+0x8012A7A4,gTextboxBuffer,which of gTextboxBuffers is next
+0x8012A7A8,gSubtitleOpacity,subtitlesUpdate fades it between 0 and 256
+0x8012A7AA,gSubtitleFadeSpeed,added to gSubtitleOpacity for each tick
+0x8012A7AC,gSubtitleTime,subtitlesUpdate counts it down and then takes the next lines
+0x8012A7AE,gSubtitleX1,the subtitles' window
+0x8012A7B0,gSubtitleY1,the subtitles' window
+0x8012A7B2,gSubtitleX2,the subtitles' window
+0x8012A7B4,gSubtitleY2,the subtitles' window
+0x8012A7B6,gSubtitleShown,subtitlesUpdate draws the subtitles when it is set
+0x8012A7B8,gSubtitleCount,lines in gSubtitleLines
+0x8012A7BA,gSubtitleKind,the first byte of a subtitle line less 1
+0x8012A7C0,gSubtitleLines,subtitlesNext puts the lines there
+0x8012A7C8,gSubtitleBuffers,textboxShow loads subtitle files into them in turn
+0x8012A7D0,gSubtitleNext,where subtitlesNext reads on
+0x8012A7D4,gSubtitleBuffer,which of gSubtitleBuffers is next
+0x800E3670,gTextboxReady,textboxInit sets it and textboxFree clears it
+0x800E3674,gTextboxNumber,passed with each line of a message as its number
+0x800E3678,gTextboxDelay,textboxUpdate counts it down and then shows gTextboxDelayedText
+0x800E367C,gTextboxDelayedText,textboxShowLater stores the text there
+0x800E3680,gSubtitlesOn,subtitlesUpdate shows nothing without it
+0x8012A7E0,gFontCount,the first word of the font file
+0x8012A7E4,gFonts,the fonts after the font file's first word
+0x8012A7E8,gTextWindows,fontInit makes the eight windows
+0x8012A7EC,gWindowTexts,textWindowAdd looks for a free line there
+0x8012A7F0,gFontTight,fontDrawText takes a pixel from each character's width when it is set
+0x8012A7F4,gWindowSpritesTimer,textWindowsDraw counts it down
+0x800E3690,gTextSetup,display list before all text
+0x800E36C8,gTextMode,display list before the characters
+0x800E36D8,gTextFillMode,display list before a window's rectangles
+0x800E36E8,gWindowSpritesOn,textWindowDraw calls func_8009E9A0 when it is 0
+0x800E36EC,gPowersOfTen,textWriteNumber: 1000000000 to 10
+0x800E3710,gWindowBorder,textWindowDraw: rectangles of a window with round corners

@@ -1,0 +1,4 @@
+field,name,evidence
+wtx_C,movedX,textWindowMoveText adds to it and textWindowDraw adds it to x
+wtx_E,movedY,textWindowMoveText adds to it and textWindowDraw adds it to y
+wtx_1A,windowFlags,textWindowAdd copies the window's flags there

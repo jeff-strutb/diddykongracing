@@ -1,0 +1,105 @@
+addr,name,evidence
+0x800DC884,gShadeByCycle,shadowShadeObject and shadowLitPart read how dark the ground of a colour cycle is there
+0x8011B0CC,gShadowBuffer,shadowsUpdate chooses the buffers of the frame with it
+0x8011B0D0,gWaterEffectBuffer,waterEffectDraw chooses the buffers with it
+0x8011B118,gShadowPointCount,shadowCutBlock counts gShadowPoints with it
+0x8011B120,gShadowPoints,shadowCutBlock keeps the corners inside the square there
+0x8011B320,gShadowEdgePointCounts,shadowClip: the entries of gShadowEdgePoints for each side
+0x8011B330,gShadowEdgePoints,shadowClip keeps where each side cuts an edge: 32 for each side
+0x8011C230,gShadowPieceCount,shadowCutBlock counts gShadowPieces with it
+0x8011C238,gShadowPieces,shadowCutBlock keeps the pieces there: 12 bytes each
+0x8011C3B8,gShadowWaveTriangles,shadowCutWaves has func_800BDC80 fill it: 20 bytes each
+0x8011C8B8,gShadowWavePlanes,shadowCutWaves has func_800BDC80 fill it
+0x8011D0B8,gShadowWavePlaneCount,shadowCutWaves counts gShadowWavePlanes with it
+0x8011D0BC,gShadowPlane,shadowCutBlock: the plane of the triangle being cut
+0x8011D0C0,gShadowTexture,shadowBuild sets it for the batches
+0x8011D0C4,gShadowObject,shadowBuild sets it to the object
+0x8011D0C8,gShadowLift,shadowBuildMesh adds it to every height
+0x8011D0CC,gShadowYMin,shadowBuild: the least height looked at
+0x8011D0CE,gShadowYMax,shadowBuild: the greatest height looked at
+0x8011D0D0,gShadowGroundY,shadowFindGround keeps the highest ground there
+0x8011D0D4,gShadowOpacity,shadowsUpdate: 1 near and 0 far; shadowBuildMesh multiplies alpha by it
+0x8011D0D8,gShadowSize,shadowBuild: the scale of the shadow
+0x8011D0DC,gShadowHalfX,shadowBuild: half the side of the square
+0x8011D0E0,gShadowHalfZ,shadowBuild: half the side of the square
+0x8011D0E4,gShadowArea,shadowBuild: the area of the square
+0x8011D0E8,gShadowShade,shadowCutBlock: the colour cycle of the last piece
+0x8011D0EC,gShadowOneShade,shadowCutBlock clears it when two pieces differ in their colour cycle
+0x8011D0F0,gShadowFadeStart,shadowBuildMesh: the height above ground where a shadow starts to fade
+0x8011D0F4,gShadowFadeLength,shadowBuildMesh: over how much height it fades
+0x8011D320,gShadowTriangleBuffers,shadowsUpdate takes one of the four
+0x8011D330,gShadowTriangles,shadowBuildMesh writes the triangles there
+0x8011D338,gShadowVertexBuffers,shadowsUpdate takes one of the four
+0x8011D348,gShadowVertices,shadowBuildMesh writes the vertices there
+0x8011D350,gShadowBatchBuffers,shadowsUpdate takes one of the four
+0x8011D360,gShadowBatches,shadowBuildMesh writes the batches there
+0x8011D364,gShadowBatchCount,shadowBuildMesh counts the batches
+0x8011D368,gShadowTriangleCount,shadowBuildMesh counts the triangles
+0x8011D36C,gShadowVertexCount,shadowBuildMesh counts the vertices
+0x8011D388,gFogs,fogSet fills one entry of 56 bytes for each viewport
+0x800E3040,gWaveHeights,wavesInit fills this table with the sum of two sines
+0x800E3044,gWavePhases,wavesInit gives each point of the grid two random places in gWaveHeights
+0x800E3048,gWaveTexCoords,wavesUpdate writes the texture places of a part's corners there
+0x800E304C,gWaveEdges,wavesMakeEdges makes nine tables that flatten the waves towards the edge
+0x800E3070,gWaveVertices,wavePatchShade writes the vertices of the water in the buffer of the frame
+0x800E3080,gWaveTriangles,wavesInit lays out the triangles that wavesDraw draws
+0x800E3090,gWaveFlatTriangles,wavesDraw draws these two triangles where a part has no waves
+0x800E30D0,gWaveTexture,wavesAlloc loads the texture the level's header names for the waves
+0x800E30D4,gWaveCells,wavesFindView writes the number of each part near the camera there
+0x800E30D8,gWavePatches,wavesPlacePatches makes one for each block
+0x800E30DC,gWaveVisibleCount,wavesAddBlock counts gWaveVisible with it
+0x800E30E0,gWaveViewPieces,wavesFindView takes the number of a part from it
+0x800E30E4,gWaveViewEdges,wavePatchShade takes from it which of gWaveEdges a part uses
+0x800E30E8,gWaveViewPieces3,wavesInit uses it when 3 by 3 parts are drawn
+0x800E30FC,gWaveViewEdges3,wavesInit uses it when 3 by 3 parts are drawn
+0x800E3110,gWaveViewPieces5,wavesInit uses it when 5 by 5 parts are drawn
+0x800E3144,gWaveViewEdges5,wavesInit uses it when 5 by 5 parts are drawn
+0x800E3178,gWaveDepths,wavesMeasureDepths writes how deep the water is at each corner
+0x800E317C,gWaveDepthsPerPatch,wavesMeasureDepths sets how many depths a patch has
+0x800E3180,gWaveColour,wavesDraw takes the environment colour of the water from it
+0x800E3184,gSwellLists,swellAdd puts the number of a swell in the list of each column it reaches
+0x800E3188,gSwellCount,swellAdd counts the swells with it
+0x800E318C,gSwellColumns,wavesPlacePatches sets how many lists there are
+0x800E3190,gSwells,swellAdd fills an entry
+0x800E3194,gSwellOwners,swellAdd keeps the object of each swell there
+0x800E3198,gWavePowerObject,wavePowerUpdate keeps the last object that changed the power
+0x80129FC0,gWaveDL,wavesDraw keeps its display list there
+0x80129FC4,gWaveMtx,wavesDraw keeps its matrix buffer there
+0x80129FC8,gWaves,wavesReadHeader works the settings of the waves out into it
+0x8012A018,gWaveBuffer,wavesUpdate changes it between 0 and 1 to choose the buffers of the frame
+0x8012A01C,gWaveHeightMin,wavesInit keeps the least height of the table
+0x8012A020,gWaveHeightMax,wavesInit keeps the greatest height of the table
+0x8012A028,gWaveFlatVertices,wavesInit makes the four corners of a flat part for two buffers
+0x8012A078,gWaveViewports,wavesInit keeps how many views there are
+0x8012A07C,gWaterBatch,wavesFindTexture keeps the first batch of moving water
+0x8012A080,gWaterTexture,wavesFindTexture keeps the texture of that batch
+0x8012A084,gWaveScrollU,wavesUpdate moves the texture with it
+0x8012A088,gWaveScrollV,wavesUpdate moves the texture with it
+0x8012A08C,gWaveTileU,wavesInit sets how much of the texture a tile takes
+0x8012A090,gWaveTileV,wavesInit sets how much of the texture a tile takes
+0x8012A094,gWaveMaskU,wavesUpdate keeps gWaveScrollU inside the texture with it
+0x8012A098,gWaveMaskV,wavesUpdate keeps gWaveScrollV inside the texture with it
+0x8012A09C,gWaveTextureTime,wavesUpdate moves the frame of gWaveTexture on with it
+0x8012A0A0,gWaveBlockSizeX,wavesInit copies gWaveBlockWidth to it as a float
+0x8012A0A4,gWaveBlockSizeZ,wavesInit copies gWaveBlockDepth to it as a float
+0x8012A0A8,gWaveBlockWidth,wavesFindTexture takes it from the box of the first block with water
+0x8012A0AC,gWaveBlockDepth,wavesFindTexture takes it from the box of the first block with water
+0x8012A0B0,gWaveBlockX,wavesFindTexture takes it from the box of the first block with water
+0x8012A0B4,gWaveBlockZ,wavesFindTexture takes it from the box of the first block with water
+0x8012A0B8,gWaveTileX,wavesInit divides the block by its tiles
+0x8012A0BC,gWaveTileZ,wavesInit divides the block by its tiles
+0x8012A0C0,gWaveMinX,wavesPlacePatches finds the least x of all blocks
+0x8012A0C4,gWaveMinZ,wavesPlacePatches finds the least z of all blocks
+0x8012A0C8,gWaveMaxX,wavesPlacePatches finds the greatest x of all blocks
+0x8012A0CC,gWaveMaxZ,wavesPlacePatches finds the greatest z of all blocks
+0x8012A0D0,gWaveOriginX,wavesPlacePatches starts the grid of patches there
+0x8012A0D4,gWaveOriginZ,wavesPlacePatches starts the grid of patches there
+0x8012A0D8,gWaveColumns,wavesPlacePatches sets the size of the grid of patches
+0x8012A0DC,gWaveRows,wavesPlacePatches sets the size of the grid of patches
+0x8012A0E0,gWavePatchCount,wavesPlacePatches sets it to the number of blocks
+0x8012A0E8,gWaveRowMasks,wavesPlacePatches sets a bit for each cell whose block has waves
+0x8012A1E8,gWaveVisible,wavesAddBlock lists the patches to draw
+0x8012A5E8,gWaveView,wavesFindView lists the parts of the water near the camera
+0x8012A720,gWavePowerEnd,wavesUpdate ends the change of the power with this value
+0x8012A724,gWavePowerStep,wavesUpdate adds it to the power for each frame
+0x8012A728,gWavePowerTime,wavesUpdate counts the frames of the change down

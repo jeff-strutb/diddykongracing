@@ -1,0 +1,6 @@
+addr,name,evidence
+0x80123580,gMemoryPools,memNewPool fills entry gMemoryPoolCount of it: slots used and allowed and table and size
+0x801235C0,gMemoryPoolCount,memNewPool counts it up and indexes the pools with it
+0x801235C8,gPendingFrees,memFreeLater stores the address and gFreeDelay there
+0x80123DC8,gPendingFreeCount,indexes gPendingFrees
+0x80123DCC,gFreeDelay,memFree frees at once when it is 0

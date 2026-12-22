@@ -1,0 +1,30 @@
+field,name,evidence
+racer_C,animationPlace,the bosses' updates run it on and copy it into the object's animFrame
+racer_68,pathX,racerSlideAlong moves it along the curve through the checkpoints
+racer_6C,pathY,see racer_68
+racer_70,pathZ,see racer_68
+racer_AC,pathStep,racerSlideAlong fits it to the speed
+racer_94,cameraAhead,cameraUpdateChase puts its point so far behind the racer
+racer_C8,cameraSwing,cameraUpdateChase moves the camera sideways by it
+racer_108,door,racerDriveIntoDoor takes its direction and level
+racer_140,itemTarget,set by racerFindTarget and pulled toward by the magnet
+racer_172,balloonKind,the row of asset table 12
+racer_173,balloonUses,counted down at each use
+racer_174,balloonLevel,the column of asset table 12
+racer_175,magnetTime,counted down by racerUpdateMagnet
+racer_178,magnetSound,stopped when racer_175 is 0
+racer_17C,shieldSound,played while racer_18E is above 60
+racer_185,bananas,taken down by racerDropBananas
+racer_188,bananasToDrop,passed to racerDropBananas
+racer_189,shieldKind,1 to 3 by the balloon's level
+racer_18E,shieldTime,counted down; at 0 racer_189 is taken away
+racer_1BA,pathSide,the offset to the side of the middle line
+racer_1BC,pathHeight,the offset above the middle line
+racer_1C8,onBranch,picks the other way in func_8001BA1C
+racer_1CA,pathIndex,indexes a checkpoint's four paths
+racer_1D0,cameraPoint,the camera point beside the track in use
+racer_1F7,opacity,ghostPlay and bossFadeInFront set it
+racer_1FC,wrongWayTime,counted by racerFollowPath while the racer faces backwards
+racer_200,doorTime,counted by racerDriveIntoDoor until the level changes
+racer_201,fullUpdateTime,while not 0 a computer racer is driven and does not slide
+racer_203,boostKind,0 to 2 by the balloon's level; 4 is added with racer_20C

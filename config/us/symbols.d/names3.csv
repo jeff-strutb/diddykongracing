@@ -1,0 +1,183 @@
+addr,name,evidence
+0x00AC9630,gRomFilesEnd,romChecksumPrint adds up the ROM up to it: the end of the files
+0x800DF450,gTrophyFromLobby,trophyRaceStart sets it and trackSelectLoop clears it; with it trophyRankingsLoop goes back to the lobby
+0x800DF454,gMenuModelStretch,the height factor menuSpriteDraw gives matrixPush for a model; 1.2 on PAL
+0x800DF468,gMenuObjectsKeepFrame,while it is 0 menuSpriteDraw gives an object the frame and model of its MenuSprite; nothing sets it
+0x800DF478,gMenuNextLevelSet,with it menuNextLevel answers gMenuNextLevel in the adventure too and clears it
+0x800DF484,gSelectUnused,selectInit clears it and nothing reads it
+0x800DF488,gTrackSelectStartOver,trackSelectInit puts the cursor on the first track when it is set; titleInit sets it
+0x800DF4B4,gMenuSpriteDrawFlags,the flags menuSpriteDraw gives spriteDrawFlat; nothing sets it
+0x800DF4B8,gTracksMode,menuIsTracksMode answers it: 0 in the adventure and 1 in the tracks mode
+0x800DF4C0,gTwoPlayerAdventure,menuIsTwoPlayerAdventure answers it; fileSelectLoop sets it with two controllers
+0x800DF4D4,gMenuNextLevel,menuNextLevel answers it; the level chosen on the track select or of the trophy round
+0x800DF76C,gFadePakCheckOut,pakCheckLoop starts it before it leaves: to black in 10 ticks and held
+0x800DF774,gFadeMenuOut,every menu starts it before it leaves: to black in 18 ticks and held
+0x800DF77C,gFadeMenuIn,every menu starts it when it opens: from black in 18 ticks
+0x800DF7C4,gTitleLogoTextures,numbers of the eleven pictures titleInit puts into gTitleLogo
+0x800DF7DC,gTitleLogo,the name of the game in eleven pieces drawn by titleDraw and pakCheckLoop
+0x800DFA2C,gAudioOptionsTextures,list the sound options give menuTexturesLoad
+0x800DFA38,gAudioOptionsSprites,list the sound options give menuSpritesLoad; it is empty
+0x800DFACC,gPakColours,saveOptionsDrawEntry colours the panel of a pak's file by the controller with it
+0x800DFAE4,gMessagePakMissing,entry 1 of gMessageTexts: CONTROLLER PAK IS NOT PRESENT
+0x800DFAFC,gMessagePakCorrupt,entry 2 of gMessageTexts: CONTAINS CORRUPT DATA and ATTEMPT TO REPAIR
+0x800DFB14,gMessagePakDamaged,entry 3 of gMessageTexts: IRREPARABLY DAMAGED and REFORMAT PAK
+0x800DFB2C,gMessagePakFull,entry 4 of gMessageTexts: CONTROLLER PAK FULL
+0x800DFB40,gMessagePakChanged,entry 5 of gMessageTexts: DIFFERENT CONTROLLER PAK IS INSERTED
+0x800DFB5C,gMessageGhostsFull,entry 6 of gMessageTexts: CANNOT STORE ANY MORE GHOSTS
+0x800DFB74,gMessagePakTryAgain,entry 9 of gMessageTexts: CORRUPT DATA and TRY AGAIN
+0x800DFB8C,gMessageRumbleFound,entry 7 of gMessageTexts: Rumble Pak Detected and insert controller paks now
+0x800DFBA4,gMessageInsertRumble,entry 8 of gMessageTexts: if you wish to use Rumble Paks insert them now
+0x800DFBBC,gMessageSecondAdventure,entry 10 of gMessageTexts: no games for the second adventure until the first is done
+0x800DFC10,gSavePictureGame,saveOptionsDrawEntry draws it for an adventure and the bonuses: a console
+0x800DFC20,gSavePictureTimes,saveOptionsDrawEntry draws it for record times: the face of the clock
+0x800DFC30,gSavePictureGhosts,saveOptionsDrawEntry draws it for ghosts
+0x800DFC40,gSavePictureOther,saveOptionsDrawEntry draws it for a file of another game: a filing cabinet
+0x800DFC50,gSavePictureFree,saveOptionsDrawEntry draws it for an empty slot on a pak: a controller pak
+0x800DFC60,gSavePictureErase,saveOptionsDrawEntry draws it for ERASE: a waste bin
+0x800DFC78,gSaveOptionsTextures,list saveOptionsInit gives menuTexturesLoad
+0x800DFCAC,gSaveOptionsSprites,list saveOptionsInit gives menuSpritesLoad
+0x800DFD94,gPakListWanted,introUpdate sets it when start is held at power on; the pak list then opens without an error too
+0x800DFDA0,gMagicCodesLines,magicCodesDraw writes them: ENTER CODE and CLEAR ALL CODES and CODE LIST and RETURN
+0x800DFDD0,gSelectPlacesFirst,selectInit takes it when neither code bit is set: eight characters
+0x800DFE40,gSelectPlacesWithDrumstick,selectInit takes it with code bit 1 which frog.c sets for Drumstick; its ninth place is character 6
+0x800DFEC0,gSelectPlacesWithTT,selectInit takes it with code bit 0; its ninth place is character 8 whose portrait is the clock
+0x800DFF40,gSelectPlacesAll,selectInit takes it with both code bits: ten characters
+0x800DFFD8,gCautionElements,cautionLoop draws them: CAUTION and eleven lines about the paks
+0x800E0198,gGameSelectTwo,gGameSelectElements with ADVENTURE and TRACKS
+0x800E0278,gGameSelectThree,gGameSelectElements with ADVENTURE and ADVENTURE TWO and TRACKS
+0x800E0398,gFileSelectTextures,list fileSelectInit gives menuTexturesLoad
+0x800E03A4,gFileSelectSprites,list fileSelectInit gives menuSpritesLoad
+0x800E03B0,gFileEmptyNames,fileSelectDraw writes them for a file not used: GAME A to GAME C
+0x800E041C,gArrowUp,menuSetArrowTextures gives it picture 61: an arrow up; entry 0 of gArrows
+0x800E042C,gArrowRight,menuSetArrowTextures gives it picture 60: an arrow to the right; also the mark of the volumes
+0x800E043C,gArrowDown,menuSetArrowTextures gives it picture 63: an arrow down
+0x800E044C,gArrowLeft,menuSetArrowTextures gives it picture 62: an arrow to the left
+0x800E045C,gCarPicture,first of gVehiclePictures: the car in two halves
+0x800E0474,gHovercraftPicture,entry 3 of gVehiclePictures: the hovercraft in two halves
+0x800E048C,gPlanePicture,entry 6 of gVehiclePictures: the plane in two halves
+0x800E04A4,gTimeTrialOnPicture,entry 3 of gTimeTrialPictures: the clock awake in two halves
+0x800E04BC,gTimeTrialOffPicture,first of gTimeTrialPictures: the clock asleep in two halves
+0x800E04D4,gCarSignChosen,entry 1 of gVehiclePictures: the word CAR lit
+0x800E04E4,gCarSign,entry 2 of gVehiclePictures: the word CAR dark
+0x800E04F4,gHovercraftSignChosen,entry 4 of gVehiclePictures: the word HOVER lit
+0x800E0504,gHovercraftSign,entry 5 of gVehiclePictures: the word HOVER dark
+0x800E0514,gPlaneSignChosen,entry 7 of gVehiclePictures: the word PLANE lit
+0x800E0524,gPlaneSign,entry 8 of gVehiclePictures: the word PLANE dark
+0x800E0534,gTimeTrialOnSignChosen,entry 4 of gTimeTrialPictures: the word ON lit
+0x800E0544,gTimeTrialOffSignChosen,entry 1 of gTimeTrialPictures: the word OFF lit
+0x800E0554,gTimeTrialOnSign,entry 5 of gTimeTrialPictures: the word ON dark
+0x800E0564,gTimeTrialOffSign,entry 2 of gTimeTrialPictures: the word OFF dark
+0x800E0574,gPlayerSign1,first of gPlayerSigns: the words PLAYER 1
+0x800E0584,gPlayerSign2,second of gPlayerSigns: the words PLAYER 2
+0x800E0594,gPlayerSign3,third of gPlayerSigns: the words PLAYER 3
+0x800E05A4,gPlayerSign4,fourth of gPlayerSigns: the words PLAYER 4
+0x800E05B4,gVehicleSign,trackSetUpDraw and trackVehicleDraw draw it above the vehicles: the word VEHICLE
+0x800E05C4,gTimeTrialSign,trackSetUpDraw draws it above ON and OFF: the letters T.T.
+0x800E05D4,gTrackFrame,trackPanelsDraw gives it to trackPanelDraw as the frame of a track not won
+0x800E05F4,gTrackFrameWon,trackPanelsDraw gives it to trackPanelDraw as the frame of a track that was won
+0x800E0614,gStaffTimeSign,drawn when trackFindBonus finds the level among those with a staff time: the clock's face
+0x800E0624,gVehiclePictures,three for each vehicle: its picture and its sign chosen and not chosen
+0x800E0648,gTimeTrialPictures,three for off and for on: the picture and the sign chosen and not chosen
+0x800E0660,gPlayerSigns,trackSetUpDraw draws one for each player
+0x800E0678,gArrows,trackPanelDraw draws those whose bit is set: up and right and down and left
+0x800E0688,gPlayerSignPlaces,x and y of gPlayerSigns; trackSetUpDraw starts at n * (n - 1) for n players
+0x800E06B0,gVehicleSignPlaces,x of each player's vehicle signs; trackSetUpDraw starts at n * (n - 1) / 2 for n players
+0x800E06C4,gTrackArrowPlaces,x and y of each of gArrows around a track's window
+0x800E06D4,gTrackArrowPlacesPal,trackPanelDraw takes it for gTrackArrowPlaces on PAL
+0x800E06E4,gTrackRacesBox,trackSetUpDraw: the panel where NUMBER OF RACERS is chosen and the places of 2 and 4 and 6
+0x800E0700,gTrackAdventureBox,trackSetUpDraw: the panel where the first or second adventure is chosen
+0x800E0758,gLevelNameSounds,by level the sound played when it is chosen; -1 is none
+0x800E07C4,gTrackSelectTextures,list trackSelectInit gives menuTexturesLoad
+0x800E07E0,gTrackSelectSprites,list trackSelectInit gives menuSpritesLoad
+0x800E07E8,gTrackSetUpTextures,list loaded when the track select goes on to the set-up
+0x800E0830,gTrackSetUpSprites,list given to menuSpritesLoad with gTrackSetUpTextures
+0x800E0988,gMenuConfirm,the CONFIRM_ state of the question before quitting: none or OK or CANCEL
+0x800E09B0,gGhostMessageBadPak,postRaceSetMessage takes it for all other errors: BAD CONTROLLER PAK
+0x800E09C4,gGhostMessagePakFull,postRaceSetMessage takes it for 4 and 6: CONTROLLER PAK FULL
+0x800E09D8,gGhostMessageNoPak,postRaceSetMessage takes it for 1 and 5: NO CONTROLLER PAK
+0x800E09EC,gGhostMessageCorrupt,postRaceSetMessage takes it for 9: CORRUPT DATA and TRY AGAIN
+0x800E0A04,gGhostMessageInsertPak,postRaceSetMessage takes it for 7: insert the Controller Pak now
+0x800E0A14,gGhostMessageInsertRumble,postRaceSetMessage takes it for 8: insert the Rumble Pak now
+0x800E0A24,gPostRaceTextures,list loaded one a frame by postRaceLoadStep and at once by raceTallyInit
+0x800E0A40,gPostRaceSprites,list given to menuSpritesLoad with gPostRaceTextures
+0x800E0A50,gPortraitKrunch,first of gPortraits: picture 50 is the crocodile
+0x800E0A60,gPortraitBumper,entry 1 of gPortraits: picture 51 is the badger
+0x800E0A70,gPortraitTiptup,entry 2 of gPortraits: picture 52 is the turtle
+0x800E0A80,gPortraitConker,entry 3 of gPortraits: picture 53 is the squirrel
+0x800E0A90,gPortraitTimber,entry 4 of gPortraits: picture 54 is the tiger
+0x800E0AA0,gPortraitBanjo,entry 5 of gPortraits: picture 55 is the bear
+0x800E0AB0,gPortraitDrumstick,entry 6 of gPortraits: picture 56 is the rooster
+0x800E0AC0,gPortraitPipsy,entry 7 of gPortraits: picture 57 is the mouse
+0x800E0AD0,gPortraitTT,entry 8 of gPortraits: picture 58 is the clock
+0x800E0AE0,gPortraitDiddy,entry 9 of gPortraits: picture 59 is the monkey
+0x800E0AF0,gPortraits,by character: every menu draws a racer's portrait from it
+0x800E0BCC,gPlaceNames,raceTallyDraw writes them before the rows: 1ST to 8TH
+0x800E0F6C,gNameAlphabet,nameUnpack and namePack: the letter of each 5 bit number of a name
+0x800E0FA4,gPostRaceInitialsLetter,postRaceLoop gives it to nameEntryStart to keep the letter it stands at
+0x800E0FA8,gPostRaceInitials,postRaceLoop lets them be entered and packs them into the records; DKR at first
+0x800E0FAC,gPostRaceTakeName,fileSelectLoop sets it; postRaceLoop then copies the player's name to gPostRaceInitials once
+0x800E0FB0,gFileNameLetter,fileSelectLoop gives it to nameEntryStart to keep the letter it stands at
+0x800E0FB4,gTrackVehicleTextures,list trackEntryInit loads and trackvehicle.c frees
+0x800E0FD8,gTrackVehicleSprites,list given to menuSpritesLoad with gTrackVehicleTextures
+0x800E0FE8,gTrophyWorld,the world of the trophy race; 0 outside one
+0x800E0FEC,gTrophyRound,its round 0 to 3; indexes the world's row of the trophy table
+0x800E1024,gTrophyRankingsTextures,list trophyRankingsInit gives menuTexturesLoad
+0x800E1040,gTrophyRankingsSprites,list trophyRankingsInit gives menuSpritesLoad
+0x800E153C,gGhostPanelWorld1,first of gGhostPanels: ten pieces of sand with footprints
+0x800E1594,gGhostPanelWorld2,second of gGhostPanels: ten pieces of a beach with shells
+0x800E15EC,gGhostPanelWorld3,third of gGhostPanels: ten pieces with snowflakes
+0x800E1644,gGhostPanelWorld4,fourth of gGhostPanels: ten pieces of a wall with leaves
+0x800E169C,gGhostPanelWorld5,fifth of gGhostPanels: ten pieces of a sky with stars
+0x800E1708,gGhostMenuTextures,list ghostMenuInit gives menuTexturesLoad
+0x800E174C,gGhostMenuSprites,list ghostMenuInit gives menuSpritesLoad
+0x800E1768,gCutsceneMenuTextures,list cutsceneMenuInit gives menuTexturesLoad: the portraits
+0x800E1780,gCreditsShadeMode,display list creditsDrawShade runs before its rectangle
+0x800E17D8,gCreditsTextures,list creditsInit gives menuTexturesLoad
+0x800E17F0,gCreditsSprites,list creditsInit gives menuSpritesLoad; it is empty
+0x800E1B4C,gCreditsByCode,magicCodesLoop sets it for the credits code; creditsInit takes other last texts and clears it
+0x800E1DE8,gFadeLogosOut,logosLoop starts it at the end of the makers' names: to black in 120 ticks and held
+0x800E1DF0,gCopyrightText,logosLoop writes it: (C) COPYRIGHT RARE 1997
+0x800E1E08,gFadeDemoOut,titleLoop starts it 60 frames before a demo ends: to black in 52 ticks and held
+0x800E1E10,gSaveAdventureSuffix,saveOptionsDrawEntry puts it between a name and the letter of the file: (ADV.
+0x800E1E2C,gStatusTextures,list dialogueTT loads for its status page
+0x800E1E40,gStatusSprites,list dialogueTT gives menuSpritesLoad for its status page
+0x801263C8,gMenuUnused,menuOpen clears it and nothing reads it
+0x80126470,gMenuUnusedValue,menuOpen sets it to 0xD000 and magicCodesInit to 0; nothing reads it
+0x801267E8,gMenuButtonsAll,fifth entry of gMenuButtons: the buttons of all players together
+0x80126810,gMenuVoicesLast,third and fourth entry of gMenuVoices; menuOpen clears them
+0x80126828,gMenuUnusedByte,menuOpen clears it and nothing reads it
+0x80126838,gMenuStickNewYAll,fifth entry of gMenuStickNewY: the steps of all players together
+0x801268DC,gCastUnused,cleared with gCastTime by titleInit and titleLoop; nothing reads it
+0x80126928,gTrackUnusedWidth,trackPanelsDraw sets it to 64 which is the width of a piece of gTrackFrame; nothing reads it
+0x8012692C,gTrackUnusedHeight,trackPanelsDraw sets it to 32 which is the height of a piece of gTrackFrame; nothing reads it
+0x80126BD0,gCreditsUnused,creditsInit clears it and nothing reads it
+0x80126BF0,gPostRaceOptions,the texts to choose from after a race and in the tally and the trophy rankings
+0x80126C14,gPostRaceOptionCount,how many of gPostRaceOptions there are
+0x80126C30,gCodeTable,asset 65: the count of the magic codes then where the letters and the name of each begin
+0x80126C38,gCodeCount,the first word of gCodeTable
+0x8012A78C,gTextboxUnused,textboxInit sets it to -1 and nothing reads it
+0x8012CD90,__osContLastCmd,osContInit and osContStartReadData and the pak and EEPROM calls store their serial command there
+0x8012CDE0,__osPfsPifRam,the 64 byte serial block the controller pak calls send and receive
+0x8000E0B0,ghostSaveProblem,hudDrawTimeTrial writes CAN'T SAVE GHOST for 1 and PAK FULL for 2 and PAK DAMAGED for 3
+0x8001B2E0,ghostGetObject,answers D_8011AD34 where racersSpawn puts the object of the player's ghost
+0x800C73E0,sceneLoadPending,answers D_800E3770: set by sceneLoadStart and cleared by the thread after menuChangeScene
+0x800C73F0,sceneLoadTick,counts D_800E377C down from 4 and at 0 sends the loading thread its message
+0x800C7458,sceneLoadStart,keeps the level and cutscene for the loading thread; 0 when one is still pending
+0x800CD290,osPfsIsPlug,asks every controller for its status and gives a bit for each with a pak
+0x800CD770,__osContAddressCrc,the 5 bit checksum of a pak address put into its low bits
+0x800CD8F0,__osContRamWrite,sends serial command 3 with 32 bytes for a pak block; blocks 1 to 6 only when forced
+0x800CDCA0,__osContRamRead,sends serial command 2 and gives back the 32 bytes of a pak block
+0x800CE050,bcmp,compares a number of bytes by words where it can: 0 when equal else 1; no stop at a 0
+0x800CE210,osEepromProbe,1 when the status of the cartridge's serial channel has 0x8000
+0x800CE280,osEepromRead,serial command 4: eight bytes of an EEPROM block below 65 into the buffer
+0x800CE580,osEepromWrite,serial command 5: eight bytes from the buffer into an EEPROM block below 65
+0x800CED20,osPfsInit,asks for the status then fills the OSPfs and reads its id and runs the checker and sets the bit initialized
+0x800CEFDC,osPfsReadWriteFile,file and direction and offset and size in 32 byte steps with __osContRamRead and __osContRamWrite
+0x800CF3E0,osPfsFreeBlocks,counts the pages marked 3 in every bank and gives them times 256 bytes
+0x800CF530,osPfsChecker,pakRepair calls it; reads the pak's tables and writes repaired ones
+0x800CFF90,osPfsReFormat,pakFormat calls it with pak and queue and channel; writes a new id area and tables
+0x800D0390,osPfsNumFiles,counts the used entries of the directory and gives its size
+0x800D0580,osPfsFileState,fills an OSPfsState for a file number
+0x800D0870,osPfsDeleteFile,finds a file by company and game and name and extension and frees its pages
+0x800D0E80,osPfsFindFile,looks through the directory for company and game and name and extension
+0x800D1040,osPfsAllocateFile,makes a directory entry after osPfsFindFile and osPfsFreeBlocks

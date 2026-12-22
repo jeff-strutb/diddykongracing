@@ -1,0 +1,26 @@
+field,name,evidence
+racer_1E6,slideSide,carDrive sets it to -1 or 1 with R and the stick; the car slides to that side
+racer_1DB,spins,carSpin counts one off for each full turn
+racer_187,hitKind,carTakeHit switches on it and clears it
+racer_1ED,squashTime,carTakeHit sets 60 ticks and holds the throttle at 0 while it runs
+racer_1E2,wheelsDown,racerCollideWheels counts the bits of racer_1E3 into it
+racer_1E3,wheelBits,one bit for each wheel that touches in racerCollideWheels
+racer_1DC,wheelSurfaces,racerCollideWheels stores the surface under each of the four wheels; 255 is none
+racer_D8,wheelPlaces,racerCollideWheels keeps the four wheels' places from frame to frame
+racer_B4,throttle,racerUpdatePedals sets 1 with A and lets it fade
+racer_B8,brake,racerUpdatePedals raises it with B
+racer_C0,waterDepth,racerUpdate sets how far the racer is under the water's height
+racer_1E1,steering,the smoothed stick that turns the car
+racer_1A0,heading,the yaw without the body's turn racer_1A2
+racer_1A2,bodyYaw,added to racer_1A0 for the object's yaw
+racer_1A4,groundRoll,the roll without the lean racer_1A6
+racer_1A6,lean,added to racer_1A4 for the object's roll
+racer_196,cameraYaw,the camera functions keep the camera's yaw in it
+racer_16A,headYaw,racerUpdate moves it towards racer_16C
+racer_16C,headYawWanted,racerLookAt points it at another racer
+racer_1D2,bounceTime,racerCollideWheels sets 7 ticks at a hard wall and racer_11C and racer_120 push meanwhile
+racer_1D3,boostTime,carDrive holds the throttle at 1 while it runs
+racer_1F2,animationState,carUpdateAnimation switches on it
+racer_154,carrier,racerUpdateAsPlane gives that object the racer's place
+racer_148,holder,racerFollowObject puts the racer on it
+racer_158,loopNode,racerUpdateLoop steers for it

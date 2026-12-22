@@ -1,0 +1,11 @@
+field,name,evidence
+racer_194,lapShown,hudDrawLaps writes it plus one as the lap; hudDrawTimeTrial lists the times of the laps before it
+racer_1AE,place,hudDrawPosition shows it during the race
+racer_1F8,turnSign,hudDrawTurnSign chooses the sign by it
+racer_1F9,turnSignTime,counted down by hudDrawTurnSign while the sign is shown
+racer_202,silverCoins,hudDrawCoins draws the coins from it on grey; eight are all
+lvl_BC,hudOff,bit 0: hudDrawAll leaves the map out; bit 1: hudDrawView draws nothing
+model_24,minimapAngle,hudDrawAll turns the marks by it; in degrees
+model_30,minimapOriginX,added by hudPlaceMapMark in the levels that are not mirrored
+model_32,minimapOriginY,added by hudPlaceMapMark in the levels that are not mirrored
+model_38,minimapColour,hudLoadMap takes red green and blue from it

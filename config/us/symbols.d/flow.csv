@@ -1,0 +1,113 @@
+addr,name,evidence
+0x80000300,osTvType,the word the boot code leaves at 0x80000300: 0 selects the PAL sizes
+0x80120AC0,gCameras,cameraPlace fills entry gActiveCamera; 4 more follow for cutscenes
+0x80120CE0,gViewLayout,cameraSetLayout takes 0 to 3 and gives 1 to 4 views
+0x80120CE4,gActiveCamera,indexes gCameras
+0x80120CE8,gViewCount,1 to 4 by gViewLayout
+0x80120CF0,gCameraTrans,the transform given to the matrix makers
+0x80120D08,gMatrixSlot,shifted by 6 into the matrix command of matrixDrawWorld
+0x80120D0C,gSpriteFrameDirect,when 0 the frame is scaled by the sprite's count over 256
+0x80120D10,gCameraFov,the fovy last given to guPerspectiveF
+0x80120D14,gCutsceneCameraOn,adds 4 to the camera's index
+0x80120D15,gFlatSpriteAspect,spriteDrawFlat then multiplies by the aspect D_80126174
+0x80120D18,gCameraShakeOn,cameraLoadMatrices then adds field 0x30 to the height
+0x80120D1C,gMatrixDepth,indexes gMatrixStack
+0x80120D20,gCameraRelDepth,indexes gCameraRelX Y Z
+0x80120D28,gCameraRelX,matrixPush stores the camera's x in the model's space
+0x80120D40,gCameraRelY,matrixPush stores the camera's y in the model's space
+0x80120D58,gCameraRelZ,matrixPush stores the camera's z in the model's space
+0x80120D6C,gPerspNorm,second argument of guPerspectiveF
+0x80120D70,gMatrixStack,five pointers set to gMatrixStackData by cameraInit
+0x80120D88,gMatrixStackFixed,the RSP matrix of each depth: loaded again by matrixPop
+0x80120DA0,gMatrixStackData,five matrices of 64 bytes
+0x80120EE0,gPerspective,guPerspectiveF writes it
+0x80120F20,gViewProjection,product of gViewMatrix and gPerspective
+0x80120F60,gViewMatrix,made from the camera turned round
+0x80120FA0,gCameraMatrix,made from the camera itself
+0x80120FE0,gPerspectiveFixed,gPerspective in the RSP's form
+0x80121020,gCameraMatrixFixed,gCameraMatrix in the RSP's form
+0x80121060,gModelMatrix,matrixPush makes the model's matrix there
+0x801210A0,gModelViewMatrix,the model's matrix times gViewProjection
+0x800DD060,gScreenFlipped,cameraSetViewport then turns both scales over
+0x800DD064,gScreens,screenSetBox and the others fill entry 0 to 3
+0x800DD134,gViewportSet,0 or 1; screensUpdate changes it each frame
+0x800DD138,gSpriteVertex,the one vertex of a sprite drawn by its own matrix
+0x800DD148,gViewports,20 viewports of 16 bytes
+0x800DD288,gFlatCamera,the camera of cameraDrawFixed
+0x800DD2A0,gFlatModel,the model transform of cameraDrawFixed
+0x800DD2B8,gFlatMatrix,cameraDrawFlat loads it
+0x800DD2F8,gCameraZooms,cameraSetZoom stores there and in the camera
+0x80121160,gLevelTable,the index file being read: levels then names then racers' tables
+0x80121164,gLevelId,levelLoad stores the level it ends with
+0x80121168,gLevelHeader,file 23 at the level's offset
+0x8012116C,gLevelNames,pointers into gLevelNameData
+0x80121170,gLevelCount,entries of file 22 before the -1 less one
+0x80121174,gWorldCount,the highest world in the headers and one more
+0x80121178,gWorldHubs,the level with race type 5 of each world
+0x8012117C,gLevelInfos,6 bytes for each level taken from its header
+0x80121180,gRaceTypeCounts,levelListInit counts the headers' race types
+0x801211C0,gAiTable,file 0 at the offset chosen by levelLoadAi
+0x801211C8,gLevelStack,levelPush stores four numbers for a level put aside
+0x800DD310,gLevelNameData,file 25
+0x800DD314,gHubVehicle,the vehicle when world 0 is left; used on the way back
+0x800DD318,gLevelIsTimeTrial,set when func_8009EC80 says so for a race or challenge
+0x800DD31C,gLevelIsRace,1 for race types 0 and 8
+0x800DD320,gViewportCodeSum,the sum of the bytes of func_80068158
+0x800DD324,gViewportCodeSize,340: the size of func_80068158
+0x800DD328,gLevelStackTop,indexes gLevelStack
+0x800DD32C,gLevelPopped,set by levelPop; levelLoad then adds no cutscene
+0x800DD330,gBossReplay,2 when a boss cutscene is seen again
+0x801211F0,gGfxBuffers,buffersInit stores the two pieces of memory it gets there
+0x801211F8,gGfx,gameFrame sets it to this frame's buffer and every drawing function moves it on
+0x80121200,gMtxBuffers,behind the display list in each buffer
+0x80121208,gMtx,this frame's matrices
+0x80121210,gVertexBuffers,entries of 10 bytes by the counts at 0x800DD3C0
+0x80121218,gVertices,this frame's vertices
+0x80121220,gTriangleBuffers,entries of 16 bytes by the counts at 0x800DD3E0
+0x80121228,gTriangles,this frame's triangles
+0x80121250,gLevelReturn,raceTakeExit fills it from the exit taken
+0x80121260,gScheduler,the first argument of func_80079350
+0x801214E8,gSchedStack,its end is the stack given to func_80079350
+0x801234E8,gFrameIndex,0 or 1; indexes the buffers
+0x801234EC,gGameMode,gameFrame chooses what runs by it
+0x801234F0,gMenuHasScene,0 when the menu answered -2; menuFrame then draws no level
+0x801234F4,gNextLevel,first argument of gameLoadLevel
+0x801234F8,gLoadRequest,raceUpdate then loads gNextLevel
+0x801234FC,gLeaveRequest,raceUpdate then leaves the level
+0x80123500,gNextPlayers,second argument of gameLoadLevel
+0x80123504,gNextEntrance,third argument of gameLoadLevel
+0x80123508,gNextCutscene,gameLoadLevel passes it to func_8006B250
+0x8012350C,gBuffersFor,buffersMake does nothing when it is the same
+0x80123510,gGameState,gameStateInit makes it and func_8006EA90 returns it
+0x80123514,gMenuKeepsScene,menuFreeScene and gameOpenMenu leave the level alone while it is set
+0x80123515,gPaused,set when start is pressed in a race
+0x80123516,gAfterRace,func_80095728 (the menu after a race) runs while it is set
+0x80123518,gNextVehicle,fourth argument of gameLoadLevel
+0x8012351C,gLoadedVehicle,func_8006B250 stores the vehicle it used
+0x80123520,gIntroCount,counts the first eight frames
+0x80123524,gExitKind,what raceUpdate does when gExitTimer ends
+0x80123525,gExitLevel,becomes gNextLevel when gExitTimer ends
+0x80123528,gGfxCount,the entry of gGfxCounts in use
+0x8012352C,gMtxCount,the entry of gMtxCounts in use
+0x80123530,gTriangleCount,the entry of gTriangleCounts in use
+0x80123534,gVertexCount,the entry of gVertexCounts in use
+0x80123538,gResetClient,the client given to the scheduler with gResetQueue
+0x80123544,gResetMessage,the one slot of gResetQueue
+0x80123548,gResetQueue,gameResetPressed reads it
+0x80123560,gResetPressed,1 once a message came on gResetQueue
+0x800DD374,gStartAlwaysDown,raceUpdate then acts as if start were pressed
+0x800DD37C,gSaveRequests,bits given to func_8006A1C4 each frame which gives back what is left
+0x800DD380,gFrameAnswer,func_80077A54's answer: 8 makes the display list be built again
+0x800DD384,gJoypadError,func_8006A10C's answer at the start
+0x800DD38C,gFrameDone,1 when gameFreeLevel already waited for the picture
+0x800DD390,gSceneTimer,raceStartScene sets 44 and raceUpdate counts it down
+0x800DD394,gExitTimer,frames until the level is left
+0x800DD398,gPauseDelay,no pause while it counts down
+0x800DD39C,gFinalScenePlays,set with exit kind 3: level 35 follows the scene
+0x800DD3A0,gSlowDown,gameFrame then counts to ten million
+0x800DD3B0,gGfxCounts,display list entries by the players
+0x800DD3C0,gVertexCounts,vertices by the players
+0x800DD3D0,gMtxCounts,matrices by the players
+0x800DD3E0,gTriangleCounts,triangles by the players
+0x800DD3F0,gSkipFrames,frames that are not sent or shown
+0x800DD404,gUpdateRate,func_8007A98C's answer: 6 at most

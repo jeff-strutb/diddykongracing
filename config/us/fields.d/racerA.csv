@@ -1,0 +1,23 @@
+field,name,evidence
+racer_1C6,aiTime,racerAiPlan and racerAiBattle count it down to the next decision
+racer_1C9,aiWant,racerAiPlan: 0 nothing and 4 hit the racer ahead and 5 hit the one behind
+racer_1CC,aiSkill,racerAiPlan takes it from the level's header by the character
+racer_1CD,aiState,racerAiBattle and racerAiEggs switch on it
+racer_1CE,aiLastNode,racerAiBattle keeps the id of the node it came from; 255 is none
+racer_124,aiSpeed,racerAiPlan works it out from the level's tuning
+racer_209,aiFlags,racerAiPlan: 1 a new balloon and 2 the boost was judged and 4 let go of A
+racer_20B,aiLastPlace,racerAiPlan compares it with the place to hear who passed
+racer_212,arenaFloor,racerAiBattle stores func_8001C418 of the height
+racer_213,stuckTime,racerAiUpdate counts it up while the racer stands
+racer_214,backOutTime,racerAiUpdate reverses while it runs
+racer_215,backOutPause,racerAiUpdate waits for it before it backs out again
+racer_1BE,pathYaw,racerAiRace stores the direction of the course in it
+racer_1C0,pathPitch,racerAiRace stores the slope of the course in it
+racer_1C2,pathYawBefore,racerAiRace copies racer_1BE into it first
+racer_1C4,pathPitchBefore,racerAiRace copies racer_1C0 into it first
+racer_1FB,hopPause,hoverUpdate sets it by the height of a hop and allows none until it is 0
+racer_1E5,floatTime,hoverUpdate sets 5 in water and counts it down
+racer_C4,buoyancy,hoverUpdate lifts the craft by racer_C0 times it
+racer_168,moveYaw,hoverUpdate stores the direction of the velocity
+racer_1E8,steeringY,planeUpdate smooths the stick's y into it as racer_1E1 for x
+racer_1EC,trickWanted,planeUpdate starts a roll or a loop when it is set

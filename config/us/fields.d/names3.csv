@@ -1,0 +1,15 @@
+field,name,evidence
+elem_18,typeValue1,menuElementsDraw reads it by the type: text background red; texture scale x; sprite roll; panel width
+elem_1A,typeValue2,menuElementsDraw reads it by the type: text background green; texture scale y; sprite pitch; panel height
+elem_1C,typeValue3,menuElementsDraw reads it by the type: text background blue; sprite yaw; panel border width
+elem_1E,typeValue4,menuElementsDraw reads it by the type: text background opacity; sprite scale; panel border height
+gst_117,isTimeTrial,timesUpdateRecords sets it when D_8011AEF5 says the race was a time trial
+gst_50,playerName,fileSelectLoop unpacks it with nameUnpack as the name of the file
+sav_1,inUse,saveOptionsAddNewGames writes 0 for an empty save file and saveOptionsListSources 1 for one begun; never read
+spr_1A,random1,menuSpriteReset gives it a random number; never read
+spr_1B,random2,menuSpriteReset gives it a random number; never read
+spr_1C,random3,menuSpriteReset gives it a random number; never read
+spr_1D,animFrame,menuSpriteDraw copies it to the object's animFrame
+stp_0,points,trophyRankingsLoop adds the points of each round of a trophy race to it
+stp_12,lapTimes,timesUpdateRecords copies the racer's lapTimes there
+stp_8,placeCounts,raceTallyInit counts how often a player came first to fourth

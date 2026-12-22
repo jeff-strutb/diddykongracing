@@ -1,0 +1,29 @@
+addr,name,evidence
+0x800DD430,gInterruptsGuarded,interruptsOff and interruptsRestore do nothing when it is 0
+0x800DD434,gRandomSeed,randomRange draws the next number from it and stores it
+0x800DD438,gRandomSeedSaved,randomSaveSeed copies gRandomSeed there
+0x800DD43C,gSineTable,mathSin: 1025 entries from 0 to 0x8000 for a quarter turn
+0x800DDC3E,gArctanTable,mathAtan2: 1025 angles from 0 to 0x2000
+0x8011D644,gAnimationDeltas,objectAnimate keeps the part of the way to the next frame for each vertex there
+0x8011B0E4,gHitNormalX,hitListMovePoints stores the normal of the plane hit
+0x8011B0E8,gHitNormalY,hitListMovePoints stores the normal of the plane hit
+0x8011B0EC,gHitNormalZ,hitListMovePoints stores the normal of the plane hit
+0x8011B0F0,gHitSteep,hitListMovePoints sets it when a plane hit has a normal y below 0.45
+0x8011B0F4,gHitMode,hitListMovePoints: 0 lifts points out of floors straight up and 2 ignores steep planes
+0x800E948C,gInflateMasks,inflateCodes: entry n has the n lowest bits set
+0x800E93C0,gInflateOrder,inflateDynamic: the order in which the lengths of the lengths come
+0x800E93D4,gInflateLengthBases,inflateDynamic hands them over with the lengths' codes
+0x800E9412,gInflateLengthExtras,inflateDynamic hands them over with the lengths' codes
+0x800E9432,gInflateDistanceBases,inflateDynamic hands them over with the distances' codes
+0x800E946E,gInflateDistanceExtras,inflateDynamic hands them over with the distances' codes
+0x800E3768,gInflateIn,inflateBlock takes the packed bytes from there
+0x800E376C,gInflateOut,inflateCodes and inflateStored put the unpacked bytes there
+0x8012AAD0,gInflateBits,inflateBlock: bits read and not used yet; the next one is the lowest
+0x8012AAD4,gInflateBitCount,inflateBlock: how many bits gInflateBits holds
+0x8012AAD8,gInflatePoolUsed,inflateBlock sets it to 0 before the tables of a block are made
+0x800E5F60,gHitBehindNow,hitListMovePoints: -0.1; a point whose distance from a plane is less is through it
+0x800E5F64,gHitBehindBefore,hitListMovePoints: -0.1; the same for the place it came from
+0x800E5F68,gHitFloorY,hitListMovePoints: 0.707; a normal with at least this y is a floor
+0x800E5F6C,gHitSteepY,hitListMovePoints: 0.45; a normal with less y is steep
+0x800E5F70,gHitBehindStill,hitListMovePoints: -0.1; the same as gHitBehindNow in the second pass
+0x800EBF60,gBssStart,programStart clears 0x41490 bytes from there

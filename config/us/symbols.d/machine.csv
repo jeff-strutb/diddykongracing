@@ -1,0 +1,133 @@
+addr,name,evidence
+0x800DD050,gSoundOutput,tested by bootPan: 0 pan 1 centre 2 half pan
+0x8011D758,gMainStack,stack of the thread started by bootIdle
+0x8011F760,gIdleThread,thread 1 started by bootMain
+0x8011F910,gMainThread,thread 3 started by bootIdle
+0x801210E0,gJoypadQueue,queue given to osContInit and osContGetReadData
+0x801210F8,gJoypadMsgs,the queue's one message
+0x80121100,gJoypadStatus,given to osContInit
+0x80121110,gJoypads,filled by osContGetReadData
+0x80121128,gJoypadsBefore,copy of gJoypads before the read
+0x80121140,gJoypadPressed,held now and not before
+0x80121148,gJoypadReleased,held before and not now
+0x80121150,gJoypadMap,plug of each player
+0x800DD300,gJoypadNone,set when the first plug does not answer
+0x800DD304,gJoypadMask,masks pressed and released
+0x80123DD0,gRumbleOffBlocks,serial blocks that write 0 to the motor
+0x80123ED0,gRumbleOnBlocks,serial blocks that write 1 to the motor
+0x80123FD0,gRumbleOffData,32 bytes of 0
+0x80123FF0,gRumbleOnData,32 bytes of 1
+0x80124200,gRomRequest,given to osPiStartDma by romCopy
+0x80124218,gRomDoneMsgs,message of gRomDoneQueue
+0x80124220,gRomDoneQueue,romCopy waits on it
+0x80124238,gRomPiMsgs,messages of the PI manager's queue
+0x80124278,gRomPiQueue,queue given to piCreateManager
+0x80124290,gRomTable,table of files loaded by romInit
+0x800DE730,gSchedDone,reply for a finished task
+0x800DE738,gSchedHung,reply for a task that hung
+0x800DE740,gSchedSoundMax,greatest of gSchedSoundLast
+0x800DE744,gSchedSoundSum,sum for the average
+0x800DE748,gSchedSoundAverage,sum divided by 500
+0x800DE74C,gSchedSoundLast,time of the last sound list
+0x800DE750,gSchedRetraces,counted by schedRetrace
+0x800DE754,gSchedRspWait,retraces while the RSP runs a list
+0x800DE758,gSchedRdpWait,retraces while the RDP runs a list
+0x800DE760,gSchedRetraceCount,counted by schedRetrace; its lowest bit picks the sound clients' turn
+0x80126120,gSchedSoundStart,osGetCount when a sound list starts
+0x80126124,gSchedSoundEnd,osGetCount when it ends
+0x80126170,gVideoRefreshRate,50 or 60
+0x80126174,gVideoAspect,1.21 or 1.33
+0x80126178,gVideoHeightScale,1.1 or 1.0
+0x80126180,gVideoMsgs,messages of gVideoQueue
+0x801261A0,gVideoQueue,retraces arrive on it
+0x80126260,gVideoCustomMode,changed copy of a video mode
+0x801262B0,gVideoWidths,from gVideoSizes for each buffer
+0x801262B8,gVideoHeights,from gVideoSizes for each buffer
+0x801262C0,gVideoBuffers,the two frame buffers
+0x801262C8,gVideoDrawIndex,buffer being drawn
+0x801262CC,gVideoMode,stored by videoSetModeNumber
+0x801262D0,gVideoBlackFrames,counts down to osViBlack(0)
+0x801262D4,gVideoDrawBuffer,set by videoSwapBuffers
+0x801262D8,gVideoShowBuffer,given to osViSwapBuffer
+0x801262DC,gVideoDrawDepth,set by videoSwapBuffers
+0x801262E0,gVideoShowDepth,set by videoSwapBuffers
+0x801262E4,gVideoMaxStep,limit of gVideoStep
+0x80126308,gVideoFastFrames,quicker frames in a row
+0x80126309,gVideoStep,retraces to a frame
+0x80126310,gVideoClient,given to schedAddClient
+0x800DE770,gVideoDepthBuffer,allocated once by videoMakeBuffer
+0x800DE77C,gVideoSizes,width and height by mode
+0x800E3740,gPiManager,OSDevMgr filled by piCreateManager
+0x8012A800,gPiThread,thread of the PI manager
+0x8012A9B0,gPiStack,its stack
+0x8012AAB0,gPiEventQueue,PI interrupts arrive on it
+0x8012AAC8,gPiEventMsgs,its message
+0x800E3760,gInflatePool,allocated by inflateInit for the code tables
+0x800E3764,gInflateHeader,allocated by inflateInit for a file's first bytes
+0x800E3768,gInflateIn,next packed byte
+0x800E376C,gInflateOut,next byte unpacked
+0x8012AAD0,gInflateBits,bits read and not used
+0x8012AAD4,gInflateBitCount,how many
+0x8012AAD8,gInflatePoolUsed,entries of gInflatePool in use
+0x801285E0,gCrashStack,stack of the crash thread
+0x801295E0,gCrashThread,started by crashStartThread
+0x80129790,gCrashQueue,fault events arrive on it
+0x801297A8,gCrashMsgs,its messages
+0x801297C8,gCrashPiMsgs,messages of gCrashPiQueue
+0x801297E8,gCrashPiQueue,given to piCreateManager
+0x80129800,gCrashSavedThread,thread read back from the pak
+0x801299B0,gCrashSavedStack,stack read back
+0x80129BB0,gCrashSavedHistory,object history read back
+0x80129FB0,gCrashNotes,written by crashNoteObject
+0x800E3020,gCrashFound,-1 until crashLoad has looked
+0x800E3024,gCrashPage,page crashPrint shows
+0x800E3028,gCrashPageTime,frames the page has been shown
+0x800E2EF0,gPrintMarkNumbers,printFormatList puts bytes round numbers
+0x80127CA0,gPrintFont0,texture 0
+0x80127CA4,gPrintFont1,texture 1
+0x80127CA8,gPrintFont2,texture 2
+0x80127CAC,gPrintX,place of the next character
+0x80127CAE,gPrintY,place of the next character
+0x80127CB0,gPrintBackLeft,left of the background drawn next
+0x80127CB2,gPrintBackTop,top of the background drawn next
+0x80127CB4,gPrintInNumber,between bytes 0x84 and 0x83 characters are 7 wide
+0x80127CB8,gPrintDrawText,0 for backgrounds and 1 for text
+0x80127CBC,gPrintMarginLeft,16 or 32
+0x80127CC0,gPrintMarginRight,width less 16 or 32
+0x80127CC4,gPrintMarginTop,16 or 32
+0x80127CC8,gPrintMarginBottom,height less 16 or 32
+0x80127CCC,gPrintFontLoaded,font in texture memory or -1
+0x80127CD0,gPrintWidth,from videoGetSize
+0x80127CD2,gPrintHeight,from videoGetSize
+0x80127CD8,gPrintBuffer,text of the debug print
+0x801285D8,gPrintCursor,its end
+0x80125EA0,gRcpWaitQueue,reply queue of the calls that wait
+0x80125EB8,gRcpWaitMsgs,its message
+0x80125ED8,gRcpDoneQueue,reply queue of a frame's list
+0x80125F10,gRcpDoneMsgs,its messages
+0x80125F30,gCheckerRed1,first colour of the checks
+0x80125F31,gCheckerGreen1,first colour of the checks
+0x80125F32,gCheckerBlue1,first colour of the checks
+0x80125F33,gCheckerAlpha1,first colour of the checks
+0x80125F34,gCheckerRed2,second colour of the checks
+0x80125F35,gCheckerGreen2,second colour of the checks
+0x80125F36,gCheckerBlue2,second colour of the checks
+0x80125F37,gCheckerAlpha2,second colour of the checks
+0x80125F38,gCheckerWidth,width of a field
+0x80125F3C,gCheckerHeight,height of a field
+0x80125F40,gRcpTasks,tasks of rcpStart
+0x80126020,gRcpOtherTasks,tasks of rcpStartOther
+0x80126100,gRcpSchedQueue,the scheduler's event queue
+0x800DE4B0,gBorderRed,set by backgroundSetBorder
+0x800DE4B4,gBorderGreen,set by backgroundSetBorder
+0x800DE4B8,gBorderBlue,set by backgroundSetBorder
+0x800DE4BC,gFillColour,fill colour of backgroundClear
+0x800DE4C0,gBackgroundStep,added to a row's offset
+0x800DE4C4,gBackgroundTexture1,drawn by backgroundDrawTextures
+0x800DE4C8,gBackgroundTexture2,drawn in every second row
+0x800DE4CC,gCheckerOn,picks backgroundDrawChecker
+0x800DE4D0,gBackgroundDraw,called by backgroundClear
+0x800DE4D4,gRcpTaskIndex,next of gRcpTasks
+0x800DE4D8,gRcpOtherTaskIndex,next of gRcpOtherTasks
+0x800DE4DC,gRcpStarted,rcpWait waits only when set
+0x800CEA8C,__ull_rem,called by printDigits for a 64 bit remainder next to __ull_div

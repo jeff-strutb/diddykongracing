@@ -1,0 +1,30 @@
+addr,name,evidence
+0x8011AD3D,gActorPriority,actorClaimPriority keeps the highest priority asked with there
+0x8011AD53,gActorsHold,actorUpdate does not count a pause down while it is set
+0x8011ADD4,gActorListId,actorsSetListId empties the list of keys when another number is set
+0x8011AEF6,gChallenge,challengeStart sets it to the vehicle plus one and challengeEnd to 0
+0x8011AEF7,gChallengeDelay,challengePrepare sets it to 3 and challengeStart counts it down
+0x8011AEF8,gChallengeOldMusic,challengeStart keeps the header's music there and challengeEnd puts it back
+0x8011AEFC,gChallengeOldInstruments,challengeStart keeps the header's instruments there and challengeEnd puts them back
+0x800DC700,gObjectLogNext,objectLogAdd writes the next number at this place
+0x8011AC20,gObjectLog,objectLogAdd fills it with the last 128 objects' numbers
+0x800DC950,gLights,lightsInit allocates it: pointers to the lights
+0x800DC954,gLightMemory,lightsInit: the lights themselves behind the pointers
+0x800DC958,gLightMax,lightsInit keeps the number asked for
+0x800DC95C,gLightCount,lightAddFromMap counts it up and lightRemove down
+0x800DC960,gLightsOnObject,objectSetLights lists the lights that reach the object there
+0x800DC964,gLightDirections,objectSetLights: the way to each light of length 1
+0x800DC968,gLightsOnObjectCount,objectSetLights counts the lights that reach the object
+0x8011D4C0,gLightDistanceSquare,objectSetLights: the square of the distance to the light in hand
+0x8011D4C4,gLightDX,objectSetLights: the way to the light in hand
+0x8011D4C8,gLightDY,objectSetLights: the way to the light in hand
+0x8011D4CC,gLightDZ,objectSetLights: the way to the light in hand
+0x8011D620,gModelOffsets,modelsInit loads file 28; modelNew reads a model's start and end there
+0x8011D624,gModelSlots,modelNew looks a model up there by its number
+0x8011D628,gFreeModelSlots,modelFreeInstance puts the slots there that can be used again
+0x8011D62C,gModelSlotCount,modelNew counts it up when no slot is free
+0x8011D630,gModelIdCount,modelsInit counts the offsets
+0x8011D634,gFreeModelSlotCount,modelFreeInstance counts it up and modelNew down
+0x8011D638,gModelFirstMotions,modelLoadMotions reads the model's first and the next one's first animation there
+0x8011D63C,gMotionOffsets,modelLoadMotions reads an animation's start and end there
+0x8011D640,gMotionLimit,modelLoadMotions loads no more than that when it is not 0

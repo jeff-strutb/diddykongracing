@@ -1,0 +1,99 @@
+addr,name,evidence
+0x800DF4D8,gDialogueGreeted,set after the first greeting
+0x800DF4DC,gDialogueResult,negated it is the page Taj starts with
+0x800DF4E0,gDialogueOpen,set by dialogueStart and cleared by dialogueEnd
+0x800DF4E4,gDialogueAsked,set by dialogueStart for each talk
+0x800DF4EC,gDialogueDone,next line is written faint
+0x800DF750,gPictureList,file 18: kind and number of each picture
+0x800DF754,gPictureCount,its length
+0x800DF758,gPicturesLoaded,how many are loaded
+0x800E0984,gPauseOptionCount,how many
+0x800E098C,gPausePlayer,the controller that pressed start
+0x800E0990,gPauseColours,window colour by player
+0x800E09A0,gPauseTextColours,text colour by player
+0x800E0BEC,gPostRaceTimes,elements with the times after a race
+0x800E0CEC,gPostRaceOrder,elements with the order after a race
+0x800E0E4C,gPostRaceRecords,elements with the records after a race
+0x800E0F8C,gNameEntryLetter,where the chosen letter is kept
+0x800E0F90,gNameEntryY,argument of nameEntryStart
+0x800E0F94,gNameEntryNameX,argument of nameEntryStart
+0x800E0F98,gNameEntryNameY,argument of nameEntryStart
+0x800E0F9C,gNameEntryFont,argument of nameEntryStart
+0x800E0FA0,gNameEntryCount,letters entered
+0x800E0FE4,gTrophyRacers,racers in the rankings
+0x800E0FF0,gTrophyLastRound,round just raced
+0x800E1004,gTrophyPoints,points of each place: 9 7 5 3 1
+0x800E1048,gTrophyElements,elements of the rankings
+0x800E14BC,gTrophyPlaces,their places by the number of racers
+0x800E16F4,gGhostPanels,panel of each world
+0x800E1754,gGhostPlaces,where the parts of a ghost's panel are
+0x800E17F4,gCreditsScript,commands and numbers of texts
+0x800E1938,gCreditsNames,the texts
+0x800E1A94,gCreditsMakers,texts below the names of the levels
+0x800E1AE4,gCreditsEndings,last texts by how the credits were reached
+0x800E1AF8,gCreditsCodes,bits of the codes that can be told
+0x800E1B50,gCreditsElements,elements of the names
+0x800E1E20,gGhostOutline,four offsets of the dark copies of a name
+0x800E1E28,gStatusShown,1 when the textures were loaded then 2
+0x80126390,gPostRaceTimeName,initials of the best time
+0x80126394,gPostRaceLapName,initials of the best lap
+0x80126398,gGhostSaveWait,frames PLEASE WAIT was shown
+0x8012639C,gGhostSavePage,page after it
+0x801263A4,gGhostMessage,lines about the controller pak
+0x801263F8,gTrophyToAdd,points not yet added
+0x80126418,gTrophyOrderHuman,a player is at that place
+0x80126420,gTrophyRankingHuman,a player is at that place
+0x80126428,gTrophyOrder,racer at each place of the round
+0x80126430,gTrophyRanking,racer at each place by points
+0x80126438,gTrophyWinners,characters given to the trophy cutscene
+0x80126454,gStickXHeld,frames a stick is pushed across
+0x80126458,gStickYHeld,frames a stick is pushed up or down
+0x80126468,gStickXLast,stick of the frame before
+0x8012646C,gStickYLast,stick of the frame before
+0x80126498,gGhostCursor,the chosen ghost
+0x801264D0,gGhostController,whose pak the ghosts are read from
+0x801264D4,gGhostCount,ghosts listed
+0x801264D8,gDialogueCursor,chosen line
+0x801264DC,gGhostFileLevels,level of each ghost on the pak
+0x801264E2,gDialoguePage,page of the talk
+0x801264E4,gGhostFileCharacters,its character
+0x801264EC,gGhostFileVehicles,its vehicle
+0x801264F8,gGhostFileTimes,its time
+0x80126504,gDialogueLines,lines written
+0x80126508,gGhostLevels,levels as sorted
+0x8012650E,gDialogueNextY,y of the next line
+0x80126510,gGhostCharacters,characters as sorted
+0x80126516,gDialogueChosen,answer of the chosen line
+0x80126518,gGhostVehicles,vehicles as sorted
+0x80126520,gGhostTimes,times as sorted
+0x80126540,gGhostOrder,numbers of the files as sorted
+0x80126750,gPictureLoaded,whether each is loaded
+0x801267EC,gCutsceneList,cutscene that plays
+0x80126804,gCutscenePortraits,characters shown beside it
+0x80126824,gCutsceneAtEnd,answer when the list is over
+0x8012683C,gCutsceneOnStart,answer to A or START
+0x80126844,gCutsceneOnBack,answer to B
+0x8012684C,gCutsceneIsIntro,the list is the first of all
+0x80126A40,gPauseOptions,texts the pause menu lists
+0x80126A90,gPostRaceCanSaveGhost,the ghost is offered to be saved
+0x80126A94,gPostRaceShrink,how far the picture has shrunk
+0x80126A98,gPostRaceSaving,the ghost is being saved
+0x80126BB8,gPostRaceBackground,textures behind the small picture
+0x80126BBC,gPostRaceBackground2,the second of them
+0x80126BC0,gPostRaceBackgroundShift,how far they have moved
+0x80126BC4,gCreditsPosition,position in the script
+0x80126BCC,gCreditsScene,level behind the names
+0x80126BD8,gCreditsHold,no names until the next level shows
+0x80126BE0,gCreditsTexts,names are on the screen
+0x80126BE8,gCreditsTime,how long they stay
+0x80126C1C,gPostRaceMessage,lines of the message on the screen
+0x80126C24,gPostRaceMessageLines,how many lines it has
+0x80126C28,gPostRaceKind,first argument of postRaceInit
+0x80126C34,gNameEntryHeld,how long the stick is held
+0x80126C3C,gNameEntryDirection,which way the letters move
+0x80126C48,gNameEntryDone,the name is complete
+0x80126C50,gNameEntryScroll,how far the letters have moved
+0x80126C54,gPostRaceLoadStep,counts the steps of postRaceLoadStep
+0x80126C6C,gNameEntryChosen,the letter used without a caller's place
+0x80126C74,gNameEntryName,the name being entered
+0x80126C78,gNameEntryLength,how many letters it has

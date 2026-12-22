@@ -1,0 +1,59 @@
+addr,name,evidence
+0x800DC918,gLevelModel,trackLoadLevel unpacks the level's model there
+0x800DC91C,gTrackHeader,trackInit keeps the running level's header there
+0x800DC924,gVoidMemory,voidAlloc makes it and voidFree gives it back
+0x800DC92C,gSkyPlaneTriangles,skyDrawPlane reads the corners of its eight triangles there
+0x800DC8AC,gViewPlanePoints,viewPlanesUpdate reads three points for each of three planes
+0x8011B0A0,gTrackDL,trackDraw takes the display list there for all it calls
+0x8011B0A4,gTrackMtx,trackDraw: the next free matrix
+0x8011B0A8,gTrackVtx,trackDraw: the next free vertex
+0x8011B0AC,gTrackTri,trackDraw: the next free triangle
+0x8011B0B0,gTrackCamera,trackDrawView sets it to the camera of the viewport
+0x8011B0B4,gTrackView,trackDraw counts the viewports with it
+0x8011B0B8,gSkyObject,skyCreate makes the object and skyDrawObject draws it
+0x8011B0BC,gBlockIsNear,blockInView sets it when the block is less than 1000 away
+0x8011B0C8,gTrackBuffer,trackDraw turns it from 0 to 1 and back each frame
+0x8011B0D4,gVisibleOffset,trackDrawView takes it from the camera's block: where its row of bits starts
+0x8011B0DC,gSkyObjectOn,skyDrawObject draws only when it is set
+0x8011B0E0,gTrackDrawsBlocks,trackDrawWorld skips the blocks when it is 0
+0x8011B0E1,gVoidR,trackInit copies the header's colour and voidAddWall uses it
+0x8011B0E2,gVoidG,trackInit copies the header's colour and voidAddWall uses it
+0x8011B0E3,gVoidB,trackInit copies the header's colour and voidAddWall uses it
+0x8011B0FC,gTrackBatchFlags,blockDraw ors it into the flags of each batch
+0x8011B100,gTTCamRacer,ttCamUpdate: the player the camera follows
+0x8011B104,gTTCamNode,ttCamUpdate: the camera object in use
+0x8011B108,gTTCamTurnTime,ttCamUpdate: frames left to turn to another player
+0x8011B110,gSkyFrame,skyDrawPlane chooses the sky texture's frame by it
+0x8011B114,gSkyFrameFlags,trackDraw hands it to the texture animation with the sky's texture
+0x8011D0F8,gViewPlanes,viewPlanesUpdate fills three planes and blockInView tests against them
+0x8011D128,gSurfaceHeights,surfaceHeightsAt fills up to 20 of 20 bytes
+0x8011D2B8,gSurfaceHeightOrder,surfaceHeightsAt sorts pointers to gSurfaceHeights there
+0x8011D308,gSurfaceHeightCount,surfaceHeightsAt stores the number found
+0x8011D30C,gLevelModelMemory,trackLoadLevel allocates it and trackFree gives it back
+0x8011D310,gLevelModelOffsets,trackLoadLevel reads the level models' offsets there
+0x8011D370,gHitList,trackLoadLevel allocates it; func_80031130 fills it with blocks and facets
+0x8011D374,gHitSurfaces,trackLoadLevel allocates it; func_80031130 fills it beside gHitList
+0x8011D378,gHitCount,the entries of gHitList
+0x8011D37C,gViewportLayout,trackInit gives it to func_8006652C: how many players the screen is cut for
+0x8011D380,gBlockDistance,blockInView stores the distance to the block's middle
+0x8011D384,gWaveBlockCount,trackInit counts the blocks with waves
+0x8011D468,gViewDirection,func_80031018 stores the direction the camera looks in
+0x8011D474,gVoidBuffers,voidAlloc fills one entry for each viewport
+0x8011D478,gVoidPoints,voidAddPoint keeps them sorted there
+0x8011D47C,gVoidEdges,voidAddPoint numbers two points for each edge there
+0x8011D480,gVoidVertices,voidDraw: the viewport's two vertex buffers
+0x8011D488,gVoidVertexStart,voidAddWall: the first vertex not drawn yet
+0x8011D490,gVoidTriangles,voidDraw: the viewport's two triangle buffers
+0x8011D498,gVoidTriangleStart,voidAddWall: the first triangle not drawn yet
+0x8011D49C,gVoidEdgeCount,voidAddPoint counts it up after two points
+0x8011D49E,gVoidPointCount,voidAddPoint counts it up
+0x8011D4A0,gVoidAcrossX,voidDraw: the direction across the view
+0x8011D4A4,gVoidAcrossZ,voidDraw: the direction across the view
+0x8011D4A8,gVoidAcrossD,voidDraw: the camera's place across the view negated
+0x8011D4AC,gVoidX,voidDraw: a point 250 before the camera
+0x8011D4B0,gVoidZ,voidDraw: a point 250 before the camera
+0x8011D4B4,gVoidFlip,voidDraw: which of the two buffers
+0x8011D4B6,gVoidVertexCount,voidAddWall: the vertices not drawn yet
+0x8011D4B8,gVoidWallCount,voidAddWall counts the walls
+0x8011D4BA,gVoidPointMax,voidAlloc sets it to 175
+0x8011D4BC,gVoidWallMax,voidAlloc sets it to 45 or half

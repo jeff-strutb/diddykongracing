@@ -1,0 +1,13 @@
+field,name,evidence
+racer_1CF,eggsInNest,eggLoop counts it up when an egg lands in the racer's nest and down when it hatches or is taken
+racer_144,heldObject,eggTake puts the egg there and eggLoop follows the racer while it is there
+racer_14C,airZipper,airZipperLoop puts itself there when the racer flies through
+racer_1F5,airZipperHit,airZipperLoop sets it to 1 with racer_14C
+racer_1FE,boxEffect,effectBoxLoop copies the kind of effect from the box's entry
+racer_1FF,boxStrength,effectBoxLoop copies the strength; less towards the top for kind 1
+racer_150,positionArrow,positionArrowLoop puts itself there for a computer's racer
+racer_198,gateYaw,vehicleGateLoop stores the turn of the gate the racer went through
+racer_1D7,vehicleBefore,vehicleGateLoop takes racer_1D6 from it at a gate of kind 0
+racer_204,slowTime,shotLoop sets 60 when a boss's second kind of shot hits
+mdl_14,attachPoints,pigShipLoop: numbers into obj_44 for each attachment point
+mdl_18,attachPointCount,pigShipLoop keeps its index below it

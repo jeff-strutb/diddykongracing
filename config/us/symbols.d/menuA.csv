@@ -1,0 +1,119 @@
+addr,name,evidence
+0x800E1DA4,gPanelVertices,the two vertex buffers menuPanelsAlloc divides among the panels
+0x800E1DAC,gPanelTriangles,the two triangle buffers; the first is what menuPanelsFree frees
+0x80126C2C,gPanels,menuPanelsAlloc fills an entry of 32 bytes for each panel
+0x800E1DB4,gPanelBuffer,picks one of the two buffers; swapped after each frame
+0x800E1DB8,gPanelCount,goes up with each panel made; 0 after drawing
+0x800E1DBC,gPanelMax,the count menuPanelsAlloc was given
+0x800E1DC0,gPanelRepeatU,multiplies widths into texture coordinates
+0x800E1DC4,gPanelRepeatV,multiplies heights into texture coordinates
+0x800E1C70,gPanelSetup,display list run before panels and borders
+0x800E1CA0,gPanelPlainMode,mode commands for a panel without a texture
+0x800E1CB0,gPanelTexturedMode,mode commands for a panel with a texture
+0x800E1CC0,gBorderMode,mode commands before the filled rectangles
+0x800E1CD0,gPanelTriangleVertices,three vertex numbers for each of ten triangles
+0x800E1CF0,gPanelTriangleUvs,six indices of four coordinates for each triangle
+0x800E1D2C,gPanelVertexPlaces,four factors of the sizes for each of twenty vertices
+0x800E1D7C,gPanelShades,colour factors of 256 for the middle and the borders
+0x800E1DC8,gBorderSteps,what is added to a side's rectangle for the next one
+0x800DF49C,gMenuTextTable,offsets of the languages in the text file; the first word is how many texts
+0x800DF4A0,gMenuText,menuLoadText makes it an array of pointers to every text
+0x80126550,gMenuTextures,128 textures by number; func_8009C674 fills it from lists
+0x800DF75C,gMenuSprites,func_8009CA60 draws an entry by number
+0x80126530,gMenuSaves,menuInit makes four states; three are the save files
+0x801263A0,gMenuDlist,menuUpdate copies the caller's display list pointer in and out
+0x801263A8,gMenuMtx,menuUpdate copies the caller's matrix pointer in and out
+0x801263AC,gMenuVertices,menuUpdate copies the caller's vertex pointer in and out
+0x801263B0,gMenuTriangles,menuUpdate copies the caller's triangle pointer in and out
+0x800DF470,gMenuId,the switch of menuOpen and menuUpdate
+0x800DF47C,gMenuDelay,counts frames up to the next screen or down to the last one
+0x801263BC,gMenuBlink,frames modulo 64; makes the chosen line glow
+0x801263C4,gMenuIgnoreInput,set by menuOpen; cleared at the end of a screen's first frame
+0x801263E0,gMenuStage,each screen's own step number
+0x801263D8,gMenuCounter,each screen's own counter
+0x80126C46,gMenuCursor,the chosen line of the sound options
+0x800DF4BC,gMenuControllers,how many controllers menuElementsUpdate reads
+0x8012645C,gMenuStickX,-1 0 or 1 for each controller
+0x80126464,gMenuStickY,-1 0 or 1 for each controller
+0x80126448,gMenuSettings,the 64 bits the setting functions change and the start reads
+0x800DF4A4,gMenuSpriteR,the red menuDrawTime sets before drawing sprites
+0x800DF4A8,gMenuSpriteG,the green menuDrawTime sets before drawing sprites
+0x800DF4AC,gMenuSpriteB,the blue menuDrawTime sets before drawing sprites
+0x800DF4B0,gMenuSpriteA,set from an element's colour share before a sprite is drawn
+0x800DF764,gMenuSpriteOpacity,set from an element's opacity before a sprite is drawn
+0x800DF458,gMenuSkipFade,titleInit reads and clears it: no name at first
+0x800DF46C,gMenuFrames,counts frames; bit 4 makes the text blink
+0x801269D0,gAudioModes,texts 0 to 2: stereo mono headphones
+0x801269E0,gMusicTestText,text 7; two digits are written into it
+0x800DFA3C,gAudioLines,the lines of the sound options
+0x800DFA10,gOptionsLines,the lines of the options
+0x800DF7A4,gTitleLines,the two lines of the title screen
+0x800DFABC,gMusicTestTune,the tune number shown and played
+0x800DFAC0,gSoundVolume,0 to 256; from func_8000317C and to func_80003160
+0x800DFAC4,gMusicVolume,0 to 256; from func_80001AFC and to func_80001A3C
+0x800DFAC8,gAudioMode,0 to 2; given to func_80065BD0
+0x801269FC,gVolumeSound,handle of the sound that plays while the volume is chosen
+0x800DF460,gMenuChoice,the chosen line of the options and of the pak list
+0x800DF798,gElements,the elements menuElementsStart was given
+0x800DF794,gElementsState,in or shown or out or done
+0x80126854,gElementsTimer,frames in the state
+0x80126858,gElementsFramesIn,from the seconds given
+0x8012685C,gElementsFramesShown,from the seconds given
+0x80126860,gElementsFramesOut,from the seconds given
+0x800DF79C,gElementsOffsetY,added to the y of texts and textures
+0x800DF7A0,gElementsSpriteOffsetY,added to the y of the others
+0x80126850,gElementHidden,an element whose content is its address is not drawn
+0x80126450,gLogosTimer,16 seconds counted down by logosLoop
+0x8012686C,gTitleLogoTimer,1 to 32 while the name grows; 0 when it is not shown
+0x80126870,gTitleShown,seconds since the name was at its size
+0x800DF760,gTitleVolume,the music volume titleInit reads; halved while the name comes in
+0x800DF45C,gTitleCursor,0 start or 1 options
+0x80126874,gTitleDemos,table 66: level and players and cutscene of each demo
+0x80126864,gTitleDemo,index of the running demo
+0x80126868,gTitleDemoFrames,frames until the next demo
+0x801268D8,gCastTime,seconds; compared with the four times of a name
+0x801268E0,gCastNumber,index of gCastNames
+0x800DF83C,gCastNames,ten names with times and places
+0x800DF9F4,gCastTrailCount,how many trail entries are in use
+0x800DF9F8,gCastTrailColours,five colour values for each age of a trail entry
+0x80126878,gCastTrail,last places of a moving name
+0x80126A0C,gSaveSources,saveOptionsListSources fills it
+0x80126A04,gSaveTargets,saveOptionsListTargets fills it
+0x80126A08,gSaveSourceCount,entries in gSaveSources
+0x80126A00,gSaveTargetCount,entries in gSaveTargets
+0x80126BD4,gSaveSource,index of the chosen entry above
+0x80126BE4,gSaveTarget,index of the chosen entry below
+0x80126BDC,gSaveSourceScroll,goes a tenth of the way to gSaveSource each frame
+0x80126BEC,gSaveTargetScroll,goes a tenth of the way to gSaveTarget each frame
+0x80126A18,gSavePakState,0 leaves the first pak out; below 0 looks again
+0x80126A1C,gSaveTargetPakState,the same for the second pak
+0x80126A14,gSavePakMissing,error 7 at the last look
+0x80126A10,gSavePakWasMissing,error 7 at the first look
+0x80126A6C,gSavePakFirstLook,set at the start; cleared at the first error 7
+0x80126A20,gSaveFilesFree,the free file count func_80076194 gives for a pak
+0x80126A64,gSaveNames,2048 bytes for the texts of the pak's files
+0x800DFBDC,gMessageTexts,indexed by the error number
+0x80126A70,gMessageText,the entry of gMessageTexts being shown
+0x800DFADC,gMessageError,the low 30 bits of the error
+0x800DFAE0,gMessageController,the top two bits of the error
+0x80126A74,gMessageAnswerCount,texts after the first 0 of a message
+0x80126A78,gMessageAnswer,index of the chosen answer
+0x80126A80,gMessageAnswerLines,the text window's lines of the answers
+0x80126A30,gPakReady,func_80076194 gave no error
+0x80126A34,gPakDamaged,func_80076194 gave error 3
+0x80126A38,gPakFull,no bytes or no files free
+0x80126A3C,gPakBad,func_80076194 gave error 9
+0x80126A60,gPakFullTold,set when the full message is shown
+0x80126A68,gPakController,the controller whose pak is listed
+0x80126AA0,gPakFileText,the names as shown; 32 bytes each
+0x80126AE0,gPakFileNames,names func_80075E60 gives
+0x80126B20,gPakFileExtensions,extensions func_80075E60 gives
+0x80126B60,gPakFileTypes,types func_80075E60 gives
+0x80126B70,gPakFileSizes,sizes func_80075E60 gives; divided by 256
+0x80126BB0,gPakPagesFree,free bytes divided by 256
+0x80126BB4,gPakListRows,8 on PAL and 7 on others
+0x80126BC8,gPakMessage,which message is shown
+0x80126C10,gPakDeleteDelay,frames until the chosen file is deleted
+0x80126C18,gPakCheckTimer,frames the name has been shown
+0x80126C20,gPakCheckState,name or list
+0x800DFCB4,gPakMessageElements,pakListPickMessage fills their texts in

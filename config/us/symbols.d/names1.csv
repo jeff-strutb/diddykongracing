@@ -1,0 +1,25 @@
+addr,name,evidence
+0x800DCB50,gCodeCheckSize,racerCheckCode adds up so many bytes of goldenBalloonUpdate
+0x800DCB54,gCodeCheckHeadTurn,racerCheckCode sets 0x800 when the sum is wrong and heads turn by it each frame
+0x800DCDD0,gCodeCheckSum,racerCheckCode compares the sum of the bytes with it
+0x800DCDD4,gDoorFade,racerDriveIntoDoor begins this transition
+0x800DCDE0,gBossClimbSounds,bossClimbUpdate gives it to bossSetSounds
+0x800DCE00,gBossWallSounds,bossWallUpdate gives it to bossSetSounds
+0x800DCE20,gBossHoverSounds,bossHoverUpdate gives it to bossSetSounds
+0x800DCE40,gBossDropSounds,bossDropUpdate gives it to bossSetSounds
+0x800DCE60,gBossDiveSounds,bossDiveUpdate gives it to bossSetSounds
+0x800DCE80,gBossFinalSounds,bossFinalUpdate gives it to bossSetSounds
+0x8011D53C,gHoverCameraRisesFast,hoverUpdateCamera follows upward by a half and not a quarter when it is 1; only 0 is ever stored
+0x8011D544,gRaceOpeningTime,racerInit sets 300 and racerUpdate counts it down once the race runs; the computer keeps its starting lane meanwhile
+0x8011D560,gStartBoostMark,racerStartBoost stores 7 at a boost off the line and racerInit 0; never read
+0x8011D574,gRacerUnusedStat,the racer's number from asset table 11; stored for each racer and never read
+0x8011D578,gMagnetVelX,racerUpdateMagnet works out the pull and the vehicles take it as their velocity in x
+0x8011D57C,gMagnetVelZ,the same in z
+0x8011D582,gRacerTalkState,2 when Z is pressed on the talking surface and 1 once that was asked for; 0 lets racerInit place the camera
+0x8011D583,gCameraFliesOut,racerUpdateCamera lets the flight grow and not shrink when it is set
+0x8011D584,gRacersBrake,set in each frame after the finish; the vehicles take 0.65 of their speed and the pad is not read
+0x8011D585,gPlayerStartBoost,racerStartBoost keeps the length of a player's boost off the line and gives it to the computer's racers
+0x8011D586,gCameraFlight,racerUpdateCamera moves it between 0 and 10240 and places the camera by its share
+0x80023568,bossRaceGet,gives the boss's number plus one in a race against a boss and else 0
+0x8002ACC8,hitSetMode,its only statement stores gHitMode
+0x8002ACD4,hitGetNormal,gives gHitNormalX and Y and Z and returns gHitSteep

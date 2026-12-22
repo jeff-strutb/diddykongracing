@@ -1,0 +1,41 @@
+addr,name,evidence
+0x80124010,gPakQueue,func_8006A100's queue; given to every controller pak call
+0x80124018,gPaks,four of 0x68 bytes; the first argument of the controller pak library
+0x801241B8,gRumbles,four of 10 bytes indexed by the controller
+0x801241E0,gRumbleKinds,asset 19: strength and time by the kind of rumble
+0x801241E4,gRumbleOn,set by rumbleEnable; rumbleSet does nothing when 0
+0x801241E5,gRumblePaks,bit set when the rumble pak call succeeds for a controller
+0x801241E6,gRumbleActive,bit set by rumbleSet and cleared when the time is over
+0x801241E7,gRumbleMotorOn,bit set after the motor start call and cleared after the stop call
+0x801241E8,gRumbleScanTimer,counts frames to 120; then the paks are looked for
+0x801241EC,gPackData,packRead takes the next byte from it and packWrite stores there
+0x801241F0,gPackByte,the byte in hand
+0x801241F4,gPackBit,128 down to 1; 0 asks for a new byte
+0x800DE440,gPakNames,allocated by pakListFiles for the texts it gives out
+0x800DE444,gPakLetters,65 letters indexed by the pak's code
+0x800DE488,gPakInitialized,bit set when the pak library's init answers 0
+0x800DE48C,gRumbleReset,while above 0 rumbleTick stops every motor
+0x80126320,gTextureTables,files 5 and 3: offsets of textures ending with -1
+0x80126328,gTextureSlots,700 pairs of number and texture
+0x8012632C,gPalettes,640 bytes filled from file 14
+0x80126330,gTextureSlotCount,slots of gTextureSlots in use
+0x80126338,gTextureCounts,entries of the two tables
+0x80126340,gPaletteBytesUsed,goes up by 32 or 128 with each palette
+0x80126344,gTextureSharesPalette,when set textureLoad loads no palette
+0x80126348,gSpriteTable,file 13: offsets of sprites ending with -1
+0x8012634C,gSpriteSlots,100 pairs of number and sprite
+0x80126350,gSpriteHeader,512 bytes a sprite's file is read into
+0x80126354,gSpriteCount,entries of gSpriteTable
+0x80126358,gSpriteSlotCount,slots of gSpriteSlots in use
+0x80126360,gSpriteVertexNext,where spriteBuildFrame puts vertices
+0x80126364,gSpriteGfxNext,where spriteBuildFrame puts commands
+0x80126368,gSpriteTriangleNext,where spriteBuildFrame puts triangles
+0x8012636C,gTextureHeader,40 bytes a texture's start is read into
+0x80126370,gTextureInSprite,a byte for each texture; made once by textureIsInSprite
+0x80126374,gDrawFlags,the flags last put into the display list
+0x80126378,gDrawFlagsForbidden,taken out of the flags of every texture and sprite
+0x8012637C,gDrawTexture,the texture last put into the display list
+0x80126380,gDrawTextured,0 after a draw mode without texture
+0x80126382,gDrawFlagsUnknown,forces every state to be written once
+0x80126384,gDrawPlain,fog off and the tables at 0x800DF028 and 0x800DF0A8
+0x800DE7C0,gTextureColour,the colour textureLoad allocates with

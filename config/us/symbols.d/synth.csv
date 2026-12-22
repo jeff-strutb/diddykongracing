@@ -1,0 +1,24 @@
+addr,name,evidence
+0x800DCEB0,gFxEnabled,fxPull makes no effect while it is 0; set by fxSetEnabled
+0x800DCEC0,gFxSmallRoom,effect parameters fxNew takes for kind 1
+0x800DCF28,gFxBigRoom,effect parameters fxNew takes for kind 2
+0x800DCFB0,gFxEcho,effect parameters fxNew takes for kind 5
+0x800DCFD8,gFxChorus,effect parameters fxNew takes for kind 3
+0x800DD000,gFxFlange,effect parameters fxNew takes for kind 4
+0x800DD028,gFxNone,effect parameters fxNew takes for any other kind: all zero
+0x800E3780,alGlobals,the synthesizer alInit is given; every audio call goes through it
+0x800C77F0,alHeapDBAlloc,takes count times size from a heap rounded up to 16
+0x800C91AC,alEvtqPostEvent,puts an event into a queue in the order of time
+0x800C92D0,alEvtqNextEvent,takes the first event off a queue and returns its time
+0x800C935C,alEvtqNew,links every item into the free list
+0x800C93D0,alSynAddPlayer,links a player to the synthesizer at the present sample
+0x800C9508,alSynAllocVoice,finds a physical voice for a voice
+0x800C9930,alSynFreeVoice,gives the physical voice back
+0x800C98B0,alSynStopVoice,sends the stop update
+0x800C9650,alSynSetVol,sends the volume update
+0x800C9780,alSynSetPitch,sends the pitch update
+0x800C9810,alSynSetFXMix,sends the effect mix update
+0x800C99E0,alCents2Ratio,powers of the hundredth of a semitone
+0x800C8760,alUnlink,takes an element out of a list
+0x800C8790,alLink,puts an element into a list after another
+0x800C9A30,osSetIntMask,sets the interrupt mask and returns the old one

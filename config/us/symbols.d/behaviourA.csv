@@ -1,0 +1,17 @@
+addr,name,evidence
+0x800DC970,gFadeChanged,wardenLoop starts this transition when the vehicle has changed
+0x800DC978,gFadeWardenGone,wardenLoop starts it before he fades away
+0x800DC980,gFlagCorners,characterFlagLoop makes them the four corners of a flag
+0x800DC9A8,gFishCorners,fishInit copies the places of its six corners from there
+0x800DC9D0,gFishTriangles,fishInit copies the corners and texture places of its eight triangles from there
+0x800DCA50,gCharactersFirst,characterSelectLoop: the eight characters while neither of two is unlocked
+0x800DCA58,gCharactersWithB,the nine of them when only func_8009ECD0 says yes
+0x800DCA64,gCharactersWithA,the nine of them when only func_8009ECB8 says yes
+0x800DCA70,gCharactersAll,all ten of them
+0x800DCA7C,gCharacterFrames,characterSelectLoop counts the 16 frames of a player's number there
+0x800DCA88,gCharacterShown,characterSelectLoop: which of the players on a character is shown
+0x8011D4D0,gTalkerHeight,wardenLoop and timekeeperLoop store their height while they talk; talkerHeight returns it
+0x8011D4D4,gWardenVoice,wardenSpeak keeps the handle of the sound there
+0x8011D4D8,gTimekeeperVoice,timekeeperSpeak keeps the handle of the sound there
+0x8011D4E0,gWardenVehicle,wardenLoop: the vehicle chosen in the menu; 0x80 means that he leaves after the change
+0x8011D4E2,gWardenGreeting,wardenSetGreeting sets the sound that wardenLoop says first

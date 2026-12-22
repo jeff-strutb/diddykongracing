@@ -1,0 +1,22 @@
+addr,name,evidence
+0x8011D590,gGhostNodes,the places ghostRecord writes and ghostPlay reads; three recordings
+0x8011D59C,gGhostRecording,index of the recording ghostRecord writes
+0x8011D59D,gGhostNextRecording,copied into gGhostRecording at the start of a level
+0x8011D59E,gGhostFrames,counted down by ghostRecord to the next place
+0x8011D5A0,gGhostNodeCounts,places written in each recording
+0x8011D5A8,gGhostFull,set when a recording has 360 places
+0x8011D5AC,gGhostLevel,compared with the running level before a ghost is played
+0x8011D5C0,gBossClimbTop,the player's highest place in the climbing boss race
+0x8011D5C4,gBossClimbStage,set to 1 when the player has finished
+0x8011D5C8,gBossSounds,the running boss's list of voices
+0x8011D5CC,gBossClimbStarted,set when the boss has called out at the start
+0x8011D5D0,gBossWallStage,set to 1 when the player has finished
+0x8011D5D1,gBossWallStarted,set when the boss has called out at the start
+0x8011D5E0,gBossHoverStage,set to 1 when the player has finished
+0x8011D5E1,gBossHoverStarted,set when the boss has called out at the start
+0x8011D5F0,gBossDropStage,set to 1 when the player has finished
+0x8011D5F1,gBossDropStarted,set when the boss has called out at the start
+0x8011D600,gBossDiveStage,set to 1 when the player has finished
+0x8011D601,gBossDiveStarted,set when the boss has called out at the start
+0x8011D610,gBossFinalStage,set to 1 when the player has finished
+0x8011D611,gBossFinalStarted,set when the boss has called out at the start

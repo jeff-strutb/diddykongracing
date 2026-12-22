@@ -1,0 +1,117 @@
+field,name,evidence
+blk_2C,normalVertices,blockLight reads a second list of vertices there with normals for places
+cam_1C,distance,the camera functions keep how far the camera is behind the racer in it
+cam_2C,glideZ,what is left of the way in z after a change of mode; added to the place and made smaller each frame
+cam_30,shake,cameraShakeAll sets it; added to the height and turned over with 0.75 of its size
+cam_3A,shakeTime,racerUpdateCamera counts 5 ticks down from one turn of the shake to the next
+chk_36,kind,racerUpdate compares it with 2 and 5 and 6 by the path; the same bytes as kind in racepath.h
+glow_70,state,the same byte as state in BoostEffect; 2 is burning
+glow_72,phase,the same byte as phase in BoostEffect; runs on by the ticks
+glow_74,size,the same number as size in BoostEffect; 1 is full
+gst_17,bossAmuletPieces,bossRaceEnd adds one up to 4 after the second victory over a world's boss
+hdr_5D,wheelPoints,racerUpdate takes gRacerWheels from the asset table with this number
+hdr_pad58,heldAttachPoint,the attachment vertex at which a racer's held object is drawn and let go
+lin_4,infoNumber,copied from the level's header; only levelGetInfo4 gives it and nobody calls that
+lvl_2,waterThrowsCars,not 0: a car in water is thrown back along the path as from surface 10
+lvl_20,aiFiles,levelLoadAi takes the file numbers from it
+lvl_4,maxFrameStep,levelLoad gives the entry for the number of players to videoSetMaxStep
+lvl_4A,speedLimit,racerUpdate keeps forwardSpeed below it when it is not 0
+lvl_4E,vehicleChoices,bits of the vehicles that levelGetVehicles says a level can be raced with
+lvl_4F,checkpointPaths,levelLoad gives the entry of the vehicle to checkpointSetPath
+lvl_8,maxHeight,racerUpdate copies it into gRacerMaxHeight
+lvl_B0,infoNumber,only copied into the list of levels for levelGetInfo4 which nobody calls
+lvl_BA,secondObjectMapId,trackInit loads it as the second map of objects
+racer_10,skidSound,carDrive starts sound 1 in it while the car slides or turns round
+racer_100,wheelY3,height of the fourth wheel in the list that starts at wheelPlaces
+racer_104,wheelZ3,z of the fourth wheel in the list that starts at wheelPlaces
+racer_10C,slideYaw,the angle between heading and the way the car moves; eased to slideSide times 0x2000
+racer_110,lastTurnYaw,carDrive keeps gRacerTurnYaw in it and carFly takes it from there
+racer_11C,bouncePushX,added to the velocity in x while bounceTime runs
+racer_120,bouncePushZ,added to the velocity in z while bounceTime runs
+racer_12C,lapTime1,the second of the lap times; the list starts at lapTimes
+racer_130,lapTime2,the third of the lap times; the list starts at lapTimes
+racer_14,unusedSkidSound,stopped wherever the skid sound starts or stops; nothing starts it
+racer_15C,markerOrLoopNode,racerUpdate puts the marker on the next checkpoint in it and racerUpdateLoop the node it came from
+racer_166,drawPitchWanted,racerEaseAngles stores the pitch it turns drawPitch towards
+racer_16E,counterSteerTime,carUpdate counts how long the stick is held against the slide; over 80 the car spins
+racer_170,itemPictureStill,not 0: the display shows the item at full size without turning it in; nothing sets it
+racer_18,surfaceSound,carDrive starts the looping sound of the surface in it
+racer_184,magnetKind,racerUseItem sets 0 to 2 by the item; picks the colour the magnet is drawn in
+racer_18A,stickShakeTime,while it runs racerUpdate adds a random number to the stick
+racer_18C,hitTime,the car's and the plane's hit set 360 ticks and the updates count it down; nothing else reads it
+racer_195,magnetPulled,racerUseItem sets it on the racer that item 6 pulls towards its user
+racer_19A,loopTime,racerUpdateLoop counts it up and leaves the loop after 600 ticks
+racer_19C,bounceTurn,racerCollideWheels keeps 0x800 or -0x800 and turns the racer by it while it bounces
+racer_19E,cameraYawLag,set to the turn after a half turn; cameraUpdateChase takes it out of the camera's yaw slowly
+racer_1A8,checkpointDistance,how far it is to the next checkpoint; racers with as many checkpoints are ranked by it
+racer_1B0,placeSteadyCount,counts to 2 while racePlace stays the same before place takes it over
+racer_1B2,placeChangeTime,set to 10 ticks when place changes and counted down; nothing else reads it
+racer_1C,unusedCarSound,carUpdate stops it each frame; nothing starts it
+racer_1CB,startVehicle,the vehicle at the start or 0 for any but the first three; never read
+racer_1D1,stickShake,a random number that is added to the stick when braking or shaken
+racer_1D4,trickState,a hovercraft's speed of spinning from -10 to 10; for a plane 1 once a roll or loop is past its middle
+racer_1D5,trickRest,the ticks a plane stays on its back in a loop; for a hovercraft 1 while its body turns back after a spin
+racer_1D9,finishedTime,counted up to 60 ticks once finished is 1
+racer_1DD,wheelSurface1,the surface under the second wheel; the list starts at wheelSurfaces
+racer_1DE,wheelSurface2,the surface under the third wheel; the list starts at wheelSurfaces
+racer_1DF,wheelSurface3,the surface under the fourth wheel; the list starts at wheelSurfaces
+racer_1E0,airState,a plane's roll or loop; a hovercraft's time in the air; for a car how loud it will land
+racer_1E4,objectWheelBits,the wheels that objectHitModels found on an object
+racer_1E7,frameCount,racerUpdate adds one each frame; blinking and shaking go by its low bits
+racer_1EB,doubleTapTime,22 ticks from a press of R; a second press meanwhile asks for a trick
+racer_1EE,skidFrames,carDrive counts frames of skidding up to 16; never read
+racer_1EF,eventFlags,1 a boost off the line and 2 an own weapon hit somebody and 4 a crash; each taken away once answered
+racer_1F0,thrownBack,carUpdate sets it when water throws the car back to the path until three wheels stand
+racer_1F1,tumbling,set by hits that throw the racer up; it turns over and the pad is not read
+racer_1F3,animationFlags,carUpdateAnimation: 4 a boost and 8 a crash and 0x80 running backwards
+racer_1F4,startPressed,set when A is pressed in the last 80 ticks before the start; no boost off the line after that
+racer_1F6,bumpPause,racerBump sets 30 ticks and makes no new sound until it is 0
+racer_1FA,turnRoundSide,1 or -1 while carDrive turns the car half round
+racer_1FD,ttCamNode,the camera point nearest to the racer for the camera that follows the leader
+racer_20,squashSound,racerCollideWheels starts sound 319 in it when something presses the racer down
+racer_206,darkTime,counted down; the racer is drawn darker by it and the stick shakes; nothing sets it
+racer_20C,aNotHeld,set in each frame in which A is not held; boosts begun then get bit 2 in boostKind
+racer_20E,nextSound,racerSetNextSound stores the sound that racerUpdate plays later
+racer_210,nextSoundDelay,racerUpdate counts it down before it plays nextSound
+racer_211,zUsed,set when Z let go of a held object; hides Z until it is pressed anew
+racer_218,itemSound,racerUseItem plays the sound of a thrown weapon in it
+racer_21C,landSound,the landing's sound with its volume
+racer_220,bumpSound,racerBump plays sound 13 in it
+racer_24,voiceSound,racerPlayVoice plays the driver's voice in it
+racer_28,lastVoice,racerPlayVoice does not say the same one twice
+racer_2A,lastVoiceKind,the first sound of the kind racerPlayVoice said last
+racer_34,upSpeed,the velocity along the racer's own up axis
+racer_38,backX,racerSetAxes turns 0 0 1 by the racer's yaw and pitch; forward is negative
+racer_3C,backY,see racer_38
+racer_40,backZ,see racer_38
+racer_44,upX,racerSetAxes turns 0 1 0 by the racer's yaw and pitch
+racer_48,upY,see racer_44
+racer_4C,upZ,see racer_44
+racer_50,sideX,racerSetAxes turns 1 0 0 by the racer's yaw and pitch
+racer_54,sideY,see racer_50
+racer_58,sideZ,see racer_50
+racer_5C,prevX,the racer's place in x stored before the objects move in each frame
+racer_60,prevY,see racer_5C
+racer_64,prevZ,see racer_5C
+racer_74,cameraHeightLag,planeUpdateCamera divides the camera's way in height by it; 8 during a trick and else down to 2
+racer_8,cameraSpeedZoom,follows the forward speed slowly; the cameras add it to their distance
+racer_84,boxPushX,effect 2 of an effect box moves it towards 4 in the direction of boxStrength; added to the velocity
+racer_88,boxPushZ,the same in z
+racer_90,stretchWanted,racerUpdate moves stretch towards it and then sets it to 1
+racer_9C,downZ,racerUpdateGravity turns 0 -1 0 into the racer's own axes; z
+racer_A0,downX,see racer_9C; x
+racer_A4,downY,see racer_9C; y
+racer_B0,wheelTurn,carUpdateWheels adds the speed and shows the wheels' next model for every 5
+racer_D0,drawLift,racerPoseSet adds it to the height the racer is drawn at; hoverUpdate lets it fade
+racer_D4,hoverFall,hoverUpdate stores 7 times the speed of falling up to 35; never read
+racer_DC,wheelY0,height of the first wheel; wheelPlaces is its x
+racer_E0,wheelZ0,z of the first wheel; wheelPlaces is its x
+racer_E4,wheelX1,x of the second wheel in the list that starts at wheelPlaces
+racer_E8,wheelY1,height of the second wheel in the list that starts at wheelPlaces
+racer_EC,wheelZ1,z of the second wheel in the list that starts at wheelPlaces
+racer_F0,wheelX2,x of the third wheel in the list that starts at wheelPlaces
+racer_F4,wheelY2,height of the third wheel in the list that starts at wheelPlaces
+racer_F8,wheelZ2,z of the third wheel in the list that starts at wheelPlaces
+racer_FC,wheelX3,x of the fourth wheel in the list that starts at wheelPlaces
+wpn_9,vehicle,racerDropBananas stores the racer's vehicle in the banana; BananaState has it as vehicle
+wpn_B,state,racerUseItem stores 2 when it lets go of the held egg; Egg has it as state

@@ -1,0 +1,32 @@
+field,name,evidence
+hdr_4E,hideDistance,trackObjectInView hides an object farther from the camera than this; 0 means never
+lvl_3,drawn,trackDrawView sets it to 1 each time it draws a view; nothing reads it
+obj_1A,emittersOn,emitterStart counts it up and emitterStop down
+spr_6,drawFlags,spriteDraw and spriteDrawFlat give it to spriteSetFlags; taken from the flags of a frame's first texture
+task_58,colourA,the makers of tasks write 0xFF0000FF or -1 there; nothing reads it
+task_5C,colourB,the makers of tasks write 0xFF0000FF or 0 there; nothing reads it
+task_60,levelA,the makers of tasks write 255 there; nothing reads it
+task_64,levelB,graphics tasks write 255 there and sound tasks 0; nothing reads it
+task_68,sendsOwnReply,schedReply sends the task's own reply when it is not 0 even if that is NULL
+vs_44,engineFlags,vehicleSoundsUpdate keeps the first engine sound and the idle sound off while bit 0 is set
+vs_98,acceleratedVolume,vehicleSoundCar keeps the first engine's volume there while A is held; nothing reads it
+wave_56,waveTiles,wavesReadHeader copies it to gWaves.tiles
+wave_57,waveGridSize,wavesReadHeader copies it to gWaves.gridSize
+wave_58,waveCyclesA,wavesReadHeader copies it to gWaves.cyclesA
+wave_59,wavePhaseA,wavesReadHeader copies it times 256 to gWaves.phaseA
+wave_5A,waveHeightA,wavesReadHeader copies it over 256 to gWaves.heightA
+wave_5C,waveCyclesB,wavesReadHeader copies it to gWaves.cyclesB
+wave_5D,wavePhaseB,wavesReadHeader copies it times 256 to gWaves.phaseB
+wave_5E,waveHeightB,wavesReadHeader copies it over 256 to gWaves.heightB
+wave_60,waveSteps,wavesReadHeader copies it made even to gWaves.steps
+wave_62,wavePower,wavesReadHeader copies it over 256 to gWaves.power
+wave_64,waveShorePower,wavesReadHeader copies it over 256 to gWaves.shorePower
+wave_66,waveDepthScale,wavesReadHeader copies it over 256 to gWaves.depthScale
+wave_68,waveTextureId,wavesReadHeader copies it to gWaves.textureId
+wave_6A,waveRepeatU,wavesReadHeader copies it to gWaves.repeatU
+wave_6B,waveRepeatV,wavesReadHeader copies it to gWaves.repeatV
+wave_6C,waveScrollU,wavesReadHeader copies it to gWaves.scrollU
+wave_6D,waveScrollV,wavesReadHeader copies it to gWaves.scrollV
+wave_6E,waveViewSize,wavesReadHeader copies it to gWaves.viewSize
+wave_70,waveShaded,wavesReadHeader copies it to gWaves.shaded
+wave_71,waveHalved,wavesReadHeader copies it to gWaves.halved

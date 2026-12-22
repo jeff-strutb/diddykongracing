@@ -1,0 +1,399 @@
+/* credits.c: the credits: a script of names that come and go, the levels behind them in turn, and at
+ * the start and the end of each level the ten racers in a ring.
+ */
+#include "menuscreens.h"
+
+/* a word of the script gCreditsScript: a number of a text, or a command in the top four bits */
+#define CREDITS_COMMAND 0xF000
+#define CREDITS_RESTART 0x1000
+#define CREDITS_TEXTS 0x2000            /* the texts after it come in; the low bits: how long they stay */
+#define CREDITS_REPLACE 0x3000          /* the same, but the first text before them stays */
+#define CREDITS_NEXT_LEVEL 0x4000
+#define CREDITS_SKIP 0x5000
+#define CREDITS_LEVELS 0x6000           /* numbers of levels with who holds their record */
+
+/* words of the script and texts that depend on how the credits were reached */
+#define CREDITS_LAST_WORD 130
+#define CREDITS_LAST_TEXT 84
+#define CREDITS_CODE_SCENE 9
+
+/* gMenuStage */
+#define STAGE_LEVEL 0
+#define STAGE_APPEAR 1
+#define STAGE_RING_OUT 2
+#define STAGE_LEVEL_PLAYS 3
+#define STAGE_RING_IN 4
+
+#define SCENE_SIZE 4                    /* bytes of a level in the list */
+#define MUSIC_CREDITS 8
+#define MUSIC_CREDITS_LAST 37
+#define MENU_LOGOS_AFTER 1
+#define MENU_LEVEL 21
+
+extern s32 gCreditsPosition;            /* in the script */
+extern s32 gCreditsScene;               /* the level behind the names */
+extern s32 gCreditsUnused;
+extern s32 gCreditsHold;                /* no names until the next level shows */
+extern s32 gCreditsTexts;               /* names are on the screen */
+extern s32 gCreditsTime;                /* how long these stay */
+extern s16 gCreditsScript[];
+extern char *gCreditsNames[];
+extern char *gCreditsMakers[];          /* who holds the record of each level */
+extern char *gCreditsEndings[5];
+extern s32 gCreditsCodes[];             /* bits of codes of which one is told at the end */
+extern MenuElement gCreditsElements[];
+extern s32 gCreditsByCode;                  /* reached by a code */
+extern u16 *gCodeTable;                 /* the magic codes: for each where its letters and its name are */
+extern Gfx gCreditsShadeMode[];
+extern s16 gCreditsTextures[];                /* textures */
+extern s16 gCreditsSprites[];                /* sprites */
+
+/* @implements 0x8009AF48 us creditsInit
+   WHAT IT DOES: sets up the credits: the narrow picture, the music and the last lines
+   HOW: the end differs by whether the last boss is beaten; without that a random magic code is told
+   WAITS: for the ROM
+   entry: nothing; exit: the credits' state */
+void creditsInit(void) {
+    s32 code;
+    s32 bits;
+    u16 *offsets;
+    GameState *state;
+
+    state = gameStateGet();
+    gMenuDelay = 0;
+    gCreditsPosition = 0;
+    gCreditsScene = 0;
+    gMenuStage = STAGE_LEVEL;
+    gMenuCounter = 40;
+    gMenuChoice = 0;
+    gCreditsUnused = 0;
+    gCreditsHold = 0;
+    gCreditsTexts = 0;
+    backgroundSetFill(0, 0, 0);
+    if (osTvType == 0) {
+        screenSetBox(0, 0, 38, 320, 224);
+        screenSetViewport(0, 0x8000, 0x8000, 320, 284);
+    } else {
+        screenSetBox(0, 0, 40, 320, 196);
+        screenSetViewport(0, 0x8000, 0x8000, 320, 240);
+    }
+    screensUpdate();
+    screenTurnOn(0, 1);
+    menuTexturesLoad(gCreditsTextures);
+    menuSpritesLoad(gCreditsSprites);
+    menuSetPortraits();
+    fontLoad(2);
+    musicSetVoiceLimit(24);
+    gCreditsScript[CREDITS_LAST_WORD] = CREDITS_RESTART;
+    if (gCreditsByCode != 0) {
+        musicPlay(MUSIC_CREDITS);
+        gCreditsNames[CREDITS_LAST_TEXT] = gCreditsEndings[2];
+        gCreditsNames[CREDITS_LAST_TEXT + 1] = gCreditsEndings[3];
+        gCreditsNames[CREDITS_LAST_TEXT + 2] = gCreditsEndings[4];
+        gCreditsByCode = 0;
+    } else {
+        if (state->bosses & 0x20) {
+            musicPlay(MUSIC_CREDITS_LAST);
+            gCreditsNames[CREDITS_LAST_TEXT] = gCreditsEndings[1];
+            gCreditsScript[CREDITS_LAST_WORD] = CREDITS_LEVELS | 500;
+            gCreditsScene = CREDITS_CODE_SCENE;
+        } else {
+            musicPlay(MUSIC_CREDITS);
+            gCreditsNames[CREDITS_LAST_TEXT] = gCreditsEndings[0];
+        }
+        bits = gCreditsCodes[randomRange(0, 20)];
+        code = -1;
+        while (bits != 0) {
+            bits >>= 1;
+            code++;
+        }
+        offsets = gCodeTable + 1;
+        gCreditsNames[CREDITS_LAST_TEXT + 1] = (char *) gCodeTable + offsets[(code * 2) + 1];
+        gCreditsNames[CREDITS_LAST_TEXT + 2] = (char *) gCodeTable + offsets[code * 2];
+    }
+    musicLock();
+    transitionsDisable();
+    interruptsSetGuard(1);
+}
+
+/* @implements 0x8009B1E4 us creditsDrawShade
+   WHAT IT DOES: draws a black rectangle over the picture
+   HOW: with the display list gCreditsShadeMode and the primitive colour
+   WAITS: no
+   entry: its place and size, how dark, held between 0 and 255; exit: gMenuDlist */
+void creditsDrawShade(s32 x, s32 y, s32 width, s32 height, s32 opacity) {
+    if (opacity >= 256) {
+        opacity = 255;
+    }
+    if (opacity < 0) {
+        opacity = 0;
+    }
+    gSPDisplayList(gMenuDlist++, gCreditsShadeMode);
+    gDPSetPrimColor(gMenuDlist++, 0, 0, 0, 0, 0, opacity);
+    gDPSetCombine(gMenuDlist++, 0xFFFFFF, 0xFFFDF6FB);
+    gDPFillRectangle(gMenuDlist++, x, y, x + width, y + height);
+    gDPPipeSync(gMenuDlist++);
+    gDPSetPrimColor(gMenuDlist++, 0, 0, 255, 255, 255, 255);
+    drawReset(&gMenuDlist);
+}
+
+/* @draft 0x8009B32C us creditsLoop
+   WHAT IT DOES: runs the credits: the script, the ring of racers and the levels behind
+   HOW: gMenuCounter is 40 when the picture is dark and the ring closed, 0 when it is light; a
+        command of the script that brings texts ends the frame's reading
+   WAITS: for the ROM
+   entry: frames passed; exit: 0, to stay in the menus */
+s32 creditsLoop(s32 updateRate) {
+    s32 i;
+    s32 first;
+    s32 count;
+    s32 y;
+    s32 radius;
+    s32 angle;
+    s32 found;
+    s32 done;
+    s32 type;
+    s8 *scenes;
+    s8 *order;
+    s8 isLevels;
+    s32 command;
+    s32 step;
+    s32 font;
+    s32 sine;
+    s32 cosine;
+    s32 buttons;
+
+    done = 0;
+    order = assetGet(28);
+    scenes = assetGet(69);
+    sceneLoadTick();
+    if (gMenuDelay == 0) {
+        transitionsEnable();
+        transitionBegin(NULL);
+        transitionsDisable();
+    }
+    if (osTvType == 0) {
+        creditsDrawShade(0, 38, 320, 186, gMenuCounter * 8);
+    } else {
+        creditsDrawShade(0, 40, 320, 156, gMenuCounter * 8);
+    }
+    if (gMenuCounter > 0) {
+        gMenuChoice += updateRate << 8;
+        if (gMenuCounter >= 40) {
+            radius = 0;
+        } else {
+            radius = 40 - gMenuCounter;
+        }
+        angle = gMenuChoice;
+        radius = (radius * 5) + 72;
+        y = (videoGetSize() >> 17) & 0x7FFF;
+        for (i = 0; i < 10; i++) {
+            sine = mathSin((s16) angle);
+            cosine = mathCos((s16) angle);
+            texturesDraw(&gMenuDlist, gPortraits[i], ((sine * radius) >> 16) + 140, ((cosine * radius) >> 16) + y - 20, 255, 255, 255, 255);
+            angle += 0x1999;
+        }
+        drawReset(&gMenuDlist);
+    }
+    if (gCreditsTexts) {
+        gCreditsTexts = menuElementsUpdate(updateRate) == 0;
+    }
+    if (!gCreditsHold && !gCreditsTexts) {
+        found = 0;
+        do {
+            command = gCreditsScript[gCreditsPosition];
+            type = command & CREDITS_COMMAND;
+            isLevels = type == CREDITS_LEVELS;
+            switch (type) {
+                case CREDITS_RESTART:
+                    done = 1;
+                    gCreditsPosition = 0;
+                    gMenuIgnoreInput = 0;
+                    break;
+                case CREDITS_TEXTS:
+                case CREDITS_LEVELS:
+                    gCreditsTime = command & ~CREDITS_COMMAND;
+                    gCreditsPosition++;
+                    first = gCreditsPosition;
+                    type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
+                    found = 1;
+                    font = 0;
+                    step = 20;
+                    count = 0;
+                    while (type == 0) {
+                        gCreditsPosition++;
+                        type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
+                    }
+                    if (osTvType == 0) {
+                        y = 134;
+                    } else {
+                        y = 120;
+                    }
+                    if (gCreditsPosition - first == 1) {
+                        y -= 14;
+                        font = 2;
+                    } else if (isLevels) {
+                        y -= (gCreditsPosition - first) * 16;
+                        y += 3;
+                        step = 32;
+                    } else {
+                        y -= (gCreditsPosition - first) * 16;
+                        y += 8;
+                    }
+                    gCreditsElements[0].fromX = 480;
+                    if (type == CREDITS_REPLACE) {
+                        gCreditsElements[0].toX = 160;
+                    } else {
+                        gCreditsElements[0].toX = -160;
+                    }
+                    for (i = first; i < gCreditsPosition; i++) {
+                        gCreditsElements[count].fromY = y;
+                        gCreditsElements[count].y = y;
+                        gCreditsElements[count].toY = y;
+                        if (isLevels) {
+                            gCreditsElements[count].font = 0;
+                            gCreditsElements[count].g = 0;
+                            gCreditsElements[count].a = 48;
+                            gCreditsElements[count].content.text = levelGetName(order[gCreditsScript[i]]);
+                            gCreditsElements[count + 1].fromY = y + 14;
+                            gCreditsElements[count + 1].y = y + 14;
+                            gCreditsElements[count + 1].toY = y + 14;
+                            gCreditsElements[count + 1].font = 0;
+                            gCreditsElements[count + 1].content.text = gCreditsMakers[gCreditsScript[i]];
+                            count += 2;
+                        } else {
+                            if (count & 1) {
+                                gCreditsElements[count].g = 255;
+                                gCreditsElements[count].a = 0;
+                            }
+                            gCreditsElements[count].font = font;
+                            gCreditsElements[count].content.text = gCreditsNames[gCreditsScript[i]];
+                            count++;
+                        }
+                        font = 2;
+                        y += step;
+                        step = 32;
+                    }
+                    gCreditsElements[count].content.text = NULL;
+                    menuElementsStart(gCreditsElements, 0.5f, gCreditsTime / 60.0f, 0.5f, 0, 0);
+                    gCreditsTexts = menuElementsUpdate(0) == 0;
+                    break;
+                case CREDITS_REPLACE:
+                    gCreditsTime = command & ~CREDITS_COMMAND;
+                    gCreditsPosition++;
+                    first = gCreditsPosition;
+                    type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
+                    found = 1;
+                    while (type == 0) {
+                        gCreditsPosition++;
+                        type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
+                    }
+                    gCreditsElements[0].fromX = 160;
+                    if (type == CREDITS_REPLACE) {
+                        gCreditsElements[0].toX = 160;
+                    } else {
+                        gCreditsElements[0].toX = -160;
+                    }
+                    for (i = first; i < gCreditsPosition; i++) {
+                        gCreditsElements[i - first + 1].content.text = gCreditsNames[gCreditsScript[i]];
+                    }
+                    gCreditsElements[i - first + 1].content.text = NULL;
+                    menuElementsStart(gCreditsElements, 0.5f, gCreditsTime / 60.0f, 0.5f, 0, 0);
+                    gCreditsTexts = menuElementsUpdate(0) == 0;
+                    break;
+                case CREDITS_NEXT_LEVEL:
+                    gCreditsPosition++;
+                    gCreditsHold = 1;
+                    found = 1;
+                    break;
+                case CREDITS_SKIP:
+                    gCreditsPosition++;
+                    break;
+            }
+        } while (!found);
+    }
+    buttons = 0;
+    if (!gMenuIgnoreInput && gMenuDelay == 0) {
+        for (i = 0; i < 4; i++) {
+            buttons |= joypadNew(i);
+        }
+    }
+    switch (gMenuStage) {
+        case STAGE_LEVEL:
+            sceneLoadStart(scenes[gCreditsScene * SCENE_SIZE], scenes[(gCreditsScene * SCENE_SIZE) + 2]);
+            gMenuStage = STAGE_APPEAR;
+            gMenuCounter = 40;
+            break;
+        case STAGE_APPEAR:
+            if (sceneLoadPending() == 0) {
+                gMenuStage = STAGE_RING_OUT;
+                gMenuBlink = 40;
+                gCreditsHold = 0;
+            }
+            break;
+        case STAGE_RING_OUT:
+            gMenuBlink -= updateRate;
+            gMenuCounter -= updateRate;
+            if (gMenuBlink <= 0) {
+                gMenuBlink += 600;
+                gMenuStage = STAGE_LEVEL_PLAYS;
+            }
+            break;
+        case STAGE_LEVEL_PLAYS:
+            gMenuBlink -= updateRate;
+            if (gMenuCounter > 0) {
+                gMenuCounter -= updateRate;
+            } else {
+                gMenuCounter = 0;
+            }
+            if (gMenuBlink <= 0) {
+                gMenuBlink = 40;
+                gMenuStage = STAGE_RING_IN;
+            }
+            break;
+        case STAGE_RING_IN:
+            gMenuBlink -= updateRate;
+            gMenuCounter += updateRate;
+            if (gMenuBlink <= 0) {
+                gMenuStage = STAGE_LEVEL;
+                gCreditsScene++;
+                if (scenes[gCreditsScene * SCENE_SIZE] < 0) {
+                    gCreditsScene = 0;
+                    gMenuIgnoreInput = 0;
+                }
+            }
+            break;
+    }
+    if ((buttons & BUTTONS_ACCEPT) || (buttons & CONT_B) || done) {
+        gMenuDelay = 1;
+        transitionsEnable();
+        transitionBegin(gFadeMenuOut);
+        transitionsDisable();
+        musicFade(-128);
+    }
+    if (gMenuDelay > 0) {
+        gMenuDelay += updateRate;
+        if (sceneLoadPending() == 0 && gMenuDelay > 30) {
+            musicUnlock();
+            creditsFree();
+            menuChangeScene(MENU_LEVEL, -1, 0);
+            menuOpen(MENU_LOGOS_AFTER);
+        }
+    }
+    return 0;
+}
+
+/* @implements 0x8009BCF0 us creditsFree
+   WHAT IT DOES: ends the credits: the full picture again, their textures and font freed
+   HOW: by the list gCreditsTextures
+   WAITS: no
+   entry: nothing; exit: nothing */
+void creditsFree(void) {
+    musicSetVoiceLimit(18);
+    transitionsEnable();
+    screenTurnOff(0, 0);
+    screenSetViewport(0, 0x8000, 0x8000, 0x8000, 0x8000);
+    menuTexturesFree(gCreditsTextures);
+    fontFree(2);
+    interruptsSetGuard(0);
+}

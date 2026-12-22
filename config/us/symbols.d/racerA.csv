@@ -1,0 +1,11 @@
+addr,name,evidence
+0x800DCD90,gAiWeaponKinds,racerAiPlan: 1 is shot ahead and 2 is left behind and 4 is a boost
+0x800DCDA0,gAiStartLanes,racerAiPlan takes the lane from it by racer_1AE until the first seconds are over
+0x800DCDA8,gAiLanes,racerAiPlan takes the lane from it by the computer racers ahead
+0x8011D588,gEggProgress,racerAiCountEggs stores the eggs hatched and 0x40 for one in the nest and 0x80 for one carried
+0x8011D58C,gBattleHunters,racerAiBattle stores the hunter's number plus 1 for the hunted racer
+0x8011D5B4,gBattleFloors,racerAiBattle copies racer_212 of each player into it
+0x8011D5B8,gBossRushTime,racerAiPlan sets 900 at the start; the boss gets extra speed by it
+0x8011D5BA,gAiLearnCoastTime,racerAiLearn counts the ticks of a boost without the A button
+0x8011D5BB,gAiLearnBoostSeen,racerAiLearn sets it so that a boost counts once
+0x8011D5BC,gAiLearnBalloonLevel,racerAiLearn compares racer_174 with it

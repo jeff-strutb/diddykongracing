@@ -1,0 +1,320 @@
+/* surroundings.c: what changes the level around it: moving textures, lights, what floats on the
+ * waves, the weather and the sun's flare.
+ */
+#include "gamestate.h"
+#include "level.h"
+#include "kinds.h"
+
+#define BATCH_TRIANGLE_FIXED 0x80       /* Triangle.vi.s.flags: its texture does not move */
+#define RUMBLE_LOG 18
+
+LevelModel *trackGetLevelModel(void);
+void *lightAddFromMap(Object *obj, ObjectEntry *entry);
+void *waveTrackMake(s32 block, f32 x, f32 z);
+f32 waveTrackNext(void *spot, s32 updateRate);
+f32 mathSinf(s16 angle);
+f32 mathCosf(s16 angle);
+void rumbleStart(s16 player, u8 effect);
+s32 cameraGetActive(void);
+Object **racersGet(s32 *count);
+void weatherChange(s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity, s32 time);
+void flareSet(Object *obj);
+void flareAddBlocker(Object *obj);
+void swellAddObject(Object *obj);
+
+/* @implements 0x800400A4 us texScrollInit
+   WHAT IT DOES: sets up what moves one of the level's textures
+   HOW: keeps the texture's number inside the level's
+   WAITS: no
+   entry: the object, its entry, whether it was there before; exit: the state */
+void texScrollInit(Object *obj, TexScrollEntry *entry, s32 again) {
+    TexScroll *scroll;
+    LevelModel *level;
+
+    scroll = obj->data.any;
+    level = trackGetLevelModel();
+    scroll->texture = entry->texture;
+    if (scroll->texture < 0) {
+        scroll->texture = 0;
+    }
+    if (scroll->texture >= level->textureCount) {
+        scroll->texture = level->textureCount - 1;
+    }
+    scroll->speedU = entry->speedU;
+    scroll->speedV = entry->speedV;
+    if (again == 0) {
+        scroll->restU = 0;
+        scroll->restV = 0;
+    }
+}
+
+/* @draft 0x80040148 us texScrollUpdate
+   WHAT IT DOES: moves a texture over all the triangles of the level that have it
+   HOW: adds to their corners; what goes past the texture's size comes back in
+   WAITS: no
+   entry: the object, the frame's ticks; exit: the level's triangles */
+void texScrollUpdate(Object *obj, s32 updateRate) {
+    LevelModel *level;
+    LevelBlock *blocks;
+    TriangleBatch *batch;
+    Triangle *triangle;
+    TexScroll *scroll;
+    Texture *texture;
+    s32 width;
+    s32 height;
+    s32 u;
+    s32 v;
+    s32 i;
+    s32 j;
+    s32 k;
+
+    scroll = obj->data.any;
+    level = trackGetLevelModel();
+    u = scroll->speedU;
+    v = scroll->speedV;
+    texture = level->textures[scroll->texture].texture;
+    width = texture->width << 8;
+    height = texture->height << 8;
+    scroll->restU += u * updateRate;
+    u = scroll->restU >> 2;
+    scroll->restU &= 3;
+    scroll->restV += v * updateRate;
+    v = scroll->restV >> 2;
+    scroll->restV &= 3;
+    blocks = level->blocks;
+    for (i = 0; i < level->blockCount; i++) {
+        batch = blocks[i].batches;
+        for (j = 0; j < blocks[i].batchCount; j++) {
+            if (batch[j].textureIndex == scroll->texture) {
+                for (k = batch[j].triangleStart; k < batch[j + 1].triangleStart; k++) {
+                    triangle = &blocks[i].triangles[k];
+                    if (!(triangle->vi.s.flags & BATCH_TRIANGLE_FIXED)) {
+                        if (triangle->v0 > height) {
+                            triangle->v0 -= height;
+                            triangle->v1 -= height;
+                            triangle->v2 -= height;
+                        }
+                        if (triangle->v0 < 0) {
+                            triangle->v0 += height;
+                            triangle->v1 += height;
+                            triangle->v2 += height;
+                        }
+                        if (triangle->u0 > width) {
+                            triangle->u0 -= width;
+                            triangle->u1 -= width;
+                            triangle->u2 -= width;
+                        }
+                        if (triangle->u0 < 0) {
+                            triangle->u0 += width;
+                            triangle->u1 += width;
+                            triangle->u2 += width;
+                        }
+                        triangle->v0 += v;
+                        triangle->v1 += v;
+                        triangle->v2 += v;
+                        triangle->u0 += u;
+                        triangle->u1 += u;
+                        triangle->u2 += u;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* @implements 0x800403A8 us lightInit
+   WHAT IT DOES: makes a light
+   HOW: the light code reads the entry
+   WAITS: no
+   entry: the object, its entry; exit: the object's light */
+void lightInit(Object *obj, ObjectEntry *entry, s32 again) {
+    obj->data.any = lightAddFromMap(obj, entry);
+}
+
+/* @implements 0x800403D8 us buoyInit
+   WHAT IT DOES: sets up a buoy
+   HOW: finds its place on the waves
+   WAITS: no
+   entry: the object, its entry; exit: the place */
+void buoyInit(Object *obj, ObjectEntry *entry, s32 again) {
+    obj->data.any = waveTrackMake(obj->cell, obj->trans.x, obj->trans.z);
+    obj->interaction->flags = HIT_PUSHED;
+    obj->interaction->type = HIT_BALL;
+    obj->interaction->hitboxRadius = 30;
+    obj->interaction->weight = 0;
+}
+
+/* @implements 0x80040448 us buoyUpdate
+   WHAT IT DOES: lets a buoy float on the waves
+   HOW: at the height the water has there
+   WAITS: no
+   entry: the object, the frame's ticks; exit: the object's height */
+void buoyUpdate(Object *obj, s32 updateRate) {
+    if (obj->data.any != NULL) {
+        obj->trans.y = waveTrackNext(obj->data.any, updateRate);
+    }
+    obj->animFrame += updateRate * 8;
+}
+
+/* @implements 0x8004049C us logInit
+   WHAT IT DOES: sets up a floating log
+   HOW: finds its place on the waves; it has solid faces
+   WAITS: no
+   entry: the object, its entry; exit: the place */
+void logInit(Object *obj, LogEntry *entry, s32 again) {
+    f32 scale;
+
+    obj->data.any = waveTrackMake(obj->cell, obj->trans.x, obj->trans.z);
+    obj->interaction->flags = HIT_PUSHED;
+    obj->interaction->type = HIT_FACES;
+    obj->interaction->hitboxRadius = 30;
+    scale = entry->scale & 0xFF;
+    if (scale < 10.0f) {
+        scale = 10.0f;
+    }
+    scale /= 64;
+    obj->trans.scale = obj->header->scale * scale;
+    obj->modelIndex = entry->model;
+    obj->trans.yaw = (entry->angle & 0x3F) << 10;
+}
+
+/* @implements 0x80040570 us logUpdate
+   WHAT IT DOES: lets a log float; who pushes it turns it and presses it down
+   HOW: prop0 is how fast it turns, from the place it was pushed at and the racer's speed along it;
+   prop1 how long it was pressed
+   WAITS: no
+   entry: the object, the frame's ticks; exit: the object */
+void logUpdate(Object *obj, s32 updateRate) {
+    Object *racerObj;
+    Racer *racer;
+    f32 cosine;
+    f32 sine;
+    f32 dx;
+    f32 dz;
+
+    if (obj->data.any != NULL) {
+        obj->trans.y = waveTrackNext(obj->data.any, updateRate);
+    } else {
+        obj->trans.y = obj->entry->y;
+    }
+    if (((ObjectContact *) obj->collision)->obj != NULL) {
+        obj->prop1.i++;
+        racerObj = ((ObjectContact *) obj->collision)->obj;
+        if (racerObj->behaviorId == KIND_RACER) {
+            racer = racerObj->data.racer;
+            if (racer->forwardSpeed < -4.0 && racer->finished == 0) {
+                rumbleStart(racer->playerIndex, RUMBLE_LOG);
+            }
+        }
+        sine = mathSinf(-obj->trans.yaw);
+        cosine = mathCosf(-obj->trans.yaw);
+        dx = obj->trans.x - racerObj->trans.x;
+        dz = obj->trans.z - racerObj->trans.z;
+        dx = dx * cosine + dz * sine;
+        dz = racerObj->velX * sine - racerObj->velZ * cosine;
+        dx *= dz;
+        obj->prop0.i -= (s32) (dx / 4);
+        if (obj->prop0.i > 512) {
+            obj->prop0.i = 512;
+        }
+        if (obj->prop0.i < -512) {
+            obj->prop0.i = -512;
+        }
+    } else if (obj->prop1.i > 0) {
+        obj->prop1.i--;
+    }
+    obj->trans.y -= (f32) obj->prop1.i * 1.0;
+    if (obj->prop0.i > 0) {
+        obj->prop0.i -= updateRate;
+        if (obj->prop0.i < 0) {
+            obj->prop0.i = 0;
+        }
+    }
+    if (obj->prop0.i < 0) {
+        obj->prop0.i += updateRate;
+        if (obj->prop0.i > 0) {
+            obj->prop0.i = 0;
+        }
+    }
+    obj->trans.yaw += obj->prop0.i * updateRate;
+    ((ObjectContact *) obj->collision)->obj = NULL;
+}
+
+/* @implements 0x80040800 us weatherZoneInit
+   WHAT IT DOES: keeps the square of the radius in which the weather changes
+   HOW: from the entry
+   WAITS: no
+   entry: the object, its entry; exit: prop0 */
+void weatherZoneInit(Object *obj, WeatherEntry *entry) {
+    f32 radius;
+
+    radius = entry->radius;
+    radius *= radius;
+    obj->prop0.f = radius;
+}
+
+/* @draft 0x80040820 us weatherZoneUpdate
+   WHAT IT DOES: changes the weather when the player of the running viewport is near
+   HOW: looks him up among the racers; the last one is taken when none is he
+   WAITS: no
+   entry: the object, the frame's ticks; exit: the weather */
+void weatherZoneUpdate(Object *obj, s32 updateRate) {
+    s32 player;
+    s32 count;
+    s32 i;
+    Object **racers;
+    Object *racerObj;
+    Racer *racer;
+    WeatherEntry *entry;
+    f32 dx;
+    f32 dz;
+    f32 radius;
+
+    player = cameraGetActive();
+    racers = racersGet(&count);
+    if (count != 0) {
+        i = -1;
+        do {
+            i++;
+            racerObj = racers[i];
+            racer = racerObj->data.racer;
+        } while (i < count - 1 && player != racer->playerIndex);
+        dx = obj->trans.x - racerObj->trans.x;
+        dz = obj->trans.z - racerObj->trans.z;
+        radius = obj->prop0.f;
+        entry = (WeatherEntry *) obj->entry;
+        if (dx * dx + dz * dz <= radius) {
+            weatherChange(entry->velX << 8, entry->velY << 8, entry->velZ << 8, entry->intensity * 257,
+                          entry->opacity * 257, entry->time);
+        }
+    }
+}
+
+/* @implements 0x8004092C us lensFlareInit
+   WHAT IT DOES: makes the object the sun whose flare is drawn
+   HOW: the weather code keeps it
+   WAITS: no
+   entry: the object, its entry; exit: nothing */
+void lensFlareInit(Object *obj, ObjectEntry *entry) {
+    flareSet(obj);
+}
+
+/* @implements 0x8004094C us lensFlareSwitchInit
+   WHAT IT DOES: sets up a place where there is no flare
+   HOW: the weather code keeps it; its size is the entry's radius over 40
+   WAITS: no
+   entry: the object, its entry; exit: the object's scale */
+void lensFlareSwitchInit(Object *obj, FlareSwitchEntry *entry, s32 again) {
+    flareAddBlocker(obj);
+    obj->trans.scale = entry->radius;
+    obj->trans.scale /= 40.0f;
+}
+
+/* @implements 0x800409A4 us waveGeneratorInit
+   WHAT IT DOES: makes a place where waves start
+   HOW: the wave code keeps it
+   WAITS: no
+   entry: the object, its entry; exit: nothing */
+void waveGeneratorInit(Object *obj, ObjectEntry *entry, s32 again) {
+    swellAddObject(obj);
+}

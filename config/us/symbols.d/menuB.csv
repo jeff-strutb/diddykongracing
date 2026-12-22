@@ -1,0 +1,82 @@
+addr,name,evidence
+0x80126C40,gCodeRow,row of the letter under the cursor of the code entry
+0x80126C42,gCodeColumn,column of the letter under the cursor
+0x80126C44,gCodeLength,how many letters are typed; index into gCodeTyped
+0x80126C4C,gCodeFound,the code the typed word matched
+0x80126C58,gCodeTyped,magicCodesLoop stores the chosen letters here
+0x80126C70,gCodeListRows,how many lines of the code list fit
+0x80126C80,gCodeList,numbers of the known codes in the order they are listed
+0x800DFD98,gCodesOn,a bit for each magic code that is switched on
+0x800DFD9C,gCodesKnown,a bit for each code that was typed in
+0x800E1E14,gRomChecksum,sum shown by romChecksumPrint
+0x800E1E18,gRomChecksumDone,set once the sum is made
+0x801263CC,gSelectPlaces,the table of places for the characters that are open
+0x801263D4,gSelectJoined,a flag for each controller that takes part
+0x801263DC,gSelectTaken,a player has taken a character
+0x801263E8,gSelectPlayerPlace,each player's index into gSelectPlaces
+0x801263F0,gRacerCharacters,characters of the eight racers of the next race
+0x800DF480,gPlayersReady,how many players have taken a character or a vehicle
+0x801263B4,gSelectTuneNow,the character whose music plays
+0x801263B8,gSelectTuneOld,the character whose music fades out
+0x801263C0,gSelectTuneNext,the character whose music comes next
+0x800DFDB4,gCharacterChannels,two music channels for each character
+0x800DFDC8,gSelectTextures,textures given to func_8009C674
+0x800DFDCC,gSelectSprites,sprites given to func_8009C8A4
+0x801267D8,gMenuButtons,buttons just pressed for each player and all together
+0x801267F0,gMenuButtonsHeld,buttons held for each player and all together
+0x80126808,gMenuVoices,sound handle for each player's character
+0x80126818,gMenuStickNewX,the stick as steps across; the fifth is all players
+0x80126830,gMenuStickNewY,the stick as steps up; the fifth is all players
+0x800DFFD0,gGameKind,what gameSetKind was given
+0x800DFFD4,gGameKindFile,what gameSetKind was given with it
+0x800DF498,gCautionShown,cautionInit is only opened once
+0x80126460,gGameSelectElements,the list of two or of three choices
+0x800DF494,gIsSecondAdventure,the chosen adventure; also of the track select
+0x801264A0,gFiles,what is shown of the three save files
+0x800E03CC,gFilePanels,places of the six panels
+0x800E03FC,gFileLayout,places inside a file's panel
+0x800DF4CC,gFileCursor,the file under the cursor
+0x80126484,gFileCopying,a copy is being chosen
+0x80126488,gFileErasing,an erase is being chosen
+0x8012648C,gFileFrom,the file that is copied
+0x80126490,gFileTo,the file it is copied to
+0x80126494,gFileStep,step of the copy or the erase
+0x80126CC0,gFileNaming,a name is being entered
+0x800DF510,gMenuSpritesStart,scales are read from it to set those of gMenuSprites
+0x801269C0,gTrackVehicles,a byte for each player; an index of recordsA and the others
+0x801269C4,gTrackReady,set when a player takes a vehicle
+0x800E0980,gTrackVoiceTimer,frames until the level's name is spoken; then 0
+0x801267D0,gTrackScreen,the switch of trackSelectLoop
+0x801269C8,gTrackColumn,index of gTrackGrid moved with the stick
+0x801269CC,gTrackRow,index of gTrackGrid moved with the stick
+0x801268E8,gTrackGrid,five rows of six levels
+0x800DF4C4,gTrackLevel,the entry of gTrackGrid under the cursor
+0x800DF4C8,gTrackWorld,the cursor's row + 1
+0x801269F4,gTrackShownColumn,column of the window the running level is in
+0x801269F8,gTrackShownRow,row of the window the running level is in
+0x801263D0,gTrackShownLevel,the level given to func_800C7458
+0x800E0414,gTrackTimeTrial,given to func_8000E4BC
+0x800E0410,gTrackRaces,0 to 2 for two players; drawn as 2 4 6
+0x80126548,gTrackRacesBefore,gTrackRaces when the screen opened
+0x800E0418,gTrackSecondAdventure,copied to gIsSecondAdventure
+0x800E097C,gTrackDrawnBehind,1 while the background is set
+0x80126840,gTrackRaceVoice,handle of sound 306
+0x80126848,gTrackTimeTrialVoice,handle of sound 321 or 327
+0x8012647C,gScreenWidth,low half of the video size
+0x80126480,gScreenHeight,high half of the video size
+0x80126474,gScreenHalfWidth,half of gScreenWidth
+0x80126478,gScreenHalfHeight,half of gScreenHeight
+0x80126930,gTrackPanels,nine entries of 16 bytes filled and drawn each frame
+0x801269DC,gTrackScrollX,goes a tenth of the way to gTrackScrollToX each frame
+0x801269E4,gTrackScrollY,goes a tenth of the way to gTrackScrollToY each frame
+0x801269E8,gTrackScrollToX,320 for each column
+0x801269EC,gTrackScrollToY,minus the screen's height for each row
+0x801269F0,gTrackTitleDrawn,the last title drawn; an equal one is not drawn again
+0x80126924,gTrackBackBuffer,0 or 1; picks the background's buffers
+0x800E1E1C,gTrackChosen,the sound of choosing is still to be played
+0x800E0968,gTrackBackVertices,two buffers of 80 vertices
+0x800E0970,gTrackBackTriangles,two buffers of 40 triangles; the first is freed
+0x800E0710,gTrackBackTextures,two texture numbers for each world
+0x800E0730,gTrackBackLoaded,the textures by those numbers
+0x800E0840,gTrackBackStrips,five bytes for each strip of the background
+0x800E0978,gTrackUnknownName,the name of a track that is not open

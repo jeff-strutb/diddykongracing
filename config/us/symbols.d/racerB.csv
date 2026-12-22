@@ -1,0 +1,36 @@
+addr,name,evidence
+0x800DCB98,gRacerViews,racerUpdate stores func_80066210 plus 1; particles are thinned by it
+0x800DCB9C,gSurfaceDrag,carDrive takes speed squared times it off the speed by the wheel's surface
+0x800DCBE8,gSurfaceGrip,carDrive multiplies the sideways speed by its mean over the wheels
+0x800DCC34,gSurfaceSlide,carDrive adds it up over the wheels and shakes the car when all four have it
+0x800DCC80,gSurfaceSounds,carDrive starts it as the looping sound of the surface
+0x800DCCCC,gSurfaceLandSounds,carDrive plays it after a fall by the surface landed on
+0x800DCCF4,gSurfaceSkidParticles,carDrive sets these particle flags when skidding
+0x800DCD40,gSurfaceDriveParticles,carDrive sets these particle flags when moving
+0x800DCDB0,gSurfaceShake,carDrive moves the body by it with the frame counter
+0x8011D4F0,gRacerMaxHeight,racerCollideWheels puts the racer down to it
+0x8011D4F8,gRacerWaterNormal,func_8002AD08 fills it with 0 1 0 when the water is flat
+0x8011D504,gRacerInWater,the result of func_8002AD08 which finds water above or below
+0x8011D508,gRacerCamera,func_80069CFC returns it; the camera functions move it
+0x8011D510,gRacerTransform,filled before each matrix the racer makes
+0x8011D528,gRacerButtons,func_8006A528 of the player; bit 15 drives and bit 14 brakes
+0x8011D52C,gRacerButtonsPressed,func_8006A554 of the player; acts once
+0x8011D530,gRacerButtonsReleased,func_8006A578 of the player; the third of the button words
+0x8011D534,gRacerStickX,func_8006A59C of the player; steers
+0x8011D538,gRacerStickY,func_8006A5E0 of the player; tips the car and lets it reverse
+0x8011D540,gRacerCountdown,func_8001139C; nothing moves until it is 0
+0x8011D548,gRacerPushX,how far objects pushed the racer in x this frame
+0x8011D54C,gRacerPushZ,the same in z
+0x8011D550,gRacerSurfaceSound,the landing's sound that carUpdate plays
+0x8011D552,gRacerSurfaceVolume,its volume from the speed of the fall
+0x8011D554,gRacerTurnYaw,the yaw the body turns out to in a bend
+0x8011D558,gRacerTurnRoll,the roll the body leans to
+0x8011D55C,gRacerPlayer,the racer's player also after the race when playerIndex is -1
+0x8011D564,gRacerStats,the misc table in use indexed by character or speed
+0x8011D568,gRacerWheels,four points and radii from the misc table the object header names
+0x8011D56C,gRacerGravity,taken off velY each tick
+0x8011D570,gRacerHandling,by character; scales the turn
+0x8011D580,gRacerLastLapMusic,set when the last lap's faster music was started
+0x8011D581,gRacerSurface,the highest surface under the wheels
+0x8011D5AE,gRacerSurfaceCount,the result of func_8002B0F4
+0x8011D5B0,gRacerSurfaces,the list func_8002B0F4 gives

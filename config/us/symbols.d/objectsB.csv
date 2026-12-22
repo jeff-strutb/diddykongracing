@@ -1,0 +1,27 @@
+addr,name,evidence
+0x8011AED4,gCheckpointTotal,checkpointsInit counts main road and branches into it
+0x8011AED8,gCheckpointPath,checkpointsInit takes only the checkpoints whose entry has this number
+0x8011AF60,gMusicGate,musicZonesUpdate keeps the gate the racer went through and fades by it
+0x8011AFE8,gMirrorNormals,modelMirror reflects the second about the first
+0x8011AF68,gMirrorCoords,modelMirror keeps each vertex' texture place there
+0x8011AF08,gNodesTouched,nodeTouch keeps the last two numbers in it
+0x8011AF10,gNodesChanged,nodesInit works only when it is set and clears it
+0x8011AF18,gNodeZoneHeights,nodeZoneAt compares a height with them
+0x8011AD4E,gFinishTimer,finishUpdate counts it down from 300
+0x8011AD50,gFinishState,finishUpdate goes from 0 to 5 by it
+0x8011AD51,gFinishRacer,finishUpdate takes that racer away and counts down
+0x8011AD52,gFinishWon,finishStart stores its argument there
+0x8011ADC8,gFinishSceneTime,finishUpdate adds the frames of the scene to it
+0x8011AEDC,gKind10Objects,kind10Init lists the objects of behaviour 10 in it
+0x8011AEE0,gKind10Count,kind10Init counts them
+0x800DC718,gCourseGhostLevel,courseGhostIsBeaten compares a level with it
+0x800DC724,gGhostTime,timesUpdateRecords keeps the race time with the ghost
+0x800DC728,gGhostVehicle,ghostFits compares the vehicle with it
+0x800DC72C,gGhostCharacter,timesUpdateRecords keeps the first player's character with the ghost
+0x800DC730,gGhostIsNew,set with a new ghost and cleared by ghostForget
+0x800DC734,gCourseGhostLoaded,courseGhostPrepare sets it when the file was read
+0x800DC738,gCourseGhostUnbeaten,courseGhostPrepare sets it when the course's bit is missing
+0x8011ADCC,gCountdowns,countdownTick counts one of eight bytes down
+0x8011ADD8,gSwapObjects,cutsceneInit lists the objects of behaviour 83 in it
+0x8011AE00,gSwapCount,cutsceneInit counts them
+0x8011AE01,gSwapKeep,cutsceneSwapOut leaves the places alone once when it is set
