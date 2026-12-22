@@ -452,8 +452,8 @@ static void progress_cb(void *ctx, double f, const char *s)
             play.identifier = out;
             play.keyEquivalent = @"\r";
             how = @"View, Enter Full Screen (Control-Command-F) fills the screen. Game controllers work as they are connected, up to four; on "
-                  @"the keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return is Start. Options, Keys and "
-                  @"Pad changes them. Your saves and settings are in your Library (Application Support, " RB_PRODUCT "); building again keeps them.";
+                  @"the keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the "
+                  @"menu that changes them, for each player. Your saves and settings are in your Library (Application Support, " RB_PRODUCT "); building again keeps them.";
             buttons = @[ done, show, play ];
         }
         [self setPage:vstack(@[ label(@RB_PRODUCT " is ready", 20, YES),

@@ -514,8 +514,8 @@ static void page_result(void)
                  "the app deletes its saves.");
         } else {
             text("Alt+Enter or F11 switches to full screen and back. Game controllers work as they are connected, up to four; on the "
-                 "keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return is Start. Options, Keys and "
-                 "Pad changes them.");
+                 "keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the "
+                 "menu that changes them, for each player.");
             text("Your saves and settings are in ~/.local/share/" RB_PRODUCT "; building again keeps them.");
             text("Add to Applications puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it (on a Steam Deck, it "
                  "then plays in Game Mode).");
