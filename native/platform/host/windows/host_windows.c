@@ -141,6 +141,18 @@ static void qpush(int type, int vk, int down)
     }
 }
 
+static volatile LONG s_cursor;       /* the mouse's arrow is shown: only then is anybody told of it */
+
+static void point_event(LPARAM lp, int pressed)
+{
+    int n = (s_qt + 1) % QMAX;
+    if (n != s_qh && s_cursor) {
+        s_q[s_qt].x = (float)(short)LOWORD(lp);
+        s_q[s_qt].y = (float)(short)HIWORD(lp);
+        qpush(HOST_EV_POINT, 0, pressed);
+    }
+}
+
 static void key_event(WPARAM wp, LPARAM lp, int down)
 {
     int vk = (int)(wp & 0xFF);
@@ -199,7 +211,7 @@ static void frame_size(DWORD style, UINT dpi, int *fw, int *fh)
 
 /* F11, Alt+Enter: the window without its frame over the whole of its monitor, and
  * back to where it was. The renderers follow the window's size, so the game is not told. */
-static int s_full;
+static volatile LONG s_full;
 static LONG_PTR s_full_style;
 static WINDOWPLACEMENT s_full_place;
 
@@ -231,9 +243,29 @@ static void fullscreen_toggle(void)
     }
 }
 
+/* what other threads ask of the window's */
+#define WM_FULL (WM_APP + 1)            /* wp: full screen or not */
+#define WM_ARROW (WM_APP + 2)           /* the arrow comes or goes */
+
 static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
+    case WM_FULL:
+        if (s_full != (LONG)wp)
+            fullscreen_toggle();
+        return 0;
+    case WM_ARROW: {
+        POINT at;
+        if (GetCursorPos(&at) && WindowFromPoint(at) == h && SendMessageA(h, WM_NCHITTEST, 0, MAKELPARAM(at.x, at.y)) == HTCLIENT)
+            SetCursor(s_cursor ? LoadCursor(NULL, IDC_ARROW) : NULL);
+        return 0;
+    }
+    case WM_MOUSEMOVE:
+        point_event(lp, 0);
+        return 0;
+    case WM_LBUTTONDOWN:
+        point_event(lp, 1);
+        return 0;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         if (wp == VK_F11 || (m == WM_SYSKEYDOWN && wp == VK_RETURN)) {   /* full screen: not the game's key */
@@ -285,8 +317,8 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_ERASEBKGND:
         return 1;
     case WM_SETCURSOR:
-        if (LOWORD(lp) == HTCLIENT) { /* the game has no use for it */
-            SetCursor(NULL);
+        if (LOWORD(lp) == HTCLIENT) { /* the game has no use for it, but a menu may have */
+            SetCursor(s_cursor ? LoadCursor(NULL, IDC_ARROW) : NULL);
             return TRUE;
         }
         break;
@@ -300,8 +332,26 @@ static int env_is_1(const char *name)
     return e && e[0] == '1';
 }
 
+int host_full_screen(void) { return (int)s_full; }
+
+void host_set_full_screen(int on)
+{
+    if (s_win)
+        PostMessageA(s_win, WM_FULL, (WPARAM)(on != 0), 0);
+    else
+        s_full = on != 0;               /* (host_window_open sees to it) */
+}
+
+void host_cursor(int on)
+{
+    s_cursor = on;
+    if (s_win)
+        PostMessageA(s_win, WM_ARROW, 0, 0);
+}
+
 int host_window_open(int width, int height, const char *title)
 {
+    int full = env_is_1("DKR_FULLSCREEN") || s_full;
     WNDCLASSA wc;
     MONITORINFO mi;
     DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
@@ -312,6 +362,7 @@ int host_window_open(int width, int height, const char *title)
     int fw, fh;
     if (s_win)
         return 1;
+    s_full = 0;
     memset(&wc, 0, sizeof wc);
     wc.lpfnWndProc = wnd_proc;
     wc.hInstance = GetModuleHandleA(NULL);
@@ -348,7 +399,7 @@ int host_window_open(int width, int height, const char *title)
     if (icon)
         SendMessageA(s_win, WM_SETICON, ICON_SMALL, (LPARAM)icon);
     ShowWindow(s_win, env_is_1("DKR_NOACTIVATE") ? SW_SHOWNOACTIVATE : SW_SHOW);
-    if (env_is_1("DKR_FULLSCREEN"))
+    if (full)
         fullscreen_toggle();
     if (!env_is_1("DKR_NOACTIVATE"))
         SetForegroundWindow(s_win);

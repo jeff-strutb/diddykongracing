@@ -16,6 +16,7 @@ file src/net/*.c
 # the race's display and the pictures between two scenes
 file src/menus/racehud*.c
 file src/menus/padnames.c
+file src/menus/pausescreen.c
 file src/drawing/transition.c
 file src/drawing/video.c
 file src/drawing/screens.c

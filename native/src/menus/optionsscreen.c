@@ -45,7 +45,7 @@ extern s32 gAudioMode;
 extern struct SoundState *gVolumeSound;              /* plays while the sound volume is chosen */
 extern s32 gCodesOn;
 
-/* optionReturn: which line leads back: the last, after Keys and Pad when that is there */
+/* optionReturn: which line leads back: the last, after the controls when they are there */
 static s32 optionReturn(void) {
     return keysText() != NULL ? OPTION_KEYS + 1 : OPTION_KEYS;
 }
@@ -155,6 +155,8 @@ s32 optionsLoop(s32 updateRate) {
         gMenuDelay = -1;
         transitionBegin(gFadeMenuOut);
         soundPlay(SOUND_BACK, NULL);
+    } else if ((buttons & BUTTONS_ACCEPT) && gMenuChoice == OPTION_KEYS) {
+        pauseScreenAsk(0);
     } else if ((buttons & BUTTONS_ACCEPT) && gMenuChoice >= OPTION_AUDIO) {
         gMenuDelay = 31;
         soundPlay(SOUND_SELECT, NULL);
@@ -203,9 +205,6 @@ s32 optionsLoop(s32 updateRate) {
         } else if (gMenuChoice == OPTION_SAVES) {
             optionsFree();
             menuOpen(MENU_SAVE_OPTIONS);
-        } else if (gMenuChoice == OPTION_KEYS) {
-            optionsFree();
-            menuOpen(MENU_KEYS);
         } else {
             optionsFree();
             menuOpen(MENU_MAGIC_CODES);

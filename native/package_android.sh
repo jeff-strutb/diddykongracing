@@ -5,7 +5,7 @@
 #
 #   build/native/android-vulkan/DiddyKongRacing.apk
 #
-# Saves (the Controller Paks) and keys.cfg are in the app's own files.
+# Saves (the Controller Paks), keys.cfg and display.cfg are in the app's own files.
 #
 # Usage: native/package_android.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)

@@ -78,6 +78,7 @@ struct NetRaceResult;
 struct NetRaceSetup;
 struct NodeEntry;
 struct ObjectLight;
+struct PanelSet;
 struct Particle;
 struct ParticleDesc;
 struct ParticleEmitter;
@@ -731,16 +732,6 @@ void ghostMenuDraw(s32 updateRate);
 s32 ghostMenuLoop(s32 updateRate);
 void ghostMenuFree(void);
 
-/* menus/keysandpad.c */
-char *keysText(void);
-char *exitGameText(void);
-char *exitGameQuestion(void);
-void exitGame(void);
-void keysInit(void);
-void keysFree(void);
-void keysDraw(void);
-s32 keysLoop(s32 updateRate);
-
 /* menus/magiccodes.c */
 void magicCodesInit(void);
 void magicCodesDraw(s32 updateRate);
@@ -777,6 +768,7 @@ void menuDrawOk(s32 x, s32 y, s32 under, s32 thing);
 /* menus/menupanel.c */
 void menuPanelsFree(void);
 void menuPanelsAlloc(s32 count);
+void menuPanelsExchange(struct PanelSet *set);
 void menuPanelSetRepeat(f32 u, f32 v);
 void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderWidth, s32 borderHeight, s32 colour, Texture *texture);
 void menuPanelsDraw(Gfx **dlist);
@@ -832,6 +824,7 @@ void menuLoadText(s32 language);
 void menuInit(void);
 void menuSkipTitleFade(void);
 void menuOpen(s32 menu);
+void menuCloseOpen(void);
 s32 menuUpdate(Gfx **dlist, Mtx **mtx, Vertex **vertices, Triangle **triangles, s32 updateRate);
 void menuJoinSaves(void);
 void menuDrawBlinkingText(Gfx **dlist, s32 updateRate);
@@ -885,6 +878,18 @@ void pauseMenuDraw(s32 updateRate);
 s32 pauseMenuLoop(Gfx **dlist, s32 updateRate);
 void pauseMenuClose(void);
 void pauseMenuCancel(void);
+
+/* menus/pausescreen.c */
+char *keysText(void);
+char *exitGameText(void);
+void exitGame(void);
+s32 pauseScreenAsk(s32 player);
+s32 pauseScreenToTitle(void);
+void pauseScreenAtTitle(void);
+void pauseScreenInit(void);
+void fpsDraw(Gfx **dlist);
+s32 pauseScreenFrame(Gfx **dlist, Mtx **mtx, s32 shown);
+void pauseScreenRun(Gfx *behind);
 
 /* menus/postrace.c */
 void menuSetPortraits(void);
@@ -999,6 +1004,7 @@ void saveOptionsFree(void);
 /* menus/sceneload.c */
 s32 sceneLoadPending(void);
 void sceneLoadTick(void);
+void sceneLoadCancel(void);
 s32 sceneLoadStart(s32 level, s32 cutscene);
 
 /* menus/textbox.c */
@@ -1036,6 +1042,7 @@ void trackSelectInit(void);
 void trackSetScreen(s32 screen);
 s32 trackSelectLoop(s32 updateRate);
 void trackSelectFree(void);
+void trackSelectLeave(void);
 void trackBackgroundDraw(Gfx **dlist, void *matrices);
 void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 sprite, s32 chosen, struct MenuTexture *border, s32 arrows, s32 key);
 void trackPanelsDraw(s32 updateRate);
@@ -1952,6 +1959,7 @@ void menuLoadScene(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutsce
 void menuFreeScene(void);
 void menuDrawScene(s32 updateRate);
 void menuFrame(s32 updateRate);
+void menuLeaveToTitle(void);
 void menuChangeScene(s32 level, s32 players, s32 cutscene);
 void gameStateInit(void);
 void gameStateSetRacers(void);

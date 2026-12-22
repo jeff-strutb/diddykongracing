@@ -1,10 +1,11 @@
-/* dkr_keys.h: which keys and game controller buttons are the console pad's (os/si.c).
+/* dkr_keys.h: which keys and game controller buttons do what (os/si.c), and the controls of the menu
+ * that changes them (src/menus/pausescreen.c).
  *
- * An input is one of the console pad's buttons or one of its stick's four ways. Player 1
- * has a set of keys, player 2 another while no second game controller is there; the
- * buttons are the same for every game controller. Each has up to two keys and two
- * buttons. They are kept in the save folder, in keys.cfg, which is written with these
- * defaults when it is missing; a line that is left out keeps its default. */
+ * An input is one of the console pad's buttons or one of its stick's four ways. Each of the four
+ * players has a set of buttons, for his own game controller; players 1 and 2 have a set of keys as
+ * well, player 2's while no second game controller is there. An input has up to two keys and two
+ * buttons. They are kept in the save folder, in keys.cfg, which is written with the defaults when it
+ * is missing; a line that is left out keeps its default. */
 #ifndef DKR_KEYS_H
 #define DKR_KEYS_H
 #include <stdint.h>
@@ -39,29 +40,57 @@ enum {
 #define DKR_NUM(n) (DKR_KEY_NUM0 + (n))
 
 typedef struct DkrInput {
-    const char *name;           /* as keys.cfg and the scripts call it */
+    const char *name;           /* as the scripts call it, and an older keys.cfg */
+    const char *does;           /* what it does in the game, as keys.cfg calls it; NULL: nothing, it has no key */
     uint16_t button;            /* the console pad's; 0 for the stick's ways */
     uint8_t key[2][2];          /* player 1's keys, player 2's */
     int8_t pad[2];              /* the game controllers' buttons, -1 none */
 } DkrInput;
 extern const DkrInput dkr_inputs[DKR_INPUTS];
 
-/* Keys and Pad, the options' screen for them (src/menus/keysandpad.c); set: 0 player 1's keys,
- * 1 player 2's. What it changes is written to keys.cfg at once */
-/* an input's keys ("RETURN, ESCAPE") and buttons ("LT, RT") as keys.cfg names them, "NONE" for none */
-void dkr_keys_labels(int set, int in, char *keys, int nkeys, char *pad, int npad);
-void dkr_keys_reset(void);                  /* the defaults, for both players and the buttons */
-/* wait for the next key or button that is pressed: it becomes the input's only one; another input
- * of the set that had only that one gets this input's old one for it (ESCAPE: all stays as it was). While it waits, and until what ended
- * it is let go, the game sees nothing pressed */
-void dkr_keys_capture(int set, int in);
+#define DKR_PADS 4
+#define DKR_KEY_SETS 2          /* the players who have keys: the first two */
+
+/* What the menu shows and changes; players count from 0. A change is written to keys.cfg at once */
+/* an input's keys ("C, SHIFT") and buttons ("LT, LB") as keys.cfg names them, "" for none */
+void dkr_keys_labels(int player, int in, char *keys, int nkeys, char *pad, int npad);
+void dkr_keys_reset(int player);            /* a player's defaults */
+/* wait for the next key, or button of the player's own controller, that is pressed: it becomes the
+ * input's only one; another input of his that had only that one gets this input's old one for it.
+ * What was held already as it begins is not taken before it was let go. Escape, or VIEW on a
+ * controller, leaves all as it was; F11 and F12 are not taken */
+void dkr_keys_capture(int player, int in);
 int  dkr_keys_capturing(void);              /* the input waited for, -1 none */
-void dkr_keys_leave(void);                  /* a touch while it waits: all stays as it was (under the input's lock) */
+void dkr_keys_leave(void);                  /* all stays as it was (under the input's lock) */
+
+/* ---- the menu's own controls ------------------------------------------------------------------ */
+/* The menu is worked with keys and buttons that are always the same, so that no change can lead to
+ * where it cannot be worked any more: the arrows, RETURN, TAB and ESCAPE; a controller's cross or left
+ * stick, A, B, LB and RB, MENU and VIEW; and the pointer or a finger. ESCAPE and VIEW are the menu's alone */
+typedef struct DkrMenuInput {
+    int x, y;                   /* a step: 1 right, 1 down; repeated while it is held */
+    int choose, back;           /* RETURN, SPACE or A; ESCAPE, B, MENU or VIEW */
+    int side;                   /* TAB, LB, RB: the player before or after, -1 or 1 */
+    int pointed, clicked;       /* the pointer has moved, or was pressed: */
+    float px, py;               /* where, as the menus count */
+} DkrMenuInput;
+int  dkr_menu_asked(void);                  /* ESCAPE or VIEW was pressed since the last call: whose, from 1; 0: no */
+void dkr_menu_open(int on);                 /* it is there, and the game sees nothing pressed until all is let go again */
+int  dkr_menu_is_open(void);
+void dkr_menu_read(DkrMenuInput *in);       /* once a tick while it is open; reads the controllers too */
+int  dkr_pad_name(int player, char *name, int n);   /* his game controller's name; 0 when he has none */
+
+/* ---- the picture (os/settings.c) ------------------------------------------------------------- */
+/* kept in the save folder, in display.cfg */
+int  dkr_full_screen(void);                 /* 1 full screen, 0 a window, -1: there is no choice here */
+void dkr_set_full_screen(int on);
+int  dkr_fps_shown(void);                   /* the counter is wanted */
+void dkr_set_fps_shown(int on);
+int  dkr_fps(void);                         /* pictures the last second showed; -1: not known yet */
 
 /* Whose game controller is whose (src/menus/padnames.c): for three seconds after one came or went
  * the lines that say it, "PLAYER 1: XBOX WIRELESS CONTROLLER"; gives how many, 0 at any other time.
  * Those there at the start are not news: the systems name them over the first moments */
-#define DKR_PADS 4
 #define DKR_PAD_LINE 48
 int  dkr_pads_news(char lines[DKR_PADS][DKR_PAD_LINE]);
 

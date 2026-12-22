@@ -667,6 +667,10 @@ s32 fileSelectLoop(s32 updateRate) {
    WAITS: no
    entry: nothing; exit: nothing */
 void fileSelectFree(void) {
+    if (gFileNaming) {                  /* (only when the pause menu leaves from there) */
+        nameEntryFree();
+        gFileNaming = FALSE;
+    }
     menuTexturesFree(gFileSelectTextures);
     menuPanelsFree();
     fontFree(2);

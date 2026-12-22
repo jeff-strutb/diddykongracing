@@ -450,6 +450,16 @@ void trackSelectFree(void) {
     musicStop();
 }
 
+/* trackSelectLeave: closes it from any of its parts at once (menuCloseOpen), with its background and the
+   small view of the track */
+void trackSelectLeave(void) {
+    trackSetScreen(TRACKS_NONE);
+    trackSelectFree();
+    gTrackDrawnBehind = FALSE;
+    backgroundSetDraw(NULL);
+    screenSetViewport(0, 0x8000, 0x8000, 0x8000, 0x8000);
+}
+
 /* @draft 0x8008F618 us trackBackgroundDraw
    WHAT IT DOES: draws the scenery behind the windows, which changes from world to world
    HOW: strips an eighth of the screen high, from the table, for the rows that are visible; two

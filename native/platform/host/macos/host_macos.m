@@ -42,6 +42,19 @@ static void qpush(int type, int vk, int down)
     }
 }
 
+/* the mouse's arrow is shown: only then is anybody told of it */
+static _Atomic int s_cursor;
+
+static void point_event(float x, float y, int pressed)
+{
+    int n = (s_qt + 1) % QMAX;
+    if (n != s_qh && atomic_load(&s_cursor)) {
+        s_q[s_qt].x = x;
+        s_q[s_qt].y = y;
+        qpush(HOST_EV_POINT, 0, pressed);
+    }
+}
+
 /* ---- process -------------------------------------------------------------------- */
 @interface DkrAppDelegate : NSObject <NSApplicationDelegate>
 @end
@@ -201,6 +214,7 @@ static DkrWindowDelegate *s_delegate;
 static CAMetalLayer *s_layer;
 static _Atomic uint64_t s_pixels;   /* the drawing area: width << 32 | height */
 static _Atomic int s_shown;         /* some of the window can be seen */
+static _Atomic int s_full;          /* it has the whole screen, or is on its way there */
 
 static void window_measure(void);
 
@@ -218,16 +232,29 @@ static void window_measure(void);
     [super viewDidChangeBackingProperties];
     window_measure();
 }
-/* the game has no use for the pointer: it is hidden over the view */
+/* the game has no use for the pointer: it is hidden over the view, until a menu asks for it */
 - (void)resetCursorRects
 {
     static NSCursor *blank;
+    if (atomic_load(&s_cursor)) {
+        [self addCursorRect:[self bounds] cursor:[NSCursor arrowCursor]];
+        return;
+    }
     if (!blank) {
         NSImage *img = [[NSImage alloc] initWithSize:NSMakeSize(1, 1)];
         blank = [[NSCursor alloc] initWithImage:img hotSpot:NSZeroPoint];
     }
     [self addCursorRect:[self bounds] cursor:blank];
 }
+- (void)point:(NSEvent *)ev pressed:(int)pressed
+{
+    NSPoint at = [self convertPoint:[ev locationInWindow] fromView:nil];
+    CGFloat k = [s_win backingScaleFactor];
+    point_event((float)(at.x * k), (float)(([self bounds].size.height - at.y) * k), pressed);
+}
+- (void)mouseMoved:(NSEvent *)ev { [self point:ev pressed:0]; }
+- (void)mouseDragged:(NSEvent *)ev { [self point:ev pressed:0]; }
+- (void)mouseDown:(NSEvent *)ev { [self point:ev pressed:1]; }
 - (void)keyDown:(NSEvent *)ev
 {
     if (!([ev modifierFlags] & NSEventModifierFlagCommand))      /* (those are the menu's) */
@@ -262,6 +289,10 @@ static void window_measure(void);
     (void)n;
     atomic_store(&s_shown, ([s_win occlusionState] & NSWindowOcclusionStateVisible) != 0);
 }
+- (void)windowWillEnterFullScreen:(NSNotification *)n { (void)n; atomic_store(&s_full, 1); }
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; atomic_store(&s_full, 0); }
+- (void)windowWillExitFullScreen:(NSNotification *)n { (void)n; atomic_store(&s_full, 0); }
+- (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; atomic_store(&s_full, 1); }
 - (void)windowDidBecomeKey:(NSNotification *)n
 {
     (void)n;
@@ -335,6 +366,7 @@ int host_window_open(int width, int height, const char *title)
         [s_win setContentView:s_view];
         s_delegate = [DkrWindowDelegate new];
         [s_win setDelegate:s_delegate];
+        [s_win setAcceptsMouseMovedEvents:YES];
         [s_win center];
         window_measure();
         atomic_store(&s_shown, 1);
@@ -345,7 +377,7 @@ int host_window_open(int width, int height, const char *title)
             [NSApp activateIgnoringOtherApps:YES];
         }
         [s_win makeFirstResponder:s_view];
-        if (env_is_1("DKR_FULLSCREEN"))
+        if (env_is_1("DKR_FULLSCREEN") || atomic_load(&s_full))
             [s_win toggleFullScreen:nil];
     }
     return 1;
@@ -363,6 +395,30 @@ void host_window_close(void)
             s_view = nil;
         }
     }
+}
+
+int host_full_screen(void) { return atomic_load(&s_full); }
+
+/* (the window is the main thread's, which gets to it in host_poll_event) */
+void host_set_full_screen(int on)
+{
+    if (!s_win) {
+        atomic_store(&s_full, on);
+        return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (s_win && atomic_load(&s_full) != on)
+            [s_win toggleFullScreen:nil];
+    });
+}
+
+void host_cursor(int on)
+{
+    atomic_store(&s_cursor, on);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (s_win)
+            [s_win invalidateCursorRectsForView:s_view];
+    });
 }
 
 void *host_window_handle(void) { return (__bridge void *)s_layer; }

@@ -759,6 +759,11 @@ void host_window_pixels(int *w, int *h)
 }
 
 /* (the activity has it, of the size the system gives) */
+/* (the game has the whole screen here, and there is no mouse) */
+int host_full_screen(void) { return -1; }
+void host_set_full_screen(int on) { (void)on; }
+void host_cursor(int on) { (void)on; }
+
 int host_window_open(int width, int height, const char *title)
 {
     (void)width;

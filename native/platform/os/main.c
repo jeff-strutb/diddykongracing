@@ -14,6 +14,7 @@
 #include "packrt.h"
 #include "host.h"
 #include "plat.h"
+#include "dkr_keys.h"
 #include "../render/rdr.h"
 
 #define END_MS 2000             /* how long the game may take to come to its end */
@@ -69,7 +70,15 @@ static void window_run(void)
             break;
         case HOST_EV_TOUCH:
             dkr_os_lock();
-            dkr_touch_event(ev.id, ev.phase, ev.x, ev.y);
+            if (!dkr_menu_is_open())
+                dkr_touch_event(ev.id, ev.phase, ev.x, ev.y);
+            else if (ev.phase != HOST_TOUCH_UP)
+                dkr_input_point(ev.x, ev.y, ev.phase == HOST_TOUCH_DOWN);
+            dkr_os_unlock();
+            break;
+        case HOST_EV_POINT:
+            dkr_os_lock();
+            dkr_input_point(ev.x, ev.y, ev.down);
             dkr_os_unlock();
             break;
         case HOST_EV_TEXT:
@@ -79,11 +88,13 @@ static void window_run(void)
             break;
         case HOST_EV_BACK:
             dkr_os_lock();
-            dkr_touch_back(ev.down);
+            if (!dkr_input_back(ev.down))
+                dkr_touch_back(ev.down);
             dkr_os_unlock();
             break;
         }
     }
+    dkr_settings_end();
     dkr_os_end();
     dkr_os_wait(END_MS);
 }
@@ -125,6 +136,7 @@ int main(int argc, char **argv)
     keep = (!dkr_scripted() && !dkr_config.headless) || getenv("DKR_SAVEDIR") != NULL;
     dkr_keys_load(keep ? host_save_dir() : NULL);
     dkr_paks_init(keep ? host_save_dir() : NULL);
+    dkr_settings_load(keep ? host_save_dir() : NULL);
     dkr_gfx_init();
     dkr_audio_init();
     if (!dkr_config.headless) {

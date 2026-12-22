@@ -7,7 +7,7 @@
 #     Contents/MacOS/diddykongracing        the game, its data inside
 #     Contents/Resources/icon.icns        the icon
 #
-# Saves (the Controller Paks) and keys.cfg are in ~/Library/Application Support/Diddy Kong Racing.
+# Saves (the Controller Paks), keys.cfg and display.cfg are in ~/Library/Application Support/Diddy Kong Racing.
 #
 # Usage: native/package_app.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)

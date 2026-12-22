@@ -22,8 +22,7 @@ extern u8 gPauseTextColours[4][4];
 
 /* @implements 0x80093A40 us pauseMenuInit
    WHAT IT DOES: finds who stopped the game and lists what the menu offers there
-   HOW: by the world, the kind of race and the mode; a trophy race can only be left. The way out of
-        the program, the port's own, is the last line
+   HOW: by the world, the kind of race and the mode; a trophy race can only be left
    WAITS: no
    entry: nothing; exit: gPauseOptions */
 void pauseMenuInit(void) {
@@ -79,9 +78,6 @@ void pauseMenuInit(void) {
     } else {
         gPauseOptions[gPauseOptionCount++] = gMenuText[TEXT_QUIT_TROPHY_RACE];
     }
-    if (exitGameText() != NULL) {
-        gPauseOptions[gPauseOptionCount++] = exitGameText();
-    }
     gPakController = 0;
     gMenuBlink = 0;
     gMenuDelay = 0;
@@ -126,10 +122,7 @@ void pauseMenuDraw(s32 updateRate) {
         glow = 511 - glow;
     }
     if (gMenuConfirm != CONFIRM_NONE) {
-        if (gPauseOptions[gPakController] == exitGameText()) {
-            top = (i >> 1) - 26;
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, exitGameQuestion(), 1, ALIGN_CENTRE);
-        } else if (gTrophyWorld != 0) {
+        if (gTrophyWorld != 0) {
             top = (i >> 1) - 26;
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
         } else {
@@ -215,7 +208,7 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
         } else if (buttons & BUTTONS_ACCEPT) {
             soundPlay(SOUND_SELECT, NULL);
             option = gPauseOptions[gPakController];
-            if (option == gMenuText[TEXT_QUIT_GAME] || option == exitGameText() || (gTrophyWorld != 0 && option == gMenuText[TEXT_QUIT_TROPHY_RACE])) {
+            if (option == gMenuText[TEXT_QUIT_GAME] || (gTrophyWorld != 0 && option == gMenuText[TEXT_QUIT_TROPHY_RACE])) {
                 gMenuConfirm = CONFIRM_CANCEL;
             } else {
                 gMenuDelay = 1;
@@ -246,10 +239,6 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
             option = gPauseOptions[gPakController];
             pauseMenuClose();
             if (gMenuConfirm == CONFIRM_OK) {
-                if (option == exitGameText()) {
-                    exitGame();
-                    return PAUSE_STAY;
-                }
                 if (gTrophyWorld != 0) {
                     gTrophyWorld = 0;
                     if (gTracksMode == 0) {

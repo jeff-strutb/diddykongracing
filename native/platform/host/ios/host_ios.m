@@ -527,6 +527,11 @@ const char *host_resource_dir(void)
 /* (the scene has made it, of the size the system gives) */
 static _Atomic int s_open;              /* the game asked for the window: a run without one has none */
 
+/* (the game has the whole screen here, and there is no mouse) */
+int host_full_screen(void) { return -1; }
+void host_set_full_screen(int on) { (void)on; }
+void host_cursor(int on) { (void)on; }
+
 int host_window_open(int width, int height, const char *title)
 {
     (void)width;

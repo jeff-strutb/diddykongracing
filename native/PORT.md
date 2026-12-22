@@ -220,6 +220,19 @@ a file (its form: `os/touch.c`).
 the app's files may hold `NAME=VALUE` lines and `args ...` for the switches here. The game stands still while the app
 is in the background, and the window it draws into may go and come back.
 
-Extras, on top of the original: "Keys and Pad" in the options and "Exit Game" in the pause menu and
-the title's, "Network Game" on the title; a scripted run (`--script`) has none of them,
-nor the controllers' names.
+**The pause menu.** `src/menus/pausescreen.c`, over anything: ESCAPE or VIEW opens it, in a race START too, in place of the
+cartridge's (`pausemenu.c`, which a scripted run still has). While it is there no tick is run: the last frame's list is
+drawn again with the menu over it (`pauseScreenRun`). A network game cannot wait: it goes on under the menu, with nothing
+pressed. All it draws with is loaded once at the start, so a race's memory is the same with it and without it. "Quit to
+Title" closes whatever runs as it would close itself: a race in `raceUpdate`, a menu in `menuCloseOpen`, where a new menu
+needs its line. The keys and buttons are `platform/os/si.c`'s, named by what they do; each of the four players has buttons
+of his own, players 1 and 2 keys. A new one takes the place of the old, and what had it before gets the old one if it
+would be left with none. ESCAPE and VIEW are the menu's and cannot be given away. They are in `keys.cfg`, full screen and
+the counter in `display.cfg` (`settings.c`); a `keys.cfg` from before, with the console's names, is read and written anew.
+
+`DKR_KEYS="RETRACE:WHAT[:LENGTH],..."` presses keys in a run that is not scripted, headless too: a key by its name in
+`keys.cfg` or `ESCAPE`, a button of a player's made-up controller (`P2.LT`), or the pointer in the menus' 320 by 240
+(`AT/X/Y`, `CLICK/X/Y`).
+
+Extras, on top of the original: "Controls" in the options, which opens the pause menu, "Exit Game" and "Network Game" on
+the title; a scripted run (`--script`) has none of them, nor the pause menu or the controllers' names.

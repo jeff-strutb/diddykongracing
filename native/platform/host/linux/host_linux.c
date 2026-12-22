@@ -153,6 +153,18 @@ static void qpush(int type, int vk, int down)
     }
 }
 
+static int s_cursor;                  /* the mouse's arrow is shown: only then is anybody told of it */
+
+static void point_event(float x, float y, int pressed)
+{
+    int n = (s_qt + 1) % QMAX;
+    if (n != s_qh && __atomic_load_n(&s_cursor, __ATOMIC_ACQUIRE)) {
+        s_q[s_qt].x = x;
+        s_q[s_qt].y = y;
+        qpush(HOST_EV_POINT, 0, pressed);
+    }
+}
+
 static void key_event(SDL_Scancode sc, int down)
 {
     size_t i;
@@ -169,6 +181,7 @@ static void key_event(SDL_Scancode sc, int down)
 /* ---- the window ----------------------------------------------------------------- */
 static SDL_Window *s_win;
 static uint64_t s_pixels;             /* its size in pixels: width << 32 | height */
+static int s_full;                    /* it has the whole screen; before it is there: it is to */
 static int s_seen;                    /* it is on the screen, not minimised nor wholly covered */
 
 /* the main thread: the window's size and whether it can be seen, for the other threads */
@@ -178,6 +191,8 @@ static void window_note(void)
     if (s_win && !SDL_GetWindowSizeInPixels(s_win, &w, &h))
         w = h = 0;
     __atomic_store_n(&s_pixels, (uint64_t)(uint32_t)w << 32 | (uint32_t)h, __ATOMIC_RELEASE);
+    if (s_win)
+        __atomic_store_n(&s_full, (SDL_GetWindowFlags(s_win) & SDL_WINDOW_FULLSCREEN) != 0, __ATOMIC_RELEASE);
     __atomic_store_n(&s_seen, s_win && !(SDL_GetWindowFlags(s_win) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED |
                                                                       SDL_WINDOW_OCCLUDED)), __ATOMIC_RELEASE);
 }
@@ -200,7 +215,7 @@ int host_window_open(int width, int height, const char *title)
 #ifdef HOST_LINUX_VULKAN
     f |= SDL_WINDOW_VULKAN;
 #endif
-    if (env_is_1("DKR_FULLSCREEN"))
+    if (env_is_1("DKR_FULLSCREEN") || s_full)
         f |= SDL_WINDOW_FULLSCREEN;
     if (env_is_1("DKR_NOACTIVATE"))
         SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "0");
@@ -239,6 +254,35 @@ void host_window_close(void)
         s_win = NULL;
         window_note();
     }
+}
+
+/* What other threads ask of the window goes to the main thread as an event of SDL's queue */
+enum { ASK_FULL, ASK_WINDOW, ASK_CURSOR };
+
+static void ask(int what)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_USER;
+    e.user.code = what;
+    SDL_PushEvent(&e);
+}
+
+int host_full_screen(void) { return __atomic_load_n(&s_full, __ATOMIC_ACQUIRE); }
+
+void host_set_full_screen(int on)
+{
+    if (s_win)
+        ask(on ? ASK_FULL : ASK_WINDOW);
+    else
+        s_full = on;
+}
+
+void host_cursor(int on)
+{
+    __atomic_store_n(&s_cursor, on, __ATOMIC_RELEASE);
+    if (s_win)
+        ask(ASK_CURSOR);
 }
 
 /* the SDL_Window: what host_vk_surface takes */
@@ -296,6 +340,21 @@ static void translate(const SDL_Event *ev)
             return;
         }
         key_event(ev->key.scancode, 1);
+        break;
+    case SDL_EVENT_USER:
+        if (ev->user.code != ASK_CURSOR)
+            SDL_SetWindowFullscreen(s_win, ev->user.code == ASK_FULL);
+        else if (__atomic_load_n(&s_cursor, __ATOMIC_ACQUIRE))
+            SDL_ShowCursor();
+        else
+            SDL_HideCursor();
+        break;
+    case SDL_EVENT_MOUSE_MOTION:
+        point_event(ev->motion.x * SDL_GetWindowPixelDensity(s_win), ev->motion.y * SDL_GetWindowPixelDensity(s_win), 0);
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (ev->button.button == SDL_BUTTON_LEFT)
+            point_event(ev->button.x * SDL_GetWindowPixelDensity(s_win), ev->button.y * SDL_GetWindowPixelDensity(s_win), 1);
         break;
     case SDL_EVENT_KEY_UP:
         key_event(ev->key.scancode, 0);

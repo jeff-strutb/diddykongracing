@@ -80,8 +80,10 @@ The window's shape sets how much of the game is seen. This is 21:9:
   comes or goes, the screen says whose is whose for three seconds. The keyboard is player 1, and player 2 while there
   is no second controller.
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
-- **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
-  the pause menu.
+- **A pause menu for everything,** in a race, on the title and in any menu (Escape, a controller's View, or Start in a
+  race). It names each control by what it does and changes the keys and buttons of each of the four players by
+  themselves, and it has Default Controls, Full Screen, an FPS counter, Quit to Title and Quit Game. It takes the
+  place of the original's pause menu.
 - **Network games** for two to four players on one local network, on any mix of the five systems, each with the whole
   screen. One hosts and picks the track, the others find the game in a list, everybody picks a character in the lobby,
   and after the race all are back there. Your own kart answers at once, whatever the network does: only the players'
@@ -150,13 +152,18 @@ Android 8 and later, 64-bit ARM.
 
 | | Controller | Keyboard, player 1 |
 |---|---|---|
-| Steer | left stick | arrows |
-| A: drive | A | X |
-| B: brake | X or B | Z |
-| Z: use the item | LT or LB | C or Shift |
-| R: hop and slide | RT or RB | Space or E |
-| Start | menu | Return or Escape |
-| C buttons: camera and race display | right stick, Y | W, A, S, D |
+| Steer; in a plane dive and climb | left stick or cross | arrows |
+| Accelerate; choose in a menu | A | X |
+| Brake; with down held, reverse; back in a menu | X or B | Z |
+| Use the item | LT or LB | C or Shift |
+| Hop and slide | RT or RB | Space or E |
+| Camera | Y, right stick up | W |
+| Race display | right stick down or pressed in | S |
+| Map | right stick right, or left stick pressed in | D |
+| Pause, and start | Menu | Return |
+| The pause menu, anywhere | View | Escape |
+
+The pause menu changes all but the last line, for each player.
 
 #### Touch controls
 

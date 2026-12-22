@@ -75,7 +75,7 @@ Other versions of the cartridge are not supported.
 
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
-- One to four players with game controllers, or two with one at the keyboard; Keys and Pad in the options changes the keys and buttons. On phones and tablets, touch controls.
+- One to four players with game controllers, or two with one at the keyboard; the pause menu changes the keys and buttons of each player. On phones and tablets, touch controls.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/Diddy Kong Racing\` on the Mac, \`%APPDATA%\\Diddy Kong Racing\` on Windows, \`~/.local/share/Diddy Kong Racing\` on Linux, and with the app on phones, where deleting the app deletes them.
 

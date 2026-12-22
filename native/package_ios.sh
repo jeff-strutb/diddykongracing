@@ -6,7 +6,7 @@
 #   build/native/ios-metal/Diddy Kong Racing.app            for the Simulator (the default)
 #   build/native/ios-device-metal/Diddy Kong Racing.app     for a device (--device)
 #
-# Saves (the Controller Paks) and keys.cfg are in the app's own Library/Application Support.
+# Saves (the Controller Paks), keys.cfg and display.cfg are in the app's own Library/Application Support.
 #
 # Usage: native/package_ios.sh [--device] [--rom FILE] [--icon FILE] [--no-build]
 #   --device     for a device. It is signed when IOS_SIGN and IOS_PROFILE are given; without them it is

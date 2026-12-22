@@ -186,8 +186,8 @@ static void page_result(void)
                  L"folder there. Removing the app deletes its saves.", 24, 200, 540, 80, s_font);
         } else {
             text(L"Alt+Enter or F11 switches to full screen and back. Game controllers work as they are connected, up to four; on "
-                 L"the keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return is Start. "
-                 L"Options, Keys and Pad changes them.", 24, 150, 540, 60, s_font);
+                 L"the keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. "
+                 L"Escape opens the menu that changes them, for each player.", 24, 150, 540, 60, s_font);
             text(L"Your saves and settings are in %APPDATA%\\Diddy Kong Racing; building again keeps them.", 24, 220, 540, 40, s_font);
             button(L"Play", 464, BOTTOM, 100, ID_PLAY, 1);
         }

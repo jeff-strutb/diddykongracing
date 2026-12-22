@@ -18,8 +18,6 @@
 #define MENU_AUDIO_OPTIONS 13
 #define MENU_SAVE_OPTIONS 14
 #define MENU_PAK_CHECK 26
-#define MENU_KEYS 29                    /* the port's own: keys and pad (keysandpad.c) */
-
 #define MENU_NETWORK 30                 /* the port's own: the network game (netmenu.c) */
 
 #define MENU_TEXTURES 128
@@ -104,6 +102,15 @@ typedef struct MenuPanel {
     Texture *texture[2];
     s32 drawn[2];               /* it was drawn when it was made */
 } MenuPanel;
+
+/* All that menupanel.c keeps of its panels (menuPanelsExchange) */
+typedef struct PanelSet {
+    MenuPanel *panels;
+    Vertex *vertices[2];
+    Triangle *triangles[2];
+    s32 buffer, count, most;
+    s32 repeatU, repeatV;
+} PanelSet;
 
 /* A line of text in a text window, as textWindowAdd returns it */
 typedef struct WindowText {

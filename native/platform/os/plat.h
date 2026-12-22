@@ -52,6 +52,13 @@ int  dkr_scripted(void);
 void dkr_keys_load(const char *dir);        /* the keys, and keys.cfg in that folder over them (NULL: none) */
 void dkr_input_key(int vk, int down);       /* a key (a Win32 virtual key) went down or up */
 void dkr_input_release(void);               /* nothing held any more, the motors stopped */
+int  dkr_input_point(float x, float y, int pressed);    /* the pointer or a finger, the window's pixels; 0: */
+int  dkr_input_back(int down);              /* and Android's Back: the pause menu is not there to take it */
+
+/* ---- the settings of the picture (os/settings.c; dkr_keys.h is the menu's side) ------------- */
+void dkr_settings_load(const char *dir);    /* display.cfg in that folder (NULL: none, and none is kept) */
+void dkr_settings_end(void);                /* the window as the player leaves it is the next run's */
+void dkr_fps_picture(int drawn);            /* the display's thread: a picture was drawn, or none was due */
 
 /* ---- touch (os/touch.c; drawn by gfx/touchpad.c; dkr_touch.h is the game's side of it) ----- */
 /* All but dkr_touch_look and dkr_touch_there are called under the input's lock */

@@ -37,6 +37,11 @@ void sceneLoadTick(void) {
     }
 }
 
+/* sceneLoadCancel: the scene that is asked for is not wanted any more */
+void sceneLoadCancel(void) {
+    gScenePending = FALSE;
+}
+
 /* @implements 0x800C7458 us sceneLoadStart
    WHAT IT DOES: asks for a scene to be loaded
    HOW: keeps what to load and starts the delay, unless another is still on its way

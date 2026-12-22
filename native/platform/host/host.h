@@ -76,7 +76,9 @@ enum {
     HOST_EV_TOUCH,        /* a finger: id (its own while it is down), phase, x, y */
     HOST_EV_TEXT,         /* vk: a character typed on the keyboard host_text shows, '\b', '\r', or 0:
                              the player has put it away */
-    HOST_EV_BACK          /* Android's Back, down */
+    HOST_EV_BACK,         /* Android's Back, down */
+    HOST_EV_POINT         /* the mouse has moved to x, y; down: and its button was pressed there. Only
+                             while host_cursor shows it */
 };
 enum { HOST_TOUCH_DOWN, HOST_TOUCH_MOVE, HOST_TOUCH_UP };
 typedef struct host_event {
@@ -91,6 +93,12 @@ typedef struct host_event {
  * size, goes full screen, and is drawn while it is being resized */
 int  host_window_open(int width, int height, const char *title);
 void host_window_close(void);
+/* the whole screen (1) or a window (0), as it is now, -1 where there is no choice; and one asked for,
+ * before the window is opened too. Any thread */
+int  host_full_screen(void);
+void host_set_full_screen(int on);
+/* the mouse's arrow over the window, which is not there to begin with. Any thread */
+void host_cursor(int on);
 /* the next event, waiting up to wait_ms for one; 1 if *ev was filled */
 int  host_poll_event(host_event *ev, uint32_t wait_ms);
 void host_message_box(const char *text, const char *caption);

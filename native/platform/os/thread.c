@@ -206,11 +206,14 @@ static void *display_main(void *v)
                 host_cond_wait(s_changed, G, away ? 50 : 10);
         }
         host_mutex_unlock(G);
-        if (idle)
+        if (idle) {
+            dkr_fps_picture(0);
             continue;
+        }
         t = host_ticks_ns();
         drawn = dkr_gfx_picture();
         host_window_give();
+        dkr_fps_picture(drawn);
         if (drawn)
             stats(host_ticks_ns() - t);
         else

@@ -111,6 +111,34 @@ void menuPanelsAlloc(s32 count) {
     gPanelMax = count;
 }
 
+/* menuPanelsExchange: other panels take the place of these, which are kept there: a menu that is drawn over
+   another has its own
+   entry: a set, all 0 for none; exit: the ones there were are in it */
+void menuPanelsExchange(PanelSet *set) {
+    PanelSet kept;
+    s32 i;
+
+    kept = *set;
+    set->panels = gPanels;
+    set->buffer = gPanelBuffer;
+    set->count = gPanelCount;
+    set->most = gPanelMax;
+    set->repeatU = gPanelRepeatU;
+    set->repeatV = gPanelRepeatV;
+    gPanels = kept.panels;
+    gPanelBuffer = kept.buffer;
+    gPanelCount = kept.count;
+    gPanelMax = kept.most;
+    gPanelRepeatU = kept.repeatU;
+    gPanelRepeatV = kept.repeatV;
+    for (i = 0; i < 2; i++) {
+        set->vertices[i] = gPanelVertices[i];
+        set->triangles[i] = gPanelTriangles[i];
+        gPanelVertices[i] = kept.vertices[i];
+        gPanelTriangles[i] = kept.triangles[i];
+    }
+}
+
 /* @implements 0x80080518 us menuPanelSetRepeat
    WHAT IT DOES: sets how many texels of its texture a panel has for each pixel (unreached)
    HOW: texture coordinates have five bits below one

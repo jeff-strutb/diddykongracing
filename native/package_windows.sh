@@ -8,7 +8,7 @@
 #     icon.ico              the window's icon; the exe has it too
 #     README.txt            the controls, and where the saves are
 #
-# Saves (the Controller Paks) and keys.cfg are in %APPDATA%\Diddy Kong Racing.
+# Saves (the Controller Paks), keys.cfg and display.cfg are in %APPDATA%\Diddy Kong Racing.
 #
 # Usage: native/package_windows.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64, where

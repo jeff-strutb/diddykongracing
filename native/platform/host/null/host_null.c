@@ -61,6 +61,11 @@ int host_vk_surface(void *window, void *instance, void *surface)
 
 int host_window_shown(void) { return 0; }
 
+static int s_full;                  /* (nothing is seen of it, but the menu has its line) */
+int host_full_screen(void) { return s_full; }
+void host_set_full_screen(int on) { s_full = on; }
+void host_cursor(int on) { (void)on; }
+
 int host_poll_event(host_event *ev, uint32_t wait_ms)
 {
     (void)ev;

@@ -290,13 +290,44 @@ void menuOpen(s32 menu) {
         case 28:
             cautionInit();
             break;
-        case MENU_KEYS:
-            keysInit();
-            break;
         case MENU_NETWORK:
             netMenuInit();
             break;
     }
+}
+
+/* menuCloseOpen: gives back what the open menu has loaded, as it does itself when it is left
+   entry: any menu but the title and those before it; exit: none is open */
+void menuCloseOpen(void) {
+    switch (gMenuId) {
+        case MENU_CHARACTER_SELECT: selectFree(); break;
+        case 5: trackVehicleFree(); break;
+        case 6: fileSelectFree(); break;
+        case MENU_MAGIC_CODES: magicCodesFree(); break;
+        case MENU_MAGIC_CODES_LIST: magicListFree(); break;
+        case MENU_OPTIONS: optionsFree(); break;
+        case MENU_AUDIO_OPTIONS: audioOptionsFree(); break;
+        case MENU_SAVE_OPTIONS: saveOptionsFree(); break;
+        case 15: trackSelectLeave(); break;
+        case 17: raceTallyFree(); break;
+        case 19: gameSelectFree(); break;
+        case 20: trophyRoundFree(); break;
+        case 21: trophyRankingsFree(); break;
+        case 23: cutsceneMenuFree(); break;
+        case 24: ghostMenuFree(); break;
+        case 25: creditsFree(); break;
+        case 28: cautionFree(); break;
+        case MENU_NETWORK:
+            if (!netMenuIsAway()) {
+                netMenuFree();
+            }
+            break;
+    }
+    textWindowHide(7);
+    textWindowClear(7);
+    musicUnlock();
+    musicUnlockVoiceLimit();
+    transitionsEnable();
 }
 
 /* @implements 0x800815A4 us menuUpdate
@@ -374,9 +405,6 @@ s32 menuUpdate(Gfx **dlist, Mtx **mtx, Vertex **vertices, Triangle **triangles, 
             break;
         case 28:
             result = cautionLoop(updateRate);
-            break;
-        case MENU_KEYS:
-            result = keysLoop(updateRate);
             break;
         case MENU_NETWORK:
             result = netMenuLoop(updateRate);

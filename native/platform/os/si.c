@@ -31,6 +31,7 @@
 #include "machine.h"
 #include "plat.h"
 #include "dkr_keys.h"
+#include "../render/rdr_batch.h"
 
 s32 gameGetMode(void);              /* src/system/game.c */
 #define MODE_RACE 0
@@ -44,29 +45,29 @@ typedef struct State {              /* what a player holds */
 } State;
 
 /* ---- the inputs -------------------------------------------------------------------- */
-/* The defaults put what a race needs under the fingers: A drives, B brakes, Z uses the item held, R
- * hops and slides, the C buttons move the camera and change the race display */
+/* By what they do in a race. L, the C button to the left and the cross do nothing in this game, so they
+ * have no key and no line in the menu; a controller's cross steers. In the menus A chooses, B goes back */
 #define N -1
 const DkrInput dkr_inputs[DKR_INPUTS] = {
-    /*                          player 1's keys                      player 2's                        game controller */
-    { "A",          0x8000, { { 'X', 0 },                      { 'K', DKR_NUM(0) } },             { DKR_PAD_A, N } },
-    { "B",          0x4000, { { 'Z', 0 },                      { 'J', DKR_KEY_NUMPOINT } },       { DKR_PAD_X, DKR_PAD_B } },
-    { "Z",          0x2000, { { 'C', DKR_KEY_SHIFT },          { 'L', DKR_KEY_NUMPLUS } },        { DKR_PAD_LT, DKR_PAD_LB } },
-    { "START",      0x1000, { { DKR_KEY_RETURN, DKR_KEY_ESCAPE }, { 'P', DKR_KEY_NUMTIMES } },    { DKR_PAD_MENU, N } },
-    { "L",          0x0020, { { 'Q', 0 },                      { 'Y', DKR_KEY_NUMSLASH } },       { DKR_PAD_VIEW, N } },
-    { "R",          0x0010, { { DKR_KEY_SPACE, 'E' },          { DKR_KEY_SEMICOLON, DKR_KEY_NUMMINUS } }, { DKR_PAD_RT, DKR_PAD_RB } },
-    { "CU",         0x0008, { { 'W', 0 },                      { 'I', DKR_NUM(9) } },             { DKR_PAD_Y, N } },
-    { "CD",         0x0004, { { 'S', 0 },                      { 'M', DKR_NUM(3) } },             { DKR_PAD_R3, N } },
-    { "CL",         0x0002, { { 'A', 0 },                      { 'U', DKR_NUM(7) } },             { N, N } },
-    { "CR",         0x0001, { { 'D', 0 },                      { 'O', DKR_NUM(1) } },             { N, N } },
-    { "DU",         0x0800, { { 0, 0 },                        { 0, 0 } },                        { DKR_PAD_UP, N } },
-    { "DD",         0x0400, { { 0, 0 },                        { 0, 0 } },                        { DKR_PAD_DOWN, N } },
-    { "DL",         0x0200, { { 0, 0 },                        { 0, 0 } },                        { DKR_PAD_LEFT, N } },
-    { "DR",         0x0100, { { 0, 0 },                        { 0, 0 } },                        { DKR_PAD_RIGHT, N } },
-    { "STICKUP",    0,      { { DKR_KEY_UP, 0 },               { 'T', DKR_NUM(8) } },             { N, N } },
-    { "STICKDOWN",  0,      { { DKR_KEY_DOWN, 0 },             { 'G', DKR_NUM(5) } },             { N, N } },
-    { "STICKLEFT",  0,      { { DKR_KEY_LEFT, 0 },             { 'F', DKR_NUM(4) } },             { N, N } },
-    { "STICKRIGHT", 0,      { { DKR_KEY_RIGHT, 0 },            { 'H', DKR_NUM(6) } },             { N, N } },
+    /*                                 player 1's keys                   player 2's                        game controller */
+    { "A",          "ACCELERATE",    0x8000, { { 'X', 0 },             { 'K', DKR_NUM(0) } },             { DKR_PAD_A, N } },
+    { "B",          "BRAKE",         0x4000, { { 'Z', 0 },             { 'J', DKR_KEY_NUMPOINT } },       { DKR_PAD_X, DKR_PAD_B } },
+    { "Z",          "USE_ITEM",      0x2000, { { 'C', DKR_KEY_SHIFT }, { 'L', DKR_KEY_NUMPLUS } },        { DKR_PAD_LT, DKR_PAD_LB } },
+    { "START",      "PAUSE",         0x1000, { { DKR_KEY_RETURN, 0 },  { 'P', DKR_KEY_NUMTIMES } },       { DKR_PAD_MENU, N } },
+    { "L",          NULL,            0x0020, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "R",          "SLIDE",         0x0010, { { DKR_KEY_SPACE, 'E' }, { DKR_KEY_SEMICOLON, DKR_KEY_NUMMINUS } }, { DKR_PAD_RT, DKR_PAD_RB } },
+    { "CU",         "CAMERA",        0x0008, { { 'W', 0 },             { 'I', DKR_NUM(9) } },             { DKR_PAD_Y, N } },
+    { "CD",         "RACE_DISPLAY",  0x0004, { { 'S', 0 },             { 'M', DKR_NUM(3) } },             { DKR_PAD_R3, N } },
+    { "CL",         NULL,            0x0002, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "CR",         "MAP",           0x0001, { { 'D', 0 },             { 'O', DKR_NUM(1) } },             { DKR_PAD_L3, N } },
+    { "DU",         NULL,            0x0800, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "DD",         NULL,            0x0400, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "DL",         NULL,            0x0200, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "DR",         NULL,            0x0100, { { 0, 0 },               { 0, 0 } },                        { N, N } },
+    { "STICKUP",    "DIVE",          0,      { { DKR_KEY_UP, 0 },      { 'T', DKR_NUM(8) } },             { DKR_PAD_UP, N } },
+    { "STICKDOWN",  "CLIMB",         0,      { { DKR_KEY_DOWN, 0 },    { 'G', DKR_NUM(5) } },             { DKR_PAD_DOWN, N } },
+    { "STICKLEFT",  "STEER_LEFT",    0,      { { DKR_KEY_LEFT, 0 },    { 'F', DKR_NUM(4) } },             { DKR_PAD_LEFT, N } },
+    { "STICKRIGHT", "STEER_RIGHT",   0,      { { DKR_KEY_RIGHT, 0 },   { 'H', DKR_NUM(6) } },             { DKR_PAD_RIGHT, N } },
 };
 #undef N
 
@@ -85,15 +86,19 @@ static const char *const k_pads[DKR_PAD_BUTTONS] = {
     "A", "B", "X", "Y", "LB", "RB", "VIEW", "MENU", "L3", "R3", "LT", "RT", "UP", "RIGHT", "DOWN", "LEFT",
 };
 
-static int s_key[2][DKR_INPUTS][2], s_button[DKR_INPUTS][2];   /* as keys.cfg has them */
+static int s_key[DKR_KEY_SETS][DKR_INPUTS][2], s_button[PADS][DKR_INPUTS][2];    /* as keys.cfg has them */
 static uint8_t s_vk[256];           /* the keys held */
 static char s_keys_path[1100];      /* keys.cfg, empty: they are not kept */
 
-/* Keys and Pad waits for a key or button (the input's lock guards these) */
-static int s_wait_in = -1, s_wait_set;
-static int s_wait_over;             /* 0; 1: from its start until all is let go behind its end */
-static unsigned s_wait_buttons;     /* the buttons that were held already when it began */
-static unsigned s_buttons_now;      /* of all game controllers, at the last read */
+/* The menu, and its wait for a key or button (the input's lock guards these) */
+static int s_wait_in = -1, s_wait_player;
+static unsigned s_wait_buttons;     /* his buttons that were held already when it began */
+static unsigned s_buttons_now[PADS];/* at the last read */
+static int s_menu_open, s_menu_asked;
+static int s_menu_over;             /* it was closed, and not all is let go yet */
+static uint8_t s_menu_key[256];     /* pressed since the menu last read */
+static int s_menu_moved, s_menu_click;
+static float s_menu_x, s_menu_y;    /* where the pointer is, the window's pixels */
 
 /* ---- keys.cfg ---------------------------------------------------------------------- */
 static void key_name(int vk, char *out, size_t n)
@@ -153,6 +158,8 @@ static void upper(char *s)
             *s = (char)(*s - 'a' + 'A');
 }
 
+static int is_ours(int vk) { return vk == DKR_KEY_ESCAPE || vk == DKR_KEY_F1 + 10 || vk == DKR_KEY_F1 + 11; }
+
 /* (under another name until the file is whole) */
 static void keys_write(void)
 {
@@ -162,31 +169,43 @@ static void keys_write(void)
     snprintf(tmp, sizeof tmp, "%s.tmp", s_keys_path);
     if (!s_keys_path[0] || !(f = fopen(tmp, "w")))
         return;
-    fprintf(f, "# Diddy Kong Racing: the keys and the game controllers' buttons that are the N64 pad's.\n"
+    fprintf(f, "# Diddy Kong Racing: the keys and the game controllers' buttons, by what they do.\n"
                "# KEYS1 is player 1's keys, KEYS2 player 2's while there is no second game controller,\n"
-               "# PAD the buttons of every game controller. Each line names an input and one or two keys\n"
-               "# or buttons for it. A game controller's left stick is always the stick and its right\n"
-               "# stick the C buttons. Delete this file to have the defaults again.\n"
-               "# Keys: letters, digits, NUM0 to NUM9, F1 to F12, NONE");
-    for (in = 0; in < (int)(sizeof k_keys / sizeof k_keys[0]); in++)
-        fprintf(f, "%s%s", in % 12 ? " " : "\n#   ", k_keys[in].name);
+               "# PAD1 to PAD4 the buttons of each player's own game controller. Each line names what is\n"
+               "# done and one or two keys or buttons for it. A game controller's left stick always steers\n"
+               "# too, and its right stick is always the camera (up), the race display (down) and the map\n"
+               "# (right). CLIMB with BRAKE held is the reverse gear. In the menus ACCELERATE chooses\n"
+               "# and BRAKE goes back. The pause menu changes all this as well. Delete this file to have\n"
+               "# the defaults again.\n"
+               "# Keys: letters, digits, NUM0 to NUM9, F1 to F10, NONE");
+    for (in = 0, set = 0; in < (int)(sizeof k_keys / sizeof k_keys[0]); in++)
+        if (!is_ours(k_keys[in].vk))
+            fprintf(f, "%s%s", set++ % 12 ? " " : "\n#   ", k_keys[in].name);
     fprintf(f, "\n# Buttons:");
     for (in = 0; in < DKR_PAD_BUTTONS; in++)
-        fprintf(f, " %s", k_pads[in]);
+        if (in != DKR_PAD_VIEW)
+            fprintf(f, " %s", k_pads[in]);
     fprintf(f, "\n");
-    for (set = 0; set < 2; set++) {
+    for (set = 0; set < DKR_KEY_SETS; set++) {
         fprintf(f, "\n");
         for (in = 0; in < DKR_INPUTS; in++) {
+            if (!dkr_inputs[in].does)
+                continue;
             key_name(s_key[set][in][0], a, sizeof a);
             key_name(s_key[set][in][1], b, sizeof b);
-            fprintf(f, "KEYS%d %-10s %s%s%s\n", set + 1, dkr_inputs[in].name, a, s_key[set][in][1] ? " " : "",
+            fprintf(f, "KEYS%d %-12s %s%s%s\n", set + 1, dkr_inputs[in].does, a, s_key[set][in][1] ? " " : "",
                     s_key[set][in][1] ? b : "");
         }
     }
-    fprintf(f, "\n");
-    for (in = 0; in < DKR_INPUTS; in++)
-        fprintf(f, "PAD   %-10s %s%s%s\n", dkr_inputs[in].name, s_button[in][0] < 0 ? "NONE" : k_pads[s_button[in][0]],
-                s_button[in][1] < 0 ? "" : " ", s_button[in][1] < 0 ? "" : k_pads[s_button[in][1]]);
+    for (set = 0; set < PADS; set++) {
+        fprintf(f, "\n");
+        for (in = 0; in < DKR_INPUTS; in++) {
+            const int *v = s_button[set][in];
+            if (dkr_inputs[in].does)
+                fprintf(f, "PAD%d  %-12s %s%s%s\n", set + 1, dkr_inputs[in].does, v[0] < 0 ? "NONE" : k_pads[v[0]],
+                        v[1] < 0 ? "" : " ", v[1] < 0 ? "" : k_pads[v[1]]);
+        }
+    }
     ok = !ferror(f);
     if (fclose(f) != 0 || !ok || !host_rename(tmp, s_keys_path)) {
         remove(tmp);
@@ -194,44 +213,47 @@ static void keys_write(void)
     }
 }
 
-static void keys_default(void)
+static void player_default(int player)
 {
     int in, n;
     for (in = 0; in < DKR_INPUTS; in++)
         for (n = 0; n < 2; n++) {
-            s_key[0][in][n] = dkr_inputs[in].key[0][n];
-            s_key[1][in][n] = dkr_inputs[in].key[1][n];
-            s_button[in][n] = dkr_inputs[in].pad[n];
+            if (player < DKR_KEY_SETS)
+                s_key[player][in][n] = dkr_inputs[in].key[player][n];
+            s_button[player][in][n] = dkr_inputs[in].pad[n];
         }
 }
 
-/* The menus are worked with A or START: a file that leaves a set without both gets A's default back */
+static int has(const int v[2], int none) { return v[0] != none || v[1] != none; }
+
+/* The game's menus are worked with A or START: a file that leaves a set without both gets A's default back */
 static void keys_repair(void)
 {
     int set, n;
-    for (set = 0; set < 2; set++)
-        if (!s_key[set][DKR_IN_A][0] && !s_key[set][DKR_IN_A][1] && !s_key[set][DKR_IN_START][0]
-            && !s_key[set][DKR_IN_START][1]) {
+    for (set = 0; set < DKR_KEY_SETS; set++)
+        if (!has(s_key[set][DKR_IN_A], 0) && !has(s_key[set][DKR_IN_START], 0)) {
             for (n = 0; n < 2; n++)
                 s_key[set][DKR_IN_A][n] = dkr_inputs[DKR_IN_A].key[set][n];
-            fprintf(stderr, "dkr: %s: KEYS%d has neither A nor START: A has its default\n", s_keys_path, set + 1);
+            fprintf(stderr, "dkr: %s: KEYS%d has neither ACCELERATE nor PAUSE: ACCELERATE has its default\n", s_keys_path, set + 1);
         }
-    if (s_button[DKR_IN_A][0] < 0 && s_button[DKR_IN_A][1] < 0 && s_button[DKR_IN_START][0] < 0
-        && s_button[DKR_IN_START][1] < 0) {
-        for (n = 0; n < 2; n++)
-            s_button[DKR_IN_A][n] = dkr_inputs[DKR_IN_A].pad[n];
-        fprintf(stderr, "dkr: %s: PAD has neither A nor START: A has its default\n", s_keys_path);
-    }
+    for (set = 0; set < PADS; set++)
+        if (!has(s_button[set][DKR_IN_A], -1) && !has(s_button[set][DKR_IN_START], -1)) {
+            for (n = 0; n < 2; n++)
+                s_button[set][DKR_IN_A][n] = dkr_inputs[DKR_IN_A].pad[n];
+            fprintf(stderr, "dkr: %s: PAD%d has neither ACCELERATE nor PAUSE: ACCELERATE has its default\n", s_keys_path, set + 1);
+        }
 }
 
-/* the defaults, and over them keys.cfg in the folder dir (NULL: the defaults alone) */
+/* the defaults, and over them keys.cfg in the folder dir (NULL: the defaults alone). A file from before
+ * the menu there is now names the console pad's buttons, and has one PAD for all controllers */
 void dkr_keys_load(const char *dir)
 {
     char line[256], kind[16], name[16], a[16], b[16];
     FILE *f;
-    int in, n, set, v[2];
+    int in, n, set, pad, old = 0, v[2];
     memset(s_vk, 0, sizeof s_vk);
-    keys_default();
+    for (n = 0; n < PADS; n++)
+        player_default(n);
     s_keys_path[0] = 0;
     if (!dir)
         return;
@@ -248,41 +270,63 @@ void dkr_keys_load(const char *dir)
         n = sscanf(line, "%15s %15s %15s %15s", kind, name, a, b);
         if (n < 3)
             continue;
-        for (in = 0; in < DKR_INPUTS && strcmp(name, dkr_inputs[in].name); in++)
-            ;
-        if (!strcmp(kind, "KEYS1") || !strcmp(kind, "KEYS2")) {
+        pad = !strncmp(kind, "PAD", 3);
+        set = -1;
+        if (!strcmp(kind, "KEYS1") || !strcmp(kind, "KEYS2"))
             set = kind[4] - '1';
-            v[0] = name_key(a);
-            v[1] = name_key(b);
-        } else if (!strcmp(kind, "PAD")) {
-            set = 2;
-            v[0] = name_button(a);
-            v[1] = name_button(b);
-        } else {
-            set = -1;
-            v[0] = v[1] = -2;
+        else if (pad && kind[3] >= '1' && kind[3] < '1' + PADS && !kind[4])
+            set = kind[3] - '1';
+        else if (pad && !kind[3])
+            set = PADS;                         /* all of them */
+        v[0] = pad ? name_button(a) : name_key(a);
+        v[1] = pad ? name_button(b) : name_key(b);
+        for (in = 0; in < DKR_INPUTS && (!dkr_inputs[in].does || strcmp(name, dkr_inputs[in].does)); in++)
+            ;
+        if (in == DKR_INPUTS) {
+            for (in = 0; in < DKR_INPUTS && strcmp(name, dkr_inputs[in].name); in++)
+                ;
+            old |= in < DKR_INPUTS;
+            /* (that file had the controllers' cross for the console pad's, which does nothing) */
+            if (in < DKR_INPUTS && (!dkr_inputs[in].does || (pad && in >= DKR_IN_STICK_UP && v[0] == -1 && v[1] == -1)))
+                continue;
         }
         if (in == DKR_INPUTS || set < 0 || v[0] == -2 || v[1] == -2) {
             line[strcspn(line, "\r\n")] = 0;
             fprintf(stderr, "dkr: %s: not understood: %s\n", s_keys_path, line);
             continue;
         }
+        for (n = 0; n < 2; n++)                 /* (the menu's own are not the game's) */
+            if (pad ? v[n] == DKR_PAD_VIEW : is_ours(v[n]))
+                v[n] = pad ? -1 : 0;
         if (v[1] == v[0])                       /* (the same one twice is one) */
-            v[1] = set == 2 ? -1 : 0;
-        for (n = 0; n < 2; n++)
-            if (set == 2)
-                s_button[in][n] = v[n];
-            else
+            v[1] = pad ? -1 : 0;
+        for (n = 0; n < 2; n++) {
+            int i;
+            if (!pad)
                 s_key[set][in][n] = v[n];
+            for (i = 0; pad && i < PADS; i++)
+                if (set == i || set == PADS)
+                    s_button[i][in][n] = v[n];
+        }
     }
     fclose(f);
     keys_repair();
+    if (old) {
+        for (n = 0; n < PADS; n++) {            /* (it had no button for the map: a free one is) */
+            v[0] = dkr_inputs[DKR_IN_C_RIGHT].pad[0];
+            for (in = 0; in < DKR_INPUTS && s_button[n][in][0] != v[0] && s_button[n][in][1] != v[0]; in++)
+                ;
+            if (in == DKR_INPUTS && !has(s_button[n][DKR_IN_C_RIGHT], -1))
+                s_button[n][DKR_IN_C_RIGHT][0] = v[0];
+        }
+        keys_write();
+    }
 }
 
-/* ---- Keys and Pad (src/menus/keysandpad.c) ------------------------------------------ */
+/* ---- the menu (src/menus/pausescreen.c) ----------------------------------------------- */
 /* The input's only key or button from now on (a: every input's two, none: what stands for none).
  * An input that would be left without any takes this one's old one in exchange, so that none that
- * had one is ever without: the screen can always be worked and left */
+ * had one is ever without */
 static void bind(int a[DKR_INPUTS][2], int in, int value, int none)
 {
     int i, was[DKR_INPUTS][2], old = a[in][0] != none ? a[in][0] : a[in][1];
@@ -308,46 +352,41 @@ static void bind(int a[DKR_INPUTS][2], int in, int value, int none)
     keys_write();
 }
 
-static void bind_key(int set, int in, int vk)   { bind(s_key[set], in, vk, 0); }
-static void bind_button(int in, int button)     { bind(s_button, in, button, -1); }
-
-void dkr_keys_labels(int set, int in, char *keys, int nkeys, char *pad, int npad)
+void dkr_keys_labels(int player, int in, char *keys, int nkeys, char *pad, int npad)
 {
     char name[2][16];
-    int n, key[2], button[2];
+    int n, key[2] = { 0, 0 }, button[2];
     dkr_os_lock();
     for (n = 0; n < 2; n++) {
-        key[n] = s_key[set][in][n];
-        button[n] = s_button[in][n];
+        if (player < DKR_KEY_SETS)
+            key[n] = s_key[player][in][n];
+        button[n] = s_button[player][in][n];
     }
     dkr_os_unlock();
-    for (n = 0; n < 2; n++)
-        key_name(key[n], name[n], sizeof name[n]);
-    if (key[0] && key[1])
-        snprintf(keys, (size_t)nkeys, "%s, %s", name[0], name[1]);
-    else
-        snprintf(keys, (size_t)nkeys, "%s", key[0] ? name[0] : name[1]);
-    if (button[0] >= 0 && button[1] >= 0)
-        snprintf(pad, (size_t)npad, "%s, %s", k_pads[button[0]], k_pads[button[1]]);
-    else
-        snprintf(pad, (size_t)npad, "%s", button[0] >= 0 ? k_pads[button[0]] : button[1] >= 0 ? k_pads[button[1]] : "NONE");
+    for (n = 0; n < 2; n++) {
+        name[n][0] = 0;
+        if (key[n])
+            key_name(key[n], name[n], sizeof name[n]);
+    }
+    snprintf(keys, (size_t)nkeys, "%s%s%s", name[0], key[0] && key[1] ? ", " : "", name[1]);
+    snprintf(pad, (size_t)npad, "%s%s%s", button[0] < 0 ? "" : k_pads[button[0]],
+             button[0] >= 0 && button[1] >= 0 ? ", " : "", button[1] < 0 ? "" : k_pads[button[1]]);
 }
 
-void dkr_keys_reset(void)
+void dkr_keys_reset(int player)
 {
     dkr_os_lock();
-    keys_default();
+    player_default(player);
     keys_write();
     dkr_os_unlock();
 }
 
-void dkr_keys_capture(int set, int in)
+void dkr_keys_capture(int player, int in)
 {
     dkr_os_lock();
-    s_wait_set = set;
+    s_wait_player = player;
     s_wait_in = in;
-    s_wait_over = 1;
-    s_wait_buttons = s_buttons_now;
+    s_wait_buttons = s_buttons_now[player];
     dkr_os_unlock();
 }
 
@@ -360,49 +399,53 @@ int dkr_keys_capturing(void)
     return in;
 }
 
-/* the game controllers' buttons as they are now: one that was pressed anew is what is waited for.
- * 1 while the game is to see nothing pressed */
-static int waiting(unsigned buttons)
-{
-    int i, held;
-    dkr_os_lock();
-    s_buttons_now = buttons;
-    if (s_wait_in >= 0) {
-        for (i = 0; i < DKR_PAD_BUTTONS; i++)
-            if ((buttons & ~s_wait_buttons) >> i & 1) {
-                bind_button(s_wait_in, i);
-                s_wait_in = -1;
-                break;
-            }
-        s_wait_buttons &= buttons;              /* (one that was let go may be pressed again) */
-    }
-    if (s_wait_over && s_wait_in < 0) {
-        for (i = 0, held = buttons != 0 || dkr_touch_held(); i < 256 && !held; i++)
-            held = s_vk[i];
-        s_wait_over = held;
-    }
-    held = s_wait_over;
-    dkr_os_unlock();
-    return held;
-}
+void dkr_keys_leave(void) { s_wait_in = -1; }
 
-/* ---- the keyboard ------------------------------------------------------------------ */
+/* ---- the keyboard and the pointer ----------------------------------------------------- */
 void dkr_input_key(int vk, int down)
 {
     if (vk <= 0 || vk > 255)
         return;
-    if (down && !s_vk[vk] && s_wait_in >= 0) {
-        if (vk != DKR_KEY_ESCAPE)
-            bind_key(s_wait_set, s_wait_in, vk);
-        s_wait_in = -1;
+    if (down && !s_vk[vk]) {
+        if (s_wait_in >= 0) {
+            if (vk == DKR_KEY_ESCAPE) {
+                s_wait_in = -1;
+            } else if (s_wait_player < DKR_KEY_SETS && !is_ours(vk)) {
+                bind(s_key[s_wait_player], s_wait_in, vk, 0);
+                s_wait_in = -1;
+            }
+        } else if (s_menu_open) {
+            s_menu_key[vk] = 1;
+        } else if (vk == DKR_KEY_ESCAPE) {
+            s_menu_asked = 1;
+        }
     }
     s_vk[vk] = (uint8_t)(down != 0);
-    if (down)
+    if (down && !s_menu_open)
         dkr_touch_hide();
 }
 
-/* a finger went down while Keys and Pad waits: all stays as it was */
-void dkr_keys_leave(void) { s_wait_in = -1; }
+int dkr_input_point(float x, float y, int pressed)
+{
+    if (!s_menu_open)
+        return 0;
+    s_menu_x = x;
+    s_menu_y = y;
+    s_menu_moved = 1;
+    s_menu_click |= pressed;
+    return 1;
+}
+
+int dkr_input_back(int down)
+{
+    if (!s_menu_open)
+        return 0;
+    if (down && s_wait_in >= 0)
+        s_wait_in = -1;
+    else if (down)
+        s_menu_key[DKR_KEY_ESCAPE] = 1;
+    return 1;
+}
 
 /* the stick from four ways: full tilt, at the corners of the console stick's gate */
 static void stick_from_ways(State *s, int up, int down, int left, int right)
@@ -446,7 +489,7 @@ static void console_stick(float fx, float fy, State *s)
     s->y = (int)lroundf(fy * k);
 }
 
-static State controller(const host_pad *p)
+static State controller(int player, const host_pad *p)
 {
     State s = { 0, 0, 0 };
     int in, k, held[DKR_INPUTS];
@@ -458,7 +501,7 @@ static State controller(const host_pad *p)
     for (in = 0; in < DKR_INPUTS; in++) {
         held[in] = 0;
         for (k = 0; k < 2; k++)
-            if (s_button[in][k] >= 0 && p->buttons >> s_button[in][k] & 1)
+            if (s_button[player][in][k] >= 0 && p->buttons >> s_button[player][in][k] & 1)
                 held[in] = 1;
         if (held[in])
             s.buttons |= dkr_inputs[in].button;
@@ -604,6 +647,223 @@ static const Event *script_now(int player)
     return &s_event[player][at[player]];
 }
 
+/* ---- the game controllers there are, and those that are only said to be ---------------- */
+/* DKR_KEYS="RETRACE:WHAT[:LENGTH],..." is a check of what is done with keys, in a run without a script:
+ * at that retrace, for so many (4 when left out), a key of keys.cfg's names is held, or P2.LT, a button
+ * of player 2's game controller, who then has one; or AT/X/Y puts the pointer there and CLICK/X/Y presses
+ * it, as the menus count */
+void videoGetEdges(int32_t *left, int32_t *top, int32_t *right, int32_t *bottom);  /* src/drawing/video.c */
+
+static void window_size(int *w, int *h)
+{
+    host_window_pixels(w, h);
+    if (dkr_config.headless)
+        rdr_target_size(*w, *h, w, h);      /* (the picture's, without a window) */
+}
+
+typedef struct Said {
+    uint32_t from, until;
+    int player, code;               /* player -1: a key; -2: the pointer, code 1 when it is pressed */
+    int x, y;
+    int down;
+} Said;
+static Said s_said[256];
+static int s_saids = -1;
+static unsigned s_said_pads, s_said_buttons[PADS];
+
+static void said_read(void)
+{
+    const char *e = getenv("DKR_KEYS");
+    s_saids = 0;
+    while (e && !s_script_on && *e && s_saids < (int)(sizeof s_said / sizeof s_said[0])) {
+        Said *d = &s_said[s_saids];
+        char what[32];
+        unsigned from, len = 4;
+        int n = (int)strcspn(e, ",");
+        if (sscanf(e, "%u:%31[^:,]:%u", &from, what, &len) >= 2) {
+            upper(what);
+            d->from = from;
+            d->until = from + len;
+            d->player = -1;
+            if (sscanf(what, "AT/%d/%d", &d->x, &d->y) == 2) {
+                d->player = -2;
+            } else if (sscanf(what, "CLICK/%d/%d", &d->x, &d->y) == 2) {
+                d->player = -2;
+                d->code = 1;
+            } else if (what[0] == 'P' && what[1] >= '1' && what[1] < '1' + PADS && what[2] == '.') {
+                d->player = what[1] - '1';
+                d->code = name_button(what + 3);
+                s_said_pads |= 1u << d->player;
+            } else {
+                d->code = name_key(what);
+            }
+            if (d->code >= 0)
+                s_saids++;
+            else
+                fprintf(stderr, "dkr: DKR_KEYS: there is no %s\n", what);
+        }
+        e += n + (e[n] == ',');
+    }
+}
+
+static void said_now(void)
+{
+    uint32_t now = dkr_frame();
+    int i;
+    if (s_saids < 0)
+        said_read();
+    for (i = 0; i < s_saids; i++) {
+        Said *d = &s_said[i];
+        int down = now >= d->from && now < d->until;
+        if (down == d->down)
+            continue;
+        d->down = down;
+        if (d->player >= 0) {
+            s_said_buttons[d->player] = (s_said_buttons[d->player] & ~(1u << d->code)) | (unsigned)down << d->code;
+        } else if (d->player == -1) {
+            dkr_input_key(d->code, down);
+        } else if (down) {
+            int32_t l, t, r, b;
+            int w, h;
+            videoGetEdges(&l, &t, &r, &b);
+            window_size(&w, &h);
+            dkr_input_point((float)(d->x - l) * (float)w / (float)(r - l), (float)(d->y - t) * (float)h / (float)(b - t), d->code);
+        }
+    }
+}
+
+static int pad_there(int i) { return (s_said_pads >> i & 1) || host_pad_there(i); }
+
+static int pad_read(int i, host_pad *p)
+{
+    int got = host_pad_read(i, p);
+    p->buttons |= s_said_buttons[i];
+    return got || (s_said_pads >> i & 1);
+}
+
+/* ---- what the menu asks --------------------------------------------------------------- */
+int dkr_menu_asked(void)
+{
+    int who;
+    dkr_os_lock();
+    who = s_menu_asked;
+    s_menu_asked = 0;
+    dkr_os_unlock();
+    return s_script_on ? 0 : who;
+}
+
+void dkr_menu_open(int on)
+{
+    dkr_os_lock();
+    s_menu_open = on;
+    s_menu_over = !on;
+    s_menu_asked = 0;
+    s_menu_moved = s_menu_click = 0;
+    s_wait_in = -1;
+    memset(s_menu_key, 0, sizeof s_menu_key);
+    dkr_touch_release();
+    dkr_os_unlock();
+    host_cursor(on);
+}
+
+int dkr_menu_is_open(void) { return s_menu_open; }
+
+/* all the controllers' states, under the lock: VIEW asks for the menu, and the wait for a button is
+ * over with one that was pressed anew. What is pressed anew goes into fresh */
+static void pads_look(host_pad hp[PADS], int got[PADS], unsigned fresh[PADS])
+{
+    int i, b;
+    for (i = 0; i < PADS; i++) {
+        unsigned now;
+        got[i] = pad_read(i, &hp[i]);
+        now = got[i] ? hp[i].buttons & ((1u << DKR_PAD_BUTTONS) - 1) : 0;
+        fresh[i] = now & ~s_buttons_now[i];
+        s_buttons_now[i] = now;
+        if (s_wait_in >= 0) {
+            if (fresh[i] >> DKR_PAD_VIEW & 1) {
+                s_wait_in = -1;
+            } else if (i == s_wait_player) {
+                for (b = 0; b < DKR_PAD_BUTTONS && s_wait_in >= 0; b++)
+                    if ((now & ~s_wait_buttons) >> b & 1) {
+                        bind(s_button[i], s_wait_in, b, -1);
+                        s_wait_in = -1;
+                    }
+                s_wait_buttons &= now;          /* (one that was let go may be pressed again) */
+            }
+            fresh[i] = 0;
+        } else if (!s_menu_open && !s_menu_over && fresh[i] >> DKR_PAD_VIEW & 1) {
+            s_menu_asked = i + 1;
+        }
+    }
+}
+
+/* the steps of a way that is held: the first at once, the next after a while, then one after the other */
+static int steps(int way, int *held, int *ticks)
+{
+    enum { FIRST = 18, NEXT = 5 };
+    if (way != *held) {
+        *held = way;
+        *ticks = 0;
+        return way;
+    }
+    if (way && ++*ticks >= FIRST) {
+        *ticks = FIRST - NEXT;
+        return way;
+    }
+    return 0;
+}
+
+void dkr_menu_read(DkrMenuInput *in)
+{
+    static int held_x, held_y, ticks_x, ticks_y;
+    host_pad hp[PADS];
+    int got[PADS], i, x, y, waits;
+    int32_t l, t, r, b;
+    int w, h;
+    unsigned fresh[PADS], all = 0;
+    memset(in, 0, sizeof *in);
+    dkr_os_lock();
+    said_now();
+    waits = s_wait_in >= 0;
+    pads_look(hp, got, fresh);
+    x = s_vk[DKR_KEY_RIGHT] - s_vk[DKR_KEY_LEFT];
+    y = s_vk[DKR_KEY_DOWN] - s_vk[DKR_KEY_UP];
+    x += !s_vk[DKR_KEY_RIGHT] && s_menu_key[DKR_KEY_RIGHT];     /* (down and up again within the tick) */
+    x -= !s_vk[DKR_KEY_LEFT] && s_menu_key[DKR_KEY_LEFT];
+    y += !s_vk[DKR_KEY_DOWN] && s_menu_key[DKR_KEY_DOWN];
+    y -= !s_vk[DKR_KEY_UP] && s_menu_key[DKR_KEY_UP];
+    for (i = 0; i < PADS; i++) {
+        if (!got[i])
+            continue;
+        all |= fresh[i];
+        x += (hp[i].x > 0.5f || hp[i].buttons >> DKR_PAD_RIGHT & 1) - (hp[i].x < -0.5f || hp[i].buttons >> DKR_PAD_LEFT & 1);
+        y += (hp[i].y > 0.5f || hp[i].buttons >> DKR_PAD_DOWN & 1) - (hp[i].y < -0.5f || hp[i].buttons >> DKR_PAD_UP & 1);
+    }
+    x = x > 0 ? 1 : x < 0 ? -1 : 0;
+    y = y > 0 ? 1 : y < 0 ? -1 : 0;
+    in->y = steps(y, &held_y, &ticks_y);
+    in->x = steps(x, &held_x, &ticks_x);
+    in->choose = s_menu_key[DKR_KEY_RETURN] || s_menu_key[DKR_KEY_SPACE] || (all >> DKR_PAD_A & 1);
+    in->back = s_menu_key[DKR_KEY_ESCAPE] || (all & (1u << DKR_PAD_B | 1u << DKR_PAD_MENU | 1u << DKR_PAD_VIEW));
+    in->side = ((all >> DKR_PAD_RB & 1) || s_menu_key[DKR_KEY_TAB]) - (int)(all >> DKR_PAD_LB & 1);
+    in->pointed = s_menu_moved;
+    in->clicked = s_menu_click;
+    memset(s_menu_key, 0, sizeof s_menu_key);
+    s_menu_moved = s_menu_click = 0;
+    window_size(&w, &h);
+    videoGetEdges(&l, &t, &r, &b);
+    if (w > 0 && h > 0) {
+        in->px = (float)l + s_menu_x / (float)w * (float)(r - l);
+        in->py = (float)t + s_menu_y / (float)h * (float)(b - t);
+    }
+    if (waits) {                    /* (what ends the wait does nothing else; a press of the pointer leaves it) */
+        if (in->clicked)
+            s_wait_in = -1;
+        memset(in, 0, sizeof *in);
+    }
+    dkr_os_unlock();
+}
+
 /* ---- what the game asks ------------------------------------------------------------ */
 u8 MachinePadsPresent(void)
 {
@@ -618,7 +878,7 @@ u8 MachinePadsPresent(void)
         return there;
     }
     for (i = 0; i < PADS; i++)
-        if (i < 2 || host_pad_there(i))
+        if (i < 2 || pad_there(i))
             there |= (u8)(1 << i);
     return there;
 }
@@ -628,14 +888,20 @@ void MachinePadsRead(OSContPad pads[4])
     u8 there = MachinePadsPresent();
     host_pad hp[PADS];
     int i, got[PADS], nothing = 0, used = 0, finger = 0;
-    unsigned buttons = 0;
+    unsigned fresh[PADS], held = 0;
     State t = { 0, 0, 0 };
     memset(pads, 0, PADS * sizeof pads[0]);
     if (!s_script_on) {
+        dkr_os_lock();
+        said_now();
+        if (!s_menu_open)               /* (its own reading has what is pressed) */
+            pads_look(hp, got, fresh);
+        else
+            for (i = 0; i < PADS; i++)
+                got[i] = pad_read(i, &hp[i]);
+        dkr_os_unlock();
         for (i = 0; i < PADS; i++) {
-            got[i] = host_pad_read(i, &hp[i]);
-            if (got[i])
-                buttons |= hp[i].buttons & ((1u << DKR_PAD_BUTTONS) - 1);
+            held |= s_buttons_now[i];
             used |= got[i] && in_use(&hp[i]);
         }
         if (used) {
@@ -647,7 +913,14 @@ void MachinePadsRead(OSContPad pads[4])
             finger = 1;
             t = touch();
         }
-        nothing = waiting(buttons);
+        dkr_os_lock();
+        if (s_menu_over) {              /* until all that worked the menu is let go */
+            for (i = 0, held |= (unsigned)dkr_touch_held(); i < 256 && !held; i++)
+                held = s_vk[i];
+            s_menu_over = held != 0;
+        }
+        nothing = s_menu_open || s_menu_over;
+        dkr_os_unlock();
     }
     for (i = 0; i < PADS; i++) {
         State s = { 0, 0, 0 };
@@ -664,7 +937,7 @@ void MachinePadsRead(OSContPad pads[4])
             }
         } else if (!nothing) {
             if (got[i])
-                s = controller(&hp[i]);
+                s = controller(i, &hp[i]);
             if (i == 0 || (i == 1 && !got[i])) {
                 State k;
                 dkr_os_lock();
@@ -690,6 +963,13 @@ void MachinePadsRead(OSContPad pads[4])
     }
 }
 
+/* the game's letters: capitals, and no others than these */
+static void letters(char *s)
+{
+    for (; *s; s++)
+        *s = *s >= 'a' && *s <= 'z' ? (char)(*s - 32) : *s < ' ' || *s > '~' ? ' ' : *s;
+}
+
 /* the name of player i's game controller; 0 when he has none. DKR_PADNAMES="S:NAME[,NAME...]" is a
  * check of what the screen says: from S seconds on these are there, an empty NAME a free place */
 static int pad_name(int i, uint64_t ms, char *name, int n)
@@ -706,17 +986,26 @@ static int pad_name(int i, uint64_t ms, char *name, int n)
     return name[0] != 0;
 }
 
+int dkr_pad_name(int player, char *name, int n)
+{
+    if (!pad_name(player, host_ticks_ns() / 1000000u, name, n)) {
+        if (!(s_said_pads >> player & 1))
+            return 0;
+        snprintf(name, (size_t)n, "GAME CONTROLLER");
+    }
+    letters(name);
+    return 1;
+}
+
 /* player i's line; 0 when there is nothing to say of him */
 static int pad_line(int i, uint64_t ms, char *out, size_t n)
 {
     char name[64];
-    size_t k;
     int there = pad_name(i, ms, name, sizeof name);
     if (!there && i > 0)
         return 0;
     snprintf(out, n, "PLAYER %d: %s", i + 1, there ? name : dkr_touch_there() ? "TOUCH" : "KEYBOARD");
-    for (k = 0; out[k]; k++)            /* the game's letters: capitals, and no others than these */
-        out[k] = out[k] >= 'a' && out[k] <= 'z' ? (char)(out[k] - 32) : out[k] < ' ' || out[k] > '~' ? ' ' : out[k];
+    letters(out);
     return 1;
 }
 

@@ -10,23 +10,27 @@ Every game controller is a player, in the order they are connected; up to four. 
 keyboard is player 1 as well, and player 2 while there is no second game controller.
 
               Game controller       Player 1's keys     Player 2's keys (number pad)
-  Stick       left stick            arrow keys          T G F H         (8 5 4 6)
-  A           A                     X                   K               (0)
-  B           X or B                Z                   J               (.)
-  Z           LT or LB              C or Shift          L               (+)
-  R           RT or RB              Space or E          ;               (-)
-  START       menu                  Return or Escape    P               (*)
-  L           view                  Q                   Y               (/)
-  C up        Y, right stick up     W                   I               (9)
-  C down      right stick down*     S                   M               (3)
-  C left      right stick left      A                   U               (7)
-  C right     right stick right     D                   O               (1)
+  Steer       left stick or cross   left, right         F H             (4 6)
+  Dive        up                    up                  T               (8)
+  Climb       down                  down                G               (5)
+  Accelerate  A                     X                   K               (0)
+  Brake       X or B                Z                   J               (.)
+  Use item    LT or LB              C or Shift          L               (+)
+  Hop, slide  RT or RB              Space or E          ;               (-)
+  Camera      Y, right stick up     W                   I               (9)
+  Display     right stick down*     S                   M               (3)
+  Map         right stick right**   D                   O               (1)
+  Pause       menu                  Return              P               (*)
 
-* or the right stick pressed in
+* or the right stick pressed in     ** or the left stick pressed in
 
-In a race A drives, B brakes, Z uses the item you hold and R hops and slides.
+Brake with down held is the reverse gear. In the menus Accelerate chooses and Brake goes back.
 
-The window takes any size and shape. Full screen: $2.
+Escape, or a controller's view button, opens the pause menu anywhere. It changes the keys
+and the buttons of each of the four players, and has full screen, the FPS counter, the way
+to the title and the way out.
+
+The window takes any size and shape. Full screen: the pause menu, or $2.
 The game stands still while its window is in the background.
 
 Saves and settings are in $1:
@@ -34,4 +38,5 @@ Saves and settings are in $1:
   controller-pak-1.mpk to -4.mpk   each player's Controller Pak, as a real one holds it
   keys.cfg                         the keys and buttons; edit it to change them, delete it
                                    to have these again
+  display.cfg                      full screen and the FPS counter
 EOF

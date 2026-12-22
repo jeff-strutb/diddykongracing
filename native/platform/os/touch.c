@@ -410,10 +410,6 @@ void dkr_touch_event(int id, int phase, float x, float y)
     f->since = dkr_frame();
     f->x = f->lx = f->ox = x;
     f->y = f->ly = f->oy = y;
-    if (dkr_keys_capturing() >= 0) {
-        dkr_keys_leave();
-        return;
-    }
     if (s_hidden) {
         s_hidden = 0;
         return;
@@ -431,10 +427,6 @@ void dkr_touch_event(int id, int phase, float x, float y)
 void dkr_touch_back(int down)
 {
     int in = s_g.drive ? DKR_IN_START : DKR_IN_B;
-    if (down && dkr_keys_capturing() >= 0) {
-        dkr_keys_leave();
-        return;
-    }
     if (s_g.back && s_type_ticks > 0) {
         s_leave |= down;
         down = 0;
@@ -1037,7 +1029,7 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS])
     if ((dkr_scripted() && !(asked() > 0)) || !place(&p))
         return 0;
     dkr_os_lock();
-    if (s_hidden) {
+    if (s_hidden || dkr_menu_is_open()) {       /* (the menu has the whole picture) */
         dkr_os_unlock();
         return 0;
     }

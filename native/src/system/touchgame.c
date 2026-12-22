@@ -82,7 +82,6 @@ static s32 menuGoesBack(void) {
         case MENU_TRACK_SELECT:
         case MENU_GAME_SELECT:
         case MENU_GHOSTS:
-        case MENU_KEYS:
         case MENU_NETWORK:
             return TRUE;
         case MENU_PAK_CHECK:

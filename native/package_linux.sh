@@ -10,7 +10,7 @@
 #     icon.png                  the icon
 #     README.txt                the controls, and where the saves are
 #
-# Saves (the Controller Paks) and keys.cfg are in ~/.local/share/Diddy Kong Racing
+# Saves (the Controller Paks), keys.cfg and display.cfg are in ~/.local/share/Diddy Kong Racing
 # ($XDG_DATA_HOME).
 #
 # Usage: native/package_linux.sh [--rom FILE] [--icon FILE] [--no-build]

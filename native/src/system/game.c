@@ -8,6 +8,7 @@
 #include "kinds.h"
 #include "assets.h"
 #include "netrace.h"
+#include "netgame.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -121,6 +122,7 @@ extern Transition gFadeExit[1];
 extern Transition gFadeExitSlow[1];
 extern s32 gPakListWanted;
 extern s32 gMenuControllers;            /* how many play */
+extern s32 gTrophyWorld;                /* the world whose trophy race is on, 0 none */
 
 s32 gTickRate = 1;                      /* tick.h */
 s32 gTickWhole = 1;
@@ -190,6 +192,7 @@ void gameInit(void) {
     fontInit();
     pakInit();
     menuInit();
+    pauseScreenInit();
     gNextEntrance = 0;
     gNextCutscene = 0;
 }
@@ -239,7 +242,13 @@ static void frameMakeRoom(void) {
    WAITS: no
    entry: nothing; exit: the other buffers are next */
 void gameFrame(void) {
+    Gfx *over;
+    s32 holds;
+
     netGameFrame();
+    if (pauseScreenToTitle() && netGameState() != NET_OFF) {
+        netGameLeave();
+    }
     frameMakeRoom();
     gGfx = gGfxBuffers[gFrameIndex];
     gMtx = gMtxBuffers[gFrameIndex];
@@ -258,7 +267,11 @@ void gameFrame(void) {
             introUpdate();
             break;
         case MODE_MENU:
-            menuFrame(gTickRate);
+            if (pauseScreenToTitle() && netGameState() == NET_OFF) {
+                menuLeaveToTitle();
+            } else {
+                menuFrame(gTickRate);
+            }
             break;
         case MODE_RACE:
             raceUpdate(gTickRate);
@@ -275,7 +288,10 @@ void gameFrame(void) {
     if (gIntroCount >= tickCount(INTRO_FRAMES) && gameNoJoypads()) {
         menuDrawBlinkingText(&gGfx, gTickRate);
     }
+    over = gGfx;
+    fpsDraw(&gGfx);
     padNamesDraw(&gGfx);
+    holds = pauseScreenFrame(&gGfx, &gMtx, gSkipFrames == 0);
     gSPEndDisplayList(gGfx++);
     screensUpdate();
     frameCheckRoom("drawing commands", gGfx - gGfxBuffers[gFrameIndex], gGfxRoom[gFrameIndex]);
@@ -289,6 +305,10 @@ void gameFrame(void) {
         MachineFrameDraw(gGfxBuffers[gFrameIndex]);
         gFrameIndex ^= 1;
         gPictureStayed = FALSE;
+        if (holds) {
+            gSPEndDisplayList(over);    /* (without what lay over it, which is drawn anew) */
+            pauseScreenRun(gGfxBuffers[gFrameIndex ^ 1]);
+        }
     }
     netRaceShown();
     memTickFrees();
@@ -370,8 +390,12 @@ void raceUpdate(s32 updateRate) {
         objectsTick(updateRate);
         if ((!cameraInCutscene() || raceCountdown()) && (pressed & BUTTON_START) && !levelStackDepth() && gSceneTimer == 0 && gGameMode == MODE_RACE && !gAfterRace && gExitTimer == 0 && gPauseDelay == 0) {
             pressed = 0;
-            gPaused = TRUE;
-            pauseMenuInit();
+            for (i = 0; i < menuRacingPlayerCount() - 1 && !(joypadNew(i) & BUTTON_START); i++) {
+            }
+            if (!pauseScreenAsk(joypadPlug(i))) {
+                gPaused = TRUE;
+                pauseMenuInit();
+            }
         }
     } else {
         trackSetBatchFlags(1);
@@ -389,7 +413,12 @@ void raceUpdate(s32 updateRate) {
     if (gGameMode == MODE_RACE) {
         held &= ~(LEAVE_RESTART | LEAVE | LEAVE_TO_TITLE);
     }
-    if (gAfterRace) {
+    if (gAfterRace && pauseScreenToTitle()) {
+        screenTurnOff(0, 0);
+        postRaceFree();
+        textWindowHide(7);
+        textWindowClear(7);
+    } else if (gAfterRace) {
         i = postRaceLoop(&gGfx, &gMtx, &gVertices, updateRate);
         switch (i) {
             case 2:
@@ -481,6 +510,20 @@ void raceUpdate(s32 updateRate) {
         gLoadRequest = TRUE;
         gNextEntrance = 0;
         gFinalScenePlays = FALSE;
+    }
+    if (pauseScreenToTitle()) {         /* as the cartridge's pause menu does it, whatever was to come next */
+        pauseScreenAtTitle();
+        gTrophyWorld = 0;
+        gSceneTimer = 0;
+        gExitTimer = 0;
+        gExitKind = 0;
+        gLeaveRequest = 0;
+        gLoadRequest = FALSE;
+        soundCancelDelayed();
+        textboxCancelDelayed();
+        levelStackClear();
+        next = 0;
+        held = LEAVE | LEAVE_TO_TITLE;
     }
     again = FALSE;
     if (gSceneTimer != 0) {
@@ -946,6 +989,23 @@ void menuFrame(s32 updateRate) {
             gGameState->newGame = FALSE;
         }
     }
+}
+
+/* menuLeaveToTitle: from any menu to the title: what the menu and the scene behind it have loaded is given back */
+void menuLeaveToTitle(void) {
+    pauseScreenAtTitle();
+    soundCancelDelayed();
+    textboxCancelDelayed();
+    menuCloseOpen();
+    sceneLoadCancel();
+    menuChangeScene(NONE, NONE, 0);
+    levelStackClear();
+    gTrophyWorld = 0;
+    gLeaveRequest = 0;
+    gLoadRequest = FALSE;
+    gPaused = FALSE;
+    gAfterRace = FALSE;
+    gameOpenMenu(0, NONE, 0);
 }
 
 /* @implements 0x8006E2E8 us menuChangeScene
