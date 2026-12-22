@@ -122,7 +122,7 @@ typedef struct GhostNode {
 typedef struct GhostHeader {
     s16 checksum;               /* 0x00  the sum of all bytes after it */
     u8 character;               /* 0x02 */
-    u8 gho_3;                   /* 0x03 */
+    u8 unread;                  /* 0x03  cleared, never read */
     s16 time;                   /* 0x04 */
     s16 nodeCount;              /* 0x06  the nodes follow */
 } GhostHeader;

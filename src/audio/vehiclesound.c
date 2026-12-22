@@ -109,14 +109,14 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
     sound->idleVolume = def->idleVolume;
     sound->idlePitchSlow = def->idlePitchSlow;
     sound->idlePitchFast = def->idlePitchFast;
-    sound->vs_64 = def->vs_3A;
+    sound->unreadA = def->unreadA;
     sound->throttleMax = def->throttleMax / 10000.0f;
     sound->throttleUp = def->throttleUp / 10000.0f;
     sound->throttleDown = def->throttleDown / 10000.0f;
     sound->rollPitch = def->rollPitch / 10000.0f;
     sound->climbPitch = def->climbPitch / 10000.0f;
     sound->slidePitch = def->slidePitch / 10000.0f;
-    sound->vs_B8 = def->vs_3B;
+    sound->unreadB = def->unreadB;
     sound->speedPitch = def->speedPitch / 10000.0f;
     sound->diving = FALSE;
     for (i = 0; i < 2; i++) {
@@ -190,7 +190,7 @@ void vehicleSoundUpdate(Object *obj, u32 pressed, u32 held, s32 ticks) {
     }
 }
 
-/* @draft 0x80005254 us vehicleSoundCar
+/* @implements 0x80005254 us vehicleSoundCar
    WHAT IT DOES: works out a car's engine, and plays its braking
    HOW: pitch and volume from the row's tables by speed, raised by a boost, a jump and the throttle
         held; both go half the way each frame, and tremble for a player
@@ -200,7 +200,7 @@ void vehicleSoundUpdate(Object *obj, u32 pressed, u32 held, s32 ticks) {
 void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks) {
     s32 step;
     s32 percent;
-    u32 accelerating;
+    s32 unused;                 /* i has its place in the frame eight words down */
     f32 speed;
     f32 ratio;
     f32 low;
@@ -225,7 +225,6 @@ void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks) {
     if (percent > 100) {
         percent = 100;
     }
-    accelerating = held & BUTTON_A;
     for (i = 0; i != 1; i++) {
         if (gVehicleSound->sounds[i] != 0) {
             step = 0;
@@ -282,24 +281,24 @@ void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks) {
                         gVehicleSound->jitter = -5;
                     }
                 }
-                speed = gVehicleSound->jitter / 5.0f;          /* from here on: how strongly it trembles */
+                speed = gVehicleSound->jitter / 5.0f;          /* now: how strongly it trembles */
                 pitchChange += 0.02 * speed;
                 volumeChange += 5.0f * speed;
             }
-            if (accelerating && gVehicleSound->holdPitch < 0.4) {
+            if ((held & BUTTON_A) && gVehicleSound->holdPitch < 0.4) {
                 gVehicleSound->holdPitch += (f32) ticks * 0.01;
                 if (gVehicleSound->holdPitch > 0.4) {
                     gVehicleSound->holdPitch = 0.4f;
                 }
             }
-            if (!accelerating && gVehicleSound->holdPitch > 0.0f) {
+            if (!(held & BUTTON_A) && gVehicleSound->holdPitch > 0.0f) {
                 gVehicleSound->holdPitch -= (f32) ticks * 0.005;
                 if (gVehicleSound->holdPitch < 0.0f) {
                     gVehicleSound->holdPitch = 0.0f;
                 }
             }
             gVehicleSound->pitch[i] += pitchChange;
-            if (accelerating) {
+            if (held & BUTTON_A) {
                 gVehicleSound->volume[i] += volumeChange;
             } else {
                 gVehicleSound->volume[i] = 35.0f;
@@ -312,10 +311,11 @@ void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks) {
         soundStop(gVehicleSound->skid);
         gVehicleSound->skid = NULL;
     } else if ((pressed & BUTTON_B) && gVehicleSound->skid == NULL && gVehicleRacer->playerIndex >= 0) {
-        if (gVehicleRacer->forwardSpeed < 0.0f) {
-            skidSpeed = -gVehicleRacer->forwardSpeed;
+        speed = gVehicleRacer->forwardSpeed;
+        if (speed < 0.0f) {
+            skidSpeed = -speed;
         } else {
-            skidSpeed = gVehicleRacer->forwardSpeed;
+            skidSpeed = speed;
         }
         if (skidSpeed > 12.0f) {
             skidSpeed = 12.0f;
@@ -342,7 +342,7 @@ void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks) {
         }
     }
     gVehicleSound->speed = percent;
-    if (accelerating) {
+    if (held & BUTTON_A) {
         gVehicleSound->acceleratedVolume = gVehicleSound->volume[0];
     }
 }

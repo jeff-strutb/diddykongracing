@@ -46,7 +46,7 @@ s16 ghostChecksum(GhostHeader *ghost) {
 void ghostPack(GhostHeader *ghost, s16 character, s16 time, s16 nodeCount, u8 *nodes) {
     ghost->checksum = 0;
     ghost->character = character;
-    ghost->gho_3 = 0;
+    ghost->unread = 0;
     ghost->time = time;
     ghost->nodeCount = nodeCount;
     bcopy(nodes, ghost + 1, nodeCount * sizeof(GhostNode));

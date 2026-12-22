@@ -28,7 +28,7 @@ s32 mathAtan2(s32 x, s32 z);
 
 s32 blockAt(f32 x, f32 y, f32 z);
 
-/* @draft 0x80027568 us trackCameraBehindWall
+/* @implements 0x80027568 us trackCameraBehindWall
    WHAT IT DOES: tells whether a wall stands between the viewport's racer and its camera
    HOW: takes the facets near the line between them and looks for one the line passes through with
         the camera behind it; not in replays nor in the camera modes 3 and from 5 on
@@ -40,7 +40,7 @@ s32 trackCameraBehindWall(void) {
     f32 sideA;
     s32 i;
     s32 j;
-    s32 turned;
+    s32 turned;                         /* first the entry of the list */
     s32 plane;
     s32 k;
     s32 count;
@@ -58,7 +58,7 @@ s32 trackCameraBehindWall(void) {
     f32 side;
     f32 sideB;
     f32 sideC;
-    s32 behind;
+    u32 behind;
     Racer *player;
     Object **racers;
     Object *racer;
@@ -87,11 +87,12 @@ s32 trackCameraBehindWall(void) {
     hitListGather(1, &racer->trans.x, &gTrackCamera->trans.x, -1);
     behind = 0;
     for (k = 0; k < gHitCount && !behind; k++) {
-        if (gHitList[k] > 0) {
-            block = (LevelBlock *) (gHitList[k] | 0x80000000);
+        turned = gHitList[k];
+        if (turned > 0) {
+            block = (LevelBlock *) (turned | 0x80000000);
         } else {
             planes = (f32 *) block->planes;
-            facet = (u16 *) gHitList[k];
+            facet = (u16 *) turned;
             plane = facet[0] << 2;          /* four numbers to a plane */
             a = planes[plane + 0];
             b = planes[plane + 1];
@@ -114,7 +115,7 @@ s32 trackCameraBehindWall(void) {
                     x = racer->trans.x + x * t;
                     y = racer->trans.y + y * t;
                     z = racer->trans.z + z * t;
-                    for (; j < 3 && behind == 1; j++) {
+                    for (; j < 3 && (s32) behind == 1; j++) {
                         plane = facet[j + 1];
                         turned = 0;
                         if (plane & 0x8000) {

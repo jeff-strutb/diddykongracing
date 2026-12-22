@@ -16,11 +16,11 @@ typedef struct LevelReturn {
     s8 choice;                  /* 0x01  which of the two entries below was taken */
     s8 levels[2];               /* 0x02 */
     s8 entrances[2];            /* 0x04 */
-    s8 ret_6[2];                /* 0x06 */
+    s8 unreadA[2];              /* 0x06  from the exit, never read */
     s8 cutscenes[2];            /* 0x08  for the way back */
-    s8 ret_A[2];                /* 0x0A */
+    s8 unreadB[2];              /* 0x0A  from the exit, never read */
     s8 levelCutscenes[2];       /* 0x0C  for the way there */
-    s8 ret_E;                   /* 0x0E */
+    s8 unreadC;                 /* 0x0E  from the exit, never read */
     s8 entrance;                /* 0x0F  for the way back */
 } LevelReturn;
 
@@ -30,7 +30,7 @@ typedef struct RacerSetup {
     s8 newRecords;              /* 0x04  bits 0 to 4: the lap's, bit 7: the race's */
     s8 character;               /* 0x05 */
     s8 startPosition;           /* 0x06 */
-    u8 stp_7;                   /* 0x07 */
+    u8 unread;                  /* 0x07  cleared, never read */
     u16 placeCounts[4];               /* 0x08 */
     u16 raceTime;                 /* 0x10 */
     u16 lapTimes[3];              /* 0x12 */
@@ -40,7 +40,7 @@ typedef struct GameState {
     s16 *balloons;              /* 0x00  for each world */
     s32 *courseFlags;           /* 0x04  for each level */
     u16 keys;                   /* 0x08  a bit for each world */
-    u16 gst_A;                  /* 0x0A */
+    u16 unread;                 /* 0x0A  cleared, never read */
     u16 bosses;                 /* 0x0C  a bit for each world */
     u16 trophies;               /* 0x0E  two bits for each world */
     u32 cutsceneFlags;          /* 0x10  what has been shown */

@@ -206,7 +206,7 @@ typedef struct Walker {
     u8 fogG;                    /* 0x12 */
     u8 fogB;                    /* 0x13 */
     f32 speed;                  /* 0x14 */
-    f32 wlk_18;                 /* 0x18 */
+    f32 unread;                 /* 0x18  set to -1 when the bow ends, never read */
     s16 turnTimer;              /* 0x1C */
     s16 turnYaw;                /* 0x1E */
     s16 fogNear;                /* 0x20 */
@@ -431,7 +431,7 @@ typedef struct BananaThiefEntry {
 
 /* (32) */
 typedef struct BananaState {
-    s32 bna_0;                  /* 0x00 */
+    s32 unread;                 /* 0x00  cleared, never read */
     Object *spawner;            /* 0x04  the object that makes the next one, or NULL */
     s8 timer;                   /* 0x08 */
     s8 vehicle;                 /* 0x09  of who dropped it; 2: a plane, it hangs in the air */
@@ -540,7 +540,7 @@ typedef struct LineSound {
     u8 type;                    /* 0x00 */
     u16 soundId;                /* 0x02 */
     u16 hearingRange;                  /* 0x04 */
-    s32 sln_8;                  /* 0x08 */
+    s32 unread;                 /* 0x08  cleared, never read */
     u8 lineIndex;                   /* 0x0C */
     u8 pointIndex;                   /* 0x0D */
     u8 volume;                  /* 0x0E */

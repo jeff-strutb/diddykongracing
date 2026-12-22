@@ -26,7 +26,7 @@ typedef struct {
 /* A camera: 0x44 bytes, four for the players and four for cutscenes */
 typedef struct {
     Transform trans;            /* 0x00 */
-    f32 cam_18;                  /* 0x18 */
+    f32 unread;                 /* 0x18  cleared, never read */
     f32 distance;                  /* 0x1C */
     f32 height;                 /* 0x20  above what it follows */
     f32 glideX;                 /* 0x24  what is left of the way after a change of mode */
@@ -38,10 +38,10 @@ typedef struct {
     s16 pitch;                  /* 0x38 */
     s8 shakeTime;                   /* 0x3A */
     u8 zoom;                    /* 0x3B */
-    u8 cam_3C;                   /* 0x3C */
-    u8 cam_3D;                   /* 0x3D */
-    u8 cam_3E;                   /* 0x3E */
-    u8 cam_3F;                   /* 0x3F */
+    u8 unreadA;                 /* 0x3C  set to 255 with the three after it, never read */
+    u8 unreadB;                 /* 0x3D  as unreadA */
+    u8 unreadC;                 /* 0x3E  as unreadA */
+    u8 unreadD;                 /* 0x3F  as unreadA */
     f32 cam_40;                  /* 0x40 */
 } Camera;
 

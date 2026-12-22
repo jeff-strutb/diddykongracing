@@ -34,7 +34,7 @@ typedef struct {
 } ConeTriangle;
 
 typedef struct {
-    u8 mag_0;
+    u8 unread;                  /* cleared, never read */
     u8 phase;
     u8 turn;
     u8 opacity;                 /* 0 to 32 */
@@ -135,7 +135,7 @@ void boostsInit(s32 maxVertices, s32 maxTriangles) {
     entry.common.z = 0;
     gShieldObject = objectSpawn(&entry.common, 0);
     for (i = 0; i < BOOSTS; i++) {
-        gMagnetStates[i].mag_0 = 0;
+        gMagnetStates[i].unread = 0;
         gMagnetStates[i].phase = randomRange(0, 255);
         gMagnetStates[i].turn = randomRange(0, 255);
         gMagnetStates[i].opacity = 0;

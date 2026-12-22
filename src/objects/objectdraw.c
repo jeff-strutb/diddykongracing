@@ -52,7 +52,7 @@ typedef struct {
 } ConeTriangle;
 
 typedef struct {
-    u8 mag_0;
+    u8 unread;                  /* cleared, never read */
     u8 phase;
     u8 turn;
     u8 opacity;

@@ -51,7 +51,7 @@ void lineSoundInit(Object *obj, LineSoundEntry *entry) {
     sound->soundId = entry->soundId;
     sound->lineIndex = entry->lineIndex;
     sound->pointIndex = entry->pointIndex;
-    sound->sln_8 = 0;
+    sound->unread = 0;
     sound->hearingRange = entry->hearingRange;
     sound->squared = entry->squared;
     sound->pitch = entry->pitch;

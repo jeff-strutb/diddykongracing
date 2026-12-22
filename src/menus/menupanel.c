@@ -125,7 +125,7 @@ void menuPanelSetRepeat(f32 u, f32 v) {
     gPanelRepeatV = v * 32.0f;
 }
 
-/* @draft 0x80080580 us menuPanelMake
+/* @implements 0x80080580 us menuPanelMake
    WHAT IT DOES: builds one bevelled panel, and draws it at once when given a display list
    HOW: 20 vertices from a table of places; the middle and the four borders are shaded differently.
         A panel made without a list waits for menuPanelsDraw. Nothing checks gPanelMax.
@@ -136,13 +136,12 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
     s32 u[4];
     s32 v[4];
     s32 i;                      /* at last whether the panel is textured */
-    s32 j;
+    s32 j;                      /* first the place in the table of texture corners */
     s32 place;
     s32 red, green, blue, alpha;
     s32 r, g, b, a;
     Triangle *triangle;
     Vertex *vertex;
-    u8 *uv;
     s32 shade;
 
     gPanels[gPanelCount].texture[gPanelBuffer] = texture;
@@ -156,14 +155,14 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
         v[2] = (height - borderHeight) * gPanelRepeatV;
         v[3] = gPanelRepeatV * height;
         triangle = gPanels[gPanelCount].triangles[gPanelBuffer];
-        uv = gPanelTriangleUvs;
+        j = 0;
         for (i = 0; i < PANEL_TRIANGLES; i++) {
-            triangle->u0 = u[*uv++];
-            triangle->v0 = v[*uv++];
-            triangle->u1 = u[*uv++];
-            triangle->v1 = v[*uv++];
-            triangle->u2 = u[*uv++];
-            triangle->v2 = v[*uv++];
+            triangle->u0 = u[gPanelTriangleUvs[j++]];
+            triangle->v0 = v[gPanelTriangleUvs[j++]];
+            triangle->u1 = u[gPanelTriangleUvs[j++]];
+            triangle->v1 = v[gPanelTriangleUvs[j++]];
+            triangle->u2 = u[gPanelTriangleUvs[j++]];
+            triangle->v2 = v[gPanelTriangleUvs[j++]];
             triangle++;
         }
     }

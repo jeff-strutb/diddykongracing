@@ -107,3 +107,10 @@ addr,name,evidence
 0x800D8590,gRspBootEnd,less gRspBootStart it is ucode_boot_size of every RSP task
 0x800D9790,gGfxDramMicrocode,ucode of the tasks of rcpStartOther2 and rcpStart2: they have SCHED_DRAM and an output buffer
 0x800DA970,gGfxMicrocode,ucode of the tasks of rcpStart and rcpStartOther: they have no output buffer
+0x8011AE88,gFlushMark,objectsReset and objectsFlushFreed clear it; nothing reads it
+0x8011AD5C,gObjectsUnreadA,objectsReset clears it; nothing reads it
+0x8011AD60,gObjectsUnreadB,objectsReset clears it; nothing reads it
+0x80123526,gExitMark,exitStart clears it; nothing reads it
+0x8011B10C,gTTCamUnread,trackInit clears it with the other TT camera variables; nothing reads it
+0x8011B0C0,gTrackUnread,trackDraw clears it; nothing reads it
+0x800E2C88,gRainUnread,rainFree clears it in place of the texture; nothing reads it

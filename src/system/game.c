@@ -80,12 +80,12 @@ typedef struct ExitEntry {
     s16 ext_0[4];               /* 0x00  kind and place */
     s8 levels[2];               /* 0x08 */
     s8 entrances[2];            /* 0x0A */
-    s8 ext_C[2];                /* 0x0C */
+    s8 unreadA[2];              /* 0x0C  copied into LevelReturn, never read there */
     s8 cutscenes[2];            /* 0x0E */
     s8 ext_10[2];               /* 0x10 */
-    s8 ext_12[2];               /* 0x12 */
+    s8 unreadB[2];              /* 0x12  copied into LevelReturn, never read there */
     s8 levelCutscenes[2];       /* 0x14 */
-    s8 ext_16;                  /* 0x16 */
+    s8 unreadC;                 /* 0x16  copied into LevelReturn, never read there */
     s8 entrance;                /* 0x17 */
 } ExitEntry;
 
@@ -119,7 +119,7 @@ extern s32 gLoadedVehicle;
 extern s32 gIntroCount;
 extern s8 gExitKind;
 extern s8 gExitLevel;
-extern s8 D_80123526;
+extern s8 gExitMark;
 extern s32 gGfxCount;
 extern s32 gMtxCount;
 extern s32 gTriangleCount;
@@ -908,12 +908,12 @@ void raceTakeExit(ExitEntry *entry) {
         for (i = 0; i < 2; i++) {
             gLevelReturn.levels[i] = entry->levels[i];
             gLevelReturn.entrances[i] = entry->entrances[i];
-            gLevelReturn.ret_6[i] = entry->ext_C[i];
+            gLevelReturn.unreadA[i] = entry->unreadA[i];
             gLevelReturn.cutscenes[i] = entry->cutscenes[i];
-            gLevelReturn.ret_A[i] = entry->ext_12[i];
+            gLevelReturn.unreadB[i] = entry->unreadB[i];
             gLevelReturn.levelCutscenes[i] = entry->levelCutscenes[i];
         }
-        gLevelReturn.ret_E = entry->ext_16;
+        gLevelReturn.unreadC = entry->unreadC;
         gLevelReturn.entrance = entry->entrance;
         gLeaveRequest = 1;
     }
@@ -1251,7 +1251,7 @@ void gameStateSetRacers(void) {
         } else {
             gGameState->racers[i].startPosition = 7 - i;
         }
-        gGameState->racers[i].stp_7 = 0;
+        gGameState->racers[i].unread = 0;
         for (j = 0; j < 4; j++) {
             gGameState->racers[i].placeCounts[j] = 0;
         }
@@ -1317,7 +1317,7 @@ void gameStateClear(GameState *state) {
         state->courseFlags[i] = 0;
     }
     state->keys = 0;
-    state->gst_A = 0;
+    state->unread = 0;
     state->bosses = 0;
     state->trophies = 0;
     state->cutsceneFlags = 0;
@@ -1604,7 +1604,7 @@ void exitStart(s32 kind) {
     if (gExitTimer == 0) {
         gExitTimer = EXIT_FRAMES;
         gExitKind = 0;
-        D_80123526 = 0;
+        gExitMark = 0;
         if (kind == 1) {
             transitionBegin(gFadeExit);
         }

@@ -20,9 +20,9 @@ typedef struct {
 /* A flake: 16 bytes */
 typedef struct {
     s32 x, y, z;                /* 0x00  16.16 fixed, inside the box */
-    u8 flk_C;                   /* 0x0C */
-    u8 flk_D;                   /* 0x0D */
-    u8 flk_E;                   /* 0x0E */
+    u8 randomBitA;              /* 0x0C  a random bit, never read */
+    u8 randomBitB;              /* 0x0D  a random bit, never read */
+    u8 randomBitC;              /* 0x0E  a random bit, never read */
     u8 phase;                   /* 0x0F  its step in the sway */
 } SnowFlake;
 
@@ -238,9 +238,9 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
             gSnowFlakes[i].x = randomRange(0, gSnow.maskX);
             gSnowFlakes[i].y = randomRange(0, gSnow.maskY);
             gSnowFlakes[i].z = randomRange(0, gSnow.maskZ);
-            gSnowFlakes[i].flk_C = 1 << (randomRange(0, 32) + 5);
-            gSnowFlakes[i].flk_D = 1 << (randomRange(0, 32) + 5);
-            gSnowFlakes[i].flk_E = 1 << (randomRange(0, 32) + 5);
+            gSnowFlakes[i].randomBitA = 1 << (randomRange(0, 32) + 5);
+            gSnowFlakes[i].randomBitB = 1 << (randomRange(0, 32) + 5);
+            gSnowFlakes[i].randomBitC = 1 << (randomRange(0, 32) + 5);
             gSnowFlakes[i].phase = randomRange(0, gSnow.swayCount - 1);
         }
         gSnowVertices[0] = memAllocSafe(count * 4 * sizeof(Vertex), COLOUR_WEATHER);

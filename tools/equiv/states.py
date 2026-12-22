@@ -16,6 +16,11 @@ def mem(a, v, w=4):
     return 0x10 | w, a, v & (1 << 8 * w) - 1
 
 
+def code(a, w):
+    """an instruction of a function that is called, never of the one under test: both sides call the same"""
+    return 0x54, a, w
+
+
 def arg(i, v):
     return 0x24, i, v & 0xffffffff
 
@@ -919,7 +924,8 @@ def format_states():
 
 def memory_dump_states():
     """Inputs for crashSaveMemory: the cheat on or off, the ring of the last objects, and a pak that takes the
-    file, holds an older one, or fails."""
+    file, holds an older one, or fails. objectLogGet always answers with 128 entries, so the part of the loop
+    for a number that four does not divide never runs in the game; in half of the runs it answers with fewer."""
     r = random.Random(16)
     out = []
     for t in range(200):
@@ -927,6 +933,8 @@ def memory_dump_states():
         s.st += [arg(0, 0x80060000 + 4 * r.getrandbits(14)), arg(1, r.getrandbits(r.choice([10, 20]))), arg(2, r.getrandbits(32))]
         s.put(0x800DC700, 4, r.choice([0, 1, 2, 3, 126, 127, r.randint(0, 127)]))       # gObjectLogNext
         s.put(0x8011AC20, 2, *(r.randint(0, 300) for _ in range(128)))                  # gObjectLog
+        if t % 2:
+            s.st.append(code(0x8002459C, 0x240F0000 | r.randint(0, 127)))               # objectLogGet: li t7,128
         s.put(0x80129FB0, 4, *(r.randint(-1, 300) for _ in range(3)))                   # gCrashNotes
         s.ask(r.getrandbits(32) & ~(1 << 27) | (t % 8 != 0) << 27)
         s.ask(r.choice([0] * 9 + [1]))                          # pakOpen

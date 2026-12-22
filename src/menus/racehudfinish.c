@@ -492,7 +492,7 @@ void hudDrawFinishTimes(Racer *racer) {
     }
 }
 
-/* @draft 0x800A6254 us hudDrawFinish
+/* @implements 0x800A6254 us hudDrawFinish
    WHAT IT DOES: brings in the finished racer's position and times, holds them and takes them off
    HOW: stage 0 sets the places and works the times out, 1 slides in, 2 holds for four seconds, 3 slides
         out where the race goes on, 4 fades the tune, 5 stays
@@ -654,9 +654,10 @@ void hudDrawFinish(Racer *racer, s32 updateRate) {
             break;
         case 1:
             arrived = 1;
-            move = step = updateRate * HUD_SWIFT;
+            step = updateRate * HUD_SWIFT;
             if (gHud[HUD_FINISH_POSITION].x < gHud[HUD_FINISH_POSITION].u.step.target - step + 160) {
                 arrived = 0;
+                move = step;
             } else {
                 move = (gHud[HUD_FINISH_POSITION].u.step.target + 160) - gHud[HUD_FINISH_POSITION].x;
             }

@@ -250,7 +250,7 @@ void bananaUpdate(Object *obj, s32 updateRate) {
         banana->timer -= updateRate;
     } else {
         banana->timer = 0;
-        banana->bna_0 = 0;
+        banana->unread = 0;
     }
     if (props->state == BANANA_FALLS) {
         place[0] = obj->trans.x + obj->velX * updateRateF;

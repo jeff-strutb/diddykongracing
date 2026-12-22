@@ -103,7 +103,7 @@ extern s32 gRainTimer;
 extern s32 gThunderTimer;
 extern s32 gLightningTimer;
 extern s32 gRainSplashTimer;
-extern s32 D_800E2C88;                  /* only cleared */
+extern s32 gRainUnread;                  /* only cleared */
 extern Sprite *gRainSplashSprite;
 extern s32 gRainVertex;
 extern void *gRainSound;
@@ -411,11 +411,11 @@ void rainInit(s32 intensity, s32 opacity) {
 void rainFree(void) {
     if (gRainLayers[0].texture != NULL) {
         textureFree(gRainLayers[0].texture);
-        D_800E2C88 = 0;
+        gRainUnread = 0;
     }
     if (gRainLayers[1].texture != NULL) {
         textureFree(gRainLayers[1].texture);
-        D_800E2C88 = 0;
+        gRainUnread = 0;
     }
     if (gRainSplashSprite != NULL) {
         spriteFree(gRainSplashSprite);

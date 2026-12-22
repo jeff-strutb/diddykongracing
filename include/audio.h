@@ -787,8 +787,8 @@ typedef struct {
     u8 idleVolume;              /* 0x37 */
     u8 idlePitchSlow;           /* 0x38  percent */
     u8 idlePitchFast;           /* 0x39 */
-    u8 vs_3A;                   /* 0x3A */
-    u8 vs_3B;                   /* 0x3B */
+    u8 unreadA;                 /* 0x3A  copied to VehicleSound, never read there */
+    u8 unreadB;                 /* 0x3B  copied to VehicleSound, never read there */
     s16 slidePitch;             /* 0x3C */
     s16 throttleUp;             /* 0x3E */
     s16 throttleDown;           /* 0x40 */
@@ -817,7 +817,7 @@ typedef struct {
     SoundState *idle;           /* 0x50 */
     f32 volume[2];              /* 0x54 */
     f32 pitch[2];               /* 0x5C */
-    u8 vs_64;                   /* 0x64 */
+    u8 unreadA;                 /* 0x64  from the definition, never read */
     f32 doppler;                /* 0x68 */
     f32 lastDistance[2];        /* 0x6C  to each player */
     u8 slotState;               /* 0x74  0: no slot, 1: starts next frame, 2: sounds */
@@ -838,7 +838,7 @@ typedef struct {
     u16 skidVolume;             /* 0xAC */
     f32 throttleUp;             /* 0xB0 */
     f32 throttleDown;           /* 0xB4 */
-    u8 vs_B8;                   /* 0xB8 */
+    u8 unreadB;                 /* 0xB8  from the definition, never read */
     f32 slidePitch;             /* 0xBC */
     f32 rollPitch;              /* 0xC0 */
     f32 climbPitch;             /* 0xC4 */

@@ -87,7 +87,7 @@ void trackLoadLevel(s32 modelId) {
     RELOCATE(gLevelModel->textures);
     RELOCATE(gLevelModel->blocks);
     RELOCATE(gLevelModel->bounds);
-    RELOCATE(gLevelModel->model_C);
+    RELOCATE(gLevelModel->unreadPart);
     RELOCATE(gLevelModel->visible);
     RELOCATE(gLevelModel->tree);
     for (k = 0; k < gLevelModel->blockCount; k++) {
@@ -106,7 +106,7 @@ void trackLoadLevel(s32 modelId) {
         gLevelModel->blocks[k].planes = (Plane *) address;
         address = blockBuildPlanes(&gLevelModel->blocks[k]) + address;
         blockFindCells(&gLevelModel->blocks[k], &gLevelModel->bounds[k], k);
-        gLevelModel->blocks[k].blk_30 = 0;
+        gLevelModel->blocks[k].unread = 0;
         gLevelModel->blocks[k].waterBatches = (s16 *) address;
         blockFindWater(&gLevelModel->blocks[k]);
         address = align16(gLevelModel->blocks[k].waterBatchCount * 2 + address);

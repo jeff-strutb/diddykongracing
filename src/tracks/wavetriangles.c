@@ -221,7 +221,7 @@ WaveTrack *waveTrackMake(s32 patch, f32 x, f32 z) {
         track = memAllocSafe((gWaves.steps >> 1) + 14, POOL_COLOUR);
         track->y = gWavePatches[patch].y;
         track->shift = 0;
-        track->trk_3 = 1;
+        track->unread = 1;
         track->time = 0;
         track->steps = gWaves.steps;
         firstDepth = patch * gWaveDepthsPerPatch;

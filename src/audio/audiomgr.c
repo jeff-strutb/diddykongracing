@@ -293,7 +293,7 @@ void audioBuildFrame(AudioInfo *info, AudioInfo *lastInfo) {
     task->list.t.ucode_data_size = UCODE_DATA_SIZE;
     task->list.t.yield_data_ptr = NULL;
     task->list.t.yield_data_size = 0;
-    task->task_6C = 1;
+    task->unread = 1;
     osSendMesg(schedTaskQueue(gAudioScheduler), task, OS_MESG_NOBLOCK);
     gAudioCmdList ^= 1;
 }

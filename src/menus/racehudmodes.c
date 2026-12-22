@@ -133,7 +133,7 @@ void hudDrawTurnSign(Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x800A1248 us hudDrawBananaChallenge
+/* @implements 0x800A1248 us hudDrawBananaChallenge
    WHAT IT DOES: draws the displays of the challenge for bananas
    HOW: alone, all racers' bananas are in the one view, with twice the room after the second
    WAITS: no
@@ -145,14 +145,14 @@ void hudDrawBananaChallenge(s32 countdown, Object *obj, s32 updateRate) {
     s32 i;
 
     racer = obj->data.racer;
-    if (racer != NULL);                     /* a test that left no code */
     racers = racersGet(&count);
     spriteSetFrameDirect(1);
     hudDrawStart(countdown, updateRate);
     switch (gHudViews) {
         case 1:
             for (i = 0; i < count; i++) {
-                hudDrawChallengeBananas(racers[i]->data.racer);
+                racer = racers[i]->data.racer;
+                hudDrawChallengeBananas(racer);
                 if (i == 1) {
                     gHud[HUD_PORTRAIT].x += ROW_STEP;
                     gHud[HUD_CHALLENGE_BANANA].x += ROW_STEP;
@@ -167,8 +167,9 @@ void hudDrawBananaChallenge(s32 countdown, Object *obj, s32 updateRate) {
         case 4:
             hudDrawChallengeBananas(racer);
             break;
+        default:
+            break;
     }
-    if (racer != NULL);                     /* a test that left no code */
     racer = obj->data.racer;
     drawReset(&gHudDlist);
     hudDrawBananas(racer, updateRate);

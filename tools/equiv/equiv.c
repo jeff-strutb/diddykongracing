@@ -72,7 +72,7 @@ static const Sh S0;
 
 /* a key names an origin: what kind, its address or number, its width */
 #define KEY(kind, a, w) ((u64) (kind) << 60 | (u64) (w) << 56 | (u64) (a))
-enum { K_MEM = 1, K_ARG, K_RET, K_MEMC };
+enum { K_MEM = 1, K_ARG, K_RET, K_MEMC, K_CODE };          /* K_CODE: an instruction of a function that is called, in given states */
 
 typedef struct { u64 key; u32 val; } Ov;
 typedef struct { Ov o[MAXOV]; int n; u64 seed; u8 deep; } Plan;
@@ -168,6 +168,7 @@ static u8 dirty;                        /* argument registers written since the 
 static u32 hwcount;
 static u32 frame_top;                   /* end of the arguments the caller put on the stack */
 static int listed;                      /* the states are given */
+static int recoded;                     /* and one of them changes an instruction of a function that is called */
 static int crooked[2];                  /* loads and stores off their alignment */
 
 typedef struct { u32 target, args[8], n, stack[8]; u8 mask, live; u32 pc; } Call;
@@ -545,6 +546,7 @@ static Sh fder(int a, int b) { return derived(fs[a], fs[b]); }
 
 static u32 fetch(u32 a) {
     if (a >= OURS_CODE && a < OURS_CODE + 4 * our_words) return our_code[(a - OURS_CODE) / 4];
+    if (recoded) { int i = ov_find(KEY(K_CODE, a, 4)); if (i >= 0) return plan.o[i].val; }      /* the same for both sides */
     if (a >= rom_base && a < rom_end) { u32 b = a - rom_base; return (u32) rom_img[b] << 24 | rom_img[b + 1] << 16 | rom_img[b + 2] << 8 | rom_img[b + 3]; }
     stopped = 3;
     return 0;
@@ -831,7 +833,10 @@ int main(int argc, char **argv) {
     u32 ngiven; Plan *given; RD(ngiven); given = calloc(ngiven + 1, sizeof(Plan));
     for (u32 i = 0; i < ngiven; i++) {
         u32 k, a, v; RD(k);
-        for (u32 j = 0; j < k; j++) { RD(n); RD(a); RD(v); if (!ov_set(&given[i], (u64) n << 56 | a, v)) return 2; }
+        for (u32 j = 0; j < k; j++) {
+            RD(n); RD(a); RD(v); if (!ov_set(&given[i], (u64) n << 56 | a, v)) return 2;
+            if (n >> 4 == K_CODE) { if (a >= fn_addr && a < fn_addr + 4 * fn_words) return 2; recoded = 1; }  /* never the one under test */
+        }
         given[i].seed = i * 3 + 2;
     }
     if (ngiven) max_runs = ngiven, listed = 1;

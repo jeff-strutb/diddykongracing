@@ -303,7 +303,7 @@ void actorsHold(void) {
     gActorsHold = TRUE;
 }
 
-/* @draft 0x8001F460 us actorUpdate
+/* @implements 0x8001F460 us actorUpdate
    WHAT IT DOES: moves an actor along its keys for one frame, with its animation, sounds and effects
    HOW: first the wait before the start, then what the last key asked for (music, a sound, fog or a fade
    of the screen), then the animation, then the place on the curve through the keys around it. The
@@ -502,8 +502,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         if (instance != NULL) {
             model = instance->model;
             if (animated->animationId >= 0 && animated->animationId < model->numberOfAnimations) {
-                count = ((ModelAnimation *) model->animations)[animated->animationId].frames - 1;
-                count <<= 4;
+                count = (((ModelAnimation *) model->animations)[animated->animationId].frames - 1) << 4;
                 switch (state->loopMode) {
                     case ACTOR_LOOP:
                         state->animFrame += state->animSpeed * time;
@@ -605,7 +604,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
                 roll[number] = gActorKeys[first]->trans.roll;
                 scale[number] = gActorKeys[first]->trans.scale;
             } else {
-                index = first + (count - 1);
+                index = first + count - 1;
                 x[number] = gActorKeys[index]->trans.x;
                 y[number] = gActorKeys[index]->trans.y;
                 z[number] = gActorKeys[index]->trans.z;
@@ -617,7 +616,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         } else if (i >= count) {
             if (loopTo == -1) {
                 i = count - 1;
-                index = first + i;
+                index = i + first;
                 entry = (ActorKey *) gActorKeys[index]->entry;
                 if (entry->place == KEY_AT_CAMERA) {
                     cameraSetActive(state->view);

@@ -40,7 +40,7 @@ extern Object **gObjects;
 extern s32 gObjectCount;
 extern s32 gObjectParticleCount;
 extern s16 gObjectListSplit;
-extern s32 D_8011AE88;
+extern s32 gFlushMark;
 extern s16 *gObjectIdToKind;
 extern s32 gLastObjectId;
 extern Object **gObjectsToFree;
@@ -105,7 +105,7 @@ void objectsFlushFreed(void) {
     s32 found;
     Object *obj;
 
-    D_8011AE88 = 0;
+    gFlushMark = 0;
     for (i = 0; i < gObjectsToFreeCount; i++) {
         obj = gObjectsToFree[i];
         found = -1;

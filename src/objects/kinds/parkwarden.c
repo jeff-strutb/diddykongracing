@@ -143,7 +143,7 @@ void wardenSetGreeting(u16 soundId) {
     gWardenGreeting = soundId;
 }
 
-/* @draft 0x80039330 us wardenLoop
+/* @implements 0x80039330 us wardenLoop
    WHAT IT DOES: walks the park warden about, runs his talk with the player and his part of the
    island's music
    HOW: by prop0. He comes on foot when the player before him sounds the horn or bumps into him, and
@@ -341,7 +341,7 @@ void wardenLoop(Object *obj, s32 updateRate) {
             walker->frame += rate * 1.0;
             if (walker->frame > 77.0) {
                 walker->frame = 77.0f;
-                walker->wlk_18 = -1.0f;
+                walker->unread = -1.0f;      /* nothing reads it */
                 obj->prop0.i = WARDEN_TALKS;
             }
             angle = racerObj->trans.yaw - (obj->trans.yaw & 0xFFFF) + 0x8000;
@@ -391,8 +391,8 @@ void wardenLoop(Object *obj, s32 updateRate) {
                     wardenSpeak(racer->vehicle + SOUND_VEHICLE, 1);
                 } else {
                     obj->prop0.i = WARDEN_FADES_TO_RACE;
-                    smoke = TRUE;
                     transitionBegin(gFadeWardenGone);
+                    smoke = TRUE;
                     wardenSpeak(SOUND_SMOKE, 1);
                     walker->frame = 0.0f;
                 }
@@ -438,8 +438,8 @@ void wardenLoop(Object *obj, s32 updateRate) {
                     racer->opacity = 255;
                     if (walker->frame == 0.0) {
                         if (gWardenVehicle & NEW_BY_SMOKE) {
-                            smoke = TRUE;
                             transitionBegin(gFadeWardenGone);
+                            smoke = TRUE;
                             obj->prop0.i = WARDEN_FADES_TO_RACE;
                             soundPlay(SOUND_SMOKE, NULL);
                             walker->frame = 0.0f;
@@ -482,8 +482,8 @@ void wardenLoop(Object *obj, s32 updateRate) {
             if (obj->opacity > value) {
                 obj->opacity -= value;
             } else {
-                smoke = TRUE;
                 soundPlay(SOUND_SMOKE, NULL);
+                smoke = TRUE;
                 obj->opacity = 0;
                 obj->prop0.i = WARDEN_APPEARS;
                 obj->trans.x = racerObj->trans.x - racer->backX * 150.0f;

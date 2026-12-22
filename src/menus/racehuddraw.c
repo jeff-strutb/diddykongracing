@@ -17,7 +17,7 @@
 
 /* taken from a byte address, which is how the ROM adds it up */
 
-/* @draft 0x800A8474 us hudDrawAll
+/* @implements 0x800A8474 us hudDrawAll
    WHAT IT DOES: gives back pictures not used for long, draws what stands over all views in the
                  challenges, and then the map with a mark for each racer
    HOW: for two players the challenge's displays stand between the views, for three in the empty
@@ -297,7 +297,9 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
     if (cameraInCutscene()) {
         return;
     }
+    level = NULL;
     if (allFinished || gHudShowsMap[gHudLayout] != 1) {
+        if (level != NULL);                 /* a test that left no code; that it was on level is a guess */
         return;
     }
     drawReset(&gHudDlist);
@@ -310,10 +312,6 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
     spriteSetFrameDirect(1);
     mapSprite = level->minimap;
     switch (gHudLayout) {
-        default:
-            gHudMapX = 135;
-            gHudMapY = -98;
-            break;
         case 1:
             gHudMapX = 135;
             gHudMapY = -gHudMapHeight / 2;
@@ -330,6 +328,10 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
         case 3:
             gHudMapX = gHudMapWidth / 2 - 8;
             gHudMapY = -gHudMapHeight / 2;
+            break;
+        default:
+            gHudMapX = 135;
+            gHudMapY = -98;
             break;
     }
     if (osTvType == 0) {

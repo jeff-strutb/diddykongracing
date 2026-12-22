@@ -208,11 +208,11 @@ void racerInit(Object *obj, RacerEntry *entry) {
         gRacerCamera->trans.pitch = 0x400;
         gRacerCamera->trans.yaw = racer->cameraYaw;
         gRacerCamera->mode = 0;
-        gRacerCamera->cam_3C = 255;
-        gRacerCamera->cam_3D = 255;
-        gRacerCamera->cam_3E = 255;
-        gRacerCamera->cam_3F = 255;
-        gRacerCamera->cam_18 = 0.0f;
+        gRacerCamera->unreadA = 255;
+        gRacerCamera->unreadB = 255;
+        gRacerCamera->unreadC = 255;
+        gRacerCamera->unreadD = 255;
+        gRacerCamera->unread = 0.0f;
         racerUpdateCamera(obj, racer, 1.0f);
     }
     if (gRacerTalkState == 0) {

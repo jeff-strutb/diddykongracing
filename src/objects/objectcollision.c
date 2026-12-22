@@ -886,7 +886,7 @@ void contactsTick(void) {
     }
 }
 
-/* @draft 0x80017A18 us modelPushCorners
+/* @implements 0x80017A18 us modelPushCorners
    WHAT IT DOES: pushes balls that went through a model's faces back to the near side
    HOW: a ball hits a face when it was before the plane and is behind it now and the way crosses the
    plane inside all three edges. On a flat face only its height is changed. After each push it starts
@@ -937,10 +937,10 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
         x = newX[i];
         y = newY[i];
         z = newZ[i];
-        radius = radii[i] * scale;
         startX = oldX[i];
         startY = oldY[i];
         startZ = oldZ[i];
+        radius = radii[i] * scale;
         tries = 0;
         do {
             again = FALSE;
@@ -951,8 +951,9 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
                 b = planes[number + 1];
                 c = planes[number + 2];
                 d = planes[number + 3];
-                oldDist = a * startX + b * startY + c * startZ + d - radius;
+                oldDist = a * startX + b * startY + c * startZ + d;
                 newDist = a * x + b * y + c * z + d;
+                oldDist -= radius;
                 newDist -= radius;
                 if (oldDist >= -0.1 && newDist < -0.1) {
                     px = x - startX;

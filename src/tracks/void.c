@@ -475,7 +475,7 @@ void voidAddPoint(s16 across, s16 y, s32 flags) {
         }
         gVoidPoints[i].across = across;
         gVoidPoints[i].y = y;
-        gVoidPoints[i].vpt_4 = 0;
+        gVoidPoints[i].unread = 0;
         gVoidPoints[i].edge = gVoidEdgeCount;
         gVoidPoints[i].flags = flags;
         gVoidEdges[gVoidPointCount] = NO_POINT;

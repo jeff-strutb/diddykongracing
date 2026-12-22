@@ -211,8 +211,8 @@ Particle *particleMakePoint(Object *obj, ParticleEmitter *emitter) {
     p->trans.scale = particle->scale * desc->scale;
     p->scaleVel = particle->scale * desc->scaleVel;
     p->lifetime = particle->lifetime;
-    p->ptc_38 = 0;
-    p->ptc_34 = 0.0f;
+    p->unreadFlag = 0;
+    p->unreadValue = 0.0f;
     p->colour.c.r = particle->r;
     p->colour.c.g = particle->g;
     p->colour.c.b = particle->b;
@@ -328,8 +328,8 @@ Particle *particleMakeRibbon(Object *obj, ParticleEmitter *emitter) {
     p->trans.scale = particle->scale * desc->scale;
     p->scaleVel = particle->scale * desc->scaleVel;
     p->lifetime = particle->lifetime;
-    p->ptc_38 = 0;
-    p->ptc_34 = 0.0f;
+    p->unreadFlag = 0;
+    p->unreadValue = 0.0f;
     if (gParticleColour != 0) {
         p->colour.word = gParticleColour;
     } else {
@@ -366,7 +366,7 @@ Particle *particleMakeRibbon(Object *obj, ParticleEmitter *emitter) {
     emitter->u.place.z += obj->trans.z;
     p->more.line.built = 0;
     p->more.line.type = 0;
-    p->more.line.lin_3 = -1;
+    p->more.line.unread = -1;
     p->frameStep = particle->frameStep;
     p->frame = 0;
     model = p->u.model;
@@ -406,7 +406,7 @@ Particle *particleMakeRibbon(Object *obj, ParticleEmitter *emitter) {
         model->vertices->a = emitter->count;
     }
     p->more.line.type = particle->u.line.type;
-    p->more.line.lin_3 = particle->u.line.dsc_A;
+    p->more.line.unread = particle->u.line.unreadBits;
     p->trans.x = obj->trans.x;
     p->trans.y = obj->trans.y;
     p->trans.z = obj->trans.z;
@@ -466,8 +466,8 @@ Particle *particleMake(Object *obj, ParticleEmitter *emitter) {
         p->scaleVel = particle->scale * scale;
     }
     p->lifetime = randomRange(-particle->u.lifetimeRandom, particle->u.lifetimeRandom) + particle->lifetime;
-    p->ptc_38 = 0;
-    p->ptc_34 = 0.0f;
+    p->unreadFlag = 0;
+    p->unreadValue = 0.0f;
     if (gParticleColour != 0) {
         p->colour.word = gParticleColour;
     } else if (colours != NO_COLOURS) {

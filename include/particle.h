@@ -68,7 +68,7 @@ typedef struct ParticleDesc {
         s16 lifetimeRandom;
         struct {
             u16 type : 6;       /* a line: 1 upright, 2 along z, else along x */
-            u16 dsc_A : 6;
+            u16 unreadBits : 6; /* copied into the ribbon, never read there */
             u16 pad : 4;
         } line;
     } u;                        /* 0x0A */
@@ -176,8 +176,8 @@ typedef struct Particle {
     s16 kind;                   /* 0x2C  0: free */
     s16 cell;                   /* 0x2E */
     f32 ptc_30;                 /* 0x30 */
-    f32 ptc_34;                 /* 0x34 */
-    u8 ptc_38;                  /* 0x38 */
+    f32 unreadValue;            /* 0x34  cleared, never read */
+    u8 unreadFlag;              /* 0x38  cleared, never read */
     u8 movement;                /* 0x39 */
     s16 lifetime;               /* 0x3A */
     Object *owner;              /* 0x3C */
@@ -203,7 +203,7 @@ typedef struct Particle {
             u8 built;           /* how many of its two ends are there */
             u8 pad;
             s8 type;
-            s8 lin_3;
+            s8 unread;          /* set, never read */
         } line;
     } more;                     /* 0x68 */
     union {

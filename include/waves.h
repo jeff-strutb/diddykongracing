@@ -95,7 +95,7 @@ typedef struct Swell {
 typedef struct WaveTrack {
     s16 y;                      /* 0x00 */
     u8 shift;                   /* 0x02  the heights are in sixteenths, shifted right by this */
-    u8 trk_3;                   /* 0x03 */
+    u8 unread;                  /* 0x03  set to 1, never read */
     u16 time;                   /* 0x04 */
     u16 steps;                  /* 0x06 */
     u16 column;                 /* 0x08 */

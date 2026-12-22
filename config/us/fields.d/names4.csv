@@ -30,3 +30,37 @@ wave_6D,waveScrollV,wavesReadHeader copies it to gWaves.scrollV
 wave_6E,waveViewSize,wavesReadHeader copies it to gWaves.viewSize
 wave_70,waveShaded,wavesReadHeader copies it to gWaves.shaded
 wave_71,waveHalved,wavesReadHeader copies it to gWaves.halved
+task_6C,unread,set to 1 by the sound; never read
+ptc_34,unreadValue,cleared; never read
+ptc_38,unreadFlag,cleared; never read
+dsc_A,unreadBits,copied into the ribbon; never read there
+lin_3,unread,set; never read
+flk_C,randomBitA,a random bit; never read
+flk_D,randomBitB,a random bit; never read
+flk_E,randomBitC,a random bit; never read
+mag_0,unread,cleared; never read
+bna_0,unread,cleared; never read
+sln_8,unread,cleared; never read
+cam_18,unread,cleared; never read
+cam_3C,unreadA,set to 255 with the three after it; never read
+cam_3D,unreadB,as unreadA
+cam_3E,unreadC,as unreadA
+cam_3F,unreadD,as unreadA
+gho_3,unread,cleared; never read
+ext_C,unreadA,copied into LevelReturn; never read there
+ext_12,unreadB,copied into LevelReturn; never read there
+ext_16,unreadC,copied into LevelReturn; never read there
+ret_6,unreadA,from the exit; never read
+ret_A,unreadB,from the exit; never read
+ret_E,unreadC,from the exit; never read
+stp_7,unread,cleared; never read
+gst_A,unread,cleared; never read
+model_C,unreadPart,made an address; never read
+blk_30,unread,cleared; never read
+vpt_4,unread,cleared; never read
+trk_3,unread,set to 1; never read
+wlk_18,unread,wardenLoop sets it to -1 when the bow ends; nothing reads it
+vs_3A,unreadA,vehicleSoundNew copies it from the definition; no function of vehiclesound.c reads it
+vs_3B,unreadB,vehicleSoundNew copies it from the definition; no function of vehiclesound.c reads it
+vs_64,unreadA,vehicleSoundNew copies it from the definition; no function of vehiclesound.c reads it
+vs_B8,unreadB,vehicleSoundNew copies it from the definition; no function of vehiclesound.c reads it

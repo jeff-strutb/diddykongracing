@@ -224,7 +224,7 @@ void *memSubPoolAlloc(MemorySlot *slots, s32 size) {
     return NULL;
 }
 
-/* @draft 0x80070EF8 us memAllocAt
+/* @implements 0x80070EF8 us memAllocAt
    WHAT IT DOES: allocates a given place in the main region
    HOW: finds the free slot that covers it and splits off what lies before
    WAITS: no
@@ -252,13 +252,13 @@ void *memAllocAt(s32 size, u8 *address, u32 colour) {
     do {
         slot = &slots[i];
         if (slot->flags == SLOT_FREE) {
-            if ((u32) address >= (u32) slot->data && (u32) (address + size) <= (u32) (slot->data + slot->size)) {
+            if ((u32) address >= (u32) slot->data && (u32) address + size <= (u32) slot->data + slot->size) {
                 if (address == slot->data) {
                     memTakeSlot(0, i, size, SLOT_USED, SLOT_FREE, colour);
                     interruptsRestore(mask);
                     return slot->data;
                 } else {
-                    i = memTakeSlot(0, i, address - slot->data, SLOT_FREE, SLOT_USED, colour);
+                    i = memTakeSlot(0, i, (u32) address - (u32) slot->data, SLOT_FREE, SLOT_USED, colour);
                     memTakeSlot(0, i, size, SLOT_USED, SLOT_FREE, colour);
                     interruptsRestore(mask);
                     return (i + slots)->data;

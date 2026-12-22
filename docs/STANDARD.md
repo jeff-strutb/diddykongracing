@@ -38,6 +38,9 @@ ran; such a function is not counted.
   difference.
 - Functions whose input must hold together, such as a compression code or a net of paths, run from the
   states in `tools/equiv/states.py` only.
+- Such a state may also change an instruction of a function that is called, the same for both sides and never
+  in the function under test. `crashSaveMemory` uses this: `objectLogGet` always answers with 128 entries, so
+  the rest of its loop for a number that four does not divide never runs in the game.
 - Only what the runs that count have reached is counted as reached. Until 2026-12-22 the code of dropped
   runs was counted too; nothing certified before was lost by the correction.
 - The status register is state like memory, and library functions that only read or set it are run. A move

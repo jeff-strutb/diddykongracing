@@ -111,7 +111,7 @@ void objectFree(Object *obj);
 s32 raceIsScene(void);
 u8 timeTrialIsChosen(void);
 
-/* @draft 0x8000CC7C us racersSpawn
+/* @implements 0x8000CC7C us racersSpawn
    WHAT IT DOES: makes all racers of a level and sets the race up: who drives what and starts where,
    the ghosts of a time trial, the count down, and the call when enough balloons are won
    HOW: the level's starting places give eight positions; players keep the place they were given
@@ -141,11 +141,11 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     RacerEntry *entry;
     GameState *state;
     u8 homelessCount;
+    u8 raceType;
     StartEntry *start;
     LevelHeader *level;
     Camera *camera;
     s32 k;
-    s32 raceType;
 
     gRacersMixed = FALSE;
     gRaceCountdown = 0;
@@ -154,8 +154,8 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     gIntroSkipState = 0;
     wardenCallSet(0);
     level = levelGetHeader();
-    raceType = *(u8 *) &level->raceType;
-    if (*(u8 *) &level->raceType == RACE_CUTSCENE_A || *(u8 *) &level->raceType == RACE_CUTSCENE_B) {
+    raceType = level->raceType;
+    if (raceType == RACE_CUTSCENE_A || raceType == RACE_CUTSCENE_B) {
         return;
     }
     if (raceType == RACE_BOSS || (raceType & RACE_CHALLENGE)) {
@@ -186,7 +186,10 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     }
     for (j = 0; j < gObjectCount; j++) {
         obj = gObjects[j];
-        if (!(obj->trans.flags & OBJECT_IS_PARTICLE) && obj->behaviorId == KIND_START && obj->prop1.i == entrance) {
+        if (obj->trans.flags & OBJECT_IS_PARTICLE) {
+            continue;
+        }
+        if (obj->behaviorId == KIND_START && obj->prop1.i == entrance) {
             if (obj->prop0.i < MAX_RACERS) {
                 startX[obj->prop0.i] = obj->trans.x;
                 startY[obj->prop0.i] = obj->trans.y;
@@ -281,8 +284,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     gBossIndex = SIGNED(level->bossIndex[0]);
     lastVehicle = -1;
     for (i = 0; i < gRacerCount; i++) {
-        /* (raceType | 0) is raceType: written so, the constant comes first in the compare */
-        if ((raceType | 0) != RACE_TIME_TRIAL && !(raceType & RACE_CHALLENGE) && gBossRace == 0) {
+        if (raceType != RACE_TIME_TRIAL && !(raceType & RACE_CHALLENGE) && gBossRace == 0) {
             who = 0;
             j = 0;
             do {
@@ -300,9 +302,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         } else {
             entry->playerIndex = NO_PLAYER;
         }
-        if ((raceType | 0) != RACE_TIME_TRIAL || entry->playerIndex != NO_PLAYER) {
-            if (who >= MAX_RACERS); /* a test that left no code */
-            flags = SPAWN_LISTED;
+        if (raceType != RACE_TIME_TRIAL || entry->playerIndex != NO_PLAYER) {
             if (gBossRace == 1) {
                 if (i == 0) {
                     vehicle = gBossRaceVehicles[gBossIndex][0];
@@ -329,6 +329,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             entry->common.y = startY[i];
             entry->common.z = startZ[i];
             entry->angle = startAngle[i];
+            flags = SPAWN_LISTED;
             if (entry->playerIndex == NO_PLAYER) {
                 modelsLimitMotions(1);
             }
@@ -410,7 +411,6 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     if (gBossRace != 0) {
         gRacersMixed = FALSE;
     }
-    if (state->playerCount >= 2); /* a test that left no code */
     if (gameGetMode() == 0) {
         for (j = 0; j < gObjectCount; j++) {
             obj = gObjects[j];

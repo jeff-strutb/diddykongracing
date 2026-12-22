@@ -103,7 +103,7 @@ void skySetObjectOn(s32 on) {
     gSkyObjectOn = on;
 }
 
-/* @draft 0x80028050 us skyDrawPlane
+/* @implements 0x80028050 us skyDrawPlane
    WHAT IT DOES: draws the sky as a plane 192 above the camera
    HOW: a square and four more points beyond it, transparent at the far edge, turned with the camera;
         the texture stays in place while the camera moves over it
@@ -130,6 +130,8 @@ void skyDrawPlane(void) {
     f32 uAlong;
     f32 vAcross;
     f32 vAlong;
+    f32 uBeyond;                        /* the step along again, for the four points beyond the square */
+    f32 vBeyond;
     s16 y;
     Vertex *vertex;
     Triangle *triangle;
@@ -138,11 +140,12 @@ void skyDrawPlane(void) {
     Texture *frame;
     s32 wide;                           /* of the whole sky, in texels */
     s32 high;
-    s32 unused[2];
     ColourCycle *cycle;
     ColourCycle *second;
     Texture *texture;
-    s32 unknown[2];                     /* the frame is 344 bytes */
+    f32 beyond;                         /* how far the outer points lie from the camera */
+    f32 uTwice;                         /* the same for u */
+    s32 unused[2];                      /* the frame is 344 bytes */
 
     vertex = gTrackVtx;
     triangle = gTrackTri;
@@ -155,6 +158,7 @@ void skyDrawPlane(void) {
     size = SKY_SIZE;
     across = cosine * size;
     along = sine * size;
+    beyond = along + along;
     xs[0] = -across - along;
     zs[0] = -across + along;
     xs[1] = across - along;
@@ -165,13 +169,13 @@ void skyDrawPlane(void) {
     zs[3] = across + along;
     xs[4] = 0.0f;
     zs[4] = 0.0f;
-    xs[5] = -across - (along + along);
-    zs[5] = along - (across + across);
-    xs[6] = across - (along + along);
+    xs[5] = -across - beyond;
+    zs[5] = -(across + across) + along;
+    xs[6] = across - beyond;
     zs[6] = -(across + across) - along;
-    xs[7] = across + (along + along);
+    xs[7] = across + beyond;
     zs[7] = (across + across) - along;
-    xs[8] = -across + (along + along);
+    xs[8] = -across + beyond;
     zs[8] = (across + across) + along;
     wide = (texture->width << 4) * gTrackHeader->skyRepeatU;
     high = (texture->height << 4) * gTrackHeader->skyRepeatV;
@@ -181,24 +185,27 @@ void skyDrawPlane(void) {
     vAcross = wide * cosine;
     uAlong = high * sine;
     vAlong = high * sine;
+    uBeyond = high * sine;
+    vBeyond = high * sine;
     us[4] = u;
     vs[4] = v;
-    us[0] = (s32) (-uAcross - uAlong) + u;
-    vs[0] = (s32) (vAlong - vAcross) + v;
-    us[1] = (s32) (uAcross - uAlong) + u;
-    vs[1] = (s32) (-vAcross - vAlong) + v;
-    us[2] = (s32) (uAcross + uAlong) + u;
-    vs[2] = (s32) (vAcross - vAlong) + v;
-    us[3] = (s32) (uAlong - uAcross) + u;
-    vs[3] = (s32) (vAcross + vAlong) + v;
-    us[5] = (s32) (-uAcross - (uAlong + uAlong)) + u;
-    vs[5] = (s32) (vAlong - (vAcross + vAcross)) + v;
-    us[6] = (s32) (uAcross - (uAlong + uAlong)) + u;
-    vs[6] = (s32) (-(vAcross + vAcross) - vAlong) + v;
-    us[7] = (s32) (uAcross + (uAlong + uAlong)) + u;
-    vs[7] = (s32) ((vAcross + vAcross) - vAlong) + v;
-    us[8] = (s32) ((uAlong + uAlong) - uAcross) + u;
-    vs[8] = (s32) ((vAcross + vAcross) + vAlong) + v;
+    us[0] = (s16) (-uAcross - uAlong) + u;
+    vs[0] = (s16) (vAlong - vAcross) + v;
+    us[1] = (s16) (uAcross - uAlong) + u;
+    vs[1] = (s16) (-vAcross - vAlong) + v;
+    us[2] = (s16) (uAcross + uAlong) + u;
+    vs[2] = (s16) (vAcross - vAlong) + v;
+    us[3] = (s16) (uAlong - uAcross) + u;
+    vs[3] = (s16) (vAcross + vAlong) + v;
+    uTwice = uBeyond + uBeyond;
+    us[5] = (s16) (-uAcross - uTwice) + u;
+    vs[5] = (s16) (vBeyond - (vAcross + vAcross)) + v;
+    us[6] = (s16) (uAcross - uTwice) + u;
+    vs[6] = (s16) (-(vAcross + vAcross) - vBeyond) + v;
+    us[7] = (s16) (uAcross + uTwice) + u;
+    vs[7] = (s16) ((vAcross + vAcross) - vBeyond) + v;
+    us[8] = (s16) (uTwice - uAcross) + u;
+    vs[8] = (s16) ((vAcross + vAcross) + vBeyond) + v;
     matrixDrawWorld(&gTrackDL, &gTrackMtx);
     cycle = gTrackHeader->colourCycles[0];
     if (cycle != NO_CYCLE) {

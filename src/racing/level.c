@@ -39,7 +39,7 @@ typedef struct LevelInfo {
     s8 world;                   /* 0x00 */
     s8 raceType;                /* 0x01 */
     s8 vehicles;                /* 0x02  low 4 bits the usual one, high 4 a bit for each allowed */
-    s8 lin_3;                   /* 0x03  always 1 */
+    s8 unread;                  /* 0x03  set, never read */
     s16 infoNumber;                  /* 0x04 */
 } LevelInfo;
 
@@ -158,7 +158,7 @@ void levelListInit(void) {
         gLevelInfos[i].raceType = gLevelHeader->raceType;
         gLevelInfos[i].vehicles = (gLevelHeader->vehicleChoices & 0xF) << 4;
         gLevelInfos[i].vehicles |= gLevelHeader->usualVehicle & 0xF;
-        gLevelInfos[i].lin_3 = 1;
+        gLevelInfos[i].unread = 1;
         gLevelInfos[i].infoNumber = gLevelHeader->infoNumber;
     }
     gWorldCount++;

@@ -103,7 +103,7 @@ void butterflyInit(Object *obj, ButterflyEntry *entry, s32 again) {
     }
 }
 
-/* @draft 0x80040C54 us butterflyUpdate
+/* @implements 0x80040C54 us butterflyUpdate
    WHAT IT DOES: flies a butterfly and beats its wings
    HOW: looks for a racer, flies to him (faster and turning faster), flutters about him with chance
    turns, and goes home when he is gone or too far away. The wings' tips go by animFrame; the two
@@ -262,7 +262,7 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
                 dx = obj->trans.x - fly->target->trans.x;
                 dz = obj->trans.z - fly->target->trans.z;
                 diff = mathAtan2f(dx, dz);
-            diff -= obj->trans.yaw;
+                diff -= obj->trans.yaw;
                 if (diff < 0) {
                     if (-turn < diff) {
                         obj->trans.yaw += diff;
@@ -375,11 +375,11 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
         if (obj->velY > range) {
             obj->velY = range;
         }
-    }
-    if (fly->speed != 0.0f) {
-        obj->velX = mathSinf(obj->trans.yaw) * -fly->speed;
-        obj->velZ = mathCosf(obj->trans.yaw) * -fly->speed;
-        objectMove(obj, obj->velX, obj->velY, obj->velZ);
+        if (fly->speed != 0.0f) {
+            obj->velX = mathSinf(obj->trans.yaw) * -fly->speed;
+            obj->velZ = mathCosf(obj->trans.yaw) * -fly->speed;
+            objectMove(obj, obj->velX, obj->velY, obj->velZ);
+        }
     }
     fly->buffer = 1 - fly->buffer;
     corners = &fly->vertices[0][fly->buffer * CORNERS];

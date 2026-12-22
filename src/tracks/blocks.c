@@ -282,7 +282,7 @@ void trackDrawWorld(void) {
     gTrackBatchFlags = 0;
 }
 
-/* @draft 0x80029658 us blockDraw
+/* @implements 0x80029658 us blockDraw
    WHAT IT DOES: draws one block's batches, solid ones in the first pass, the others in the second
    HOW: skips hidden batches, and water where the waves are drawn instead
    WAITS: no
@@ -294,7 +294,7 @@ void blockDraw(s32 blockId, s32 second) {
     Texture *texture;
     Vertex *vertices;
     Triangle *triangles;
-    s32 unused;
+    s32 vertexStart;
     s32 vertexCount;
     s32 triangleCount;
     s32 textureFlags;
@@ -304,10 +304,11 @@ void blockDraw(s32 blockId, s32 second) {
     s32 hasWaves;
     s32 first;
     s32 end;
-    s32 colour;
+    s32 triangleStart;
     s32 brightness;
     s32 hidden;
 
+    if (&block != NULL);        /* a test that left no code: block's address was taken */
     block = &gLevelModel->blocks[blockId];
     if (second && gWaveBlockCount) {
         hasWaves = wavesAddBlock(block);
@@ -348,15 +349,16 @@ void blockDraw(s32 blockId, s32 second) {
                 draws = 0;
             }
             if (draws) {
-                vertexCount = batch[1].vertexStart - batch->vertexStart;
-                triangleCount = batch[1].triangleStart - batch->triangleStart;
-                vertices = &block->vertices[batch->vertexStart];
-                triangles = &block->triangles[batch->triangleStart];
+                vertexStart = batch->vertexStart;
+                triangleStart = batch->triangleStart;
+                vertexCount = batch[1].vertexStart - vertexStart;
+                triangleCount = batch[1].triangleStart - triangleStart;
+                vertices = &block->vertices[vertexStart];
+                triangles = &block->triangles[triangleStart];
                 frame = batch->frame << 14;
-                colour = (flags >> BATCH_COLOUR_SHIFT) & 7;
-                if (colour) {
-                    gDPSetEnvColor(gTrackDL++, gTrackHeader->colourCycles[colour - 1]->r, gTrackHeader->colourCycles[colour - 1]->g,
-                                   gTrackHeader->colourCycles[colour - 1]->b, gTrackHeader->colourCycles[colour - 1]->a);
+                if (BATCH_COLOUR(flags)) {
+                    gDPSetEnvColor(gTrackDL++, gTrackHeader->colourCycles[BATCH_COLOUR(flags) - 1]->r, gTrackHeader->colourCycles[BATCH_COLOUR(flags) - 1]->g,
+                                   gTrackHeader->colourCycles[BATCH_COLOUR(flags) - 1]->b, gTrackHeader->colourCycles[BATCH_COLOUR(flags) - 1]->a);
                 } else {
                     gDPSetEnvColor(gTrackDL++, 255, 255, 255, 0);
                 }

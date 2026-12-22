@@ -14,7 +14,7 @@ extern Vertex *gTrackVtx;
 extern Triangle *gTrackTri;
 extern s32 gTrackView;
 extern s32 gBlockIsNear;
-extern s32 D_8011B0C0;
+extern s32 gTrackUnread;
 extern s32 gShadowsOff;
 extern s32 gTrackBuffer;
 extern s32 gSkyObjectOn;
@@ -27,7 +27,7 @@ extern s32 gTrackBatchFlags;
 extern s32 gTTCamRacer;
 extern s32 gTTCamNode;
 extern s32 gTTCamTurnTime;
-extern s32 D_8011B10C;
+extern s32 gTTCamUnread;
 extern s32 gSkyFrame;
 extern s32 gSkyFrameFlags;
 extern void *gShadowTriangleBuffers[SHADOW_BUFFERS];
@@ -112,7 +112,7 @@ void trackInit(s32 modelId, s32 skyId, s32 layout, s32 vehicle, s32 entrance, s3
     gTTCamRacer = 0;
     gTTCamNode = 0;
     gTTCamTurnTime = 0;
-    D_8011B10C = 0;
+    gTTCamUnread = 0;
     if (gTrackHeader->raceType == 6 || gTrackHeader->raceType == 7) {
         gBlockEdgePlanesOff = 1;
     }
@@ -192,7 +192,7 @@ void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateR
     gTrackTri = *tri;
     gSkyObjectOn = 1;
     gShadowsOff = 0;
-    D_8011B0C0 = 0;
+    gTrackUnread = 0;
     gBlockIsNear = 0;
     viewports = cameraSetLayout(gViewportLayout);
     if (gameIsPaused()) {

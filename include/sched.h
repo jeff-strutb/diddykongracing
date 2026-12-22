@@ -35,7 +35,7 @@ typedef struct SchedTask {
     s32 levelA;                    /* 0x60 */
     s32 levelB;                    /* 0x64 */
     s32 sendsOwnReply;                    /* 0x68  not 0: always send the task's own reply */
-    s32 task_6C;                    /* 0x6C */
+    s32 unread;                 /* 0x6C  set to 1 by the sound, never read */
 } SchedTask;
 
 /* who wants to hear of retraces */

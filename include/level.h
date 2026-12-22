@@ -148,6 +148,7 @@ typedef struct LevelTexture {
 #define BATCH_LIGHT_CYCLE  0x00040000
 #define BATCH_BIT_27       0x08000000   /* one of its vertices had the colour 1 1 1 */
 #define BATCH_COLOUR_SHIFT 28           /* three bits: which of the colour cycles, 1 to 7 */
+#define BATCH_COLOUR(flags) (((flags) >> BATCH_COLOUR_SHIFT) & 7)
 
 /* Triangles with one texture: 12 bytes. The next batch's starts are this one's ends. */
 typedef struct TriangleBatch {
@@ -189,7 +190,7 @@ typedef struct LevelBlock {
     s8 blk_2A;                  /* 0x2A */
     s8 hasWaves;                /* 0x2B  1 when any but 0 */
     s32 normalVertices;                 /* 0x2C */
-    s16 blk_30;                 /* 0x30 */
+    s16 unread;                 /* 0x30  cleared, never read */
     s16 waterBatchCount;        /* 0x32 */
     s16 *waterBatches;          /* 0x34 */
     s16 waterHeight;            /* 0x38  -10000: no water */
@@ -212,7 +213,7 @@ typedef struct LevelModel {
     LevelTexture *textures;     /* 0x00 */
     LevelBlock *blocks;         /* 0x04 */
     BoundingBox *bounds;        /* 0x08  one for each block */
-    void *model_C;              /* 0x0C */
+    void *unreadPart;           /* 0x0C  made an address, never read */
     u8 *visible;                /* 0x10  a bit for each block */
     BlockTreeNode *tree;        /* 0x14 */
     s16 textureCount;           /* 0x18 */
@@ -251,7 +252,7 @@ typedef struct SurfaceHeight {
 typedef struct VoidPoint {
     s16 across;                 /* 0x00 */
     s16 y;                      /* 0x02 */
-    s16 vpt_4;                  /* 0x04 */
+    s16 unread;                 /* 0x04  cleared, never read */
     s8 flags;                   /* 0x06 */
     s8 edge;                    /* 0x07  its edge's number */
 } VoidPoint;
