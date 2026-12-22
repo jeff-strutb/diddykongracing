@@ -2,6 +2,7 @@
  * target, the race time and how a time is written.
  */
 #include "racehud.h"
+#include "dkr_touch.h"
 #include "objectparts.h"
 
 #define HUD_SEE_THROUGH 160
@@ -206,12 +207,14 @@ void hudSayNot(u16 sound, s32 owner) {
 void hudDrawItem(Object *obj, s32 updateRate) {
     Racer *racer;
     s32 frame;
+    s32 hidden;
 
     racer = obj->data.racer;
     if (racer->finished != 0) {
         return;
     }
     hudAnchor(gHudView, HUD_OUTER, HUD_BOTTOM);
+    hidden = racer->playerIndex == 0 && dkr_touch_shown();  /* its button shows it (os/touch.c) */
     frame = racer->balloonKind * 3 + racer->balloonLevel;
     if (racer->balloonLevel != gHud[HUD_ITEM].u.item.level) {
         if (racer->balloonLevel == 0) {
@@ -249,7 +252,9 @@ void hudDrawItem(Object *obj, s32 updateRate) {
         if (gHud[HUD_ITEM].scale != 1.0) {
             spriteSetMode(1);
         }
-        hudDraw(&gHud[HUD_ITEM]);
+        if (!hidden) {
+            hudDraw(&gHud[HUD_ITEM]);
+        }
         spriteSetMode(0);
         if (racer->balloonUses >= 4) {
             gHud[HUD_ITEM_COUNT].u.step.stage = -128;
@@ -261,7 +266,9 @@ void hudDrawItem(Object *obj, s32 updateRate) {
             || ((gHud[HUD_ITEM_COUNT].u.step.stage + 128) % 32 < 20 && racer->balloonUses != 1)) {
             hudColour(255, 255, 255, HUD_SEE_THROUGH);
             gHud[HUD_ITEM_COUNT].frame = racer->balloonUses - 1;
-            hudDraw(&gHud[HUD_ITEM_COUNT]);
+            if (!hidden) {
+                hudDraw(&gHud[HUD_ITEM_COUNT]);
+            }
             hudColour(255, 255, 255, 255);
         }
     } else if (gHud[HUD_ITEM].u.item.size > 0) {
@@ -275,7 +282,9 @@ void hudDrawItem(Object *obj, s32 updateRate) {
         if (gHudLayout != 0) {
             gHud[HUD_ITEM].scale = gHud[HUD_ITEM].scale / 2;
         }
-        hudDraw(&gHud[HUD_ITEM]);
+        if (!hidden) {
+            hudDraw(&gHud[HUD_ITEM]);
+        }
     }
     hudColour(255, 255, 255, 255);
 }

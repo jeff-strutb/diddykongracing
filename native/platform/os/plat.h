@@ -66,18 +66,20 @@ void dkr_touch_read(DkrTouch *out);         /* the game's thread, once a tick */
 void dkr_touch_hide(void);                  /* a controller or a key is used: gone until the next touch */
 int  dkr_touch_there(void);                 /* 1 when the machine is worked by touch; any thread */
 enum { DKR_SPOT_WHEEL, DKR_SPOT_RING, DKR_SPOT_KNOB, DKR_SPOT_BRAKE, DKR_SPOT_ITEM, DKR_SPOT_SLIDE,
-       DKR_SPOT_PAUSE, DKR_SPOT_BACK, DKR_SPOT_GO, DKR_SPOT_TYPED, DKR_SPOT_KINDS };
-enum { DKR_SPOTS = 12, DKR_SPOT_TEXT = 32 };
+       DKR_SPOT_PAUSE, DKR_SPOT_BACK, DKR_SPOT_GO, DKR_SPOT_ICON, DKR_SPOT_USES, DKR_SPOT_TYPED, DKR_SPOT_KINDS };
+enum { DKR_SPOTS = 12, DKR_SPOTS_SOON = 60, DKR_SPOT_TEXT = 32 };
 typedef struct DkrSpot {                    /* what is drawn of it, the window's pixels */
     int what;
     float x, y, w, h;                       /* its middle and its size */
     float turn, alpha;                      /* the wheel's, clockwise */
+    float k;                                /* pixels to a point */
     float grow;                             /* times its size */
     int on;                                 /* it is held */
-    int item;                               /* the item button: DkrTouchGame.colour, -1 none */
+    int item;                               /* the item button: DkrTouchGame.colour, -1 none; its picture's number; the uses */
     char text[DKR_SPOT_TEXT];               /* a pedal's name, what is typed, or the word to go */
 } DkrSpot;
-int  dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale);   /* how many there are; scale: pixels to a point */
+int  dkr_touch_look(DkrSpot spot[DKR_SPOTS]);   /* how many there are */
+int  dkr_touch_soon(DkrSpot spot[DKR_SPOTS_SOON]);  /* all there can be in this window, the first needed first */
 void dkr_touch_draw(float w, float h);      /* the display's thread, last in a picture w by h of the game's pixels */
 
 int  dkr_can_quit(void);                    /* the program may end itself (host_can_quit) */

@@ -143,7 +143,7 @@ Android 8 and later, 64-bit ARM.
 | Steer | a finger right of the pedals: a wheel comes up and turns under it, and the gas is held as long as it is down |
 | Fly | the same finger is a joystick, for every direction |
 | BRAKE | the red sign at the lower left. Held on after stopping it is reverse |
-| Item | a balloon with the color of the one you carry, which says what it does; faded, you have none. On the island it is the horn |
+| Item | a balloon with the color of the one you carry, the item and how many you have on it; faded, you have none. On the island it is the horn |
 | SLIDE | hop and slide; in a plane, ROLL |
 | Pause | the sign with two bars at the upper right |
 | Menus | tap what you want, or swipe; the arrow in the corner goes back, and so does GO BACK under every "OK?" |

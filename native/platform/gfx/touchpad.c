@@ -178,39 +178,98 @@ static void texel(const DkrTouchGlyph *g, int x, int y, float w, float sum[4])
 }
 #define LETTER_H 28
 #define BANG_TOP 16                     /* the game has no '!' among them: an I as far as here, and the full stop */
-static float words_wide(const char *text)
+
+/* what the painter needs of the image it is at: its text's letters, its picture */
+static struct {
+    int n;
+    float w;
+    struct { DkrTouchGlyph g, top; float at; } letter[DKR_SPOT_TEXT];   /* top: above BANG_TOP */
+    int pw, ph;
+    uint32_t px[TOUCH_PICTURE * TOUCH_PICTURE];
+} s_on;
+static void look_up(const DkrSpot *s)
 {
-    DkrTouchGlyph g;
-    float w = 0;
-    for (; *text; text++) {
-        touchGlyph(*text == '!' ? '.' : *text, &g);
-        w += (float)g.advance;
+    const char *t;
+    s_on.n = 0;
+    s_on.w = 0;
+    s_on.pw = s_on.ph = 0;
+    if (s->what == DKR_SPOT_ICON || s->what == DKR_SPOT_USES) {
+        if (!touchPicture(s->what == DKR_SPOT_ICON ? TOUCH_ITEM : TOUCH_USES, s->item, s_on.px, &s_on.pw, &s_on.ph))
+            s_on.pw = s_on.ph = 0;
+        return;
     }
-    return w;
+    if (s->what == DKR_SPOT_TYPED)
+        return;
+    for (t = s->text; *t; t++, s_on.n++) {
+        DkrTouchGlyph *g = &s_on.letter[s_on.n].g, *top = &s_on.letter[s_on.n].top;
+        touchGlyph(*t == '!' ? '.' : *t, g);
+        *top = *g;
+        if (*t == '!')
+            touchGlyph('I', top);
+        s_on.letter[s_on.n].at = s_on.w;
+        s_on.w += (float)g->advance;
+    }
 }
-/* a text in the game's letters about 0, 0; u: pixels to a texel */
-static void words(float c[4], const char *text, float x, float y, float u)
+
+/* the text in the game's letters about 0, 0; no wider than w; u: pixels to a texel at the most */
+static void words(float c[4], float x, float y, float u, float w)
 {
-    float at = -words_wide(text) * .5f, sum[4] = { 0, 0, 0, 0 }, rgb[3];
-    x = x / u - .5f;
+    float sum[4] = { 0, 0, 0, 0 }, rgb[3];
+    int i, n;
+    if (!s_on.n)
+        return;
+    u = fminf(u, w / s_on.w);
+    x = x / u - .5f + s_on.w * .5f;
     y = y / u + LETTER_H * .5f - .5f;
     if (y < -1 || y > LETTER_H)
         return;
-    for (; *text; text++) {
-        DkrTouchGlyph g, i;
-        touchGlyph(*text == '!' ? '.' : *text, &g);
-        if (x >= at - 1 && x < at + (float)(g.x + g.w) + 3) {
-            int x0 = (int)floorf(x - at), y0 = (int)floorf(y), n;
+    for (i = 0; i < s_on.n; i++) {
+        const DkrTouchGlyph *g = &s_on.letter[i].g;
+        float at = s_on.letter[i].at;
+        if (x >= at - 1 && x < at + (float)(g->x + g->w) + 3) {
+            int x0 = (int)floorf(x - at), y0 = (int)floorf(y);
             float fx = x - at - (float)x0, fy = y - (float)y0, one[4] = { 0, 0, 0, 0 };
-            if (*text == '!')
-                touchGlyph('I', &i);
             for (n = 0; n < 4; n++)
-                texel(*text == '!' && y0 + (n >> 1) < BANG_TOP ? &i : &g, x0 + (n & 1), y0 + (n >> 1),
+                texel(y0 + (n >> 1) < BANG_TOP ? &s_on.letter[i].top : g, x0 + (n & 1), y0 + (n >> 1),
                       (n & 1 ? fx : 1 - fx) * (n >> 1 ? fy : 1 - fy), one);
             for (n = 0; n < 4; n++)
                 sum[n] = one[n] + sum[n] * (1 - one[3]);
         }
-        at += (float)g.advance;
+    }
+    if (sum[3] > 0) {
+        rgb[0] = sum[0] / sum[3];
+        rgb[1] = sum[1] / sum[3];
+        rgb[2] = sum[2] / sum[3];
+        over(c, rgb, sum[3]);
+    }
+}
+
+/* the picture about 0, 0, as large as fits into w by h */
+static void picture(float c[4], float x, float y, float w, float h)
+{
+    float u, sum[4] = { 0, 0, 0, 0 }, rgb[3], fx, fy;
+    int x0, y0, n;
+    if (!s_on.pw || !s_on.ph)
+        return;
+    u = fminf(w / (float)s_on.pw, h / (float)s_on.ph);
+    x = x / u + (float)s_on.pw * .5f - .5f;
+    y = y / u + (float)s_on.ph * .5f - .5f;
+    x0 = (int)floorf(x);
+    y0 = (int)floorf(y);
+    fx = x - (float)x0;
+    fy = y - (float)y0;
+    for (n = 0; n < 4; n++) {
+        int tx = x0 + (n & 1), ty = y0 + (n >> 1);
+        uint32_t t;
+        float a;
+        if (tx < 0 || ty < 0 || tx >= s_on.pw || ty >= s_on.ph)
+            continue;
+        t = s_on.px[ty * s_on.pw + tx];
+        a = (float)dkr_rgba_a(t) / 255 * (n & 1 ? fx : 1 - fx) * (n >> 1 ? fy : 1 - fy);
+        sum[0] += (float)dkr_rgba_r(t) / 255 * a;
+        sum[1] += (float)dkr_rgba_g(t) / 255 * a;
+        sum[2] += (float)dkr_rgba_b(t) / 255 * a;
+        sum[3] += a;
     }
     if (sum[3] > 0) {
         rgb[0] = sum[0] / sum[3];
@@ -271,7 +330,11 @@ static void paint(const DkrSpot *s, float x, float y, float k, float c[4])
         over(c, rgb, cover(2.6f * k - u + .5f));
         break;
     case DKR_SPOT_GO:
-        words(c, s->text, x, y, fminf(k, s->w / words_wide(s->text)));
+        words(c, x, y, k, s->w);
+        break;
+    case DKR_SPOT_ICON:
+    case DKR_SPOT_USES:
+        picture(c, x, y, s->w, s->h);
         break;
     case DKR_SPOT_TYPED:
         in = in_round(x, y, s->w, s->h, 10 * k);
@@ -296,66 +359,151 @@ static void paint(const DkrSpot *s, float x, float y, float k, float c[4])
         mix(face, face, 0, 1.1f - .5f * cover(hypotf(x + r * .25f, yy + ry * .3f) / (r * 1.5f)), rgb);
         over(c, rgb, cover(in - 2 * k + .5f));
         over(c, k_white, cover(1.2f - hypotf((x + r * .45f) / (r * .30f), (yy + ry * .55f) / (ry * .22f))) * .6f);
-        words(c, s->text, x, yy, fminf(k * 1.1f, s->w * .84f / words_wide(s->text)));
+        words(c, x, yy, k * 1.1f, s->w * .84f);
         break;
     }
     default:                            /* a pedal */
         sign(c, x, y, s->w, s->h, s->what == DKR_SPOT_BRAKE ? k_red : k_violet, k);
-        words(c, s->text, x, y, fminf(k * 1.1f, (s->w - 2 * (FRAME + 1) * k) / words_wide(s->text)));
+        words(c, x, y, k * 1.1f, s->w - 2 * (FRAME + 1) * k);
     }
 }
 
+/* The images. To paint one takes many milliseconds, so a thread of its own does it, for all there can be as
+ * soon as the window's size is known: the display's thread only gives a finished one to the renderer, one in
+ * a picture. While one is not there yet, one of another size is shown in its place. */
+enum { IMG_NONE, IMG_WANTED, IMG_PAINTING, IMG_PAINTED, IMG_READY };
 typedef struct Image {
-    int tex, what, item, w, h;
-    float k;
-    char text[DKR_SPOT_TEXT];
-    unsigned used;
-} Image;
-#define IMAGES 20
-static Image s_img[IMAGES];
-static unsigned s_now;
-
-/* the image of a spot, with two clear pixels round it; the one unused the longest makes room */
-static const Image *image(const DkrSpot *s, float k)
-{
-    int i, old = 0, x, y, c, w = (int)ceilf(s->w) + 4, h = (int)ceilf(s->h) + 4;
+    int state, now;                     /* now: it is to be shown already */
+    int tex, w, h;
     uint8_t *px;
-    Image *m;
-    for (i = 0; i < IMAGES; i++) {
-        m = &s_img[i];
-        if (m->tex && m->what == s->what && m->item == s->item && m->w == w && m->h == h && m->k == k && !strcmp(m->text, s->text)) {
-            m->used = s_now;
-            return m;
-        }
-        if (m->used < s_img[old].used || (!m->tex && s_img[old].tex))
-            old = i;
-    }
-    m = &s_img[old];
-    if (m->tex)
-        rdr_texture_free(m->tex);
-    memset(m, 0, sizeof *m);
-    px = (uint8_t *)malloc((size_t)w * (size_t)h * 4);
+    DkrSpot spot;                       /* what it is of: kind, size, item, text, k */
+    unsigned used, turn;
+} Image;
+#define IMAGES 80
+static Image s_img[IMAGES];
+static unsigned s_now, s_turns;
+static host_mutex *s_lock;
+static host_cond *s_change;
+
+static uint8_t *painted(const DkrSpot *s, int w, int h)
+{
+    uint8_t *px = (uint8_t *)malloc((size_t)w * (size_t)h * 4);
+    int x, y, c;
     if (!px)
         return NULL;
+    look_up(s);
     for (y = 0; y < h; y++)
         for (x = 0; x < w; x++) {
             float p[4] = { 0, 0, 0, 0 };
-            paint(s, (float)x + .5f - (float)w * .5f, (float)y + .5f - (float)h * .5f, k, p);
+            paint(s, (float)x + .5f - (float)w * .5f, (float)y + .5f - (float)h * .5f, s->k, p);
             for (c = 0; c < 4; c++)
                 px[((size_t)y * (size_t)w + (size_t)x) * 4 + (size_t)c] = (uint8_t)(fminf(fmaxf(p[c], 0), 1) * 255 + .5f);
         }
-    m->tex = rdr_texture(px, w, h);
-    free(px);
-    if (!m->tex)
+    return px;
+}
+
+static void *painter(void *arg)
+{
+    (void)arg;
+    host_mutex_lock(s_lock);
+    for (;;) {
+        Image *m = NULL;
+        int i;
+        for (i = 0; i < IMAGES; i++)
+            if (s_img[i].state == IMG_WANTED
+                && (!m || s_img[i].now > m->now || (s_img[i].now == m->now && s_img[i].turn < m->turn)))
+                m = &s_img[i];
+        if (m) {
+            DkrSpot s = m->spot;
+            int w = m->w, h = m->h;
+            uint8_t *px;
+            uint64_t took;
+            m->state = IMG_PAINTING;
+            host_mutex_unlock(s_lock);
+            took = host_ticks_ns();
+            px = painted(&s, w, h);
+            dkr_log("touch: painted %d %s %d, %d by %d: %.1f ms\n", s.what, s.text, s.item, w, h, (double)(host_ticks_ns() - took) / 1e6);
+            host_mutex_lock(s_lock);
+            m->px = px;
+            m->state = px ? IMG_PAINTED : IMG_NONE;
+            host_cond_broadcast(s_change);
+        } else {
+            host_cond_wait(s_change, s_lock, 0xFFFFFFFF);
+        }
+    }
+    return NULL;
+}
+
+static int same(const DkrSpot *a, const DkrSpot *b)
+{
+    return a->what == b->what && a->item == b->item && !strcmp(a->text, b->text);
+}
+
+/* a spot's image, with two clear pixels round it; asked for when there is none, the one unused the longest
+ * making room */
+static Image *image(const DkrSpot *s, int now)
+{
+    int i, w = (int)ceilf(s->w) + 4, h = (int)ceilf(s->h) + 4;
+    Image *m, *old = NULL;
+    for (i = 0; i < IMAGES; i++) {
+        m = &s_img[i];
+        if (m->state != IMG_NONE && m->w == w && m->h == h && m->spot.k == s->k && same(&m->spot, s)) {
+            m->used = s_now;
+            m->now |= now;
+            return m;
+        }
+        if (m->state != IMG_PAINTING && (!old || m->state == IMG_NONE || (old->state != IMG_NONE && m->used < old->used)))
+            old = m;
+    }
+    if (!old || (old->state != IMG_NONE && old->used == s_now))
         return NULL;
-    m->what = s->what;
-    m->item = s->item;
-    m->w = w;
-    m->h = h;
-    m->k = k;
-    m->used = s_now;
-    memcpy(m->text, s->text, sizeof m->text);
-    return m;
+    if (old->tex)
+        rdr_texture_free(old->tex);
+    free(old->px);
+    memset(old, 0, sizeof *old);
+    old->state = IMG_WANTED;
+    old->now = now;
+    old->turn = s_turns++;
+    old->used = s_now;
+    old->w = w;
+    old->h = h;
+    old->spot = *s;
+    host_cond_broadcast(s_change);
+    return old;
+}
+
+static int give(Image *m)
+{
+    if (m->state != IMG_PAINTED)
+        return 0;
+    m->tex = rdr_texture(m->px, m->w, m->h);
+    free(m->px);
+    m->px = NULL;
+    m->state = m->tex ? IMG_READY : IMG_NONE;
+    return 1;
+}
+
+/* the image to show a spot with now, NULL: none yet */
+static Image *shown(const DkrSpot *s)
+{
+    Image *m = image(s, 1), *other = NULL;
+    int i;
+    while (m && dkr_config.headless && m->state != IMG_READY && m->state != IMG_NONE)
+        if (!give(m))                   /* (a picture for a file waits for it) */
+            host_cond_wait(s_change, s_lock, 0xFFFFFFFF);
+    if (m)
+        give(m);
+    if (m && m->state == IMG_READY)
+        return m;
+    for (i = 0; i < IMAGES; i++) {
+        m = &s_img[i];
+        if (m->state == IMG_READY && (same(&m->spot, s) || (s->what == DKR_SPOT_TYPED && m->spot.what == s->what))
+            && (!other || m->used > other->used))
+            other = m;
+    }
+    if (other)
+        other->used = s_now;
+    return other;
 }
 
 /* sx, sy: the window's pixels to one of the picture's */
@@ -364,10 +512,17 @@ static void put(const DkrSpot *s, const Image *m, float sx, float sy, float w, f
     static const uint8_t corner[6][2] = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
     const int free_ = s->what == DKR_SPOT_WHEEL || s->what == DKR_SPOT_KNOB;   /* between the pixels */
     float grow = s->on && s->what >= DKR_SPOT_BRAKE && s->what <= DKR_SPOT_SLIDE ? .94f : s->grow;
-    float x = s->x, y = s->y, co = cosf(s->turn) * grow, si = sinf(s->turn) * grow;
+    const int icon = s->what == DKR_SPOT_ICON || s->what == DKR_SPOT_USES;
+    float x = s->x, y = s->y, co, si;
     RdrState st;
     RdrVtx v[6];
     int i;
+    if (icon && s->on)
+        grow = .94f;
+    if (m->spot.w > 0)                  /* (one of another size) */
+        grow *= s->w / m->spot.w;
+    co = cosf(s->turn) * grow;
+    si = sinf(s->turn) * grow;
     if (!free_ && grow == 1) {
         x = floorf(x - (float)m->w * .5f + .5f) + (float)m->w * .5f;
         y = floorf(y - (float)m->h * .5f + .5f) + (float)m->h * .5f;
@@ -409,17 +564,40 @@ static void put(const DkrSpot *s, const Image *m, float sx, float sy, float w, f
 
 void dkr_touch_draw(float w, float h)
 {
+    static DkrSpot soon[DKR_SPOTS_SOON];
     DkrSpot spot[DKR_SPOTS];
-    float k = 1;
+    static double most = 1;             /* the longest it took, for the log */
+    uint64_t from = host_ticks_ns();
+    double took;
     int n, i, tw, th;
-    if (!dkr_touch_there() || !(n = dkr_touch_look(spot, &k)))
+    if (!dkr_touch_there())
         return;
+    if (!s_lock) {
+        s_lock = host_mutex_new();
+        s_change = host_cond_new();
+        host_thread_start(painter, NULL);
+    }
     s_now++;
     host_window_pixels(&tw, &th);
     rdr_target_size(tw, th, &tw, &th);
+    n = dkr_touch_look(spot);
+    host_mutex_lock(s_lock);
     for (i = 0; i < n; i++) {
-        const Image *m = image(&spot[i], k);
+        const Image *m = shown(&spot[i]);
         if (m)
             put(&spot[i], m, (float)tw / w, (float)th / h, w, h);
+        else
+            dkr_log("touch: %d is not painted yet, picture %u\n", spot[i].what, s_now);
+    }
+    n = dkr_touch_soon(soon);
+    for (i = 0; i < n; i++)
+        image(&soon[i], 0);
+    for (i = 0; i < IMAGES && !give(&s_img[i]); i++)
+        ;
+    host_mutex_unlock(s_lock);
+    took = (double)(host_ticks_ns() - from) / 1e6;
+    if (took > most) {
+        most = took;
+        dkr_log("touch: %.1f ms to show the controls, picture %u\n", took, s_now);
     }
 }

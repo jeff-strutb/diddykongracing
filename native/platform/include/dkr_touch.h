@@ -10,6 +10,7 @@
  * What a menu says holds for the tick it says it in. All of it is called by the game's thread. */
 #ifndef DKR_TOUCH_H
 #define DKR_TOUCH_H
+#include <stdint.h>
 
 /* what is done once the cursor is there */
 enum {
@@ -56,9 +57,12 @@ typedef struct DkrTouchGame {
     int slow;                   /* and stands, almost, or goes backwards: the brake is the reverse gear */
     int item;                   /* the balloon's item he holds: its kind, -1 none */
     int colour;                 /* and the balloon's colour: blue, red, green, yellow, rainbow; 5 an egg; -1 none */
+    int picture;                /* the item's picture, for touchPicture; -1 none */
+    int uses;                   /* how often he can use it */
     int horn;                   /* there are no balloons here: that button is the horn */
     int start;                  /* the race has not begun: 1 get ready, 2 now is the moment for the boost, 3 touched
                                  * already, or nothing to say yet */
+    int ready;                  /* the game's data is there: the functions below may be asked */
     int language;               /* 0 English, 1 German, 2 French */
     int back;                   /* a menu that B leads out of: it has the arrow. Never in a race */
 } DkrTouchGame;
@@ -74,4 +78,11 @@ typedef struct DkrTouchGlyph {
 } DkrTouchGlyph;
 void touchGlyph(int c, DkrTouchGlyph *g);
 const struct DkrImage *touchWood(void);
+/* What the race display shows of the item, into rgba, TOUCH_PICTURE by TOUCH_PICTURE colours, row after row
+ * without a gap: its size, and 0 when there is none */
+#define TOUCH_PICTURE 64
+enum { TOUCH_ITEM, TOUCH_USES };
+#define TOUCH_ITEMS 15                      /* DkrTouchGame.picture, below this; and the egg */
+#define TOUCH_EGG TOUCH_ITEMS
+int touchPicture(int what, int n, uint32_t *rgba, int *w, int *h);
 #endif

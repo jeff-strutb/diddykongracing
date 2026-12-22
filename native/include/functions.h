@@ -1900,6 +1900,7 @@ void *assetOwn(s32 index);
 /* system/touchgame.c */
 void touchGlyph(s32 c, struct DkrTouchGlyph *g);
 const struct DkrImage *touchWood(void);
+s32 touchPicture(s32 what, s32 n, u32 *rgba, s32 *w, s32 *h);
 void touchGame(struct DkrTouchGame *g);
 
 /* tracks/blockplanes.c */
