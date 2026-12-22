@@ -116,7 +116,7 @@ void hudDrawTrialFinish(Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x800A718C us hudDrawBalloons
+/* @implements 0x800A718C us hudDrawBalloons
    WHAT IT DOES: draws how many golden balloons the player has
    HOW: in the scene a balloon is given (cutsceneGetId is 10) the new one is counted only from a certain
         time on, with a sound just then
@@ -124,6 +124,8 @@ void hudDrawTrialFinish(Racer *racer, s32 updateRate) {
    entry: the racer, not used; exit: nothing */
 void hudDrawBalloons(Racer *racer) {
     s32 balloons;
+    s32 tens;
+    s32 units;
     s32 time;
     GameState *state;
 

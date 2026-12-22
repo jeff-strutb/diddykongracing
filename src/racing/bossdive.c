@@ -14,7 +14,7 @@ extern u16 gBossDiveSounds[];                /* this boss's voices, by twos */
 extern s8 gBossDiveStage;
 extern s8 gBossDiveStarted;
 
-/* @draft 0x8005EA90 us bossDiveUpdate
+/* @implements 0x8005EA90 us bossDiveUpdate
    WHAT IT DOES: moves the boss for a frame
    HOW: drives like a hovercraft; one animation ends before the next starts, by its speed and the kind
    of its next checkpoint; in a second race it drops obstacles
@@ -143,6 +143,8 @@ void bossDiveUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
         break;
     case ANIM_HURT:
         racer->animationPlace += updateRateF * 2.0;
+        break;
+    default:
         break;
     }
     while (racer->animationPlace >= span) {

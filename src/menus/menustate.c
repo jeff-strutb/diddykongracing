@@ -174,14 +174,13 @@ s32 menuSaveSlot(void) {
     return gFileCursor;
 }
 
-/* @draft 0x8009C1B0 us menuNextLevel
+/* @implements 0x8009C1B0 us menuNextLevel
    WHAT IT DOES: answers which level the game goes to from the menus
    HOW: in the adventure the one of the save file, 0 for a new game; else the one that was chosen
    WAITS: no
    entry: nothing; exit: the level; gMenuNextLevelSet is cleared when it was used */
 s32 menuNextLevel(void) {
     GameState *state;
-    s32 level;
 
     state = gameStateGet();
     if (gTracksMode == 0 && gMenuNextLevelSet == 0) {
@@ -190,9 +189,8 @@ s32 menuNextLevel(void) {
         }
         return state->level;
     }
-    level = gMenuNextLevel;
     gMenuNextLevelSet = 0;
-    return level;
+    return gMenuNextLevel;
 }
 
 /* @implements 0x8009C228 us menuControllerOf

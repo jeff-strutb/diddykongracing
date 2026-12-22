@@ -152,7 +152,7 @@ void wavesReadHeader(LevelHeader *header) {
     gWaves.shaded = header->waveShaded;
 }
 
-/* @draft 0x800B82B4 us wavesInit
+/* @implements 0x800B82B4 us wavesInit
    WHAT IT DOES: makes the moving water of a level
    HOW: the table of heights is the sum of two sines; the phases are random but the same each time;
         25 parts of vertices and their triangles are laid out, and four corners for flat parts
@@ -168,7 +168,7 @@ void wavesInit(LevelModel *model, LevelHeader *header, s32 viewports) {
     s32 angleStepA;
     s32 part;
     s32 angleStepB;
-    s32 buffers;
+    Vertex *vertices;
 
     gWaveViewports = viewports;
     wavesReadHeader(header);
@@ -186,13 +186,13 @@ void wavesInit(LevelModel *model, LevelHeader *header, s32 viewports) {
     gWaveMaskV = (gWaterTexture->height << 5) - 1;
     gWaveTextureTime = 0;
     angleA = gWaves.phaseA;
-    angleB = gWaves.phaseB;
     angleStepA = (gWaves.cyclesA << 16) / gWaves.steps;
+    angleB = gWaves.phaseB;
     angleStepB = (gWaves.cyclesB << 16) / gWaves.steps;
     gWaveHeightMin = 10000.0f;
     gWaveHeightMax = -10000.0f;
     for (i = 0; i < gWaves.steps; i++) {
-        gWaveHeights[i] = mathSinf(angleB) * gWaves.heightB + mathSinf(angleA) * gWaves.heightA;
+        gWaveHeights[i] = mathSinf(angleA) * gWaves.heightA + mathSinf(angleB) * gWaves.heightB;
         if (gWaves.halved) {
             gWaveHeights[i] *= 2.0f;
         }
@@ -217,15 +217,15 @@ void wavesInit(LevelModel *model, LevelHeader *header, s32 viewports) {
     }
     randomRestoreSeed();
     if (viewports != 2) {
-        buffers = 2;
+        viewports = 2;
     } else {
-        buffers = 4;
+        viewports = 4;
     }
     n = 0;
     for (part = 0; part < WAVE_PARTS; part++) {
         for (i = 0; i <= gWaves.tiles; i++) {
             for (j = 0; j <= gWaves.tiles; j++) {
-                for (k = 0; k < buffers; k++) {
+                for (k = 0; k < viewports; k++) {
                     gWaveVertices[k][n].x = j * gWaveTileX + 0.5;
                     gWaveVertices[k][n].z = i * gWaveTileZ + 0.5;
                     if (!gWaves.shaded) {
@@ -246,50 +246,52 @@ void wavesInit(LevelModel *model, LevelHeader *header, s32 viewports) {
     n = 0;
     for (i = 0; i < gWaves.tiles; i++) {
         for (j = 0; j < gWaves.tiles; j++) {
-            for (k = 0; k < buffers; k++) {
+            for (k = 0; k < viewports; k++) {
                 gWaveTriangles[k][n].vi.s.flags = TRI_DRAW_BOTH;
                 gWaveTriangles[k][n].vi.s.vi0 = j;
                 gWaveTriangles[k][n].vi.s.vi1 = j + gWaves.tiles + 1;
                 gWaveTriangles[k][n].vi.s.vi2 = j + 1;
-                gWaveTriangles[k][n + 1].vi.s.flags = TRI_DRAW_BOTH;
-                gWaveTriangles[k][n + 1].vi.s.vi0 = j + 1;
-                gWaveTriangles[k][n + 1].vi.s.vi1 = j + gWaves.tiles + 1;
-                gWaveTriangles[k][n + 1].vi.s.vi2 = j + gWaves.tiles + 2;
+                n++;
+                gWaveTriangles[k][n].vi.s.flags = TRI_DRAW_BOTH;
+                gWaveTriangles[k][n].vi.s.vi0 = j + 1;
+                gWaveTriangles[k][n].vi.s.vi1 = j + gWaves.tiles + 1;
+                gWaveTriangles[k][n].vi.s.vi2 = j + gWaves.tiles + 2;
+                n--;
             }
             n += 2;
         }
     }
     wavesMakeEdges();
     n = (gWaves.tiles + 1) * gWaves.tiles;
-    for (k = 0; k < 2; k++) {
-        gWaveFlatVertices[k][0].x = gWaveVertices[k][0].x;
-        gWaveFlatVertices[k][0].y = 0;
-        gWaveFlatVertices[k][0].z = gWaveVertices[k][0].z;
-        gWaveFlatVertices[k][0].r = gWaveVertices[k][0].r;
-        gWaveFlatVertices[k][0].g = gWaveVertices[k][0].g;
-        gWaveFlatVertices[k][0].b = gWaveVertices[k][0].b;
-        gWaveFlatVertices[k][0].a = gWaveVertices[k][0].a;
-        gWaveFlatVertices[k][1].x = gWaveVertices[k][gWaves.tiles].x;
-        gWaveFlatVertices[k][1].y = 0;
-        gWaveFlatVertices[k][1].z = gWaveVertices[k][gWaves.tiles].z;
-        gWaveFlatVertices[k][1].r = gWaveVertices[k][gWaves.tiles].r;
-        gWaveFlatVertices[k][1].g = gWaveVertices[k][gWaves.tiles].g;
-        gWaveFlatVertices[k][1].b = gWaveVertices[k][gWaves.tiles].b;
-        gWaveFlatVertices[k][1].a = gWaveVertices[k][gWaves.tiles].a;
-        gWaveFlatVertices[k][2].x = gWaveVertices[k][n].x;
-        gWaveFlatVertices[k][2].y = 0;
-        gWaveFlatVertices[k][2].z = gWaveVertices[k][n].z;
-        gWaveFlatVertices[k][2].r = gWaveVertices[k][n].r;
-        gWaveFlatVertices[k][2].g = gWaveVertices[k][n].g;
-        gWaveFlatVertices[k][2].b = gWaveVertices[k][n].b;
-        gWaveFlatVertices[k][2].a = gWaveVertices[k][n].a;
-        gWaveFlatVertices[k][3].x = gWaveVertices[k][n + gWaves.tiles].x;
-        gWaveFlatVertices[k][3].y = 0;
-        gWaveFlatVertices[k][3].z = gWaveVertices[k][n + gWaves.tiles].z;
-        gWaveFlatVertices[k][3].r = gWaveVertices[k][n + gWaves.tiles].r;
-        gWaveFlatVertices[k][3].g = gWaveVertices[k][n + gWaves.tiles].g;
-        gWaveFlatVertices[k][3].b = gWaveVertices[k][n + gWaves.tiles].b;
-        gWaveFlatVertices[k][3].a = gWaveVertices[k][n + gWaves.tiles].a;
+    for (i = 0; i < 2; i++) {
+        gWaveFlatVertices[i][0].x = gWaveVertices[i][0].x;
+        gWaveFlatVertices[i][0].y = 0;
+        gWaveFlatVertices[i][0].z = gWaveVertices[i][0].z;
+        gWaveFlatVertices[i][0].r = gWaveVertices[i][0].r;
+        gWaveFlatVertices[i][0].g = gWaveVertices[i][0].g;
+        gWaveFlatVertices[i][0].b = gWaveVertices[i][0].b;
+        gWaveFlatVertices[i][0].a = gWaveVertices[i][0].a;
+        gWaveFlatVertices[i][1].x = gWaveVertices[i][gWaves.tiles].x;
+        gWaveFlatVertices[i][1].y = 0;
+        gWaveFlatVertices[i][1].z = gWaveVertices[i][gWaves.tiles].z;
+        gWaveFlatVertices[i][1].r = gWaveVertices[i][gWaves.tiles].r;
+        gWaveFlatVertices[i][1].g = gWaveVertices[i][gWaves.tiles].g;
+        gWaveFlatVertices[i][1].b = gWaveVertices[i][gWaves.tiles].b;
+        gWaveFlatVertices[i][1].a = gWaveVertices[i][gWaves.tiles].a;
+        gWaveFlatVertices[i][2].x = gWaveVertices[i][n].x;
+        gWaveFlatVertices[i][2].y = 0;
+        gWaveFlatVertices[i][2].z = gWaveVertices[i][n].z;
+        gWaveFlatVertices[i][2].r = gWaveVertices[i][n].r;
+        gWaveFlatVertices[i][2].g = gWaveVertices[i][n].g;
+        gWaveFlatVertices[i][2].b = gWaveVertices[i][n].b;
+        gWaveFlatVertices[i][2].a = gWaveVertices[i][n].a;
+        gWaveFlatVertices[i][3].x = gWaveVertices[i][n + gWaves.tiles].x;
+        gWaveFlatVertices[i][3].y = 0;
+        gWaveFlatVertices[i][3].z = gWaveVertices[i][n + gWaves.tiles].z;
+        gWaveFlatVertices[i][3].r = gWaveVertices[i][n + gWaves.tiles].r;
+        gWaveFlatVertices[i][3].g = gWaveVertices[i][n + gWaves.tiles].g;
+        gWaveFlatVertices[i][3].b = gWaveVertices[i][n + gWaves.tiles].b;
+        gWaveFlatVertices[i][3].a = gWaveVertices[i][n + gWaves.tiles].a;
     }
     wavesMeasureDepths(model);
     if (gWaves.viewSize == 3) {

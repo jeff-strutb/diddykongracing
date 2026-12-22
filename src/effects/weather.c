@@ -4,6 +4,8 @@
  */
 #include "weather.h"
 
+/* taken from a byte address, which is how the ROM adds it up */
+
 #define COLOUR_WEATHER 0xFFAA55FF       /* who asked for the memory */
 #define FILE_WEATHER 19
 #define WEATHER_SNOW 0
@@ -179,14 +181,13 @@ void weatherFree(void) {
     }
 }
 
-/* @draft 0x800AB4A8 us weatherStart
+/* @implements 0x800AB4A8 us weatherStart
    WHAT IT DOES: starts a level's weather
    HOW: rain goes to rainInit; for snow it allocates the flakes, gives each a random place and step,
         and makes the colours and triangles, which never change
    WAITS: for the texture
    entry: the kind, how many flakes, the wind, the intensity and opacity; exit: the weather runs */
 void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity) {
-    WeatherKind *row;
     s32 i;
     s32 j;
     s16 maxU;
@@ -212,23 +213,22 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
     if (kind >= 2) {
         kind = 1;
     }
-    row = &gWeatherKinds[kind];
-    if (row->u.type == WEATHER_RAIN) {
+    if (gWeatherKinds[kind].u.type == WEATHER_RAIN) {
         rainInit(intensity + 1, opacity + 1);
     } else {
-        gSnow.sway = memAllocSafe(row->swayCount * sizeof(SnowSway), COLOUR_WEATHER);
-        gSnow.swayCount = row->swayCount;
-        gSnow.startX = row->startX;
-        gSnow.startY = row->startY;
-        gSnow.startZ = row->startZ;
-        gSnow.maskX = row->maskX;
-        gSnow.maskY = row->maskY;
-        gSnow.maskZ = row->maskZ;
-        gSnow.halfWidth = row->halfWidth;
-        gSnow.halfHeight = row->halfHeight;
+        gSnow.sway = memAllocSafe(gWeatherKinds[kind].swayCount * sizeof(SnowSway), COLOUR_WEATHER);
+        gSnow.swayCount = gWeatherKinds[kind].swayCount;
+        gSnow.startX = gWeatherKinds[kind].startX;
+        gSnow.startY = gWeatherKinds[kind].startY;
+        gSnow.startZ = gWeatherKinds[kind].startZ;
+        gSnow.maskX = gWeatherKinds[kind].maskX;
+        gSnow.maskY = gWeatherKinds[kind].maskY;
+        gSnow.maskZ = gWeatherKinds[kind].maskZ;
+        gSnow.halfWidth = gWeatherKinds[kind].halfWidth;
+        gSnow.halfHeight = gWeatherKinds[kind].halfHeight;
         gSnow.width = gSnow.halfWidth << 1;
         gSnow.height = gSnow.halfHeight << 1;
-        if (row->u.type == WEATHER_SNOW) {
+        if (gWeatherKinds[kind].u.type == WEATHER_SNOW) {
             snowMakeSway();
         }
         gSnowCount = count;
@@ -458,13 +458,14 @@ void snowBuildVertices(void) {
     }
 }
 
-/* @draft 0x800AC5A4 us snowDraw
+/* @implements 0x800AC5A4 us snowDraw
    WHAT IT DOES: draws the flakes that are in view
    HOW: they are already turned, so with the matrix of the view alone, four vertices at a time
    WAITS: no
    entry: gSnowVertex and gSnowVertexCount; exit: gWeatherDL moved on */
 void snowDraw(void) {
     s32 done;
+    s32 count;
     s32 triangles;
     Mtx *view;
     Vertex *vertices;
@@ -486,9 +487,7 @@ void snowDraw(void) {
             }
             vertices = &gSnowVertex[done];
             gSPVertices(gWeatherDL++, OS_K0_TO_PHYSICAL(vertices), gSnowVertexCount - done);
-            triangles = gSnowVertexCount - done;
-            triangles >>= 1;
-            gSPTriangles(gWeatherDL++, OS_K0_TO_PHYSICAL(gSnowTriangles), triangles, 1);
+            gSPTriangles(gWeatherDL++, OS_K0_TO_PHYSICAL(gSnowTriangles), (gSnowVertexCount - done) >> 1, 1);
         }
     }
 }

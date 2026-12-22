@@ -11,8 +11,8 @@
 /* the display lists' own address of something; for a symbol it is worked out when linking */
 #define PHYSICAL(x) ((u32) ((u8 *) (x) + 0x80000000))
 
-extern Vertex *gPanelVertices[2];       /* one for each frame of two, for all panels */
-extern Triangle *gPanelTriangles[2];    /* the first is the start of the one allocation */
+Vertex *gPanelVertices[2];              /* one for each frame of two, for all panels */
+Triangle *gPanelTriangles[2];           /* the first is the start of the one allocation */
 extern MenuPanel *gPanels;
 extern s32 gPanelBuffer;                /* 0 or 1: which buffers this frame builds */
 extern s32 gPanelCount;                 /* made so far this frame */
@@ -48,7 +48,7 @@ void menuPanelsFree(void) {
     gPanelMax = 0;
 }
 
-/* @draft 0x8007FFEC us menuPanelsAlloc
+/* @implements 0x8007FFEC us menuPanelsAlloc
    WHAT IT DOES: makes room for a number of panels and fills in what never changes
    HOW: one allocation: two triangle buffers, the panels, two vertex buffers
    WAITS: no
@@ -62,16 +62,15 @@ void menuPanelsAlloc(s32 count) {
     s32 panelsSize;
     s32 verticesSize;
     s32 trianglesSize;
-    u8 *corners;
 
     if (gPanels != NULL) {
         menuPanelsFree();
     }
     gPanelRepeatU = 32;
     gPanelRepeatV = 32;
-    trianglesSize = count * PANEL_TRIANGLES * sizeof(Triangle);
-    verticesSize = count * PANEL_VERTICES * sizeof(Vertex);
     panelsSize = count * sizeof(MenuPanel);
+    verticesSize = count * PANEL_VERTICES * sizeof(Vertex);
+    trianglesSize = count * PANEL_TRIANGLES * sizeof(Triangle);
     gPanelTriangles[0] = memAllocSafe((verticesSize + trianglesSize) * 2 + panelsSize, 0xFFFFFFFF);
     gPanelTriangles[1] = (Triangle *) ((u8 *) gPanelTriangles[0] + trianglesSize);
     gPanels = (MenuPanel *) ((u8 *) gPanelTriangles[1] + trianglesSize);
@@ -93,13 +92,13 @@ void menuPanelsAlloc(s32 count) {
     }
     triangle = 0;
     for (i = 0; i < count; i++) {
-        corners = gPanelTriangleVertices;
+        vertex = 0;
         for (j = 0; j < PANEL_TRIANGLES; j++) {
             for (k = 0; k < 2; k++) {
                 gPanelTriangles[k][triangle].vi.s.flags = PANEL_DRAW_BOTH_SIDES;
-                gPanelTriangles[k][triangle].vi.s.vi0 = corners[0];
-                gPanelTriangles[k][triangle].vi.s.vi1 = corners[1];
-                gPanelTriangles[k][triangle].vi.s.vi2 = corners[2];
+                gPanelTriangles[k][triangle].vi.s.vi0 = gPanelTriangleVertices[vertex];
+                gPanelTriangles[k][triangle].vi.s.vi1 = gPanelTriangleVertices[vertex + 1];
+                gPanelTriangles[k][triangle].vi.s.vi2 = gPanelTriangleVertices[vertex + 2];
                 gPanelTriangles[k][triangle].u0 = 0;
                 gPanelTriangles[k][triangle].v0 = 0;
                 gPanelTriangles[k][triangle].u1 = 0;
@@ -108,7 +107,7 @@ void menuPanelsAlloc(s32 count) {
                 gPanelTriangles[k][triangle].v2 = 0;
             }
             triangle++;
-            corners += 3;
+            vertex += 3;
         }
     }
     gPanelBuffer = 0;
@@ -136,16 +135,15 @@ void menuPanelSetRepeat(f32 u, f32 v) {
 void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderWidth, s32 borderHeight, s32 colour, Texture *texture) {
     s32 u[4];
     s32 v[4];
-    s32 i;
+    s32 i;                      /* at last whether the panel is textured */
     s32 j;
     s32 place;
-    s32 textured;
     s32 red, green, blue, alpha;
     s32 r, g, b, a;
     Triangle *triangle;
     Vertex *vertex;
     u8 *uv;
-    s16 *shade;
+    s32 shade;
 
     gPanels[gPanelCount].texture[gPanelBuffer] = texture;
     if (texture != NULL) {
@@ -160,14 +158,13 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
         triangle = gPanels[gPanelCount].triangles[gPanelBuffer];
         uv = gPanelTriangleUvs;
         for (i = 0; i < PANEL_TRIANGLES; i++) {
-            triangle->u0 = u[uv[0]];
-            triangle->v0 = v[uv[1]];
-            triangle->u1 = u[uv[2]];
-            triangle->v1 = v[uv[3]];
-            triangle->u2 = u[uv[4]];
-            triangle->v2 = v[uv[5]];
+            triangle->u0 = u[*uv++];
+            triangle->v0 = v[*uv++];
+            triangle->u1 = u[*uv++];
+            triangle->v1 = v[*uv++];
+            triangle->u2 = u[*uv++];
+            triangle->v2 = v[*uv++];
             triangle++;
-            uv += 6;
         }
     }
     red = colour >> 24;
@@ -179,15 +176,15 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
     alpha = colour & 0xFF;
     vertex = gPanels[gPanelCount].vertices[gPanelBuffer];
     place = 0;
-    shade = gPanelShades;
+    shade = 0;
     for (i = 0; i < 5; i++) {
-        r = shade[0] * red;
+        r = gPanelShades[shade++] * red;
         r >>= 8;
-        g = shade[1] * green;
+        g = gPanelShades[shade++] * green;
         g >>= 8;
-        b = shade[2] * blue;
+        b = gPanelShades[shade++] * blue;
         b >>= 8;
-        a = shade[3] * alpha;
+        a = gPanelShades[shade++] * alpha;
         a >>= 8;
         for (j = 0; j < 4; j++) {
             vertex->x = x;
@@ -204,7 +201,6 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
             place++;
             vertex++;
         }
-        shade += 4;
     }
     if (dlist != NULL) {
         gPanels[gPanelCount].drawn[gPanelBuffer] = TRUE;
@@ -212,14 +208,14 @@ void menuPanelMake(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderW
         if (texture != NULL) {
             gDma1p((*dlist)++, G_DMADL, PHYSICAL(gPanelTexturedMode), 16, 2);
             gDma1p((*dlist)++, G_DMADL, PHYSICAL(texture->cmd), texture->cmdCount * 8, texture->cmdCount);
-            textured = TRUE;
+            i = TRUE;
         } else {
             gDma1p((*dlist)++, G_DMADL, PHYSICAL(gPanelPlainMode), 16, 2);
-            textured = FALSE;
+            i = FALSE;
         }
         gDPPipeSync((*dlist)++);
         gSPVertices((*dlist)++, PHYSICAL(gPanels[gPanelCount].vertices[gPanelBuffer]), PANEL_VERTICES);
-        gSPTriangles((*dlist)++, PHYSICAL(gPanels[gPanelCount].triangles[gPanelBuffer]), PANEL_TRIANGLES, textured);
+        gSPTriangles((*dlist)++, PHYSICAL(gPanels[gPanelCount].triangles[gPanelBuffer]), PANEL_TRIANGLES, i);
         drawReset(dlist);
     } else {
         gPanels[gPanelCount].drawn[gPanelBuffer] = FALSE;
@@ -296,8 +292,8 @@ void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 border
     gSPDisplayList((*dlist)++, gPanelSetup);
     gDma1p((*dlist)++, G_DMADL, PHYSICAL(gBorderMode), 16, 2);
     for (side = 0; side < 4; side++) {
-        ulx = x;
         uly = y;
+        ulx = x;
         step = &gBorderSteps[side << 2];
         stepUlx = step[0];
         stepUly = step[1];
@@ -306,7 +302,7 @@ void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 border
         switch (side) {
             default:
                 colour = leftColour;
-                uly = y + 1;
+                uly++;
                 lrx = x + 1;
                 lry = y + height - 1;
                 count = borderWidth;
@@ -319,8 +315,9 @@ void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 border
                 break;
             case 1:
                 colour = rightColour;
-                ulx = x + width - 1;
-                uly = y + 1;
+                ulx += width;
+                ulx--;
+                uly++;
                 lrx = x + width;
                 lry = y + height - 1;
                 count = borderWidth;

@@ -1,6 +1,8 @@
 /* ghostmenu.c: the ghosts saved on a controller pak: up to six, three on the screen, each can be erased. */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* gMenuStage */
 #define STAGE_CHOOSE 0
 #define STAGE_ERASE 1                   /* asked, on ERASE GHOST */
@@ -31,7 +33,7 @@ extern u8 gGhostFileLevels[GHOSTS];     /* as they are on the pak */
 extern u8 gGhostFileCharacters[GHOSTS];
 extern u8 gGhostFileVehicles[GHOSTS];
 extern u16 gGhostFileTimes[GHOSTS];
-extern u8 gGhostOrder[GHOSTS];          /* the numbers of the files, sorted by track and vehicle */
+u8 gGhostOrder[GHOSTS];                 /* the numbers of the files, sorted by track and vehicle */
 extern u8 gGhostLevels[GHOSTS];         /* sorted */
 extern u8 gGhostCharacters[GHOSTS];
 extern u8 gGhostVehicles[GHOSTS];
@@ -50,7 +52,7 @@ extern MenuTexture gCarPicture[];        /* the small signs of the vehicles */
 extern MenuTexture gHovercraftPicture[];
 extern MenuTexture gPlanePicture[];
 
-/* @draft 0x8009963C us ghostMenuSort
+/* @implements 0x8009963C us ghostMenuSort
    WHAT IT DOES: sorts the ghosts of the pak by track, then vehicle
    HOW: a bubble sort by 8 times the place in the track list and the vehicle
    WAITS: no
@@ -60,8 +62,8 @@ void ghostMenuSort(void) {
     s32 j;
     u16 keys[GHOSTS];
     u8 *order;
-    s32 swap;
-    s32 file;
+    u16 key;
+    u8 swap;
 
     gGhostCount = 0;
     order = assetGet(TRACK_ORDER);
@@ -81,9 +83,9 @@ void ghostMenuSort(void) {
     for (i = gGhostCount - 1; i > 0; i--) {
         for (j = 0; j < i; j++) {
             if (keys[j + 1] < keys[j]) {
-                swap = keys[j];
+                key = keys[j];
                 keys[j] = keys[j + 1];
-                keys[j + 1] = swap;
+                keys[j + 1] = key;
                 swap = gGhostOrder[j];
                 gGhostOrder[j] = gGhostOrder[j + 1];
                 gGhostOrder[j + 1] = swap;
@@ -91,11 +93,10 @@ void ghostMenuSort(void) {
         }
     }
     for (i = 0; i < gGhostCount; i++) {
-        file = gGhostOrder[i];
-        gGhostLevels[i] = gGhostFileLevels[file];
-        gGhostCharacters[i] = gGhostFileCharacters[file];
-        gGhostVehicles[i] = gGhostFileVehicles[file];
-        gGhostTimes[i] = gGhostFileTimes[file];
+        gGhostLevels[i] = gGhostFileLevels[gGhostOrder[i]];
+        gGhostCharacters[i] = gGhostFileCharacters[gGhostOrder[i]];
+        gGhostVehicles[i] = gGhostFileVehicles[gGhostOrder[i]];
+        gGhostTimes[i] = gGhostFileTimes[gGhostOrder[i]];
     }
 }
 
@@ -196,7 +197,6 @@ void ghostMenuDraw(s32 updateRate) {
     char *levelName;
     MenuTexture *vehicle;
     char name[NAME_LETTERS + 1];
-    char letter;
 
     cameraDrawFlat(&gMenuDlist, &gMenuMtx);
     if (osTvType == 0) {
@@ -231,10 +231,9 @@ void ghostMenuDraw(s32 updateRate) {
             }
             levelName = levelGetName(gGhostLevels[index]);
             for (j = 0; levelName[j] != '\0' && j < NAME_LETTERS; j++) {
-                letter = levelName[j];
-                name[j] = letter;
-                if (letter >= 'a' && letter <= 'z') {
-                    name[j] = letter ^ 0x20;
+                name[j] = levelName[j];
+                if (name[j] >= 'a' && name[j] <= 'z') {
+                    name[j] ^= 0x20;
                 }
             }
             name[j] = '\0';
@@ -245,7 +244,7 @@ void ghostMenuDraw(s32 updateRate) {
             }
             fontSetColour(0, 0, 0, 255, 255);
             for (j = 0; j < 4; j++) {
-                fontDrawAt(&gMenuDlist, gGhostOutline[j << 1] + gGhostPlaces[PLACE_NAME] + x, gGhostOutline[(j << 1) + 1] + y + gGhostPlaces[PLACE_NAME + 1], name, ALIGN_CENTRE);
+                fontDrawAt(&gMenuDlist, x + gGhostPlaces[PLACE_NAME] + gGhostOutline[j << 1], y + gGhostPlaces[PLACE_NAME + 1] + gGhostOutline[(j << 1) + 1], name, ALIGN_CENTRE);
             }
             fontSetColour(200, 228, 80, 255, 255);
             fontDrawAt(&gMenuDlist, gGhostPlaces[PLACE_NAME] + x, gGhostPlaces[PLACE_NAME + 1] + y, name, ALIGN_CENTRE);

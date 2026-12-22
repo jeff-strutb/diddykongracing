@@ -313,7 +313,7 @@ typedef struct Object {
     ModelInstance **models;     /* 0x68 */
     void *particleEmitters;     /* 0x6C */
     void **lights;              /* 0x70 */
-    s32 particleFlags;          /* 0x74 */
+    u32 particleFlags;          /* 0x74 */
     union {
         s32 i;
         f32 f;

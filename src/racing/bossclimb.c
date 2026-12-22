@@ -53,7 +53,7 @@ void bossClimbInit(Object *obj, Racer *racer) {
     gBossClimbStage = 0;
 }
 
-/* @draft 0x8005C364 us bossClimbUpdate
+/* @implements 0x8005C364 us bossClimbUpdate
    WHAT IT DOES: moves the climbing boss for a frame
    HOW: drives like a car; the animation follows the speed; near the player it turns its head to him;
    the race is lost when the player falls 400 below his highest place
@@ -67,8 +67,8 @@ void bossClimbUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     s16 head;
     f32 span;                   /* the animation's length; later the way to the player in x */
     f32 dz;
-    s32 turn;
-    s32 timer;
+    s32 step;                   /* unused */
+    s32 turn;                   /* the start timer while the car is driven; later the angle to the player */
     ModelInstance *instance;
     s32 limit;
     ObjectModel *model;
@@ -84,7 +84,7 @@ void bossClimbUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
         actorStartTrack(130);
         racer->finished++;
     }
-    timer = *startTimer;
+    turn = *startTimer;
     if (racer->playerIndex == -1 && *startTimer != TIMER_OFF) {
         *startTimer -= 15;
         if (*startTimer < 0) {
@@ -100,7 +100,7 @@ void bossClimbUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
         }
     }
     carUpdate(updateRate, updateRateF, obj, racer);
-    *startTimer = timer;
+    *startTimer = turn;
     racer->sideSpeed = 0.0f;
     racer->headYaw = head;
     obj->animationId = animation;
@@ -246,7 +246,7 @@ void bossPlaySound(s32 kind) {
     soundPlay(gBossSounds[kind], NULL);
 }
 
-/* @draft 0x8005CB68 us bossRaceEnd
+/* @implements 0x8005CB68 us bossRaceEnd
    WHAT IT DOES: decides what is shown after a boss race, keeps the victory and saves
    HOW: puts the levels and cutscenes on the list of what comes next; the first victory in a world
    gives its first mark, the next its second and a piece of the amulet
@@ -255,8 +255,8 @@ void bossPlaySound(s32 kind) {
 void bossRaceEnd(Racer *racer, s8 *stage) {
     GameState *state;
     s8 now;
-    s32 pieces;
-    s32 bit;
+    s32 marks;
+    s32 bit;                    /* the world's; later how many pieces of the amulet there are */
     s32 place;
     s32 level;
     s32 levelA;
@@ -315,7 +315,8 @@ void bossRaceEnd(Racer *racer, s8 *stage) {
             } else {
                 exitStart(3);
             }
-            *stage = now + 1;
+            now++;
+            *stage = now;
             return;
         }
         if (state->courseFlags[state->level] & LEVEL_WON) {
@@ -338,27 +339,31 @@ void bossRaceEnd(Racer *racer, s8 *stage) {
                 state->bosses |= bit;
                 levelPush(-1, 0, 0, 0);
                 levelPush(level, 4, -1, 4);
-            } else if (!(state->bosses & (bit << 6))) {
-                state->bosses |= bit << 6;
-                pieces = 0;
-                if (state->world > 0 && state->world < 5) {
-                    pieces = state->bossAmuletPieces + 1;
-                    if (pieces > 4) {
-                        pieces = 4;
+            } else {
+                bit <<= 6;
+                if (!(state->bosses & bit)) {
+                    state->bosses |= bit;
+                    bit = 0;
+                    if (state->world > 0 && state->world < 5) {
+                        bit = state->bossAmuletPieces;
+                        bit++;
+                        if (bit > 4) {
+                            bit = 4;
+                        }
+                        state->bossAmuletPieces = bit;
                     }
-                    state->bossAmuletPieces = pieces;
-                }
-                if (pieces != 0) {
-                    levelPush(-1, 0, 0, 0);
-                    levelPush(43, 0, -1, state->bossAmuletPieces - 1);
-                    levelPush(level, 6, -1, 6);
+                    if (bit != 0) {
+                        levelPush(-1, 0, 0, 0);
+                        levelPush(43, 0, -1, state->bossAmuletPieces - 1);
+                        levelPush(level, 6, -1, 6);
+                    } else {
+                        levelPush(-1, 0, 0, 0);
+                        levelPush(level, 4, -1, 4);
+                    }
                 } else {
                     levelPush(-1, 0, 0, 0);
                     levelPush(level, 4, -1, 4);
                 }
-            } else {
-                levelPush(-1, 0, 0, 0);
-                levelPush(level, 4, -1, 4);
             }
             exitStart(4);
             raceStartTurnedRound();

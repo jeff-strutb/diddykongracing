@@ -28,9 +28,9 @@ typedef struct {
 /* The sounds a kind keeps going, in its own data */
 typedef struct {
     s32 snd_0[6];               /* 0x00 */
-    void *keySound;               /* 0x18 */
-    void *shotSound;               /* 0x1C */
-    void *movingSound;               /* 0x20 */
+    s32 keySound;               /* 0x18 */
+    void *shotSound;            /* 0x1C */
+    s32 movingSound;            /* 0x20 */
 } KindSounds;
 
 extern s32 gObjectKindCount;
@@ -53,7 +53,7 @@ void spriteFree(Sprite *sprite);
 void textureFree(Texture *texture);
 void memFree(void *data);
 void lightRemove(void *light);
-void soundPointStop(s32 sound);
+void soundPointStop(void *sound);
 void soundStop(s32 sound);
 void rocketSoundsRemove(void);
 void swellRemove(Object *obj);
@@ -128,7 +128,7 @@ void objectsFlushFreed(void) {
     gObjectsToFreeCount = 0;
 }
 
-/* @draft 0x800101AC us objectDestroy
+/* @implements 0x800101AC us objectDestroy
    WHAT IT DOES: frees an object with its parts, lights, sounds, textures, models and emitters
    HOW: a particle has its own way; what a kind keeps besides is freed by the kind
    WAITS: no
@@ -141,6 +141,7 @@ void objectDestroy(Object *obj, s32 all) {
     Object *other;
     Racer *racer;
     KindSounds *sounds;
+    KindSounds *held;
     SixPointMesh *mesh;
 
     if (obj->trans.flags & OBJECT_IS_PARTICLE) {
@@ -189,7 +190,7 @@ void objectDestroy(Object *obj, s32 all) {
         case KIND_18:
             sounds = obj->data.any;
             if (sounds->shotSound != NULL) {
-                soundPointStop((s32) sounds->shotSound);
+                soundPointStop(sounds->shotSound);
                 sounds->shotSound = NULL;
                 if (obj->behaviorId == KIND_18) {
                     rocketSoundsRemove();
@@ -199,16 +200,16 @@ void objectDestroy(Object *obj, s32 all) {
         case KIND_116:
             sounds = obj->data.any;
             if (sounds->shotSound != NULL) {
-                soundPointStop((s32) sounds->shotSound);
+                soundPointStop(sounds->shotSound);
             }
             break;
         case 96:
         case 97:
         case 101:
         case 102:
-            sounds = obj->data.any;
-            if (sounds->movingSound != NULL) {
-                soundPointStop((s32) sounds->movingSound);
+            held = obj->data.any;
+            if (held->movingSound != 0) {
+                soundPointStop((void *) held->movingSound);
             }
             break;
         case KIND_59:
@@ -247,6 +248,8 @@ void objectDestroy(Object *obj, s32 all) {
         case KIND_44:
             flareRemoveBlocker(obj);
             break;
+        default:
+            break;
     }
     switch (obj->behaviorId) {
         case KIND_12:
@@ -271,9 +274,9 @@ void objectDestroy(Object *obj, s32 all) {
         case 113:
         case 115:
         case 119:
-            sounds = obj->data.any;
-            if (sounds->keySound != NULL) {
-                soundStop((s32) sounds->keySound);
+            held = obj->data.any;
+            if (held->keySound != 0) {
+                soundStop(held->keySound);
             }
             break;
     }
@@ -295,13 +298,13 @@ void objectDestroy(Object *obj, s32 all) {
             soundStop((s32) racer->squashSound);
         }
         if (racer->voiceSound != NULL) {
-            soundPointStop((s32) racer->voiceSound);
+            soundPointStop(racer->voiceSound);
         }
         if (racer->shieldSound != NULL) {
-            soundPointStop((s32) racer->shieldSound);
+            soundPointStop(racer->shieldSound);
         }
-        if (racer->magnetSound != NULL) {
-            soundStop((s32) racer->magnetSound);
+        if (*(s32 *) &racer->magnetSound != 0) {
+            soundStop(*(s32 *) &racer->magnetSound);
         }
         vehicleSoundFree(obj);
         for (i = 0; i < gObjectCount; i++) {

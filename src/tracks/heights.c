@@ -1,5 +1,6 @@
 /* heights.c: the heights of the ground and of the water over a place. */
 #include "level.h"
+#include "testprint.h"
 
 #define MAX_HEIGHTS 20
 #define MAX_CELLS 8
@@ -13,27 +14,29 @@ f32 waveHeightAt(s32 block, f32 x, f32 z, f32 *normal);
 
 s32 blocksOverPoint(s32 x, s32 z, s32 *list);
 
-/* @draft 0x8002AD08 us surfaceFindWater
+/* @implements 0x8002AD08 us surfaceFindWater
    WHAT IT DOES: finds the water a thing at a height is in, among the heights found last
    HOW: the lowest water less than 25 above it that is level or the only one; ground more than 20
         above it takes the water back when there are two or more
    WAITS: no
    entry: the height, where to put the water's height and its normal or NULL; exit: its surface or 0 */
 s32 surfaceFindWater(f32 y, f32 *height, f32 *normal) {
-    s32 i;
     s32 waters;
+    s32 i;
+    SurfaceHeight **order;
     s32 found;
     s32 count;
+    f32 level;
 
     count = gSurfaceHeightCount;
+    order = gSurfaceHeightOrder;
     if (normal != NULL) {
         normal[0] = 0.0f;
         normal[1] = 1.0f;
         normal[2] = 0.0f;
     }
-    waters = 0;
-    for (i = 0; i < count; i++) {
-        if (gSurfaceHeightOrder[i]->surface == SURFACE_WATER || gSurfaceHeightOrder[i]->surface == SURFACE_WATER_BLOCK) {
+    for (i = 0, waters = 0; i < count; i++) {
+        if (order[i]->surface == SURFACE_WATER || order[i]->surface == SURFACE_WATER_BLOCK) {
             waters++;
         }
     }
@@ -42,14 +45,15 @@ s32 surfaceFindWater(f32 y, f32 *height, f32 *normal) {
     }
     found = -1;
     for (i = 0; i < count; i++) {
-        if (gSurfaceHeightOrder[i]->surface == SURFACE_WATER || gSurfaceHeightOrder[i]->surface == SURFACE_WATER_BLOCK) {
-            if (y < gSurfaceHeightOrder[i]->y + 25.0) {
-                if (gSurfaceHeightOrder[i]->normalY > 0.5 || waters == 1) {
+        level = order[i]->y;
+        if (order[i]->surface == SURFACE_WATER || order[i]->surface == SURFACE_WATER_BLOCK) {
+            if (y < level + 25.0) {
+                if (order[i]->normalY > 0.5 || waters == 1) {
                     found = i;
                 }
             }
         } else if (found >= 0 && waters >= 2) {
-            if (y < gSurfaceHeightOrder[i]->y - 20.0) {
+            if (y < level - 20.0) {
                 found = -1;
             }
         }
@@ -57,13 +61,13 @@ s32 surfaceFindWater(f32 y, f32 *height, f32 *normal) {
     if (found < 0) {
         return 0;
     }
-    *height = gSurfaceHeightOrder[found]->y;
+    *height = order[found]->y;
     if (normal != NULL) {
-        normal[0] = gSurfaceHeightOrder[found]->normalX;
-        normal[1] = gSurfaceHeightOrder[found]->normalY;
-        normal[2] = gSurfaceHeightOrder[found]->normalZ;
+        normal[0] = order[found]->normalX;
+        normal[1] = order[found]->normalY;
+        normal[2] = order[found]->normalZ;
     }
-    return gSurfaceHeightOrder[found]->surface;
+    return order[found]->surface;
 }
 
 /* @draft 0x8002B0F4 us surfaceHeightsAt
@@ -104,12 +108,15 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
     s16 mask;
     s8 surface;
     Vertex *vertex;
-    Plane *plane;
     SurfaceHeight *height;
     f32 a;
     f32 b;
     f32 c;
     f32 d;
+    s32 plane;
+    s32 unused[2];
+    SurfaceHeight *heights;
+    SurfaceHeight **order;
 
     gSurfaceHeightCount = 0;
     xi = x;
@@ -120,11 +127,13 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
         return 0;
     }
     count = 0;
+    heights = gSurfaceHeights;
+    order = gSurfaceHeightOrder;
     for (i = 0; i < blockCount; i++) {
         block = &gLevelModel->blocks[cells[i]];
         box = &gLevelModel->bounds[cells[i]];
-        mask = 0;
         bit = 1;
+        mask = 0;
         step = ((box->x2 - box->x1) >> 3) + 1;
         high = step + box->x1;
         low = box->x1;
@@ -168,20 +177,20 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
                     x3 = vertex->x;
                     z3 = vertex->z;
                     side = ((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0;
-                    if ((((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0) == side) {
+                    if ((((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0) == (((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0)) {
                         if (side != (((xi - x1) * (z3 - z1) - (x3 - x1) * (zi - z1)) >= 0)) {
-                            plane = &block->planes[block->facets[tri].plane];
-                            a = plane->a;
-                            b = plane->b;
-                            c = plane->c;
-                            d = plane->d;
+                            plane = block->facets[tri].plane;
+                            a = ((f32 *) block->planes)[(plane << 2) + 0];
+                            b = ((f32 *) block->planes)[(plane << 2) + 1];
+                            c = ((f32 *) block->planes)[(plane << 2) + 2];
+                            d = ((f32 *) block->planes)[(plane << 2) + 3];
                             if (b != 0.0) {
-                                height = &gSurfaceHeights[count];
-                                height->y = -((a * x + c * z + d) / b);
+                                height = &heights[count];
+                                height->surface = surface;
                                 height->normalX = a;
                                 height->normalY = b;
                                 height->normalZ = c;
-                                height->surface = surface;
+                                height->y = -((a * x + c * z + d) / b);
                                 count++;
                                 if (count >= MAX_HEIGHTS) {
                                     batch = block->batchCount;
@@ -197,32 +206,30 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
     }
     if (cell >= 0 && cell < gLevelModel->blockCount) {
         block = &gLevelModel->blocks[cell];
-        gSurfaceHeights[count].surface = SURFACE_WATER_BLOCK;
+        (gSurfaceHeights + count)->surface = SURFACE_WATER_BLOCK;
         if (block->hasWaves && gWaveBlockCount) {
-            gSurfaceHeights[count].y = waveHeightAt(cell, x, z, &gSurfaceHeights[count].normalX);
+            (gSurfaceHeights + count)->y = waveHeightAt(cell, x, z, &gSurfaceHeights[count].normalX);
         } else {
-            gSurfaceHeights[count].y = block->waterHeight;
-            gSurfaceHeights[count].normalX = 0.0f;
-            gSurfaceHeights[count].normalY = 1.0f;
-            gSurfaceHeights[count].normalZ = 0.0f;
+            (gSurfaceHeights + count)->y = block->waterHeight;
+            (gSurfaceHeights + count)->normalX = 0.0f;
+            (gSurfaceHeights + count)->normalY = 1.0f;
+            (gSurfaceHeights + count)->normalZ = 0.0f;
         }
         count++;
     }
-    for (i = 0; i < count; i++) {
-        gSurfaceHeightOrder[i] = &gSurfaceHeights[i];
-    }
+    for (j = 0; j < count; j++) { order[j] = &heights[j]; }
     do {
         sorted = 1;
-        for (i = 0; i < count - 1; i++) {
-            if (gSurfaceHeightOrder[i]->y < gSurfaceHeightOrder[i + 1]->y) {
-                height = gSurfaceHeightOrder[i];
-                gSurfaceHeightOrder[i] = gSurfaceHeightOrder[i + 1];
-                gSurfaceHeightOrder[i + 1] = height;
+        for (j = 0; j < count - 1; j++) {
+            if (order[j]->y < order[j + 1]->y) {
                 sorted = 0;
+                height = order[j];
+                order[j] = order[j + 1];
+                order[j + 1] = height;
             }
         }
     } while (!sorted);
-    *list = gSurfaceHeightOrder;
+    *list = order;
     gSurfaceHeightCount = count;
     return count;
 }
@@ -255,7 +262,7 @@ s32 blockWaterHeight(Object *obj, f32 *height, f32 *normal, s32 useWaves) {
     return 1;
 }
 
-/* @draft 0x8002BAB0 us blockHeightsAt
+/* @implements 0x8002BAB0 us blockHeightsAt
    WHAT IT DOES: finds all heights of one block over a place, the lowest first
    HOW: as surfaceHeightsAt, but every batch counts; the list has no end check
    WAITS: no
@@ -287,7 +294,7 @@ s32 blockHeightsAt(s32 cell, f32 x, f32 z, f32 *heights) {
     LevelBlock *block;
     BoundingBox *box;
     Vertex *vertex;
-    Plane *plane;
+    s32 k;
     f32 a;
     f32 b;
     f32 c;
@@ -298,8 +305,8 @@ s32 blockHeightsAt(s32 cell, f32 x, f32 z, f32 *heights) {
     }
     block = &gLevelModel->blocks[cell];
     box = &gLevelModel->bounds[cell];
-    mask = 0;
     bit = 1;
+    mask = 0;
     xi = x;
     step = ((box->x2 - box->x1) >> 3) + 1;
     high = step + box->x1;
@@ -341,13 +348,13 @@ s32 blockHeightsAt(s32 cell, f32 x, f32 z, f32 *heights) {
                 x3 = vertex->x;
                 z3 = vertex->z;
                 side = ((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0;
-                if ((((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0) == side) {
+                if ((((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0) == (((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0)) {
                     if (side != (((xi - x1) * (z3 - z1) - (x3 - x1) * (zi - z1)) >= 0)) {
-                        plane = &block->planes[block->facets[tri].plane];
-                        a = plane->a;
-                        b = plane->b;
-                        c = plane->c;
-                        d = plane->d;
+                        k = block->facets[tri].plane;   /* k: first the plane, in the sort below the place */
+                        a = ((f32 *) block->planes)[(k << 2) + 0];
+                        b = ((f32 *) block->planes)[(k << 2) + 1];
+                        c = ((f32 *) block->planes)[(k << 2) + 2];
+                        d = ((f32 *) block->planes)[(k << 2) + 3];
                         if (b != 0.0) {
                             heights[count] = -((a * x + c * z + d) / b);
                             count++;
@@ -357,14 +364,17 @@ s32 blockHeightsAt(s32 cell, f32 x, f32 z, f32 *heights) {
             }
         }
     }
+    if (count > MAX_HEIGHTS) {
+        testPrint("TrackGetHeight() - Overflow!!!\n");
+    }
     do {
         sorted = 1;
-        for (i = 0; i < count - 1; i++) {
-            if (heights[i + 1] < heights[i]) {
-                temp = heights[i];
-                heights[i] = heights[i + 1];
-                heights[i + 1] = temp;
+        for (k = 0; k < count - 1; k++) {
+            if (heights[k + 1] < heights[k]) {
                 sorted = 0;
+                temp = heights[k];
+                heights[k] = heights[k + 1];
+                heights[k + 1] = temp;
             }
         }
     } while (!sorted);

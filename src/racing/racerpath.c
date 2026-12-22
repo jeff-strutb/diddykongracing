@@ -2,6 +2,7 @@
  */
 #include "game.h"
 #include "racepath.h"
+#include "testprint.h"
 
 #define PATH_POINTS 5
 
@@ -63,7 +64,7 @@ void racerPathPoint(Object *obj, Racer *racer, f32 *outX, f32 *outY, f32 *outZ) 
     }
 }
 
-/* @draft 0x80059208 us racerFollowPath
+/* @implements 0x80059208 us racerFollowPath
    WHAT IT DOES: finds how far a racer is to the side of and above the track's middle line
    HOW: a curve through five checkpoints, each moved by the racer's own offset; the distance to it is
    added to the offset; a racer that went back past a checkpoint gets it as its next one again
@@ -77,12 +78,9 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
     f32 x[PATH_POINTS];
     f32 y[PATH_POINTS];
     f32 z[PATH_POINTS];
-    f32 lastScale;
-    f32 pathX;
-    f32 inverse;
-    f32 pathY;
-    f32 length;
-    f32 pathZ;
+    f32 pathX[2];
+    f32 pathY[2];
+    f32 pathZ[2];
     f32 t;
     f32 dx;
     f32 dy;
@@ -90,7 +88,8 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
     f32 toLine;
     f32 scale;
     f32 nextScale;
-    s32 unused[2];
+    f32 lastScale;
+    f32 length;
 
     count = checkpointCount();
     if (count == 0) {
@@ -130,6 +129,9 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
     if (t < 0.0f) {
         t = 0.0f;
     }
+    if (racer->nextCheckpoint >= count) {
+        testPrint("Chk ovflow!!\n");
+    }
     nextScale = checkpointGet(racer->nextCheckpoint, racer->onBranch)->scale;
     index = racer->nextCheckpoint - 1;
     if (index < 0) {
@@ -156,14 +158,14 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
         index = 1;
         t = t - 1.0;
     }
-    pathX = curveAtWithSlope(x, index, t, &dx);
-    pathY = curveAtWithSlope(y, index, t, &dy);
-    pathZ = curveAtWithSlope(z, index, t, &dz);
+    pathX[0] = curveAtWithSlope(x, index, t, &dx);
+    pathY[0] = curveAtWithSlope(y, index, t, &dy);
+    pathZ[0] = curveAtWithSlope(z, index, t, &dz);
     length = sqrtf(dx * dx + dz * dz);
     if (length != 0.0f) {
-        inverse = 1.0f / length;
-        dx = dx * inverse;
-        dz = dz * inverse;
+        length = 1.0f / length;
+        dx = dx * length;
+        dz = dz * length;
     }
     i = mathAtan2f(dx, dz) - (racer->heading & 0xFFFF) - 0x8000;
     WRAP_ANGLE(i)
@@ -177,7 +179,7 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
     dy = dx;
     dx = dz;
     dz = -dy;
-    toLine = -(pathZ * dz + dx * pathX);
+    toLine = -(dx * pathX[0] + pathZ[0] * dz);
     dx = -((obj->trans.x * dx + dz * obj->trans.z + toLine) / scale);
     if (dx > 5.0f) {
         dx = 5.0f;
@@ -186,7 +188,7 @@ void racerFollowPath(Object *obj, Racer *racer, s32 updateRate) {
         dx = -5.0f;
     }
     racer->pathSide += (s32) dx;
-    dy = (obj->trans.y - pathY) / scale;
+    dy = (obj->trans.y - pathY[0]) / scale;
     if (dy > 100.0f) {
         dy = 100.0f;
     }

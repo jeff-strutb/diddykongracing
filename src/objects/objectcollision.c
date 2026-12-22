@@ -31,6 +31,8 @@ typedef struct ObjectCollision {
     u8 index;                   /* 0x104  which of the two is this frame's */
 } ObjectCollision;
 
+#define COLLISION(object) ((ObjectCollision *) (object)->collision)
+
 /* Where the corners of an object stood on a model, in the model's space */
 typedef struct ModelContact {
     s32 time;                   /* 0x00  frames it stays valid, 0: free */
@@ -176,8 +178,8 @@ void objectsCollide(void) {
    entry: the two objects; exit: their places, interactions and speeds */
 void objectCollidePair(Object *obj, Object *other) {
     f32 dist;
-    f32 radius;
-    f32 length;
+    f32 radius;     /* of both together; later the length of the way between them */
+    f32 along;      /* how far along the way the nearest point is; later the side */
     f32 force;
     f32 px;
     f32 py;
@@ -200,9 +202,9 @@ void objectCollidePair(Object *obj, Object *other) {
     dx = other->trans.x - obj->trans.x;
     dy = other->trans.y - obj->trans.y;
     dz = other->trans.z - obj->trans.z;
-    bounce = 1.0f / gLastTicks;
     otherHit = other->interaction;
     hit = obj->interaction;
+    bounce = 1.0f / gLastTicks;
     if (otherHit->type == HIT_CYLINDER) {
         dy = -dy;
         if (dy < otherHit->cylinderBottom * 10.0f) {
@@ -248,14 +250,14 @@ void objectCollidePair(Object *obj, Object *other) {
         if (otherHit->type == HIT_CYLINDER) {
             moveY = 0.0f;
         }
-        length = moveX * moveX + moveY * moveY + moveZ * moveZ;
-        if (length > 1.0) {
-            force = ((other->trans.x - hit->x) * moveX + (other->trans.y - hit->y) * moveY +
-                 (other->trans.z - hit->z) * moveZ) / length;
-            if (force >= 0.0f && force <= 1.0) {
-                px = hit->x + force * moveX;
-                py = hit->y + force * moveY;
-                pz = hit->z + force * moveZ;
+        force = moveX * moveX + moveY * moveY + moveZ * moveZ;
+        if (force > 1.0) {
+            along = ((other->trans.x - hit->x) * moveX + (other->trans.y - hit->y) * moveY +
+                 (other->trans.z - hit->z) * moveZ) / force;
+            if (along >= 0.0f && along <= 1.0) {
+                px = hit->x + along * moveX;
+                py = hit->y + along * moveY;
+                pz = hit->z + along * moveZ;
                 dist = sqrtf((px - other->trans.x) * (px - other->trans.x)
                                      + (py - other->trans.y) * (py - other->trans.y)
                                      + (pz - other->trans.z) * (pz - other->trans.z));
@@ -268,17 +270,17 @@ void objectCollidePair(Object *obj, Object *other) {
             if (otherHit->type == HIT_CYLINDER) {
                 py = 0.0f;
             }
-            length = sqrtf(px * px + py * py + pz * pz);
-            if (length > 0.0f) {
-                dx = px / length;
-                dy = py / length;
-                dz = pz / length;
+            radius = sqrtf(px * px + py * py + pz * pz);
+            if (radius > 0.0f) {
+                dx = px / radius;
+                dy = py / radius;
+                dz = pz / radius;
             } else {
                 dx = dx / dist;
                 dy = dy / dist;
                 dz = dz / dist;
             }
-            dist = length - dist;
+            dist = radius - dist;
             if (dist < 0.0f) {
                 dist = -dist;
             }
@@ -308,10 +310,10 @@ void objectCollidePair(Object *obj, Object *other) {
                             }
                             if (hurt) {
                                 otherHit->flags |= HIT_BUMPED;
-                                px = obj->trans.x * obj->velZ - obj->trans.z * obj->velX;
-                                px = (other->trans.x * obj->velZ - other->trans.z * obj->velX) - px;
+                                along = obj->trans.x * obj->velZ - obj->trans.z * obj->velX;
+                                along = (other->trans.x * obj->velZ - other->trans.z * obj->velX) - along;
                                 racer->bounceTime = 7;
-                                if (px >= 0.0f) {
+                                if (along >= 0.0f) {
                                     racer->bouncePushZ = obj->velX * 0.1;
                                     racer->bouncePushX = -obj->velZ * 0.1;
                                 } else {
@@ -332,16 +334,16 @@ void objectCollidePair(Object *obj, Object *other) {
                         }
                         if (hurt) {
                             otherHit->flags |= HIT_BUMPED;
-                            px = obj->trans.x * obj->velZ - obj->trans.z * obj->velX;
-                            px = (other->trans.x * obj->velZ - other->trans.z * obj->velX) - px;
-                            if (px >= 0.0f) {
-                                px = 2.0f;
+                            along = obj->trans.x * obj->velZ - obj->trans.z * obj->velX;
+                            along = (other->trans.x * obj->velZ - other->trans.z * obj->velX) - along;
+                            if (along >= 0.0f) {
+                                along = 2.0f;
                             } else {
-                                px = -2.0f;
+                                along = -2.0f;
                             }
                             racer->bounceTime = 7;
-                            racer->bouncePushX = racer->sideX * px * racer->forwardSpeed;
-                            racer->bouncePushZ = racer->sideZ * px * racer->forwardSpeed;
+                            racer->bouncePushX = racer->sideX * along * racer->forwardSpeed;
+                            racer->bouncePushZ = racer->sideZ * along * racer->forwardSpeed;
                         }
                     }
                     if (hurt && racer->playerIndex != -1) {
@@ -383,9 +385,9 @@ void objectCollidePair(Object *obj, Object *other) {
                     }
                     if (hurt) {
                         if (hit->weight != 0) {
-                            length = 2.0 - force;
-                            obj->velX -= dx * length;
-                            obj->velZ -= dz * length;
+                            radius = 2.0 - force;
+                            obj->velX -= dx * radius;
+                            obj->velZ -= dz * radius;
                             racerBump(obj, racer);
                         }
                         other->velX += dx * force;
@@ -459,7 +461,7 @@ void racerBump(Object *obj, Racer *racer) {
     }
 }
 
-/* @draft 0x80016748 us objectCollideModelBalls
+/* @implements 0x80016748 us objectCollideModelBalls
    WHAT IT DOES: pushes an object out of the balls round some of a model's vertices
    HOW: puts each vertex into the world with the model object's own matrix; half of the overlap is
    taken off the object's place, and all that moved it so far off a racer's speed
@@ -473,7 +475,6 @@ void objectCollideModelBalls(Object *obj, Object *other) {
     f32 dz;
     f32 dist;
     f32 radius;
-    f32 push;
     ModelInstance *instance;
     ObjectModel *model;
     ObjectInteraction *hit;
@@ -507,17 +508,17 @@ void objectCollideModelBalls(Object *obj, Object *other) {
         dist = sqrtf(dx * dx + dy * dy + dz * dz);
         radius += otherHit->hitboxRadius;
         if (dist < radius && dist > 0.0f) {
-            push = (radius - dist) / dist;
+            dist = (radius - dist) / dist;
             hit->flags |= HIT_TOUCHED;
             otherHit->flags |= HIT_TOUCHED;
             hit->obj = other;
             otherHit->obj = obj;
             hit->distance = 0;
             otherHit->distance = 0;
-            push /= 2;
-            dx *= push;
-            dy *= push;
-            dz *= push;
+            dist /= 2;
+            dx *= dist;
+            dy *= dist;
+            dz *= dist;
             obj->trans.x -= dx;
             obj->trans.y -= dy;
             obj->trans.z -= dz;
@@ -527,14 +528,14 @@ void objectCollideModelBalls(Object *obj, Object *other) {
                     rumbleStart(racer->playerIndex, 18);
                 }
                 if (racer->vehicle == 1) {
-                    if (push > 0.1) {
+                    if (dist > 0.1) {
                         obj->velX -= dx;
                         obj->velZ -= dz;
                     }
-                } else if (push > 0.3) {
+                } else if (dist > 0.3) {
                     obj->velX -= dx;
                     obj->velZ -= dz;
-                    racer->forwardSpeed = push * 4.0f;
+                    racer->forwardSpeed = dist * 4.0f;
                     racer->sideSpeed = 0.0f;
                 }
             }
@@ -592,7 +593,7 @@ Object *objectFindKind85(f32 x, f32 y, f32 z, f32 range, s32 flat) {
     return NULL;
 }
 
-/* @draft 0x80016DE8 us racersNear
+/* @implements 0x80016DE8 us racersNear
    WHAT IT DOES: lists the players' racers near a place, the nearest first
    HOW: gathers them with their distances, then exchanges neighbours until they are in order
    WAITS: no
@@ -606,7 +607,6 @@ s32 racersNear(f32 x, f32 y, f32 z, f32 range, s32 flat, Object **found) {
     f32 dx;
     f32 dy;
     f32 dz;
-    f32 dist;
     f32 tempDist;
     Racer *racer;
     Object *obj;
@@ -621,15 +621,15 @@ s32 racersNear(f32 x, f32 y, f32 z, f32 range, s32 flat, Object **found) {
                 if (flat) {
                     dx = obj->trans.x - x;
                     dz = obj->trans.z - z;
-                    dist = sqrtf(dx * dx + dz * dz);
+                    dx = sqrtf(dx * dx + dz * dz);
                 } else {
                     dx = obj->trans.x - x;
                     dy = obj->trans.y - y;
                     dz = obj->trans.z - z;
-                    dist = sqrtf(dx * dx + dy * dy + dz * dz);
+                    dx = sqrtf(dx * dx + dy * dy + dz * dz);
                 }
-                if (dist < range) {
-                    dists[count] = dist;
+                if (dx < range) {
+                    dists[count] = dx;
                     found[count] = gRacers[i];
                     count++;
                 }
@@ -653,7 +653,7 @@ s32 racersNear(f32 x, f32 y, f32 z, f32 range, s32 flat, Object **found) {
     return count;
 }
 
-/* @draft 0x8001709C us collisionUpdateMatrices
+/* @implements 0x8001709C us collisionUpdateMatrices
    WHAT IT DOES: works out this frame's matrices of an object with solid faces
    HOW: turns to the other set; the way into the model is the object's place and turn taken back, then
    divided by its scale
@@ -669,7 +669,7 @@ void collisionUpdateMatrices(Object *obj) {
 
     collision = (ObjectCollision *) obj->collision;
     collision->index = (collision->index + 1) & 1;
-    toModel = collision->matrices[collision->index];
+    toModel = (f32 (*)[4]) ((f32 *) collision + (collision->index << 4));
     trans.yaw = -obj->trans.yaw;
     trans.pitch = -obj->trans.pitch;
     trans.roll = -obj->trans.roll;
@@ -679,9 +679,7 @@ void collisionUpdateMatrices(Object *obj) {
     trans.z = -obj->trans.z;
     mtxFromInverse(toModel, &trans);
     scale = 1.0 / obj->trans.scale;
-    for (i = 0; i < 16; i++) {
-        scaleMtx[0][i] = 0.0f;
-    }
+    for (i = 0; i < 16; i++) { ((f32 *) scaleMtx)[i] = 0.0f; }
     scaleMtx[0][0] = scale;
     scaleMtx[1][1] = scale;
     scaleMtx[2][2] = scale;
@@ -694,8 +692,7 @@ void collisionUpdateMatrices(Object *obj) {
     trans.x = obj->trans.x;
     trans.y = obj->trans.y;
     trans.z = obj->trans.z;
-    i = collision->index + 2;
-    mtxFromTransform(collision->matrices[i], &trans);
+    mtxFromTransform((f32 (*)[4]) ((f32 *) collision + ((collision->index + 2) << 4)), &trans);
     collision->obj = NULL;
 }
 
@@ -719,12 +716,12 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
     s32 j;
     Object *other;
     ObjectModel *model;
-    s32 tempIndex;
+    ModelInstance *instance;
     ModelContact *contact;
     f32 oldX[MAX_CORNERS];
     f32 oldY[MAX_CORNERS];
     f32 oldZ[MAX_CORNERS];
-    f32 dx;
+    f32 dist; /* first the difference in x, then the distance */
     f32 dy;
     f32 dz;
     f32 newX[MAX_CORNERS];
@@ -733,18 +730,16 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
     f32 (*mtx)[4];
     s32 order[NEAR_MODELS];
     f32 dists[NEAR_MODELS];
-    f32 dist;
-    f32 tempDist;
-    ObjectCollision *collision;
 
     nearCount = 0;
     for (i = 0; i < gSolidObjectCount; i++) {
         other = gSolidObjects[i];
-        model = other->models[other->modelIndex]->model;
-        dx = other->trans.x - obj->trans.x;
+        instance = other->models[other->modelIndex];
+        model = instance->model;
+        dist = other->trans.x - obj->trans.x;
         dy = other->trans.y - obj->trans.y;
         dz = other->trans.z - obj->trans.z;
-        dist = sqrtf(dx * dx + dy * dy + dz * dz);
+        dist = sqrtf(dist * dist + dy * dy + dz * dz);
         j = dist;
         if (other->interaction->flags & HIT_FAR) {
             j >>= 3;
@@ -759,58 +754,53 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
         if (dist - 25.0f < model->radius * other->trans.scale) {
             order[nearCount] = i;
             dists[nearCount] = dist;
-            for (k = nearCount; k > 0 && dists[k - 1] < dists[k]; k--) {
-                tempDist = dists[k - 1];
-                dists[k - 1] = dists[k];
-                dists[k] = tempDist;
-                tempIndex = order[k];
+            k = nearCount;
+            while (k > 0 && dists[k - 1] < dists[k]) {
+                dist = dists[k];
+                dists[k] = dists[k - 1];
+                dists[k - 1] = dist;
+                bit = order[k];
                 order[k] = order[k - 1];
-                order[k - 1] = tempIndex;
+                order[k - 1] = bit;
+                k--;
             }
             nearCount++;
         }
     }
     result = 0;
-    for (i = 0; i < nearCount; i++) {
+    i = 0;
+    while (i < nearCount) {
         other = gSolidObjects[order[i]];
         model = other->models[other->modelIndex]->model;
         bit = 1;
-        collision = (ObjectCollision *) other->collision;
-        mtx = collision->matrices[(collision->index + 1) & 1];
+        mtx = COLLISION(other)->matrices[(COLLISION(other)->index + 1) & 1];
         contact = contactTake(obj, other);
-        k = 0;
         if (contact != NULL) {
-            for (j = 0; j < count; j++) {
+            for (k = 0, j = 0; j < count; j++, k += 3) {
                 oldX[j] = contact->pos[k];
                 oldY[j] = contact->pos[k + 1];
                 oldZ[j] = contact->pos[k + 2];
                 guMtxXFMF(mtx, newPos[k], newPos[k + 1], newPos[k + 2], &newX[j], &newY[j], &newZ[j]);
-                k += 3;
             }
         } else {
-            for (j = 0; j < count; j++) {
+            for (k = 0, j = 0; j < count; j++, k += 3) {
                 guMtxXFMF(mtx, oldPos[k], oldPos[k + 1], oldPos[k + 2], &oldX[j], &oldY[j], &oldZ[j]);
-                k += 3;
             }
         }
-        k = 0;
-        for (j = 0; j < count; j++) {
+        for (k = 0, j = 0; j < count; j++, k += 3) {
             guMtxXFMF(mtx, newPos[k], newPos[k + 1], newPos[k + 2], &newX[j], &newY[j], &newZ[j]);
-            k += 3;
         }
         k = 0;
         *hits = 0;
         mask = modelPushCorners(model, count, hits, oldX, oldY, oldZ, newX, newY, newZ, radii, surfaces,
                                 1.0 / other->trans.scale);
         if (mask != 0) {
-            ((ObjectCollision *) other->collision)->obj = obj;
+            COLLISION(other)->obj = obj;
         }
         if (gRacersJustSpawned == 0) {
             contact = contactNew(obj, other);
         }
-        collision = (ObjectCollision *) other->collision;
-        j = collision->index + 2;
-        mtx = collision->matrices[j];
+        mtx = (f32 (*)[4]) ((f32 *) COLLISION(other)->matrices + ((COLLISION(other)->index + 2) << 4));
         for (j = 0; j < count; j++) {
             if (contact != NULL) {
                 contact->pos[k] = newX[j];
@@ -824,6 +814,7 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
             k += 3;
         }
         result |= mask;
+        i++;
     }
     *hits = 0;
     if (result & 1) {
@@ -881,18 +872,22 @@ ModelContact *contactNew(Object *obj, Object *model) {
     return NULL;
 }
 
-/* @draft 0x800179D0 us contactsTick
+/* @implements 0x800179D0 us contactsTick
    WHAT IT DOES: once a frame, counts down how long each entry is still valid
    HOW: an entry at 0 is free
    WAITS: no
    entry: the entries; exit: the same */
 void contactsTick(void) {
     s16 i;
+    ModelContact *contact;
 
-    for (i = 0; i < CONTACTS; i++) {
-        if (gModelContacts[i].time != 0) {
-            gModelContacts[i].time--;
+    i = 0;
+    while (i < CONTACTS) {
+        contact = &gModelContacts[i];
+        if (contact->time != 0) {
+            contact->time--;
         }
+        i++;
     }
 }
 
@@ -906,12 +901,12 @@ void contactsTick(void) {
    exit: a bit for each that hit, their number added to hits, new places, surface 0 */
 s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *oldY, f32 *oldZ, f32 *newX,
                      f32 *newY, f32 *newZ, f32 *radii, s8 *surfaces, f32 scale) {
-    Plane *planes;
+    f32 *planes;
     CollisionFacet *facet;
     s32 i;
     s32 j;
     s32 k;
-    s32 again;
+    u32 again;
     s32 tries;
     s32 inside;
     s32 bit;
@@ -926,9 +921,7 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
     f32 d;
     f32 oldDist;
     f32 newDist;
-    f32 dx;
-    f32 dy;
-    f32 dz;
+    f32 unused[3];
     f32 radius;
     f32 x;
     f32 y;
@@ -940,9 +933,10 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
     f32 startY;
     f32 startZ;
     f32 t;
+    s32 number;                 /* of a plane; four numbers to each */
 
     result = 0;
-    planes = (Plane *) model->planes;
+    planes = (f32 *) model->planes;
     bit = 1;
     for (i = 0; i < count; i++) {
         x = newX[i];
@@ -957,30 +951,32 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
             again = FALSE;
             for (j = 0; j < model->numberOfFacets; j++) {
                 facet = &((CollisionFacet *) model->facets)[j];
-                a = planes[facet->plane].a;
-                b = planes[facet->plane].b;
-                c = planes[facet->plane].c;
-                d = planes[facet->plane].d;
+                number = facet->plane << 2;
+                a = planes[number + 0];
+                b = planes[number + 1];
+                c = planes[number + 2];
+                d = planes[number + 3];
                 oldDist = a * startX + b * startY + c * startZ + d - radius;
                 newDist = a * x + b * y + c * z + d - radius;
                 if (oldDist >= -0.1 && newDist < -0.1) {
-                    dx = x - startX;
-                    dy = y - startY;
-                    dz = z - startZ;
+                    px = x - startX;
+                    py = y - startY;
+                    pz = z - startZ;
                     if (oldDist != newDist) {
                         t = oldDist / (oldDist - newDist);
                     } else {
                         t = 0.0f;
                     }
-                    px = dx * t + startX;
-                    py = dy * t + startY;
-                    pz = dz * t + startZ;
+                    px = px * t + startX;
+                    py = py * t + startY;
+                    pz = pz * t + startZ;
                     inside = TRUE;
                     for (k = 0; k < 3 && inside == TRUE; k++) {
-                        edgeA = planes[facet->edges[k]].a;
-                        edgeB = planes[facet->edges[k]].b;
-                        edgeC = planes[facet->edges[k]].c;
-                        edgeD = planes[facet->edges[k]].d;
+                        number = facet->edges[k];
+                        edgeA = planes[(number << 2) + 0];
+                        edgeB = planes[(number << 2) + 1];
+                        edgeC = planes[(number << 2) + 2];
+                        edgeD = planes[(number << 2) + 3];
                         if (edgeA * px + edgeB * py + edgeC * pz + edgeD > 4.0f) {
                             inside = FALSE;
                         }

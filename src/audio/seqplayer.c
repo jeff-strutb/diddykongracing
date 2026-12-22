@@ -301,7 +301,7 @@ void seqpHandleNextEvent(ALCSPlayer *seqp) {
     }
 }
 
-/* @draft 0x80062B00 us seqpHandleMidi
+/* @implements 0x80062B00 us seqpHandleMidi
    WHAT IT DOES: does one MIDI event: notes, pressure, controllers, instrument, pitch bend
    HOW: controllers 106 and 108 turn the channel their value names off and on; on a channel that is
    off only controllers, instruments and pitch bends are heeded. A note with a length queues its
@@ -321,9 +321,9 @@ void seqpHandleMidi(ALCSPlayer *seqp, ALEvent *event) {
     s16 vol;
     ALEvent evt;
     ALMicroTime deltaTime;
-    s32 unused1;                /* the frame has a word on each side of pan that no code uses */
+    s32 unused;                 /* the frame has a word here that no code uses */
     ALPan pan;
-    s32 unused2;
+    ALVoiceState *off;          /* a voice of the channel turned off */
 
     status = midi->status & AL_MIDI_STATUS_MASK;
     chan = midi->status & AL_MIDI_CHANNEL_MASK;
@@ -333,9 +333,9 @@ void seqpHandleMidi(ALCSPlayer *seqp, ALEvent *event) {
     if (status == AL_MIDI_CONTROL) {
         if (byte1 == AL_MIDI_CHANNEL_OFF_CTRL) {
             seqp->chanMask &= ~(1 << byte2);
-            for (vs = seqp->vAllocHead; vs != NULL; vs = vs->next) {
-                if (vs->channel == byte2) {
-                    seqReleaseVoice(seqp, &vs->voice, vs->sound->envelope->releaseTime);
+            for (off = seqp->vAllocHead; off != NULL; off = off->next) {
+                if (off->channel == byte2) {
+                    seqReleaseVoice(seqp, &off->voice, off->sound->envelope->releaseTime);
                 }
             }
             return;
@@ -677,14 +677,14 @@ void seqpRepostEvent(ALEventQueue *evtq, ALEventListItem *item) {
     osSetIntMask(mask);
 }
 
-/* @draft 0x80063A34 us seqpSetTempo
+/* @implements 0x80063A34 us seqpSetTempo
    WHAT IT DOES: sets how long a tick is
    HOW: the length of a quarter note over the sequence's ticks in one; without a sequence the default
    WAITS: no
    entry: the player, microseconds of a quarter note; exit: seqp->uspt */
 void seqpSetTempo(ALCSPlayer *seqp, f32 tempo) {
     if (seqp->target != NULL) {
-        seqp->uspt = (s32) (seqp->target->qnpt * tempo);
+        seqp->uspt = (s32) ((f32) tempo * (f32) seqp->target->qnpt);
     } else {
         seqp->uspt = AL_DEFAULT_USPT;
     }

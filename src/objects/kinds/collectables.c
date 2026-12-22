@@ -37,7 +37,7 @@ void soundPointPlay(u16 soundId, f32 x, f32 y, f32 z, u8 kind, void **handle);
 void hudSayLater(u16 soundId, f32 time, s32 player);
 void *assetGet(s32 asset);
 s32 silverCoinsAreOut(void);
-s32 levelGetType(void);
+u8 levelGetType(void);
 s32 levelIsTimeTrial(void);
 s32 menuIsTracksMode(void);
 s32 menuActiveCodes(void);
@@ -216,7 +216,7 @@ void weaponBalloonInit(Object *obj, WeaponBalloonEntry *entry) {
     }
 }
 
-/* @draft 0x8003E140 us weaponBalloonUpdate
+/* @implements 0x8003E140 us weaponBalloonUpdate
    WHAT IT DOES: gives the balloon's weapon to a racer who comes near, and grows a new balloon
    HOW: the same colour again raises the weapon's level up to 2; asset 12 has the weapon and how
    many of it for each level

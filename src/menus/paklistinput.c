@@ -3,6 +3,8 @@
  */
 #include "menucalls.h"
 
+s32 joypadNew(s32 player);
+
 #define PAK_FILES 16
 #define PAK_LIST_TOP -1                 /* the cursor on the line above the files */
 
@@ -35,6 +37,8 @@ s32 pakListLoop(s32 updateRate) {
     s32 moved;
     s32 back;
     s32 chosen;
+    s32 error;
+    s32 result;
 
     moved = FALSE;
     back = FALSE;
@@ -55,7 +59,8 @@ s32 pakListLoop(s32 updateRate) {
         if (gPakMessage != 0) {
             if (gPakMessage != 1 && (buttons & BUTTONS_ACCEPT)) {
                 soundPlay(SOUND_SELECT, NULL);
-                if (pakListRead(&gPakController, 0) == 0) {
+                result = pakListRead(&gPakController, 0);
+                if (result == 0) {
                     gPakMessage = 0;
                 } else if (pakListPickMessage() == 0) {
                     gPakListWanted = 0;
@@ -70,13 +75,15 @@ s32 pakListLoop(s32 updateRate) {
             if (gPakDeleteDelay != 0) {
                 gPakDeleteDelay--;
                 if (gPakDeleteDelay == 0) {
-                    if (pakDeleteFile(gPakController, gMenuChoice) != 0) {
+                    error = pakDeleteFile(gPakController, gMenuChoice);
+                    if (error != 0) {
                         back = TRUE;
                         gMenuDelay = 1;
                         transitionBegin(gFadeMenuOut);
                     } else {
                         chosen = TRUE;
-                        if (pakListRead(&gPakController, stickX) != 0) {
+                        result = pakListRead(&gPakController, stickX);
+                        if (result != 0) {
                             back = TRUE;
                             gMenuDelay = 1;
                             transitionBegin(gFadeMenuOut);

@@ -186,7 +186,7 @@ void boostsFree(void) {
     objectsFlushFreed();
 }
 
-/* @draft 0x8000B38C us boostBuildCone
+/* @implements 0x8000B38C us boostBuildCone
    WHAT IT DOES: writes the flame's cone: its point behind the exhaust and eight corners around it
    HOW: turns each point with the exhaust; the texture turns about its middle by the angle
    WAITS: no
@@ -199,32 +199,30 @@ void boostBuildCone(ConeVertex *vertices, ConeTriangle *triangles, Transform *tr
     s32 width;
     s32 height;
     s32 middle;
-    Vec3f point;
-    ConeVertex *vertex;
-    ConePoint *circle;
+    f32 point[3];
+    s16 *vertex;
+    f32 *circle;
+    u32 *word;
 
-    vertex = vertices;
-    point.z = -length;
-    vecRotateForward(trans, &point);
-    vertex->x = trans->x + point.x;
-    vertex->y = trans->y + point.y;
-    vertex->z = trans->z + point.z;
-    vertex->redGreen = -1;
-    vertex->blueAlpha = -1;
-    vertex++;
-    circle = gBoostCircle;
+    vertex = (s16 *) vertices;
+    point[2] = -length;
+    vecRotateForward(trans, (Vec3f *) point);
+    *vertex++ = point[0] + trans->x;
+    *vertex++ = point[1] + trans->y;
+    *vertex++ = point[2] + trans->z;
+    *vertex++ = -1;                     /* red and green */
+    *vertex++ = -1;                     /* blue and alpha */
+    circle = (f32 *) gBoostCircle;
     for (i = 0; i < CONE_SIDES; i++) {
-        point.x = circle->x * radius;
-        point.y = circle->y * radius;
-        point.z = 0.0f;
-        circle++;
-        vecRotate(trans, &point);
-        vertex->x = trans->x + point.x;
-        vertex->y = trans->y + point.y;
-        vertex->z = trans->z + point.z;
-        vertex->redGreen = -1;
-        vertex->blueAlpha = -1;
-        vertex++;
+        point[0] = *circle++ * radius;
+        point[1] = *circle++ * radius;
+        point[2] = 0.0f;
+        vecRotate(trans, (Vec3f *) point);
+        *vertex++ = point[0] + trans->x;
+        *vertex++ = point[1] + trans->y;
+        *vertex++ = point[2] + trans->z;
+        *vertex++ = -1;
+        *vertex++ = -1;
     }
     width = (texture->width - 1) << 4;
     height = (texture->height - 1) << 4;
@@ -233,23 +231,24 @@ void boostBuildCone(ConeVertex *vertices, ConeTriangle *triangles, Transform *tr
         corners[i] |= ((height << 16) + height * mathCos(angle)) & 0xFFFF0000;
         angle += 0x10000 / CONE_SIDES;
     }
-    middle = (width << 16) | (height & 0xFFFF);
+    middle = ((u16) width << 16) | (u16) height;
+    word = (u32 *) triangles;
     for (i = 0; i < CONE_SIDES; i++) {
-        triangles[i].vertices = ((i + 1) << 8) | (((i + 1) & (CONE_SIDES - 1)) + 1);
-        triangles[i].uv0 = middle;
-        triangles[i].uv1 = corners[i];
-        triangles[i].uv2 = corners[(i + 1) & (CONE_SIDES - 1)];
+        *word++ = ((i + 1) << 8) | (((i + 1) & (CONE_SIDES - 1)) + 1);
+        *word++ = middle;
+        *word++ = corners[i];
+        *word++ = corners[(i + 1) & (CONE_SIDES - 1)];
     }
 }
 
-/* @draft 0x8000B750 us boostShow
+/* @implements 0x8000B750 us boostShow
    WHAT IT DOES: puts a flame at a racer's exhaust for this frame
    HOW: moves the flame's object there and, when it burns, builds its cone
    WAITS: no
    entry: the racer's object, which boost (-1: the next free one), whose shape, whose pictures,
    whether it stays claimed; exit: the boost's object */
 void boostShow(Object *owner, s32 index, s32 vehicle, s32 look, s32 claim) {
-    Vec3f point;
+    f32 point[3];
     f32 wave;
     f32 radius;
     f32 length;
@@ -257,7 +256,6 @@ void boostShow(Object *owner, s32 index, s32 vehicle, s32 look, s32 claim) {
     BoostEffect *boost;
     BoostEffect *looks;
     BoostShape *shape;
-    BoostEffect *boosts;
 
     if (index == -1) {
         index = gBoostNextFree;
@@ -267,9 +265,9 @@ void boostShow(Object *owner, s32 index, s32 vehicle, s32 look, s32 claim) {
         gBoostNextFree = 0;
     }
     if (index >= 0 && index < BOOSTS) {
-        boosts = assetGet(ASSET_BOOSTS);
-        boost = &boosts[index];
-        looks = &boosts[look];
+        boost = assetGet(ASSET_BOOSTS);
+        looks = &boost[look];
+        boost = &boost[index];
         if (gBoostObjects[index] != NULL) {
             switch (vehicle) {
                 default:
@@ -321,13 +319,13 @@ void boostShow(Object *owner, s32 index, s32 vehicle, s32 look, s32 claim) {
                 gBoostObjects[index]->trans.x = 0.0f;
                 gBoostObjects[index]->trans.y = 0.0f;
                 gBoostObjects[index]->trans.z = 0.0f;
-                point.x = shape->x;
-                point.y = shape->y;
-                point.z = shape->z;
-                vecRotate(&owner->trans, &point);
+                point[0] = shape->x;
+                point[1] = shape->y;
+                point[2] = shape->z;
+                vecRotate(&owner->trans, (Vec3f *) point);
                 objectMoveAnywhere();
-                objectMove(gBoostObjects[index], point.x + owner->trans.x, point.y + owner->trans.y,
-                           point.z + owner->trans.z);
+                objectMove(gBoostObjects[index], point[0] + owner->trans.x, point[1] + owner->trans.y,
+                           point[2] + owner->trans.z);
             }
             if (claim) {
                 gBoostUnclaimed[index] = FALSE;
@@ -336,7 +334,7 @@ void boostShow(Object *owner, s32 index, s32 vehicle, s32 look, s32 claim) {
     }
 }
 
-/* @draft 0x8000BADC us boostsUpdate
+/* @implements 0x8000BADC us boostsUpdate
    WHAT IT DOES: once a frame, moves every racer's flame, shield and magnet on and shows the flames
    HOW: a boost grows past its size, shrinks to it, burns while the racer boosts and 20 ticks more,
    then goes out
@@ -348,7 +346,6 @@ void boostsUpdate(s32 ticks) {
     BoostEffect *boost;
     BoostEffect *boosts;
     f32 delta;
-    s32 opacity;
     s32 index;
 
     gBoostBuffer = 1 - gBoostBuffer;
@@ -379,8 +376,8 @@ void boostsUpdate(s32 ticks) {
                 boost->size += delta * 0.25f;
                 delta = 0.0f;
                 if (boost->size > 2.4f) {
-                    boost->state = BOOST_OVERSHOOT;
                     boost->size = 4.8f - boost->size;
+                    boost->state = BOOST_OVERSHOOT;
                 }
             }
             if (boost->state == BOOST_OVERSHOOT) {
@@ -425,16 +422,14 @@ void boostsUpdate(s32 ticks) {
         gMagnetStates[index].phase += ticks;
         gMagnetStates[index].turn += ticks;
         if (racer->magnetTime != 0) {
-            opacity = gMagnetStates[index].opacity + ticks * 4;
-            if (opacity < 32) {
-                gMagnetStates[index].opacity = opacity;
+            if (gMagnetStates[index].opacity + ticks * 4 < 32) {
+                gMagnetStates[index].opacity += ticks * 4;
             } else {
                 gMagnetStates[index].opacity = 32;
             }
         } else {
-            opacity = gMagnetStates[index].opacity - ticks;
-            if (opacity > 0) {
-                gMagnetStates[index].opacity = opacity;
+            if (gMagnetStates[index].opacity - ticks > 0) {
+                gMagnetStates[index].opacity -= ticks;
             } else {
                 gMagnetStates[index].opacity = 0;
             }

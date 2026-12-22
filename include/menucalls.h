@@ -140,7 +140,6 @@ void transitionsEnable(void);
 
 /* controllers, memory, the ROM's files */
 void joypadResetMap(void);
-s32 joypadNew(s32 player);
 s32 joypadStickX(s32 player);
 void *memAllocSafe(s32 size, u32 colour);
 void memFree(void *data);

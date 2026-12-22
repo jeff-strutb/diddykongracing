@@ -109,7 +109,7 @@ void planeTakeHit(Object *obj, Racer *racer) {
     }
 }
 
-/* @draft 0x8004C2B0 us planeUpdateCamera
+/* @implements 0x8004C2B0 us planeUpdateCamera
    WHAT IT DOES: moves the camera that follows a plane
    HOW: turns it towards the racer's back, eases distance (distance) and height (velX), then puts it
         there; nearer for more players, by the zoom, when braking and near the greatest height
@@ -272,7 +272,8 @@ void planeUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
         WRAP_ANGLE(step)
         gRacerCamera->trans.roll += step >> 2;
     } else {
-        step = (racer->groundRoll >> 4) - (gRacerCamera->trans.roll & 0xFFFF);
+        angle = racer->groundRoll >> 4;
+        step = angle - (gRacerCamera->trans.roll & 0xFFFF);
         WRAP_ANGLE(step)
         gRacerCamera->trans.roll += step >> 3;
     }

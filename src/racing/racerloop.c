@@ -35,7 +35,7 @@ void mtxFromTransform(MtxF *m, Transform *trans);
 void mtxFromInverse(MtxF *m, Transform *trans);
 f32 mathSinf(s16 angle);
 
-/* @draft 0x8004CC20 us racerUpdateLoop
+/* @implements 0x8004CC20 us racerUpdateLoop
    WHAT IT DOES: moves a racer through a loop; after 600 ticks, or 60 without the road, it gets its
                  own vehicle back
    HOW: drives as if A was held, pulls it to the road along its own up axis, holds it on the line
@@ -56,7 +56,7 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     f32 pull;
     f32 plane;
     s32 frame;
-    s32 pad1;
+    s32 angle;
     s32 pad2;
     s32 pad3;
     s32 pad4;
@@ -131,7 +131,8 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     carUpdateWheels(obj, racer, updateRateF);
     obj->animationId = 0;
     frame = racer->steering;
-    frame = 40 - (frame >> 1);
+    frame >>= 1;
+    frame = 40 - frame;
     if (frame < 0) {
         frame = 0;
     }
@@ -139,10 +140,10 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
         frame = 73;
     }
     obj->animFrame = frame;
+    sideways = 10;
     if (racer->playerIndex != COMPUTER) {
         sideways = racer->steering;
     } else {
-        sideways = 10;
         node = racer->loopNode;
         if (node != NULL) {
             dx = node->trans.x - obj->trans.x;
@@ -161,10 +162,8 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
                     racer->loopNode = NULL;
                 }
             } else {
-                dy = racer->sideX;
-                dz = racer->sideZ;
-                plane = -(dy * obj->trans.x + dz * obj->trans.z);
-                dx = node->trans.x * dy + node->trans.z * dz + plane;
+                plane = -(racer->sideX * obj->trans.x + racer->sideZ * obj->trans.z);
+                dx = node->trans.x * racer->sideX + node->trans.z * racer->sideZ + plane;
                 sideways = (s32) dx / 5;
             }
         }
@@ -199,12 +198,12 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     } else {
         racer->airState = 0;
     }
-    delta = racer->gateYaw - (racer->heading & 0xFFFF);
-    WRAP_ANGLE(delta)
-    if (delta > 0x1000 || delta < -0x1000) {
+    angle = racer->gateYaw - (racer->heading & 0xFFFF);
+    WRAP_ANGLE(angle)
+    if (angle > 0x1000 || angle < -0x1000) {
         pull = 0.0f;
     }
-    racer->heading += delta >> 3;
+    racer->heading += angle >> 3;
     racer->groundRoll = 0;
     obj->velX -= racer->backX * pull;
     obj->velY -= racer->backY * pull;
@@ -212,25 +211,22 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     obj->velX -= racer->upX * 1.5;
     obj->velY -= racer->upY * 1.5;
     obj->velZ -= racer->upZ * 1.5;
-    pull = racer->forwardSpeed;
-    force = pull * pull * 0.002f;
-    if (pull < 0.0f) {
+    force = racer->forwardSpeed * racer->forwardSpeed * 0.002f;
+    if (racer->forwardSpeed < 0.0f) {
         force = -force;
     }
     obj->velX -= racer->backX * force;
     obj->velY -= racer->backY * force;
     obj->velZ -= racer->backZ * force;
-    pull = racer->sideSpeed;
-    force = pull * pull * 0.01f;
-    if (pull < 0.0f) {
+    force = racer->sideSpeed * racer->sideSpeed * 0.01f;
+    if (racer->sideSpeed < 0.0f) {
         force = -force;
     }
     obj->velX -= racer->sideX * force;
     obj->velY -= racer->sideY * force;
     obj->velZ -= racer->sideZ * force;
-    pull = racer->upSpeed;
-    force = pull * pull * 0.01f;
-    if (pull < 0.0f) {
+    force = racer->upSpeed * racer->upSpeed * 0.01f;
+    if (racer->upSpeed < 0.0f) {
         force = -force;
     }
     obj->velX -= racer->upX * force;
@@ -242,9 +238,9 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     racer->lean += (gRacerTurnRoll - racer->lean) >> 3;
     obj->trans.roll = racer->groundRoll + racer->lean;
     dx = obj->velX;
-    dz = obj->velZ;
+    plane = obj->velZ;
     racer->bounceTime = 0;
-    if (objectMove(obj, dx * updateRateF, obj->velY * updateRateF, dz * updateRateF) && gRacerPlayer != COMPUTER) {
+    if (objectMove(obj, dx * updateRateF, obj->velY * updateRateF, plane * updateRateF) && gRacerPlayer != COMPUTER) {
         finished = TRUE;
     }
     if (gRacerPlayer == COMPUTER) {
@@ -255,9 +251,9 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     pull = 1.0f / updateRateF;
     dx = (obj->trans.x - prevX) * pull;
     obj->velY = (obj->trans.y - prevY) * pull;
-    dz = (obj->trans.z - prevZ) * pull;
+    plane = (obj->trans.z - prevZ) * pull;
     obj->velX = dx;
-    obj->velZ = dz;
+    obj->velZ = plane;
     gRacerTransform.yaw = -obj->trans.yaw;
     gRacerTransform.pitch = -obj->trans.pitch;
     gRacerTransform.roll = 0;
@@ -269,8 +265,10 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     guMtxXFMF(mtx, obj->velX, obj->velY, obj->velZ, &racer->sideSpeed, &racer->upSpeed, &racer->forwardSpeed);
     racerSetCameraMode(obj, racer, 6, updateRateF);
     if (obj->attach != NULL && racer->vehicleBefore == 0 && obj->attach->count >= 4) {
-        obj->attach->objects[2]->trans.yaw = 0;
-        obj->attach->objects[3]->trans.yaw = 0;
+        node = obj->attach->objects[2];
+        node->trans.yaw = 0;
+        node = obj->attach->objects[3];
+        node->trans.yaw = 0;
     }
     if (finished) {
         racer->vehicle = racer->vehicleBefore;
@@ -278,7 +276,7 @@ void racerUpdateLoop(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer)
     }
 }
 
-/* @draft 0x8004D590 us racerUpdateLoopCamera
+/* @implements 0x8004D590 us racerUpdateLoopCamera
    WHAT IT DOES: moves the camera that follows a racer through a loop
    HOW: sits behind the racer along the camera's own axes, turning with its pitch and roll
    WAITS: no
@@ -288,7 +286,7 @@ void racerUpdateLoopCamera(f32 updateRateF, Object *obj, Racer *racer) {
     s32 cell;
     s32 angle;
     s32 delta;
-    s32 pad;
+    s32 frames;
     f32 distance;
     f32 x;
     f32 y;
@@ -296,6 +294,7 @@ void racerUpdateLoopCamera(f32 updateRateF, Object *obj, Racer *racer) {
     MtxF mtx;
 
     distance = 120.0f;
+    frames = updateRateF;
     if (gRacerCountdown > 60) {
         distance += (f32) (gRacerCountdown - 60) * 4.0f;
     }
@@ -329,11 +328,11 @@ void racerUpdateLoopCamera(f32 updateRateF, Object *obj, Racer *racer) {
     angle = -obj->trans.roll;
     delta = (angle & 0xFFFF) - (gRacerCamera->trans.roll & 0xFFFF);
     WRAP_ANGLE(delta)
-    gRacerCamera->trans.roll += (delta * (s32) updateRateF) >> 4;
+    gRacerCamera->trans.roll += (delta * frames) >> 4;
     angle = -obj->trans.pitch;
     delta = angle - (gRacerCamera->trans.pitch & 0xFFFF);
     WRAP_ANGLE(delta)
-    gRacerCamera->trans.pitch += (delta * (s32) updateRateF) >> 4;
+    gRacerCamera->trans.pitch += (delta * frames) >> 4;
     gRacerCamera->trans.yaw = racer->cameraYaw;
     cell = blockAt(gRacerCamera->trans.x, gRacerCamera->trans.y, gRacerCamera->trans.z);
     if (cell != -1) {

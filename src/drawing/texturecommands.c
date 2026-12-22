@@ -35,6 +35,7 @@
 /* The words of a line and what the RDP's line counter goes up by, 1 / words in 1.11 fixed */
 #define LINE_WORDS(width, bytes) MAX(1, (width) * (bytes) / 8)
 #define DXT(width, bytes) ((2048 + LINE_WORDS(width, bytes) - 1) / LINE_WORDS(width, bytes))
+#define TILE_LINE(width, bytes) (((width) * (bytes) + 7) >> 3)
 #define LINE_WORDS_4B(width) ((width) / 16)
 #define DXT_4B(width) ((2048 + LINE_WORDS_4B(width) - 1) / LINE_WORDS_4B(width))
 
@@ -67,7 +68,7 @@ extern u8 *gPalettes;
 
 u8 *paletteAddress(s16 offset);
 
-/* @draft 0x8007D0F4 us textureMakeCommands
+/* @implements 0x8007D0F4 us textureMakeCommands
    WHAT IT DOES: makes the commands that load one frame of a texture
    HOW: by its format. A side of 2, 4, ... 64 texels repeats, any other is clamped. When the file's lines
    are not turned yet the RDP turns them while it loads
@@ -86,16 +87,15 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
     s32 clampT;
     s32 side;
     s32 i;
-    s32 unused;
     u8 *palette;
     Gfx *dlist;
 
+    dlist = cmd;
     texture->cmd = cmd;
     format = texture->format & 0xF;
     kind = (texture->format >> 4) & 0xF;
-    height = texture->height;
-    width = texture->width;
-    dlist = cmd;
+    height = texture->height & 0xFF;
+    width = texture->width & 0xFF;
     side = 1;
     maskS = 1;
     maskT = 1;
@@ -128,14 +128,14 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
     }
     if (!(texture->flags & TEX_LINES_TURNED)) {
         if (format == TEX_RGBA32) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_IM_SIZ_32b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_IM_SIZ_32b, TILE_LINE(width, 2),
                          width * height - 1, DXT(width, 4), width, height);
             if (kind == KIND_0 || kind == KIND_2) {
                 texture->flags |= TEX_TRANSLUCENT;
             }
         }
         if (format == TEX_RGBA16) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_IM_SIZ_16b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_IM_SIZ_16b, TILE_LINE(width, 2),
                          width * height - 1, DXT(width, 2), width, height);
             if (kind == KIND_0 || kind == KIND_2) {
                 texture->flags |= TEX_TRANSLUCENT;
@@ -152,12 +152,12 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
             }
         }
         if (format == TEX_IA16) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_16b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_16b, TILE_LINE(width, 2),
                          width * height - 1, DXT(width, 2), width, height);
             texture->flags |= TEX_TRANSLUCENT;
         }
         if (format == TEX_IA8) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_8b, (width + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_8b, TILE_LINE(width, 1),
                          ((width * height + 1) >> 1) - 1, DXT(width, 1), width, height);
             texture->flags |= TEX_TRANSLUCENT;
         }
@@ -167,7 +167,7 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
             texture->flags |= TEX_TRANSLUCENT;
         }
         if (format == TEX_I8) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_I, G_IM_SIZ_16b, G_IM_SIZ_8b, (width + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_I, G_IM_SIZ_16b, G_IM_SIZ_8b, TILE_LINE(width, 1),
                          ((width * height + 1) >> 1) - 1, DXT(width, 1), width, height);
         }
         if (format == TEX_I4) {
@@ -177,14 +177,14 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
         texture->cmdCount = dlist - texture->cmd;
     } else {
         if (format == TEX_RGBA32) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_IM_SIZ_32b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_32b, G_IM_SIZ_32b, TILE_LINE(width, 2),
                          width * height - 1, 0, width, height);
             if (kind == KIND_0 || kind == KIND_2) {
                 texture->flags |= TEX_TRANSLUCENT;
             }
         }
         if (format == TEX_RGBA16) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_IM_SIZ_16b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_RGBA, G_IM_SIZ_16b, G_IM_SIZ_16b, TILE_LINE(width, 2),
                          width * height - 1, 0, width, height);
             if (kind == KIND_0 || kind == KIND_2) {
                 texture->flags |= TEX_TRANSLUCENT;
@@ -201,12 +201,12 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
             }
         }
         if (format == TEX_IA16) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_16b, (width * 2 + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_16b, TILE_LINE(width, 2),
                          width * height - 1, 0, width, height);
             texture->flags |= TEX_TRANSLUCENT;
         }
         if (format == TEX_IA8) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_8b, (width + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_IA, G_IM_SIZ_16b, G_IM_SIZ_8b, TILE_LINE(width, 1),
                          ((width * height + 1) >> 1) - 1, 0, width, height);
             texture->flags |= TEX_TRANSLUCENT;
         }
@@ -216,7 +216,7 @@ void textureMakeCommands(Texture *texture, Gfx *cmd) {
             texture->flags |= TEX_TRANSLUCENT;
         }
         if (format == TEX_I8) {
-            gLoadTexture(dlist++, TEXELS, G_IM_FMT_I, G_IM_SIZ_16b, G_IM_SIZ_8b, (width + 7) >> 3,
+            gLoadTexture(dlist++, TEXELS, G_IM_FMT_I, G_IM_SIZ_16b, G_IM_SIZ_8b, TILE_LINE(width, 1),
                          ((width * height + 1) >> 1) - 1, 0, width, height);
         }
         if (format == TEX_I4) {

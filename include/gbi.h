@@ -423,6 +423,6 @@ typedef union {
 #define G_DMADL 0x07
 #define G_MW_BILLBOARD 0x02
 #define G_MW_MVPMATRIX 0x0a
-#define OS_K0_TO_PHYSICAL(x) ((u32)(x) + 0x80000000)
+#define OS_K0_TO_PHYSICAL(x) ((u32) ((char *) (x) - 0x80000000))
 
 #endif

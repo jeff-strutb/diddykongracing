@@ -382,7 +382,9 @@ def linked(obj, addr, name, local):
         if r:
             typ, si, add, lo = r
             sy, sec = obj.syms[si], obj.secname(si)
-            if sec and sec != '.text' and sy['shndx'] in base:
+            if typ in (5, 6) and sec in ('.bss', '.data', '.sbss', '.sdata') and obj.static(si, add) is not None:
+                t = obj.static(si, add)
+            elif sec and sec != '.text' and sy['shndx'] in base:
                 t = base[sy['shndx']] + (sy['value'] if sy['type'] != 3 else 0) + add
             else:
                 n = sy['name']

@@ -23,10 +23,13 @@
 #define MARK_FREE 0x5000
 #define MARK_FULL -21931
 
+/* how far apart two numbers are */
+#define GAP(a, b) (((b) <= (a)) ? (a) - (b) : -((a) - (b)))
+
 /* 0x180 bytes */
 typedef struct {
     u8 type;                    /* 0x000 */
-    Vec3f points[LINE_POINTS];  /* 0x004 */
+    f32 points[LINE_POINTS * 3]; /* 0x004  x, y, z of each */
     s32 soundId;                /* 0x16C */
     s32 range;                  /* 0x170 */
     u8 volume;                  /* 0x174 */
@@ -41,7 +44,7 @@ typedef struct {
 /* 0xC0 bytes */
 typedef struct {
     u8 reverb;                  /* 0x00  0: not used */
-    Vec3f points[REVERB_POINTS]; /* 0x04 */
+    f32 points[REVERB_POINTS * 3]; /* 0x04 */
     s8 last;                    /* 0xB8 */
     f32 length;                 /* 0xBC  worked out when first wanted */
 } ReverbLine;
@@ -83,7 +86,7 @@ void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraC
 
 void audioLinesReset(void);
 s32 soundPanAt(f32 dx, f32 dz, s32 yaw);
-s32 lineNearest(f32 x, f32 y, f32 z, Vec3f *segment, f32 *nearX, f32 *nearY, f32 *nearZ);
+s32 lineNearest(f32 x, f32 y, f32 z, f32 *segment, f32 *nearX, f32 *nearY, f32 *nearZ);
 void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 volume, u16 range, u8 squared,
                    u8 pitch, u8 priority, SoundPoint **owner);
 s32 audioLineIsWhole(u8 line);
@@ -91,7 +94,7 @@ s32 reverbLineIsWhole(u8 line);
 void soundSetReverbAt(SoundState *state, f32 x, f32 y, f32 z);
 u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z);
 void soundPointRemove(s32 index);
-void lineDraw(Gfx **dList, Vertex **vtx, Triangle **tri, Vec3f *segment, u8 r, u8 g, u8 b);
+void lineDraw(Gfx **dList, Vertex **vtx, Triangle **tri, f32 *segment, u8 r, u8 g, u8 b);
 
 /* @implements 0x80008040 us audioLinesInit
    WHAT IT DOES: makes the sound points and empties the lines
@@ -134,7 +137,7 @@ void lineJinglesAllow(void) {
     gLineJinglesOff = FALSE;
 }
 
-/* @draft 0x80008174 us audioLinesReset
+/* @implements 0x80008174 us audioLinesReset
    WHAT IT DOES: stops and removes all points and lines
    HOW: every point into the free ones, every line's points far away
    WAITS: no
@@ -143,11 +146,13 @@ void audioLinesReset(void) {
     s32 i;
     s32 j;
     SoundPoint *point;
+    f32 *place;
+    SoundPoint *next;
 
-    point = gSoundPointPool;
+    next = gSoundPointPool;
     for (gSoundPointsFree = 0; gSoundPointsFree < POINTS; gSoundPointsFree++) {
-        gSoundPointsUnused[gSoundPointsFree] = point;
-        point++;
+        gSoundPointsUnused[gSoundPointsFree] = next;
+        next++;
     }
     gSoundPointsFree--;
     for (i = 0; i < gSoundPointCount; i++) {
@@ -169,33 +174,35 @@ void audioLinesReset(void) {
             gSoundLines[i].handle = NULL;
         }
         gSoundLines[i].last = -1;
+        place = gSoundLines[i].points;
         for (j = 0; j < LINE_POINTS; j++) {
-            gSoundLines[i].points[j].x = FAR_AWAY;
-            gSoundLines[i].points[j].y = FAR_AWAY;
-            gSoundLines[i].points[j].z = FAR_AWAY;
+            *place++ = FAR_AWAY;
+            *place++ = FAR_AWAY;
+            *place++ = FAR_AWAY;
         }
     }
     for (i = 0; i < LINES; i++) {
         gReverbLines[i].last = -1;
         gReverbLines[i].reverb = 0;
         gReverbLines[i].length = 0.0f;
+        place = gReverbLines[i].points;
         for (j = 0; j < REVERB_POINTS; j++) {
-            gReverbLines[i].points[j].x = FAR_AWAY;
-            gReverbLines[i].points[j].y = FAR_AWAY;
-            gReverbLines[i].points[j].z = FAR_AWAY;
+            *place++ = FAR_AWAY;
+            *place++ = FAR_AWAY;
+            *place++ = FAR_AWAY;
         }
     }
     gLineJinglesOff = FALSE;
 }
 
-/* @draft 0x80008438 us audioLinesUpdate
+/* @implements 0x80008438 us audioLinesUpdate
    WHAT IT DOES: a frame of all points and lines, then the racers' engines
    HOW: a point is as loud as the camera nearest to it hears it; a line by its nearest place, its
         pan the mean of its pieces' pans by their nearness; the loudest jingle line plays
    WAITS: no
    entry: the racers and their count or 0, the ticks; exit: nothing */
 void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
-    f32 ratio;
+    s32 side;
     s32 i;
     s32 j;
     s32 k;
@@ -217,16 +224,15 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
     SoundPoint *point;
     s32 pans[LINE_POINTS];
     s32 weights[LINE_POINTS - 1];
-    Vec3f *segment;
+    f32 *segment;
     s32 cameraCount;
     Camera *cameras;
     f32 pitch;
     f32 dx;
-    f32 dy;
+    f32 ratio;                          /* also how far a point is in y */
     f32 dz;
     f32 pointPitch;
     f32 closest;
-    Camera *camera;
 
     jingleVolume = 0;
     cameraCount = cameraSetLayout(cameraGetLayout());
@@ -237,9 +243,9 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
         if (point->flags & POINT_ONE_SHOT) {
             if (cameraCount == 1) {
                 dx = point->x - cameras->trans.x;
-                dy = point->y - cameras->trans.y;
+                ratio = point->y - cameras->trans.y;
                 dz = point->z - cameras->trans.z;
-                distance = sqrtf(dx * dx + dy * dy + dz * dz);
+                distance = sqrtf(dx * dx + ratio * ratio + dz * dz);
                 if (distance < point->range && !point->near) {
                     if (point->handle == NULL && (!point->played || !(point->flags & POINT_REMOVED))) {
                         soundPlayRaw(point->soundId, &point->handle);
@@ -249,11 +255,11 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                         pitch = point->pitch / 100.0f;
                         soundSend(point->handle, SOUND_EVT_VOLUME, point->volume << 8);
                         soundSend(point->handle, SOUND_EVT_PITCH, *(u32 *) &pitch);
-                        pan = soundPanAt(dx, dz, cameras->trans.yaw);
+                        side = soundPanAt(dx, dz, cameras->trans.yaw);
                         if (cameraCount != 1) {
-                            pan = AL_PAN_CENTER;
+                            side = AL_PAN_CENTER;
                         }
-                        soundSend(point->handle, SOUND_EVT_PAN, pan);
+                        soundSend(point->handle, SOUND_EVT_PAN, side);
                         soundSetReverbAt(point->handle, point->x, point->y, point->z);
                         soundSetPriority(point->handle, point->priority);
                     }
@@ -263,11 +269,11 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                 }
             }
         } else {
-            for (j = 0, camera = cameras; j < cameraCount; j++, camera++) {
-                dx = point->x - camera->trans.x;
-                dy = point->y - camera->trans.y;
-                dz = point->z - camera->trans.z;
-                distance = sqrtf(dx * dx + dy * dy + dz * dz);
+            for (j = 0; j < cameraCount; j++) {
+                dx = point->x - cameras[j].trans.x;
+                ratio = point->y - cameras[j].trans.y;
+                dz = point->z - cameras[j].trans.z;
+                distance = sqrtf(dx * dx + ratio * ratio + dz * dz);
                 if (distance < point->range) {
                     if (!point->squared) {
                         level = (1.0f - (f32) distance / (f32) point->range) * point->volume;
@@ -277,19 +283,19 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                     }
                     if (volume < level) {
                         volume = level;
-                        pan = soundPanAt(dx, dz, camera->trans.yaw);
+                        pan = soundPanAt(dx, dz, cameras[j].trans.yaw);
                     }
                 }
             }
             if (volume < point->minVolume) {
                 closest = 999999.0f;
-                for (j = 0, camera = cameras; j < cameraCount; j++, camera++) {
-                    dx = point->x - camera->trans.x;
-                    dy = point->y - camera->trans.y;
-                    dz = point->z - camera->trans.z;
-                    distance = sqrtf(dx * dx + dy * dy + dz * dz);
+                for (j = 0; j < cameraCount; j++) {
+                    dx = point->x - cameras[j].trans.x;
+                    ratio = point->y - cameras[j].trans.y;
+                    dz = point->z - cameras[j].trans.z;
+                    distance = sqrtf(dx * dx + ratio * ratio + dz * dz);
                     if (distance < closest) {
-                        pan = soundPanAt(dx, dz, camera->trans.yaw);
+                        pan = soundPanAt(dx, dz, cameras[j].trans.yaw);
                         closest = distance;
                     }
                 }
@@ -336,7 +342,7 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                     if (distances[k] < nearest) {
                         nearest = distances[k];
                     }
-                    segment++;
+                    segment += 3;
                     total += distances[k];
                 }
                 if (!line->squared) {
@@ -351,8 +357,7 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                         pan = pans[0];
                     } else {
                         weightSum = 0;
-                        pan = 0;
-                        for (k = 0; k < line->last; k++) {
+                        for (k = 0, pan = 0; k < line->last; k++) {
                             weights[k] = total - distances[k];
                             weightSum += weights[k];
                         }
@@ -442,15 +447,15 @@ s32 soundPanAt(f32 dx, f32 dz, s32 yaw) {
     return pan;
 }
 
-/* @draft 0x800092A8 us lineNearest
+/* @implements 0x800092A8 us lineNearest
    WHAT IT DOES: finds the place of a piece of line nearest to a point
    HOW: the point's foot on the line, or the end beyond which it lies
    WAITS: no
    entry: the point, the piece's two ends; exit: the place, and the distance to it */
-s32 lineNearest(f32 x, f32 y, f32 z, Vec3f *segment, f32 *nearX, f32 *nearY, f32 *nearZ) {
-    f32 fromX;
-    f32 fromY;
-    f32 fromZ;
+s32 lineNearest(f32 x, f32 y, f32 z, f32 *segment, f32 *nearX, f32 *nearY, f32 *nearZ) {
+    f32 dx;
+    f32 dy;
+    f32 dz;
     f32 x1;
     f32 y1;
     f32 z1;
@@ -459,16 +464,13 @@ s32 lineNearest(f32 x, f32 y, f32 z, Vec3f *segment, f32 *nearX, f32 *nearY, f32
     f32 z2;
     f32 t;
     f32 distance;
-    f32 dx;
-    f32 dy;
-    f32 dz;
 
-    x1 = segment[0].x;
-    y1 = segment[0].y;
-    z1 = segment[0].z;
-    x2 = segment[1].x;
-    y2 = segment[1].y;
-    z2 = segment[1].z;
+    x1 = segment[0];
+    y1 = segment[1];
+    z1 = segment[2];
+    x2 = segment[3];
+    y2 = segment[4];
+    z2 = segment[5];
     dx = x2 - x1;
     dy = y2 - y1;
     dz = z2 - z1;
@@ -482,26 +484,20 @@ s32 lineNearest(f32 x, f32 y, f32 z, Vec3f *segment, f32 *nearX, f32 *nearY, f32
         *nearX = x1;
         *nearY = y1;
         *nearZ = z1;
-        fromX = x1 - x;
-        fromY = y1 - y;
-        fromZ = z1 - z;
-        distance = sqrtf(fromX * fromX + fromY * fromY + fromZ * fromZ);
+        distance = sqrtf((x1 - x) * (x1 - x) + (y1 - y) * (y1 - y)
+                         + (z1 - z) * (z1 - z));
     } else if (t > 1.0f) {
         *nearX = x2;
         *nearY = y2;
         *nearZ = z2;
-        fromX = x2 - x;
-        fromY = y2 - y;
-        fromZ = z2 - z;
-        distance = sqrtf(fromX * fromX + fromY * fromY + fromZ * fromZ);
+        distance = sqrtf((x2 - x) * (x2 - x) + (y2 - y) * (y2 - y)
+                         + (z2 - z) * (z2 - z));
     } else {
         *nearX = t * dx + x1;
         *nearY = t * dy + y1;
         *nearZ = t * dz + z1;
-        fromX = *nearX - x;
-        fromY = *nearY - y;
-        fromZ = *nearZ - z;
-        distance = sqrtf(fromX * fromX + fromY * fromY + fromZ * fromZ);
+        distance = sqrtf((*nearX - x) * (*nearX - x) + (*nearY - y) * (*nearY - y)
+                         + (*nearZ - z) * (*nearZ - z));
     }
     return distance;
 }
@@ -592,7 +588,7 @@ void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 
     }
 }
 
-/* @draft 0x800098A4 us audioLineAdd
+/* @implements 0x800098A4 us audioLineAdd
    WHAT IT DOES: sets one point of an audio line
    HOW: the first point brings the line's sound along
    WAITS: no
@@ -603,9 +599,9 @@ void audioLineAdd(u8 type, u16 soundId, f32 x, f32 y, f32 z, u8 minVolume, u8 vo
 
     if (line < LINES && point < LINE_POINTS) {
         audioLine = &gSoundLines[line];
-        audioLine->points[point].x = x;
-        audioLine->points[point].y = y;
-        audioLine->points[point].z = z;
+        audioLine->points[point * 3] = x;
+        audioLine->points[point * 3 + 1] = y;
+        audioLine->points[point * 3 + 2] = z;
         if (point == 0) {
             audioLine->type = type;
             audioLine->soundId = soundId;
@@ -622,7 +618,7 @@ void audioLineAdd(u8 type, u16 soundId, f32 x, f32 y, f32 z, u8 minVolume, u8 vo
     }
 }
 
-/* @draft 0x80009968 us reverbLineAdd
+/* @implements 0x80009968 us reverbLineAdd
    WHAT IT DOES: sets one point of a reverb line
    HOW: the first point brings the reverb along
    WAITS: no
@@ -632,9 +628,9 @@ void reverbLineAdd(f32 x, f32 y, f32 z, u8 reverb, u8 line, u8 point) {
 
     if (line < LINES && point < REVERB_POINTS) {
         reverbLine = &gReverbLines[line];
-        reverbLine->points[point].x = x;
-        reverbLine->points[point].y = y;
-        reverbLine->points[point].z = z;
+        reverbLine->points[point * 3] = x;
+        reverbLine->points[point * 3 + 1] = y;
+        reverbLine->points[point * 3 + 2] = z;
         if (point == 0) {
             reverbLine->reverb = reverb;
         }
@@ -658,7 +654,7 @@ s32 audioLineIsWhole(u8 line) {
 
     whole = TRUE;
     whichLine = &gSoundLines[line];
-    point = &whichLine->points[0].x;
+    point = whichLine->points;
     if (whichLine->last <= 0) {
         return FALSE;
     }
@@ -685,7 +681,7 @@ s32 reverbLineIsWhole(u8 line) {
 
     whole = TRUE;
     whichLine = &gReverbLines[line];
-    point = &whichLine->points[0].x;
+    point = whichLine->points;
     if (whichLine->last <= 0) {
         return FALSE;
     }
@@ -707,7 +703,7 @@ void soundSetReverbAt(SoundState *state, f32 x, f32 y, f32 z) {
     s32 i;
     s32 k;
     ReverbLine *line;
-    Vec3f *segment;
+    f32 *segment;
     f32 nearX;
     f32 nearY;
     f32 nearZ;
@@ -741,7 +737,7 @@ void soundSetReverbAt(SoundState *state, f32 x, f32 y, f32 z) {
                         }
                     }
                 }
-                segment++;
+                segment += 3;
             }
         }
     }
@@ -750,7 +746,7 @@ void soundSetReverbAt(SoundState *state, f32 x, f32 y, f32 z) {
     }
 }
 
-/* @draft 0x80009D6C us reverbLineLevel
+/* @implements 0x80009D6C us reverbLineLevel
    WHAT IT DOES: gives a reverb line's strength at a place on it
    HOW: full from 300 of its nearer end on, less towards the end; the line's length is worked out once
    WAITS: no
@@ -772,29 +768,29 @@ u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z) {
     f32 dz;
     f32 length;
     f32 along;
-    Vec3f *point;
+    f32 *point;
     u8 found;
 
     if (line->length == 0.0f) {
         point = line->points;
         for (count = 0.0f; count < line->last; count += 1.0f) {
-            dx = point[1].x - point[0].x;
-            dy = point[1].y - point[0].y;
-            dz = point[1].z - point[0].z;
+            dx = point[3] - point[0];
+            dy = point[4] - point[1];
+            dz = point[5] - point[2];
             line->length += sqrtf(dx * dx + dy * dy + dz * dz);
-            point++;
+            point += 3;
         }
     }
     point = line->points;
     along = 0.0f;
     found = FALSE;
-    do {
-        x1 = point[0].x;
-        y1 = point[0].y;
-        z1 = point[0].z;
-        x2 = point[1].x;
-        y2 = point[1].y;
-        z2 = point[1].z;
+    while (!found) {
+        x1 = point[0];
+        y1 = point[1];
+        z1 = point[2];
+        x2 = point[3];
+        y2 = point[4];
+        z2 = point[5];
         dx = x2 - x1;
         dy = y2 - y1;
         dz = z2 - z1;
@@ -809,25 +805,17 @@ u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z) {
             } else {
                 t = 0.0f;
             }
-            onLine = dy * t + y1;
-            offset = (y <= onLine) ? onLine - y : -(onLine - y);
-            if (offset < 2.0f) {
-                onLine = dz * t + z1;
-                offset = (z <= onLine) ? onLine - z : -(onLine - z);
-                if (offset < 2.0f) {
-                    found = TRUE;
-                    along += t * length;
-                } else {
-                    along += length;
-                }
+            if (GAP(dy * t + y1, y) < 2.0f && GAP(dz * t + z1, z) < 2.0f) {
+                found = TRUE;
+                along += t * length;
             } else {
                 along += length;
             }
         } else {
             along += length;
         }
-        point++;
-    } while (!found);
+        point += 3;
+    }
     if (line->length / 2 < along) {
         along = line->length - along;
     }
@@ -837,7 +825,7 @@ u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z) {
     return line->reverb;
 }
 
-/* @draft 0x8000A184 us audioLinesDraw
+/* @implements 0x8000A184 us audioLinesDraw
    WHAT IT DOES: draws all lines, sounds yellow and reverbs purple (unreached)
    HOW: a flat strip for each piece
    WAITS: no
@@ -845,23 +833,27 @@ u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z) {
 void audioLinesDraw(Gfx **dList, Vertex **vtx, Triangle **tri) {
     s32 i;
     s32 j;
-    Vec3f *segment;
+    f32 *segment;
+    AudioLine *line;
+    ReverbLine *reverbLine;
 
     for (i = 0; i < LINES; i++) {
+        line = &gSoundLines[i];
+        segment = gSoundLines[i].points;
         if (gSoundLines[i].soundId != 0) {
-            segment = gSoundLines[i].points;
-            for (j = 0; j < gSoundLines[i].last; j++) {
+            for (j = 0; j < line->last; j++) {
                 lineDraw(dList, vtx, tri, segment, 255, 255, 0);
-                segment++;
+                segment += 3;
             }
         }
     }
     for (i = 0; i < LINES; i++) {
+        reverbLine = &gReverbLines[i];
+        segment = gReverbLines[i].points;
         if (gReverbLines[i].reverb != 0) {
-            segment = gReverbLines[i].points;
-            for (j = 0; j < gReverbLines[i].last; j++) {
+            for (j = 0; j < reverbLine->last; j++) {
                 lineDraw(dList, vtx, tri, segment, 255, 0, 255);
-                segment++;
+                segment += 3;
             }
         }
     }
@@ -893,7 +885,7 @@ void soundPointRemove(s32 index) {
    HOW: its first end in the colour, its second white
    WAITS: no
    entry: the lists, the piece's two ends, the colour; exit: the lists moved on */
-void lineDraw(Gfx **dList, Vertex **vtx, Triangle **tri, Vec3f *segment, u8 r, u8 g, u8 b) {
+void lineDraw(Gfx **dList, Vertex **vtx, Triangle **tri, f32 *segment, u8 r, u8 g, u8 b) {
     Gfx *gfx;
     Vertex *v;
     Triangle *t;
@@ -904,12 +896,12 @@ void lineDraw(Gfx **dList, Vertex **vtx, Triangle **tri, Vec3f *segment, u8 r, u
     s16 y2;
     s16 z2;
 
-    x1 = segment[0].x;
-    y1 = segment[0].y;
-    z1 = segment[0].z;
-    x2 = segment[1].x;
-    y2 = segment[1].y;
-    z2 = segment[1].z;
+    x1 = segment[0];
+    y1 = segment[1];
+    z1 = segment[2];
+    x2 = segment[3];
+    y2 = segment[4];
+    z2 = segment[5];
     gfx = *dList;
     v = *vtx;
     t = *tri;

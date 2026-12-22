@@ -51,7 +51,7 @@ void guMtxXFMF(MtxF mtx, f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ);
 void hoverTakeHit(Object *obj, Racer *racer);
 f32 hoverFloat(Object *obj, Racer *racer, Vec3f *normal, s8 surface, s32 updateRate, s32 steer, f32 slide);
 
-/* @draft 0x80046524 us hoverUpdate
+/* @implements 0x80046524 us hoverUpdate
    WHAT IT DOES: moves a racer in a hovercraft for one frame
    HOW: works the pedals, the turn, the drag and the slide out into a velocity, moves by that, keeps
         the craft on top of water, lets it hit the level and other objects, and takes the true
@@ -76,18 +76,22 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     f32 part;
     f32 offX;
     f32 offZ;
+    f32 unusedD;
     Vec3f normal;
     f32 amount;
     f32 grip;
     f32 lean;
-    s32 steer;
-    s32 old;
+    s32 steer;                  /* also a counter, and an angle as it was before */
     BoostFlame *flame;
     Object *fan;
+    s32 unusedA[3];             /* the frame has room for these and the next two */
     s8 topSurface;
+    s8 water;
     s8 slowWheels;
+    s32 unusedB;
     MtxF mtx;
     s8 bumped;
+    s32 unusedC[2];
 
     if (racersAreMixed()) {
         updateRateF *= 1.15;
@@ -198,9 +202,9 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             racer->airZipperHit = 0;
             rumbleStart(racer->playerIndex, 8);
         } else {
-            obj->velX *= 0.75;
-            obj->velY *= 0.75;
-            obj->velZ *= 0.75;
+            obj->velX *= .75;
+            obj->velY *= .75;
+            obj->velZ *= .75;
         }
     }
 
@@ -220,7 +224,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
     if (racer->trickRest != 0) {
         racer->drawYaw -= racer->drawYaw >> 3;
-        if (racer->drawYaw > -16 && racer->drawYaw < 16) {
+        if (racer->drawYaw < 16 && racer->drawYaw > -16) {
             racer->trickRest = 0;
         }
         gRacerStickX = 0;
@@ -253,17 +257,17 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         racer->groundRoll -= racer->groundRoll * updateRate >> 6;
     }
     if (racer->trickState != 0) {
-        old = racer->drawYaw;
+        steer = racer->drawYaw;
         racer->trickRest = 0;
         if (racer->trickState > 0) {
             racer->drawYaw += racer->trickState * 179 * updateRate;
-            if (old < -0x1000 && racer->drawYaw >= -0x1000) {
+            if (steer < -0x1000 && racer->drawYaw >= -0x1000) {
                 racer->spins--;
             }
         }
         if (racer->trickState < 0) {
             racer->drawYaw -= racer->trickState * 179 * updateRate;
-            if (old > 0x1000 && racer->drawYaw <= 0x1000) {
+            if (steer > 0x1000 && racer->drawYaw <= 0x1000) {
                 racer->spins++;
             }
         }
@@ -291,14 +295,16 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     guMtxXFMF(mtx, 1.0f, 0.0f, 0.0f, &racer->sideX, &racer->sideY, &racer->sideZ);
     if (racer->holder == NULL) {
         obj->animationId = 0;
-        value = 40 - (racer->steering >> 1);
-        if (value < 0) {
-            value = 0;
+        i = racer->steering;
+        i >>= 1;
+        i = 40 - i;
+        if (i < 0) {
+            i = 0;
         }
-        if (value > 73) {
-            value = 73;
+        if (i > 73) {
+            i = 73;
         }
-        obj->animFrame = value;
+        obj->animFrame = i;
     }
 
     /* How well it accelerates at this speed: a table with one value for each unit */
@@ -311,7 +317,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
     i = accel;
     part = accel - i;
-    accel = gRacerStats[i] * (1.0 - part) + gRacerStats[i + 1] * part;
+    accel = gRacerStats[i + 1] * part + gRacerStats[i] * (1.0 - part);
     gRacerGravity *= 0.75;
     if (racer->wheelsDown >= 3) {
         obj->velY -= gRacerGravity * 0.5 * updateRateF;
@@ -331,11 +337,12 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     amount = (steer << 3) * updateRate;
     speed = amount;
     if (gRacerStickY < 0) {
-        part = -gRacerStickY;
-        speed = amount * (1.0 + part / 112.0);
-        accel *= 1.0 - part / 300.0;
+        slide = -gRacerStickY;
+        speed = amount * (1.0 + slide / 112.0);
+        accel *= 1.0 - slide / 300.0;
     }
-    racer->heading -= (s32) (speed * gRacerHandling);
+    speed *= gRacerHandling;
+    racer->heading -= (s16) speed;
     if (racer->wheelsDown == 0 && racer->waterDepth == 0.0) {
         if (obj->velY < 0.0f) {
             racer->airState += updateRate;
@@ -348,13 +355,12 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     /* What the wheels stand on */
     topSurface = 0;
     slowWheels = 0;
-    for (i = 0; i < 4; i++) {
-        value = (&racer->wheelSurfaces)[i];
-        if (value != NO_SURFACE) {
-            if (topSurface < value) {
-                topSurface = value;
+    for (steer = 0; steer < 4; steer++) {
+        if ((&racer->wheelSurfaces)[steer] != NO_SURFACE) {
+            if (topSurface < (&racer->wheelSurfaces)[steer]) {
+                topSurface = (&racer->wheelSurfaces)[steer];
             }
-            if (value == SURFACE_SLOW) {
+            if ((&racer->wheelSurfaces)[steer] == SURFACE_SLOW) {
                 slowWheels++;
             }
         }
@@ -374,7 +380,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
                 racerPlaySound(obj, 175);
                 obj->particleFlags |= 0x30;
             }
-            amount = (f32) racer->airState - 5.0f;
+            amount = racer->airState;
+            amount -= 5.0f;
             if (amount > 0.0f && racer->holder == NULL) {
                 racer->stretchWanted = 1.0 - amount * 0.02;
             }
@@ -387,7 +394,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             throttle = 1.0f;
             brake = 0.0f;
             if (accel != 0.0) {
-                accel = 2.0f;
+                accel = 2;
             }
             racer->boostTime -= updateRate;
         }
@@ -426,7 +433,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             part = 8.0f;
         }
         part *= 0.125;
-        racer->cameraYaw += (s32) (angle * part * 0.75) * updateRate >> 4;
+        angle = angle * part * 0.75;
+        racer->cameraYaw += angle * updateRate >> 4;
         angle = (0x8000 - racer->cameraYaw) - (racer->heading & 0xFFFF);
         WRAP_ANGLE(angle);
         if (amount > 10.0) {
@@ -442,7 +450,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     grip = 1.0f;
     angle = (0x8000 - racer->heading) - (racer->cameraYaw & 0xFFFF);
     WRAP_ANGLE(angle);
-    racer->cameraYaw += (s32) ((f32) angle * 1.75 * grip) * updateRate >> 6;
+    angle = (f32) angle * 1.75 * grip;
+    racer->cameraYaw += angle * updateRate >> 6;
 
     /* The velocity */
     if (racer->airZipperHit == 0) {
@@ -492,13 +501,12 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             obj->velY += racer->backY * part + racer->sideY * amount;
             obj->velZ += racer->backZ * part + racer->sideZ * amount;
         }
-        speed = racer->forwardSpeed;
-        across = speed * speed;
-        if (speed < 0.0f) {
+        across = racer->forwardSpeed * racer->forwardSpeed;
+        if (racer->forwardSpeed < 0.0f) {
             across = -across;
         }
         if (across < 1.0f && !(gRacerButtons & BUTTON_A)) {
-            slide = speed * drag * 8.0f;
+            slide = racer->forwardSpeed * drag * 8.0f;
         } else {
             slide = across * drag;
         }
@@ -522,10 +530,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 
     /* The move: it turns about a point behind its middle */
-    amount = offX;
-    speed = offZ;
-    amount += racer->backX * 10.0f * lean;
-    speed += racer->backZ * 10.0f * lean;
+    offX += racer->backX * 10.0f * lean;
+    offZ += racer->backZ * 10.0f * lean;
     if (racer->holder == NULL) {
         slide = obj->velX;
         across = obj->velZ;
@@ -545,12 +551,10 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
                 across = 0.0f;
             }
         } else {
-            amount += racer->boxPushX * updateRateF;
-            speed += racer->boxPushZ * updateRateF;
+            offX += racer->boxPushX * updateRateF;
+            offZ += racer->boxPushZ * updateRateF;
         }
-        offZ = speed;
-        offX = amount;
-        if (objectMove(obj, slide * updateRateF + amount, obj->velY * updateRateF, across * updateRateF + speed)
+        if (objectMove(obj, slide * updateRateF + offX, obj->velY * updateRateF, across * updateRateF + offZ)
             && gRacerPlayer != -1) {
             bumped = TRUE;
         }
@@ -569,10 +573,9 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 
     /* Water carries it: waterDepth is how deep it is in */
-    height = -10000.0f;
     speed = 5.0f;
-    slowWheels = surfaceFindWater(obj->trans.y, &height, &normal);
-    if (slowWheels != 0) {
+    height = -10000.0f;
+    if ((water = surfaceFindWater(obj->trans.y, &height, &normal)) != 0) {
         speed = racer->forwardSpeed;
         if (speed < 0.0f) {
             speed = -speed;
@@ -583,8 +586,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         speed *= 0.8;
         amount = obj->trans.y - speed;
         if (amount < height) {
-            racer->floatTime = 5;
             racer->waterDepth = height - amount;
+            racer->floatTime = 5;
         } else {
             racer->waterDepth = 0.0f;
         }
@@ -605,7 +608,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (gRacerButtons & BUTTON_R) {
             steer = gRacerStickX << 1;
         }
-        hoverFloat(obj, racer, &normal, slowWheels, updateRate, steer, 1.0f);
+        hoverFloat(obj, racer, &normal, water, updateRate, steer, 1.0f);
     }
     if (racer->waterDepth > 0.0) {
         obj->trans.y += racer->waterDepth * racer->buoyancy;
@@ -624,8 +627,10 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
     racer->bounceTime = steer;
     amount = 1.0f / updateRateF;
-    obj->velX = ((obj->trans.x - (prevX + offX)) - gRacerPushX) * amount;
-    obj->velZ = ((obj->trans.z - (prevZ + offZ)) - gRacerPushZ) * amount;
+    slide = ((obj->trans.x - (prevX + offX)) - gRacerPushX) * amount;
+    across = ((obj->trans.z - (prevZ + offZ)) - gRacerPushZ) * amount;
+    obj->velX = slide;
+    obj->velZ = across;
     obj->velY = (obj->trans.y - prevY) * amount;
     racer->cameraSpeedZoom -= (racer->cameraSpeedZoom + racer->forwardSpeed * 0.05) * 0.125;
     if (racer->waterDepth > 0.0 && racer->hopPause == 0 && obj->velY > 4.0) {
@@ -669,7 +674,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
     if (gRacerPlayer != -1 && racer->boostTime == 0 && gRacerViews < 2) {
         flame = (BoostFlame *) assetGet(20);
-        flame += racer->racerIndex;
+        flame = &flame[racer->racerIndex];
         steer = ((racer->boostKind & 4) >> 2) + 10;
         if (steer > 10) {
             if (flame->state > 0 || flame->strength > 0.0) {
@@ -700,12 +705,14 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     mtxFromInverse(&mtx, &gRacerTransform);
     guMtxXFMF(mtx, obj->velX, obj->velY, obj->velZ, &racer->sideSpeed, &racer->upSpeed, &racer->forwardSpeed);
     if (racer->wheelsDown == 0 && racer->floatTime == 0) {
-        angle = ((-gRacerStickY << 6) & 0xFFFF) - (obj->trans.pitch & 0xFFFF);
+        steer = -gRacerStickY;
+        angle = ((steer << 6) & 0xFFFF) - (obj->trans.pitch & 0xFFFF);
         WRAP_ANGLE(angle);
         obj->trans.pitch += angle >> 2;
-        angle = -(racer->groundRoll & 0xFFFF);
-        WRAP_ANGLE(angle);
-        racer->groundRoll += angle * updateRate >> 4;
+        i = -(racer->groundRoll & 0xFFFF);
+        WRAP_ANGLE(i);
+        i *= updateRate;
+        racer->groundRoll += i >> 4;
     }
 
     /* The hop. hopPause: the time until the next */
@@ -724,7 +731,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         } else {
             obj->velY += 3.5;
         }
-        racer->hopPause = (s32) (f32) (obj->velY * 2.0 / gRacerGravity) + 1;
+        amount = obj->velY * 2.0 / gRacerGravity;
+        racer->hopPause = (s32) amount + 1;
     }
     if (racer->hopPause > 0) {
         racer->hopPause -= updateRate;
@@ -736,8 +744,8 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
     if (obj->attach->count == 1) {
         fan = obj->attach->objects[0];
-        fan->modelIndex++;
         fan->trans.yaw = gRacerStickX * 20 + 0x4000;
+        fan->modelIndex++;
         fan->modelIndex &= 1;
     }
     racerSetCameraMode(obj, racer, 4, updateRateF);
@@ -803,7 +811,7 @@ void hoverTakeHit(Object *obj, Racer *racer) {
     racer->hitKind = 0;
 }
 
-/* @draft 0x80048E64 us hoverUpdateCamera
+/* @implements 0x80048E64 us hoverUpdateCamera
    WHAT IT DOES: puts the camera behind a hovercraft
    HOW: a distance and a height by the number of screens and the camera's zoom, more when it speeds
         up and less when it brakes, both followed by an eighth a frame; shifted sideways by the slide
@@ -821,9 +829,9 @@ void hoverUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
     f32 z;
     f32 amount;
     f32 sine;
-    f32 boost;
+    f32 slide;                  /* unused, but the frame has its room */
     f32 brake;
-    f32 slide;
+    f32 boost;
     s32 basePitch;
 
     basePitch = 0x400;
@@ -831,9 +839,9 @@ void hoverUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
     height = 65.0f;
     views = cameraGetLayout();
     if (views == 1) {
-        basePitch = 0x280;
         distance = 200.0f;
         height = 51.0f;
+        basePitch = 0x280;
     } else if (views > 1) {
         distance = 130.0f;
         height = 50.0f;
@@ -904,10 +912,10 @@ void hoverUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
     amount = 1.0 - gCameraFlight / 10240.0f;
     x -= racer->backX * 10.0f * amount;
     z -= racer->backZ * 10.0f * amount;
-    slide = racer->sideSpeed * 2;
-    racer->cameraSwing -= (racer->cameraSwing - slide) * 0.25;
-    slide = mathSinf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
-    gRacerCamera->trans.x = obj->trans.x + x + slide;
+    amount = racer->sideSpeed * 2;
+    racer->cameraSwing -= (racer->cameraSwing - amount) * 0.25;
+    amount = mathSinf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
+    gRacerCamera->trans.x = obj->trans.x + x + amount;
     amount = gRacerCamera->trans.y - (obj->trans.y + height);
     if (amount > 0.0f) {
         amount *= 0.5;
@@ -947,8 +955,8 @@ f32 hoverFloat(Object *obj, Racer *racer, Vec3f *normal, s8 surface, s32 updateR
     MtxF mtx;
     f32 tip;
     f32 rate;
-    s32 angle;
     s32 pitch;
+    s32 angle;
 
     rate = updateRate;
     if (surface == SURFACE_WATER) {

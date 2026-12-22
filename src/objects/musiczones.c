@@ -75,7 +75,7 @@ Object *objectFindKind62(void) {
     return NULL;
 }
 
-/* @draft 0x80018CE0 us musicZonesUpdate
+/* @implements 0x80018CE0 us musicZonesUpdate
    WHAT IT DOES: changes the music by where the only player's racer is
    HOW: near a fade point sets channels by the distance; notes a gate when the racer's way of this
    frame goes through its plane inside its box; near a change point sets which channels play. Then
@@ -98,14 +98,18 @@ void musicZonesUpdate(Object *obj, f32 oldX, f32 oldY, f32 oldZ, s32 updateRate)
     f32 after;
     f32 t;
     f32 place;
-    f32 near;
+    f32 range;
     Object *other;
     f32 dist;
     MusicFade *zone;
     MusicGate *gate;
     MusicChange *change;
+    Racer *racer;
+    u8 radius;
+    f32 unused[3];
 
-    if (obj->data.racer->playerIndex != 0) {
+    racer = obj->data.racer;
+    if (racer->playerIndex != 0) {
         return;
     }
     if (cameraGetLayout() != 0) {
@@ -122,12 +126,12 @@ void musicZonesUpdate(Object *obj, f32 oldX, f32 oldY, f32 oldZ, s32 updateRate)
                 zone = (MusicFade *) other->data.any;
                 if (dist < zone->far) {
                     if (musicGetPlaying() == zone->song) {
-                        near = zone->near;
-                        if (dist <= near) {
+                        if (dist <= zone->near) {
                             level = 0;
                         } else {
-                            dist -= near;
-                            level = 127.0f * dist / (zone->far - zone->near);
+                            dist -= zone->near;
+                            range = zone->far - zone->near;
+                            level = 127.0f * dist / range;
                         }
                         for (j = 0; j < CHANNELS; j++) {
                             switch (zone->channels[j]) {
@@ -186,7 +190,8 @@ void musicZonesUpdate(Object *obj, f32 oldX, f32 oldY, f32 oldZ, s32 updateRate)
                 dz = obj->trans.z - other->trans.z;
                 change = (MusicChange *) other->data.any;
                 dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                if (dist < change->radius * 4) {
+                radius = change->radius;
+                if (dist < radius * 4) {
                     if (change->channels != musicGetChannels()) {
                         if (musicGetPlaying() == change->song) {
                             musicSetChannels(change->channels);

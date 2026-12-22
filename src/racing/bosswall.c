@@ -13,7 +13,7 @@ extern u16 gBossWallSounds[];                /* this boss's voices, by twos */
 extern s8 gBossWallStage;
 extern s8 gBossWallStarted;
 
-/* @draft 0x8005D0D0 us bossWallUpdate
+/* @implements 0x8005D0D0 us bossWallUpdate
    WHAT IT DOES: moves the boss for a frame
    HOW: drives like a car; the animation follows the speed, or its steering before a checkpoint of
    kind 1; near the player it turns its head to him
@@ -27,8 +27,8 @@ void bossWallUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
     s16 head;
     f32 span;                   /* the animation's length; later the way to the player in x */
     f32 dz;
-    s32 turn;
-    s32 timer;
+    s32 lean;
+    s32 turn;                   /* the start timer while the car is driven; later the angle to the player */
     ModelInstance *instance;
     Checkpoint *point;
     s32 leans;
@@ -45,8 +45,8 @@ void bossWallUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
         actorStartTrack(130);
         racer->finished++;
     }
-    timer = *startTimer;
-    if (timer == TIMER_OFF) {
+    turn = *startTimer;
+    if (turn == TIMER_OFF) {
         gBossWallStage = 0;
     }
     if (racer->playerIndex == -1 && *startTimer != TIMER_OFF) {
@@ -64,7 +64,7 @@ void bossWallUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
         }
     }
     carUpdate(updateRate, updateRateF, obj, racer);
-    *startTimer = timer;
+    *startTimer = turn;
     racer->sideSpeed = 0.0f;
     racer->headYaw = head;
     obj->animationId = animation;
@@ -97,15 +97,16 @@ void bossWallUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
                     racer->animationPlace = 40.0f;
                 }
                 obj->animationId = ANIM_LEAN;
-                turn = racer->steering;
-                turn = 40 - turn * 2;
-                if (turn < 0) {
-                    turn = 0;
+                lean = racer->steering;
+                lean *= 2;
+                lean = 40 - lean;
+                if (lean < 0) {
+                    lean = 0;
                 }
-                if (turn > 73) {
-                    turn = 73;
+                if (lean > 73) {
+                    lean = 73;
                 }
-                racer->animationPlace += (turn - racer->animationPlace) * 0.25;
+                racer->animationPlace += (lean - racer->animationPlace) * 0.25;
                 racer->aiState = ANIM_LEAN;
             } else {
                 racer->aiState = ANIM_RUN;

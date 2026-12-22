@@ -2,6 +2,10 @@
  */
 #include "game.h"
 
+/* this file adds the offset as a number, after the cast */
+#undef OS_K0_TO_PHYSICAL
+#define OS_K0_TO_PHYSICAL(x) ((u32) (x) + 0x80000000)
+
 #define FILE_SCREENS 10
 #define FILE_SCREEN_TABLE 11
 #define SCREEN_WIDTH 320
@@ -52,7 +56,7 @@ u8 *screenLoad(s32 screen) {
     return data;
 }
 
-/* @draft 0x8007F714 us screenDraw
+/* @implements 0x8007F714 us screenDraw
    WHAT IT DOES: draws a picture over the whole screen
    HOW: 40 strips of six lines, each loaded as a block of 320 by 6 texels
    and drawn four texels at a time, as copying to the frame buffer goes
@@ -63,7 +67,8 @@ void screenDraw(Gfx **dlist, u8 *screen) {
 
     gDma1p((*dlist)++, G_DMADL, OS_K0_TO_PHYSICAL(gScreenModeDL), 2 * sizeof(Gfx), 2);
     screen += 16;
-    for (y = 0; y < SCREEN_HEIGHT; y += STRIP) {
+    y = 0;
+    while (y < SCREEN_HEIGHT) {
         gDPSetTextureImage((*dlist)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, OS_K0_TO_PHYSICAL(screen));
         gDPSetTile((*dlist)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, 7, 0, CLAMP, 0, 0, CLAMP, 0, 0);
         gDPLoadSync((*dlist)++);
@@ -73,5 +78,6 @@ void screenDraw(Gfx **dlist, u8 *screen) {
         gDPSetTileSize((*dlist)++, 0, 0, 0, (SCREEN_WIDTH - 1) << 2, (STRIP - 1) << 2);
         gSPTextureRectangle((*dlist)++, 0, y << 2, SCREEN_WIDTH << 2, (y + STRIP) << 2, 0, 0, 0, 4 << 10, 1 << 10);
         screen += SCREEN_WIDTH * STRIP * 2;
+        y += STRIP;
     }
 }

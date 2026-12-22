@@ -4,6 +4,7 @@
  * two, three or four parts. Matrices are kept in a small stack: slot 0 the view, the others models.
  */
 #include "game.h"
+#include "testprint.h"
 
 #define CAMERAS 4
 #define SCREENS 4
@@ -41,13 +42,9 @@
 #define MTX_SLOT(n) ((n) << 6)
 
 /* the game's microcode: vertices, the matrix in use, and sprites that face the camera */
-#define gSPVertices(pkt, v, n)                                          \
-{                                                                       \
-    Gfx *_g = (Gfx *)(pkt);                                             \
-                                                                        \
-    _g->words.w0 = 0x04000000 | ((((n) - 1) << 3 | ((u32)(v) & 6)) << 16) | ((n) * 18 + 8); \
-    _g->words.w1 = (u32)(v);                                            \
-}
+#define gSPVertices(pkt, v, n) \
+    gDma1p(pkt, G_DMAVTX, v, ((((n) << 3) + (n)) << 1) + 8, (((n) - 1) << 3) | ((u32) (v) & 6))
+#define G_DMAVTX 0x04
 #define gSPUseMatrix(pkt, slot)     gMoveWd(pkt, G_MW_MVPMATRIX, 0, MTX_SLOT(slot))
 #define gSPBillboard(pkt, on)       gMoveWd(pkt, G_MW_BILLBOARD, 0, on)
 /* where the RSP finds it; as an address, so that constants fold into it */
@@ -142,7 +139,7 @@ void cameraLoadMatrices(Gfx **dlist, Mtx **mtx);
 void cameraSetViewport(Gfx **dlist, s32 width, s32 height, s32 x, s32 y);
 Camera *cameraGet(void);
 
-/* @draft 0x80065EA0 us cameraInit
+/* @implements 0x80065EA0 us cameraInit
    WHAT IT DOES: sets all eight cameras to their start and makes the perspective matrix
    HOW: also reads a word of the cartridge; when it is not 0x8965 the screen is drawn upside down
    WAITS: for the cartridge's bus
@@ -152,9 +149,7 @@ void cameraInit(void) {
     s32 slot;
     u32 stat;
 
-    for (slot = 0; slot < MATRIX_DEPTH; slot++) {
-        gMatrixStack[slot] = &gMatrixStackData[slot];
-    }
+    for (slot = 0; slot < MATRIX_DEPTH; slot++) { gMatrixStack[slot] = (MtxF *) &((f32 *) gMatrixStackData)[slot << 4]; }
     for (i = 0; i < CAMERAS * 2; i++) {
         gActiveCamera = i;
         cameraPlace(200, 200, 200, 0, 0, 180);
@@ -407,6 +402,7 @@ s32 cameraSetLayout(s32 layout) {
     if (layout >= 0 && layout < 4) {
         gViewLayout = layout;
     } else {
+        testPrint("Camera Error: Illegal mode!\n");
         gViewLayout = LAYOUT_ONE;
     }
     switch (gViewLayout) {
@@ -438,11 +434,12 @@ void cameraSetActive(s32 camera) {
     if (camera >= 0 && camera < CAMERAS) {
         gActiveCamera = camera;
     } else {
+        testPrint("Camera Error: Illegal player no!\n");
         gActiveCamera = 0;
     }
 }
 
-/* @draft 0x80066610 us screensUpdate
+/* @implements 0x80066610 us screensUpdate
    WHAT IT DOES: once a frame, turns views on or off as asked and works out their viewports
    HOW: into the set of viewports the last frame did not use; mirrored tracks have a negative width
    WAITS: no
@@ -465,13 +462,13 @@ void screensUpdate(void) {
         gScreens[i].flags &= ~(SCREEN_TURN_ON | SCREEN_TURN_OFF);
         if (gScreens[i].flags & SCREEN_ON) {
             if (!(gScreens[i].flags & SCREEN_HAS_X)) {
-                x = (gScreens[i].x1 << 2) + ((gScreens[i].x2 - gScreens[i].x1 + 1) << 1);
+                x = ((gScreens[i].x2 - gScreens[i].x1 + 1) << 1) + (gScreens[i].x1 << 2);
             } else {
                 x = gScreens[i].x;
                 x *= 4;
             }
             if (!(gScreens[i].flags & SCREEN_HAS_Y)) {
-                y = (gScreens[i].y1 << 2) + ((gScreens[i].y2 - gScreens[i].y1 + 1) << 1);
+                y = ((gScreens[i].y2 - gScreens[i].y1 + 1) << 1) + (gScreens[i].y1 << 2);
             } else {
                 y = gScreens[i].y;
                 y *= 4;
@@ -490,7 +487,9 @@ void screensUpdate(void) {
                 height = gScreens[i].height;
                 height *= 2;
             }
-            index = i + SCREEN_VIEWPORT + gViewportSet * 5;
+            index = i;
+            index += gViewportSet * 5;
+            index += SCREEN_VIEWPORT;
             if (menuActiveCodes() & CHEAT_MIRROR) {
                 width = -width;
             }
@@ -530,20 +529,16 @@ void screenTurnOff(s32 screen, s32 now) {
     gScreens[screen].flags &= ~SCREEN_TURN_ON;
 }
 
-/* @draft 0x80066910 us screenIsOn
+/* @implements 0x80066910 us screenIsOn
    WHAT IT DOES: whether a view is on
    HOW: its flag
    WAITS: no
    entry: the view; exit: 1 or 0 */
 s32 screenIsOn(s32 screen) {
-    s32 on;
-
-    on = gScreens[screen].flags;
-    on &= SCREEN_ON;
-    return on;
+    return gScreens[screen].flags & SCREEN_ON;
 }
 
-/* @draft 0x80066940 us screenSetBox
+/* @implements 0x80066940 us screenSetBox
    WHAT IT DOES: sets a view's box
    HOW: sorts the corners and cuts them to the screen; a box outside it gets an empty scissor
    WAITS: no
@@ -555,6 +550,7 @@ void screenSetBox(s32 screen, s32 x1, s32 y1, s32 x2, s32 y2) {
     s32 swap;
 
     size = videoGetSize();
+    height = SCREEN_HEIGHT(size);
     width = SCREEN_WIDTH(size);
     if (x2 < x1) {
         swap = x1;
@@ -572,7 +568,6 @@ void screenSetBox(s32 screen, s32 x1, s32 y1, s32 x2, s32 y2) {
         gScreens[screen].scissorX2 = 0;
         gScreens[screen].scissorY2 = 0;
     } else {
-        height = SCREEN_HEIGHT(size);
         if (x1 < 0) {
             gScreens[screen].scissorX1 = 0;
         } else {
@@ -675,7 +670,7 @@ void screenGetFullBox(s32 *x1, s32 *y1, s32 *x2, s32 *y2) {
     *y2 = SCREEN_HEIGHT_U(size);
 }
 
-/* @draft 0x80066CDC us cameraDrawView
+/* @implements 0x80066CDC us cameraDrawView
    WHAT IT DOES: sets scissor, viewport and matrices for the active camera's part of the screen
    HOW: from its view when that is on, else by the layout; with two adventurers one camera is used
    when there is one view. Three players get the four parts. PAL screens are shifted
@@ -738,7 +733,8 @@ void cameraDrawView(Gfx **dlist, Mtx **mtx) {
             break;
         case LAYOUT_TWO_ROWS:
             x = width >> 1;
-            if (gActiveCamera == 0) {
+            y = gActiveCamera;
+            if (y == 0) {
                 y = height >> 2;
                 if (osTvType == OS_TV_PAL) {
                     y -= 12;
@@ -760,8 +756,8 @@ void cameraDrawView(Gfx **dlist, Mtx **mtx) {
             }
             break;
         case LAYOUT_FOUR:
-            halfWidth >>= 1;
             halfHeight >>= 1;
+            halfWidth >>= 1;
             startX = 0;
             startY = 0;
             switch (gActiveCamera) {
@@ -782,8 +778,8 @@ void cameraDrawView(Gfx **dlist, Mtx **mtx) {
                     gDPSetScissor((*dlist)++, G_SC_NON_INTERLACE, (width >> 1) + (width >> 8), (height >> 1) + (height >> 7), (width >> 1) + (width >> 1) - (width >> 8), (height >> 1) + (height >> 1) - (height >> 7));
                     break;
             }
-            x = startX + halfWidth;
             y = startY + halfHeight;
+            x = startX + halfWidth;
             if (osTvType == OS_TV_PAL) {
                 if (gActiveCamera < 2) {
                     y -= 20;
@@ -803,7 +799,7 @@ void cameraDrawView(Gfx **dlist, Mtx **mtx) {
     gActiveCamera = savedCamera;
 }
 
-/* @draft 0x80067A3C us cameraScissor
+/* @implements 0x80067A3C us cameraScissor
    WHAT IT DOES: sets only the scissor for the active camera's part of the screen
    HOW: by the layout, as cameraDrawView does
    WAITS: no
@@ -819,17 +815,16 @@ void cameraScissor(Gfx **dlist) {
     s32 layout;
 
     size = videoGetSize();
+    height = SCREEN_HEIGHT(size);
+    width = SCREEN_WIDTH(size);
     layout = gViewLayout;
     if (layout != LAYOUT_ONE) {
         if (layout == LAYOUT_TWO_COLUMNS) {
             layout = LAYOUT_FOUR;
         }
-        height = SCREEN_HEIGHT(size);
-        width = SCREEN_WIDTH(size);
         x1 = 0;
         y1 = 0;
-        x2 = width;
-        y2 = height;
+        x2 = width; y2 = height;
         switch (layout) {
             case LAYOUT_TWO_ROWS:
                 if (gActiveCamera == 0) {
@@ -850,8 +845,7 @@ void cameraScissor(Gfx **dlist) {
             case LAYOUT_FOUR:
                 switch (gActiveCamera) {
                     case 0:
-                        y2 = (height >> 1) - (height >> 7);
-                        x2 = (width >> 1) - (width >> 8);
+                        x2 = (width >> 1) - (width >> 8); y2 = (height >> 1) - (height >> 7);
                         break;
                     case 1:
                         x1 = (width >> 1) + (width >> 8);
@@ -864,17 +858,15 @@ void cameraScissor(Gfx **dlist) {
                         y2 = height - (height >> 7);
                         break;
                     case 3:
-                        y1 = (height >> 1) + (height >> 7);
-                        x1 = (width >> 1) + (width >> 8);
-                        y2 = height - (height >> 7);
-                        x2 = width - (width >> 8);
+                        x1 = (width >> 1) + (width >> 8); y1 = (height >> 1) + (height >> 7);
+                        x2 = width - (width >> 8); y2 = height - (height >> 7);
                         break;
                 }
                 break;
         }
         gDPSetScissor((*dlist)++, G_SC_NON_INTERLACE, x1, y1, x2, y2);
     } else {
-        gDPSetScissor((*dlist)++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WIDTH(size), SCREEN_HEIGHT(size));
+        gDPSetScissor((*dlist)++, G_SC_NON_INTERLACE, 0, 0, width, height);
     }
 }
 
@@ -1045,7 +1037,7 @@ void spriteSetFrameDirect(s32 on) {
     gSpriteFrameDirect = on;
 }
 
-/* @draft 0x80068514 us spriteDraw
+/* @implements 0x80068514 us spriteDraw
    WHAT IT DOES: draws a sprite in the world
    HOW: facing the camera by the microcode, or (flag 1) turned towards the camera by a matrix of its
    own, its frame chosen by the side it is seen from
@@ -1162,7 +1154,7 @@ s32 spriteDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, Sprite *s
     return visible;
 }
 
-/* @draft 0x80068BF4 us spriteDrawFlat
+/* @implements 0x80068BF4 us spriteDrawFlat
    WHAT IT DOES: draws a sprite over the screen, turned by its own angles
    HOW: always faces the camera; on PAL it can be stretched to the TV's height
    WAITS: no
@@ -1176,7 +1168,9 @@ void spriteDrawFlat(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, Spri
     MtxF turn;
     MtxF size;
 
-    if (sprite != NULL) {
+    if (sprite == NULL) {
+        testPrint("\nCam do 2D sprite called with NULL pointer!");
+    } else {
         vertex = *vertices;
         vertex->x = obj->trans.x;
         vertex->y = obj->trans.y;
@@ -1187,8 +1181,8 @@ void spriteDrawFlat(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, Spri
         vertex->a = 255;
         gSPVertices((*dlist)++, PHYSICAL(*vertices), 1);
         (*vertices)++;
-        gMatrixDepth++;
         frame = obj->animFrame;
+        gMatrixDepth++;
         gCameraTrans.yaw = -obj->trans.yaw;
         gCameraTrans.pitch = -obj->trans.pitch;
         gCameraTrans.roll = gCameras[gActiveCamera].trans.roll + obj->trans.roll;
@@ -1214,6 +1208,7 @@ void spriteDrawFlat(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, Spri
         }
         spriteSetFlags(dlist, sprite->drawFlags | flags);
         if (frame >= sprite->frameCount) {
+            testPrint("CamDo2DSprite FrameNo Overflow !!!\n");
             frame = sprite->frameCount - 1;
         }
         gSPDisplayList((*dlist)++, sprite->u.lists[frame]);
@@ -1238,14 +1233,14 @@ void spriteDrawFlat(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, Spri
 #define INNER_ZY (-pitchSin)
 #define INNER_ZZ (pitchCos * yawCos)
 
-/* @draft 0x80068FA8 us matrixDrawPair
+/* @implements 0x80068FA8 us matrixDrawPair
    WHAT IT DOES: loads the matrix of a thing fixed to another: its own turn inside the other's
    HOW: the product of both, worked out in one go; its height can be scaled apart
    WAITS: no
    entry: display list, matrices, the thing, what it is fixed to, height scale; exit: both moved on */
 void matrixDrawPair(Gfx **dlist, Mtx **mtx, Transform *outer, Transform *inner, f32 scaleY) {
     f32 scale;
-    f32 height;
+    f32 unused;
     f32 tiltCos;
     f32 tiltSin;
     f32 turnCos;
@@ -1281,15 +1276,14 @@ void matrixDrawPair(Gfx **dlist, Mtx **mtx, Transform *outer, Transform *inner, 
     innerY = inner->y;
     innerZ = inner->z;
     scale = outer->scale;
-    height = scaleY;
-    height *= scale;
+    scaleY *= scale;
     m[0][0] = (INNER_XX * turnCos + -turnSin * INNER_ZX) * scale;
     m[0][1] = (INNER_XY * turnCos + -turnSin * INNER_ZY) * scale;
     m[0][2] = (INNER_XZ * turnCos + -turnSin * INNER_ZZ) * scale;
     m[0][3] = 0.0f;
-    m[1][0] = (INNER_YX * tiltCos + tiltSin * (turnSin * INNER_XX + turnCos * INNER_ZX)) * height;
-    m[1][1] = (INNER_YY * tiltCos + tiltSin * (turnSin * INNER_XY + turnCos * INNER_ZY)) * height;
-    m[1][2] = (INNER_YZ * tiltCos + tiltSin * (turnSin * INNER_XZ + turnCos * INNER_ZZ)) * height;
+    m[1][0] = (INNER_YX * tiltCos + tiltSin * (turnSin * INNER_XX + turnCos * INNER_ZX)) * scaleY;
+    m[1][1] = (INNER_YY * tiltCos + tiltSin * (turnSin * INNER_XY + turnCos * INNER_ZY)) * scaleY;
+    m[1][2] = (INNER_YZ * tiltCos + tiltSin * (turnSin * INNER_XZ + turnCos * INNER_ZZ)) * scaleY;
     m[1][3] = 0.0f;
     m[2][0] = (-tiltSin * INNER_YX + tiltCos * (turnSin * INNER_XX + turnCos * INNER_ZX)) * scale;
     m[2][1] = (-tiltSin * INNER_YY + tiltCos * (turnSin * INNER_XY + turnCos * INNER_ZY)) * scale;
@@ -1305,7 +1299,7 @@ void matrixDrawPair(Gfx **dlist, Mtx **mtx, Transform *outer, Transform *inner, 
     (*mtx)++;
 }
 
-/* @draft 0x80069484 us matrixPush
+/* @implements 0x80069484 us matrixPush
    WHAT IT DOES: puts a model's matrix on the stack and loads it
    HOW: also works out where the camera is as the model sees it, for the sprites on it
    WAITS: no
@@ -1330,6 +1324,9 @@ void matrixPush(Gfx **dlist, Mtx **mtx, Transform *trans, f32 scaleY, f32 offset
     mtxToRsp(&gModelViewMatrix, *mtx);
     gMatrixDepth++;
     gMatrixStackFixed[gMatrixDepth] = *mtx;
+    if (gMatrixDepth >= MATRIX_DEPTH) {
+        testPrint("cameraPushModelMtx: model stack overflow!!\n");
+    }
     gSPMatrix((*dlist)++, PHYSICAL(*mtx), MTX_SLOT(1));
     (*mtx)++;
     guMtxXFMF(gMatrixStack[gMatrixDepth], 0.0f, 0.0f, 0.0f, &x, &y, &z);
@@ -1357,6 +1354,9 @@ void matrixPush(Gfx **dlist, Mtx **mtx, Transform *trans, f32 scaleY, f32 offset
     gCameraRelX[gCameraRelDepth] = x;
     gCameraRelY[gCameraRelDepth] = y;
     gCameraRelZ[gCameraRelDepth] = z;
+    if (gCameraRelDepth >= MATRIX_DEPTH) {
+        testPrint("camPushModelMtx: bsp stack overflow!!\n");
+    }
 }
 
 /* @implements 0x80069790 us matrixLoadHead
@@ -1416,7 +1416,7 @@ void cameraGetRelative(f32 *x, f32 *y, f32 *z) {
     *z = gCameraRelZ[gCameraRelDepth];
 }
 
-/* @draft 0x80069A40 us matrixPop
+/* @implements 0x80069A40 us matrixPop
    WHAT IT DOES: takes the last model's matrix off the stack
    HOW: loads the one below again, or goes back to the view's slot
    WAITS: no
@@ -1428,6 +1428,12 @@ void matrixPop(Gfx **dlist) {
         gSPMatrix((*dlist)++, PHYSICAL(gMatrixStackFixed[gMatrixDepth]), MTX_SLOT(1));
     } else {
         gSPUseMatrix((*dlist)++, 0);
+    }
+    if (gMatrixDepth < 0) {
+        testPrint("camPopModelMtx: model stack negative overflow!!\n");
+    }
+    if (gCameraRelDepth < 0) {
+        testPrint("camPopModelMtx: bsp stack negative overflow!!\n");
     }
 }
 
@@ -1577,15 +1583,17 @@ void cameraShakeAll(f32 strength) {
     }
 }
 
-/* @draft 0x80069F64 us matrixPrintFixed
+/* @implements 0x80069F64 us matrixPrintFixed
    WHAT IT DOES: prints a matrix the RSP reads
    HOW: whole part and fraction in hexadecimal
    WAITS: no
    entry: the matrix; exit: nothing (unreached) */
-void matrixPrintFixed(s16 *mtx) {
+void matrixPrintFixed(Mtx *matrix) {
     s32 i;
     s32 j;
+    s16 *mtx;
 
+    mtx = (s16 *) matrix;
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 4; j++) {
             debugPrintf("%x.", mtx[i * 4 + j]);

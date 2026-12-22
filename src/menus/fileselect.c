@@ -3,6 +3,8 @@
  */
 #include "menuselect.h"
 
+s32 joypadNew(s32 player);
+
 #define FILES 3
 #define NAME_LENGTH 3
 #define PANELS 6
@@ -120,13 +122,12 @@ void fileDrawSprite(s32 sprite, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity) 
    entry: frames since the last call; exit: the display list extended */
 void fileSelectDraw(s32 updateRate) {
     s32 i;
-    s32 chosen;
+    s32 chosen;                 /* first a sprite, then whether the file is chosen */
     s32 pulse;
     char name[24];
-    char *text;
     s32 y;
     s32 colour;
-    s32 sprite;
+    char *text;
 
     if (osTvType == OS_TV_PAL) {
         y = 12;
@@ -151,26 +152,26 @@ void fileSelectDraw(s32 updateRate) {
         for (i = 0; i < FILES; i++) {
             if (gFiles[i].used) {
                 spriteSetMode(0);
-                sprite = SPRITE_ADVENTURE;
+                chosen = SPRITE_ADVENTURE;
                 if (gFiles[i].second) {
-                    sprite = SPRITE_ADVENTURE + 1;
+                    chosen = SPRITE_ADVENTURE + 1;
                 }
-                fileDrawSprite(sprite, gFilePanels[i].x + gFileLayout.adventureX, gFilePanels[i].y + gFileLayout.adventureY, 0, 0, 0, 128);
+                fileDrawSprite(chosen, gFileLayout.adventureX + gFilePanels[i].x, gFileLayout.adventureY + gFilePanels[i].y, 0, 0, 0, 128);
                 spriteSetFrameDirect(1);
                 gMenuSprites[SPRITE_DIGIT].frame = gFiles[i].balloons / 10;
-                fileDrawSprite(SPRITE_DIGIT, gFilePanels[i].x + gFileLayout.countX - 6, gFilePanels[i].y + gFileLayout.countY, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + gFilePanels[i].x - 6, gFileLayout.countY + gFilePanels[i].y, 0, 0, 0, 128);
                 gMenuSprites[SPRITE_DIGIT].frame = gFiles[i].balloons % 10;
-                fileDrawSprite(SPRITE_DIGIT, gFilePanels[i].x + gFileLayout.countX + 6, gFilePanels[i].y + gFileLayout.countY, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + gFilePanels[i].x + 6, gFileLayout.countY + gFilePanels[i].y, 0, 0, 0, 128);
                 spriteSetFrameDirect(0);
                 gMenuSpriteG = 64;
                 gMenuSpriteB = 64;
-                fileDrawSprite(SPRITE_BALLOON, gFilePanels[i].x + gFileLayout.balloonX, gFilePanels[i].y + gFileLayout.balloonY, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_BALLOON, gFileLayout.balloonX + gFilePanels[i].x, gFileLayout.balloonY + gFilePanels[i].y, 0, 0, 0, 128);
                 gMenuSpriteG = 255;
                 gMenuSpriteB = 255;
                 spriteSetMode(1);
             } else {
                 fontSetColour(255, 255, 255, 64, 255);
-                fontDrawAt(&gMenuDlist, gFilePanels[i].x + gFileLayout.newX, gFilePanels[i].y + gFileLayout.newY + y, gMenuText[75], 12);
+                fontDrawAt(&gMenuDlist, gFileLayout.newX + gFilePanels[i].x, gFileLayout.newY + gFilePanels[i].y + y, gMenuText[75], 12);
             }
         }
     }
@@ -208,7 +209,7 @@ void fileSelectDraw(s32 updateRate) {
                 nameTrim(gFileEmptyNames[i], text);
             }
             if (text != NULL) {
-                fontDrawAt(&gMenuDlist, gFilePanels[i].x + gFileLayout.nameX, gFilePanels[i].y + gFileLayout.nameY + y, text, 12);
+                fontDrawAt(&gMenuDlist, gFileLayout.nameX + gFilePanels[i].x, gFileLayout.nameY + gFilePanels[i].y + y, text, 12);
             }
         }
     }
@@ -485,7 +486,7 @@ void fileSelectErase(s32 updateRate) {
     }
 }
 
-/* @draft 0x8008DE70 us fileSelectLoop
+/* @implements 0x8008DE70 us fileSelectLoop
    WHAT IT DOES: runs the choice of a save file and starts the game with it
    HOW: a new file starts with the cutscene of the adventure, a used one at once. A bug: when the
         naming is broken off with B, the name DKR is written by the counter of the loop that read
@@ -578,8 +579,8 @@ s32 fileSelectLoop(s32 updateRate) {
                         if (osTvType == OS_TV_PAL) {
                             offsetY = 12;
                         }
-                        nameEntryStart(offsetY + 187, gFilePanels[gFileCursor].x + gFileLayout.nameX,
-                                      gFilePanels[gFileCursor].y + gFileLayout.nameY + offsetY, 0, &gFileNameLetter,
+                        nameEntryStart(offsetY + 187, gFileLayout.nameX + (gFilePanels + gFileCursor)->x,
+                                      gFileLayout.nameY + (gFilePanels + gFileCursor)->y + offsetY, 0, &gFileNameLetter,
                                       gFiles[gFileCursor].name, NAME_LENGTH);
                         result = 0;
                     }
@@ -614,13 +615,14 @@ s32 fileSelectLoop(s32 updateRate) {
             cutsceneMenuSetList(assetGet(25), 0, gMenuControllers, 0, 0, 0);
             menuOpen(MENU_CUTSCENE);
             return 0;
-        }
-        if (state->cutsceneFlags & FLAG_SECOND_ADVENTURE) {
-            gIsSecondAdventure = 1;
         } else {
-            gIsSecondAdventure = 0;
+            if (state->cutsceneFlags & FLAG_SECOND_ADVENTURE) {
+                gIsSecondAdventure = 1;
+            } else {
+                gIsSecondAdventure = 0;
+            }
+            return gMenuControllers;
         }
-        return gMenuControllers;
     } else if (gMenuDelay < -35) {
         fileSelectFree();
         menuOpen(MENU_GAME_SELECT);

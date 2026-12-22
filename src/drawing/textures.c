@@ -2,6 +2,12 @@
  * the triangles after them are drawn.
  */
 #include "game.h"
+#include "testprint.h"
+
+/* this file adds the offset as a number, after the cast */
+#undef OS_K0_TO_PHYSICAL
+#define OS_K0_TO_PHYSICAL(x) ((u32) (x) + 0x80000000)
+#define POINTER_TO_PHYSICAL(x) ((u32) ((char *) (x) - 0x80000000))      /* the same address, one constant for all uses */
 
 #define TEXTURE_SLOTS 700
 #define SPRITE_SLOTS 100
@@ -56,7 +62,7 @@
 #define gSPShortList(pkt, list, n) gDma1p(pkt, G_DMADL, list, (n) * sizeof(Gfx), n)
 #define gDrawMode(pkt, mode) gSPShortList(pkt, OS_K0_TO_PHYSICAL(mode), 2)
 #define gSpriteVertices(pkt, v, n) \
-    gDma1p(pkt, G_DMAVTX, v, (n) * 18 + 8, (((n) - 1) << 3) | ((u32) (v) & 6) | 1)
+    gDma1p(pkt, G_DMAVTX, v, ((((n) << 3) + (n)) << 1) + 8, (((n) - 1) << 3) | ((u32) (v) & 6) | 1)
 #define gSpriteTriangles(pkt, t, n) gDma1p(pkt, G_DMATRI, t, (n) * 16, (((n) - 1) << 4) | 1)
 #define G_DMAVTX 0x04
 
@@ -220,7 +226,7 @@ s32 spriteCount(void) {
     return gSpriteCount;
 }
 
-/* @draft 0x8007AE74 us textureLoad
+/* @implements 0x8007AE74 us textureLoad
    WHAT IT DOES: loads a texture with all its frames, or counts one more user of a loaded one
    HOW: a packed one is read to the end of its memory and unpacked towards its start. A palette goes into
    gPalettes. Each frame gets the commands that load it. Bugs kept: a number out of range is only
@@ -230,7 +236,7 @@ s32 spriteCount(void) {
    entry: number, with ID_2D one of the second file; exit: the texture or 0 */
 Texture *textureLoad(s32 id) {
     s32 which;
-    s32 frames;
+    u8 *packed;
     s32 i;
     s32 index;
     s32 slot;
@@ -239,10 +245,9 @@ Texture *textureLoad(s32 id) {
     s32 file;
     Texture *texture;
     Texture *frame;
-    u8 *cmd;
     s32 offset;
+    u16 count;
     s32 unpacked;
-    s32 packed;
 
     id &= 0xFFFF;
     index = id;
@@ -254,6 +259,7 @@ Texture *textureLoad(s32 id) {
         file = FILE_TEXTURES_2D;
     }
     if (index >= gTextureCounts[which] || index < 0) {
+        testPrint("Error: Texture no %x out of range on load. !!\n", id);
         id = 0;
     }
     for (i = 0; i < gTextureSlotCount; i++) {
@@ -266,24 +272,23 @@ Texture *textureLoad(s32 id) {
     offset = gTextureTables[which][index];
     size = gTextureTables[which][index + 1] - offset;
     romLoadPart(file, gTextureHeader, offset, TEXTURE_HEADER_BYTES);
+    count = TEXTURE_FRAMES(gTextureHeader);
     if (!gTextureHeader->isCompressed) {
-        frames = TEXTURE_FRAMES(gTextureHeader) & 0xFFFF;
-        texture = memAlloc(frames * FRAME_COMMANDS + size, gTextureColour);
+        texture = memAlloc(count * FRAME_COMMANDS + size, gTextureColour);
         if (texture == NULL) {
             return NULL;
         }
         romLoadPart(file, texture, offset, size);
     } else {
         unpacked = inflateSize((u8 *) (gTextureHeader + 1)) + sizeof(Texture);
-        frames = TEXTURE_FRAMES(gTextureHeader) & 0xFFFF;
-        texture = memAlloc(frames * FRAME_COMMANDS + unpacked, gTextureColour);
+        texture = memAlloc(count * FRAME_COMMANDS + unpacked, gTextureColour);
         if (texture == NULL) {
             return NULL;
         }
-        packed = (s32) texture + unpacked - size;
-        packed -= packed % 16;
-        romLoadPart(file, (void *) packed, offset, size);
-        inflate((u8 *) (packed + sizeof(Texture)), (u8 *) texture);
+        packed = (u8 *) texture + unpacked - size;
+        packed -= (s32) packed % 16;
+        romLoadPart(file, packed, offset, size);
+        inflate(packed + sizeof(Texture), (u8 *) texture);
         size = unpacked - sizeof(Texture);
     }
     slot = NO_SLOT;
@@ -316,21 +321,23 @@ Texture *textureLoad(s32 id) {
         palette = gPaletteBytesUsed - 128;
     }
     gTextureSharesPalette = FALSE;
-    cmd = align16((u8 *) texture + size);
+    offset = (s32) align16((u8 *) texture + size);
     frame = texture;
-    for (i = 0; i < frames; i++) {
-        textureMakeCommands(frame, (Gfx *) cmd);
+    for (i = 0; i < count; i++) {
+        textureMakeCommands(frame, (Gfx *) offset);
         if (palette >= 0) {
             frame->tlutOffset = palette;
-            cmd += PALETTE_COMMANDS;
+            offset += PALETTE_COMMANDS;
         }
-        cmd += FRAME_COMMANDS;
+        offset += FRAME_COMMANDS;
         frame = (Texture *) ((u8 *) frame + frame->textureSize);
     }
     if (gPaletteBytesUsed >= PALETTE_BYTES) {
+        testPrint("TEX Error: Palette memory overflow!!\n");
         return NULL;
     }
     if (gTextureSlotCount > TEXTURE_SLOTS) {
+        testPrint("TEX Error: TexTab overflow!!\n");
         return NULL;
     }
     return texture;
@@ -344,7 +351,9 @@ Texture *textureLoad(s32 id) {
 void textureFree(Texture *texture) {
     s32 i;
 
-    if (texture != NULL) {
+    if (texture == NULL) {
+        testPrint("texFreeTexture: NULL tex!!\n");
+    } else {
         texture->refCount--;
         if (texture->refCount <= 0) {
             for (i = 0; i < gTextureSlotCount; i++) {
@@ -352,9 +361,10 @@ void textureFree(Texture *texture) {
                     memFree(texture);
                     TEXTURE_ID(i) = NO_ID;
                     TEXTURE_AT(i) = NO_ID;
-                    break;
+                    return;
                 }
             }
+            testPrint("TEX Error: Tryed to deallocate non-existent texture!!\n");
         }
     }
 }
@@ -422,7 +432,7 @@ void drawPlainOff(void) {
     gDrawFlagsUnknown = TRUE;
 }
 
-/* @draft 0x8007B46C us textureFrame
+/* @implements 0x8007B46C us textureFrame
    WHAT IT DOES: one frame of a texture
    HOW: frames are alike in size; past the end it is the last
    WAITS: no
@@ -430,7 +440,7 @@ void drawPlainOff(void) {
 Texture *textureFrame(Texture *texture, s32 frame) {
     if (frame > 0) {
         if (frame < texture->frames << 8) {
-            return TEXTURE_FRAME(texture, frame >> 16);
+            texture = TEXTURE_FRAME(texture, frame >> 16);
         } else {
             texture = TEXTURE_FRAME(texture, TEXTURE_FRAMES(texture) - 1);
         }
@@ -572,21 +582,26 @@ void textureSetFrame(Gfx **dlist, Texture *texture, s32 flags, s32 frame) {
     }
 }
 
-/* @draft 0x8007BA5C us textureSetTwoLayers
+/* @implements 0x8007BA5C us textureSetTwoLayers
    WHAT IT DOES: sets a texture whose texels are followed by a second one, drawn together
    HOW: loads both, 64 by 16 or 32 by 32 texels of 16 bits, into the two halves of the texture memory
    WAITS: no
    entry: the display list, the texture, flags, frame << 16; exit: the display list */
 void textureSetTwoLayers(Gfx **dlist, Texture *texture, s32 flags, s32 frame) {
+    u8 *first;
+    u8 *second;
+
     if (frame != 0 && frame < texture->frames << 8) {
         texture = TEXTURE_FRAME(texture, frame >> 16);
     }
+    first = (u8 *) (texture + 1);
+    second = first + 2048;
     if (texture->width == 64) {
-        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(texture) + sizeof(Texture), 256, 1, 64, 16, 6, 4, 128);
-        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(texture) + (sizeof(Texture) + 2048), 0, 0, 64, 16, 6, 4, 128);
+        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(first), 256, 1, 64, 16, 6, 4, 128);
+        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(second), 0, 0, 64, 16, 6, 4, 128);
     } else {
-        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(texture) + sizeof(Texture), 256, 1, 32, 32, 5, 5, 256);
-        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(texture) + (sizeof(Texture) + 2048), 0, 0, 32, 32, 5, 5, 256);
+        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(first), 256, 1, 32, 32, 5, 5, 256);
+        gLoadLayer((*dlist)++, OS_K0_TO_PHYSICAL(second), 0, 0, 32, 32, 5, 5, 256);
     }
     gDPPipeSync((*dlist)++);
     gDrawTexture = NULL;
@@ -612,7 +627,7 @@ void spriteSetMode(s32 on) {
     gDrawFlagsUnknown = TRUE;
 }
 
-/* @draft 0x8007BF34 us spriteSetFlags
+/* @implements 0x8007BF34 us spriteSetFlags
    WHAT IT DOES: sets how to draw for a sprite, whose own list loads its textures
    HOW: writes only what differs from what was set last
    WAITS: no
@@ -639,7 +654,7 @@ void spriteSetFlags(Gfx **dlist, s32 flags) {
             if (gDrawFlags & DRAW_BIT_9) {
                 gDrawMode((*dlist)++, gSpriteModesCoverageSave[(flags >> 1) & 1]);
             } else {
-                gDrawMode((*dlist)++, gSpriteModes[flags - 16]);
+                gDrawMode((*dlist)++, gSpriteModes + (flags - 16));
             }
         } else {
             gDrawMode((*dlist)++, gTextureModes[flags]);
@@ -649,7 +664,7 @@ void spriteSetFlags(Gfx **dlist, s32 flags) {
     }
 }
 
-/* @draft 0x8007C12C us spriteLoad
+/* @implements 0x8007C12C us spriteLoad
    WHAT IT DOES: loads a sprite and its textures, or counts one more user of a loaded one
    HOW: makes a display list, vertices and triangles for each frame, all in one piece of memory after the
    sprite. All its textures use the palette of the first
@@ -670,8 +685,7 @@ Sprite *spriteLoad(s32 id, s32 unused) {
     if (id < 0 || id >= gSpriteCount) {
         return NULL;
     }
-    added = FALSE;
-    for (i = 0; i < gSpriteSlotCount; i++) {
+    for (i = 0, added = FALSE; i < gSpriteSlotCount; i++) {
         if (id == SPRITE_ID(i)) {
             sprite = (Sprite *) SPRITE_AT(i);
             sprite->refCount++;
@@ -689,11 +703,16 @@ Sprite *spriteLoad(s32 id, s32 unused) {
         slot = gSpriteSlotCount;
         gSpriteSlotCount++;
     }
+    size = gSpriteTable[id + 1] - gSpriteTable[id];
+    if (size > SPRITE_HEADER_BYTES) {
+        testPrint("SRPBUF overflow!!\n");
+    }
     header = gSpriteHeader;
-    romLoadPart(FILE_SPRITES, header, gSpriteTable[id], gSpriteTable[id + 1] - gSpriteTable[id]);
+    romLoadPart(FILE_SPRITES, header, gSpriteTable[id], size);
     textures = header->starts[header->frames];
-    size = textures * 4 * sizeof(Vertex) + textures * 4 * sizeof(Gfx) + header->frames * sizeof(Gfx)
-           + textures * 2 * sizeof(Triangle) + textures * sizeof(Texture *);
+    size = textures * 4 * (s32) sizeof(Vertex) + textures * 4 * (s32) sizeof(Gfx) + header->frames * sizeof(Gfx);
+    size += textures * 2 * sizeof(Triangle);
+    size += textures * sizeof(Texture *);
     size += (s32) align16((u8 *) sizeof(Sprite));
     size += (s32) align16((u8 *) (header->frames * sizeof(Gfx *)));
     sprite = memAlloc(size, COLOUR_TEXTURES);
@@ -740,6 +759,7 @@ Sprite *spriteLoad(s32 id, s32 unused) {
         spriteBuildFrame(header, sprite, i);
     }
     if (gSpriteSlotCount >= SPRITE_SLOTS) {
+        testPrint("Error: Sprite table overflow!!\n");
         return NULL;
     }
     SPRITE_ID(slot) = id;
@@ -766,7 +786,7 @@ Sprite *spriteInSlot(s32 slot) {
     return sprite;
 }
 
-/* @draft 0x8007C57C us textureMemory
+/* @implements 0x8007C57C us textureMemory
    WHAT IT DOES: how much memory a texture takes when it is loaded
    HOW: as textureLoad has it. Bug kept: whether it is packed, and the frames of one that is not, are read
    from the header of the texture looked at before
@@ -778,6 +798,7 @@ s32 textureMemory(s32 id) {
     s32 size;
     s32 file;
     s32 frames;
+    Texture *header;
 
     file = FILE_TEXTURES_3D;
     which = 0;
@@ -793,13 +814,14 @@ s32 textureMemory(s32 id) {
     size = gTextureTables[which][id + 1] - offset;
     if (gTextureHeader->isCompressed) {
         romLoadPart(file, gTextureHeader, offset, TEXTURE_HEADER_BYTES);
-        size = inflateSize((u8 *) (gTextureHeader + 1));
+        header = gTextureHeader;
+        size = inflateSize((u8 *) (header + 1));
     }
     frames = TEXTURE_FRAMES(gTextureHeader) & 0xFFFF;
     return frames * FRAME_COMMANDS + size;
 }
 
-/* @draft 0x8007C660 us textureIsInSprite
+/* @implements 0x8007C660 us textureIsInSprite
    WHAT IT DOES: says whether any sprite uses a texture
    HOW: the first call reads every sprite's header and notes its textures
    WAITS: for the ROM
@@ -820,8 +842,8 @@ s32 textureIsInSprite(s32 id) {
             gTextureInSprite[i] = FALSE;
         }
         for (i = 0; i < gSpriteCount; i++) {
-            offset = gSpriteTable[i];
             header = gSpriteHeader;
+            offset = gSpriteTable[i];
             romLoadPart(FILE_SPRITES, header, offset, gSpriteTable[i + 1] - offset);
             textures = header->starts[header->frames];
             for (j = 0; j < textures; j++) {
@@ -856,13 +878,14 @@ s32 spriteIdInSlot(s32 slot) {
     return SPRITE_ID(slot);
 }
 
-/* @draft 0x8007C8E0 us spriteInfo
+/* @implements 0x8007C8E0 us spriteInfo
    WHAT IT DOES: a sprite's middle, frames, format and the memory its textures take
    HOW: loads its first texture for the format
    WAITS: for the ROM
    entry: number, where to put them; exit: those; 1, or 0 for a wrong number */
 s32 spriteInfo(s32 id, s32 *x, s32 *y, s32 *frames, s32 *format, s32 *memory) {
     s32 offset;
+    s32 size;
     s32 i;
     s32 j;
     SpriteHeader *header;
@@ -876,8 +899,9 @@ none:
         return FALSE;
     }
     offset = gSpriteTable[id];
+    size = gSpriteTable[id + 1] - offset;
     header = gSpriteHeader;
-    romLoadPart(FILE_SPRITES, header, offset, gSpriteTable[id + 1] - offset);
+    romLoadPart(FILE_SPRITES, header, offset, size);
     texture = textureLoad(header->starts[0] + header->baseTexture);
     if (texture == NULL) {
         goto none;
@@ -896,13 +920,14 @@ none:
     return TRUE;
 }
 
-/* @draft 0x8007CA68 us spriteFrameInfo
+/* @implements 0x8007CA68 us spriteFrameInfo
    WHAT IT DOES: the size of a sprite's frame and the memory its textures take
    HOW: the box around all its textures. A frame one past the last is let through, as in the original
    WAITS: for the ROM
    entry: number, frame, where to put them; exit: those, 0 for a wrong number */
 void spriteFrameInfo(s32 id, s32 frame, s32 *width, s32 *height, s32 *memory) {
     s32 offset;
+    s32 size;
     s32 i;
     s32 left;
     s32 right;
@@ -921,8 +946,9 @@ void spriteFrameInfo(s32 id, s32 frame, s32 *width, s32 *height, s32 *memory) {
         return;
     }
     offset = gSpriteTable[id];
+    size = gSpriteTable[id + 1] - offset;
     header = gSpriteHeader;
-    romLoadPart(FILE_SPRITES, header, offset, gSpriteTable[id + 1] - offset);
+    romLoadPart(FILE_SPRITES, header, offset, size);
     if (frame > header->frames) {
 none:
         *width = 0;
@@ -979,7 +1005,9 @@ void spriteFree(Sprite *sprite) {
     s32 i;
     s32 j;
 
-    if (sprite != NULL) {
+    if (sprite == NULL) {
+        testPrint("texFreeSprite: NULL sprite!!\n");
+    } else {
         sprite->refCount--;
         if (sprite->refCount <= 0) {
             for (i = 0; i < gSpriteSlotCount; i++) {
@@ -990,14 +1018,15 @@ void spriteFree(Sprite *sprite) {
                     memFree(sprite);
                     SPRITE_ID(i) = NO_ID;
                     SPRITE_AT(i) = NO_ID;
-                    break;
+                    return;
                 }
             }
+            testPrint("TEXSPR Error: Tryed to deallocate non-existent sprite!!\n");
         }
     }
 }
 
-/* @draft 0x8007CDC0 us spriteBuildFrame
+/* @implements 0x8007CDC0 us spriteBuildFrame
    WHAT IT DOES: makes the display list, vertices and triangles of one frame of a sprite
    HOW: a rectangle for each texture; the vertices are loaded for five rectangles at a time
    WAITS: no
@@ -1024,82 +1053,88 @@ void spriteBuildFrame(SpriteHeader *header, Sprite *sprite, s32 frame) {
     middleY = header->y;
     i = header->starts[frame];
     end = header->starts[frame + 1];
-    vertex = gSpriteVertexNext;
     dlist = gSpriteGfxNext;
+    vertex = gSpriteVertexNext;
     triangle = gSpriteTriangleNext;
-    first = 0;
     if (i < end) {
-        sprite->drawFlags = sprite->textures[i]->flags & 0x3B;
+        texture = sprite->textures[i];
+        sprite->drawFlags = (texture->flags & 0xFFFF) & 0x3B;
     }
+    first = 0;
     quad = 0;
-    for (; i < end; i++) {
+    while (i < end) {
         vertices = vertex;
         texture = sprite->textures[i];
         width = texture->width;
         height = texture->height;
         x = texture->spriteX - middleX;
         y = middleY - texture->spriteY;
-        vertex[0].x = x;
-        vertex[0].y = y - 1;
-        vertex[0].z = 0;
-        vertex[0].r = 255;
-        vertex[0].g = 255;
-        vertex[0].b = 255;
-        vertex[0].a = 255;
-        vertex[1].x = x + width - 1;
-        vertex[1].y = y - 1;
-        vertex[1].z = 0;
-        vertex[1].r = 255;
-        vertex[1].g = 255;
-        vertex[1].b = 255;
-        vertex[1].a = 255;
-        vertex[2].x = x + width - 1;
-        vertex[2].y = y - height;
-        vertex[2].z = 0;
-        vertex[2].r = 255;
-        vertex[2].g = 255;
-        vertex[2].b = 255;
-        vertex[2].a = 255;
-        vertex[3].x = x;
-        vertex[3].y = y - height;
-        vertex[3].z = 0;
-        vertex[3].r = 255;
-        vertex[3].g = 255;
-        vertex[3].b = 255;
-        vertex[3].a = 255;
-        vertex += 4;
-        gSPShortList(dlist++, OS_K0_TO_PHYSICAL(texture->cmd), texture->cmdCount);
+        vertex->x = x;
+        vertex->y = y - 1;
+        vertex->z = 0;
+        vertex->r = 255;
+        vertex->g = 255;
+        vertex->b = 255;
+        vertex->a = 255;
+        vertex++;
+        vertex->x = x + width - 1;
+        vertex->y = y - 1;
+        vertex->z = 0;
+        vertex->r = 255;
+        vertex->g = 255;
+        vertex->b = 255;
+        vertex->a = 255;
+        vertex++;
+        vertex->x = x + width - 1;
+        vertex->y = y - height;
+        vertex->z = 0;
+        vertex->r = 255;
+        vertex->g = 255;
+        vertex->b = 255;
+        vertex->a = 255;
+        vertex++;
+        vertex->x = x;
+        vertex->y = y - height;
+        vertex->z = 0;
+        vertex->r = 255;
+        vertex->g = 255;
+        vertex->b = 255;
+        vertex->a = 255;
+        vertex++;
+        gSPShortList(dlist++, POINTER_TO_PHYSICAL(texture->cmd), texture->cmdCount);
         if (quad == 0) {
             quads = end - i;
             if (quads > 5) {
                 quads = 5;
             }
-            gSpriteVertices(dlist++, OS_K0_TO_PHYSICAL(vertices), quads * 4);
+            gSpriteVertices(dlist++, POINTER_TO_PHYSICAL(vertices), quads * 4);
         }
-        gSpriteTriangles(dlist++, OS_K0_TO_PHYSICAL(triangle), 2);
-        triangle[0].vi.s.flags = 0x40;
-        triangle[0].vi.s.vi0 = first + 3;
-        triangle[0].vi.s.vi1 = first + 2;
-        triangle[0].vi.s.vi2 = first + 1;
-        triangle[0].u0 = (width - 1) << 5;
-        triangle[0].v0 = (height - 1) << 5;
-        triangle[0].u1 = (width - 1) << 5;
-        triangle[0].v1 = 0;
-        triangle[0].u2 = 1;
-        triangle[0].v2 = 0;
-        triangle[1].vi.s.flags = 0x40;
-        triangle[1].vi.s.vi0 = first + 4;
-        triangle[1].vi.s.vi1 = first + 3;
-        triangle[1].vi.s.vi2 = first + 1;
-        triangle[1].u0 = 1;
-        triangle[1].v0 = (height - 1) << 5;
-        triangle[1].u1 = (width - 1) << 5;
-        triangle[1].v1 = (height - 1) << 5;
-        triangle[1].u2 = 1;
-        triangle[1].v2 = 0;
-        triangle += 2;
+        gSpriteTriangles(dlist++, POINTER_TO_PHYSICAL(triangle), 2);
+        triangle->vi.s.flags = 0x40;
+        triangle->vi.s.vi0 = first + 3;
+        triangle->vi.s.vi1 = first + 2;
+        triangle->vi.s.vi2 = first + 1;
+        triangle->u0 = (width - 1) << 5;
+        triangle->v0 = (height - 1) << 5;
+        triangle->u1 = (width - 1) << 5;
+        triangle->v1 = 0;
+        triangle->u2 = 1;
+        triangle->v2 = 0;
+        triangle++;
+        triangle->vi.s.flags = 0x40;
+        triangle->vi.s.vi0 = first + 4;
+        triangle->vi.s.vi1 = first + 3;
+        triangle->vi.s.vi2 = first + 1;
+        triangle->u0 = 1;
+        triangle->v0 = (height - 1) << 5;
+        triangle->u1 = (width - 1) << 5;
+        triangle->v1 = (height - 1) << 5;
+        triangle->u2 = 1;
+        triangle->v2 = 0;
+        triangle++;
         first += 4;
         quad++;
+        i++;
         if (quad >= 5) {
             quad = 0;
             first = 0;

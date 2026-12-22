@@ -9,7 +9,7 @@ extern u16 gBossDropSounds[];                /* this boss's voices, by twos */
 extern s8 gBossDropStage;
 extern s8 gBossDropStarted;
 
-/* @draft 0x8005E4C0 us bossDropUpdate
+/* @implements 0x8005E4C0 us bossDropUpdate
    WHAT IT DOES: moves the boss for a frame
    HOW: drives like a car, always in its running animation; what it drops depends on the kind of race;
    near the player it turns its head to him
@@ -24,8 +24,8 @@ void bossDropUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
     s16 head;
     f32 span;                   /* the animation's length; later the way to the player in x */
     f32 dz;
-    s32 turn;
-    s32 timer;
+    s32 step;                   /* unused */
+    s32 turn;                   /* the start timer while the car is driven; later the angle to the player */
     ModelInstance *instance;
     s32 limit;
     ObjectModel *model;
@@ -42,8 +42,8 @@ void bossDropUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
         actorStartTrack(130);
         racer->finished++;
     }
-    timer = *startTimer;
-    if (timer == TIMER_OFF) {
+    turn = *startTimer;
+    if (turn == TIMER_OFF) {
         gBossDropStage = 0;
     }
     if (racer->playerIndex == -1 && *startTimer != TIMER_OFF) {
@@ -61,7 +61,7 @@ void bossDropUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer, 
         }
     }
     carUpdate(updateRate, updateRateF, obj, racer);
-    *startTimer = timer;
+    *startTimer = turn;
     racer->sideSpeed = 0.0f;
     racer->headYaw = head;
     obj->animationId = animation;

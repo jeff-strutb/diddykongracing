@@ -240,7 +240,7 @@ void waterEffectDraw(Object *obj, ShadowData *effect) {
     }
 }
 
-/* @draft 0x8002D8DC us shadowsUpdate
+/* @implements 0x8002D8DC us shadowsUpdate
    WHAT IT DOES: makes the meshes of all shadows and water effects of one kind
    HOW: a shadow of the near kind fades out with the distance; with several players only racers and
         the objects of behaviour 5 have one, but at any distance
@@ -253,9 +253,11 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
     s32 viewports;
     s32 made;
     f32 distance;
+    s32 playerIndex;
     Object *obj;
     Object **objects;
     ObjectHeader *header;
+    Texture *texture;
     ShadowData *shadow;
     ShadowData *effect;
 
@@ -288,7 +290,7 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
                 || (effect != NULL && header->waterEffectGroup == KIND_NEAR)) {
                 distance = cameraDistance(obj->trans.x, obj->trans.y, obj->trans.z);
             } else {
-                distance = 0.0f;
+                distance = 0;
             }
             if (shadow != NULL && shadow->scale > 0.0f && kind == header->shadowGroup) {
                 gShadowOpacity = 1.0f;
@@ -296,7 +298,8 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
                 made = FALSE;
                 if (header->shadowGroup == KIND_NEAR && viewports > 0 && viewports < 4) {
                     if (obj->behaviorId == BEHAVIOR_RACER) {
-                        if (obj->data.racer->playerIndex != -1) {
+                        playerIndex = obj->data.racer->playerIndex;
+                        if (playerIndex != -1) {
                             shadowBuild(obj, FALSE);
                             made = TRUE;
                         }
@@ -318,15 +321,17 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
             if (effect != NULL && effect->scale > 0.0f && waterKind == header->waterEffectGroup) {
                 effect->meshStart = NO_MESH;
                 gShadowOpacity = 1.0f;
-                if (effect->texture != NULL && updateRate && effect->texture->frames != 0x100) {
+                texture = effect->texture;
+                if (texture != NULL && updateRate && texture->frames != 0x100) {
                     effect->frame += effect->frameStep;
-                    while (effect->frame > effect->texture->frames) {
-                        effect->frame -= effect->texture->frames;
+                    while (effect->frame > texture->frames) {
+                        effect->frame -= texture->frames;
                     }
                 }
                 if (header->shadowGroup == KIND_NEAR && viewports > 0 && viewports < 4) {
                     if (obj->behaviorId == BEHAVIOR_RACER) {
-                        if (obj->data.racer->playerIndex != -1) {
+                        playerIndex = obj->data.racer->playerIndex;
+                        if (playerIndex != -1) {
                             shadowBuild(obj, TRUE);
                         }
                     } else if (obj->behaviorId == BEHAVIOR_5) {
@@ -345,7 +350,7 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
     gShadowBatches[gShadowBatchCount].vertexStart = gShadowVertexCount;
 }
 
-/* @draft 0x8002DE30 us shadowShadeObject
+/* @implements 0x8002DE30 us shadowShadeObject
    WHAT IT DOES: darkens an object that has no shadow this frame by the ground it is over
    HOW: finds the first triangle under it; its ambient light goes a fifth of the way to the
         light of that ground each time
@@ -354,24 +359,21 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
 void shadowShadeObject(Object *obj) {
     s32 yMax;
     s32 yMin;
-    s32 cell;
+    s32 cell;                           /* the object's block, later a corner's number */
     s32 cellMask;
-    s32 i;
-    s32 j;
-    s32 k;
-    s32 found;
-    s32 cells;
-    s32 shade;
-    s32 y;
     s32 min;
     s32 max;
+    s32 found;
+    s32 i;
+    s32 j;
+    s32 cells;
+    s32 shade;
     LevelBlock *block;
     Vertex *vertices;
     Triangle *triangle;
 
-    y = obj->trans.y;
-    yMax = y + obj->header->shadowHighest;
-    yMin = y + obj->header->shadowLowest;
+    yMax = (s32) obj->trans.y + obj->header->shadowHighest;
+    yMin = (s32) obj->trans.y + obj->header->shadowLowest;
     found = FALSE;
     cell = obj->cell;
     if (cell != -1) {
@@ -388,17 +390,17 @@ void shadowShadeObject(Object *obj) {
                         triangle = &block->triangles[j];
                         min = vertices[triangle->vi.v[1]].y;
                         max = min;
-                        for (k = 1; k < 3; k++) {
-                            y = vertices[triangle->vi.v[k + 1]].y;
-                            if (y < min) {
-                                min = y;
-                            } else if (y > max) {
-                                max = y;
+                        for (cell = 1; cell < 3; cell++) {
+                            if (vertices[triangle->vi.v[cell + 1]].y < min) {
+                                min = vertices[triangle->vi.v[cell + 1]].y;
+                            } else if (vertices[triangle->vi.v[cell + 1]].y > max) {
+                                max = vertices[triangle->vi.v[cell + 1]].y;
                             }
                         }
                         if (max >= yMin && min <= yMax) {
                             if (pointInTriangle(obj->trans.x, obj->trans.z, &vertices[triangle->vi.v[1]],
-                                              &vertices[triangle->vi.v[2]], &vertices[triangle->vi.v[3]])) {
+                                                &vertices[triangle->vi.v[2]],
+                                                &vertices[triangle->vi.v[3]])) {
                                 found = TRUE;
                                 obj->shading->ambient += ((1.0f - gShadeByCycle[shade]) - obj->shading->ambient) * 0.2;
                             }
@@ -518,7 +520,7 @@ void shadowBuild(Object *obj, s32 isWater) {
     }
 }
 
-/* @draft 0x8002E904 us shadowCutBlock
+/* @implements 0x8002E904 us shadowCutBlock
    WHAT IT DOES: cuts a block's triangles to the square of the shadow and keeps the pieces
    HOW: for water only the batches of water, else only solid ground; a corner already known is used
         again; notes whether all pieces lie on ground of one colour cycle
@@ -536,9 +538,8 @@ void shadowCutBlock(LevelBlock *block, s32 cellMask, s32 isWater) {
     s32 m;
     s32 min;
     s32 max;
-    s32 y;
-    s32 shade;
     s32 count;
+    s32 shade;
     s32 known;
     s32 plane;
     Vertex *vertices;
@@ -565,24 +566,24 @@ void shadowCutBlock(LevelBlock *block, s32 cellMask, s32 isWater) {
                     triangle = &block->triangles[j];
                     min = vertices[triangle->vi.v[1]].y;
                     max = min;
-                    for (k = 1; k < 3; k++) {
-                        y = vertices[triangle->vi.v[k + 1]].y;
-                        if (y < min) {
-                            min = y;
-                        } else if (y > max) {
-                            max = y;
+                    for (m = 1; m < 3; m++) {
+                        if (vertices[triangle->vi.v[m + 1]].y < min) {
+                            min = vertices[triangle->vi.v[m + 1]].y;
+                        } else if (vertices[triangle->vi.v[m + 1]].y > max) {
+                            max = vertices[triangle->vi.v[m + 1]].y;
                         }
                     }
                     if (gShadowYMax >= min && max >= gShadowYMin) {
-                        for (k = 0; k != 3; k++) {
-                            corners[k].x = vertices[triangle->vi.v[k + 1]].x;
-                            corners[k].z = vertices[triangle->vi.v[k + 1]].z;
-                            corners[k].index = NO_INDEX;
+                        for (m = 0; m != 3; m++) {
+                            corners[m].x = vertices[triangle->vi.v[m + 1]].x;
+                            corners[m].z = vertices[triangle->vi.v[m + 1]].z;
+                            corners[m].index = NO_INDEX;
                         }
                         if (shadowBoxTouches(square[2].x, square[2].z, square[0].x, square[0].z, 3, corners)) {
                             plane = block->facets[j].plane;
-                            gShadowPlane = &block->planes[plane];
-                            if (block->planes[plane].b != 0.0f) {
+                            plane <<= 2;            /* from here on: the number of its first float */
+                            gShadowPlane = (Plane *) &((f32 *) block->planes)[plane];
+                            if (((f32 *) block->planes)[plane + 1] != 0.0f) {
                                 if (gShadowFadeStart > 0) {
                                     shadowFindGround(corners);
                                 }
@@ -592,7 +593,8 @@ void shadowCutBlock(LevelBlock *block, s32 cellMask, s32 isWater) {
                                     for (k = 0; k < count; k++) {
                                         if (corners[k].index < 0) {
                                             known = NO_INDEX;
-                                            for (m = 0; m < gShadowPointCount && known == NO_INDEX; m++) {
+                                            m = 0;
+                                            for (; m < gShadowPointCount && known == NO_INDEX; m++) {
                                                 if (gShadowPoints[m].x == corners[k].x
                                                     && gShadowPoints[m].z == corners[k].z) {
                                                     known = m;
@@ -600,10 +602,9 @@ void shadowCutBlock(LevelBlock *block, s32 cellMask, s32 isWater) {
                                             }
                                             if (known == NO_INDEX) {
                                                 gShadowPoints[gShadowPointCount].x = corners[k].x;
-                                                gShadowPoints[gShadowPointCount].z = corners[k].z;
                                                 gShadowPoints[gShadowPointCount].plane = gShadowPlane;
-                                                gShadowPieces[gShadowPieceCount].points[k] = gShadowPointCount;
-                                                gShadowPointCount++;
+                                                gShadowPoints[gShadowPointCount].z = corners[k].z;
+                                                gShadowPieces[gShadowPieceCount].points[k] = gShadowPointCount++;
                                             } else {
                                                 gShadowPieces[gShadowPieceCount].points[k] = known;
                                             }
@@ -629,7 +630,7 @@ void shadowCutBlock(LevelBlock *block, s32 cellMask, s32 isWater) {
     }
 }
 
-/* @draft 0x8002EEEC us shadowCutWaves
+/* @implements 0x8002EEEC us shadowCutWaves
    WHAT IT DOES: cuts the moving water of a block to the square of a water effect
    HOW: as shadowCutBlock does with the ground, on triangles and planes made for this frame's waves
    WAITS: no
@@ -658,7 +659,7 @@ void shadowCutWaves(s32 cell) {
                           square[2].z, square[0].x, square[0].z);
     for (i = 0; i < found; i++) {
         min = gShadowWaveTriangles[i].corners[0].y;
-        max = min;
+        max = gShadowWaveTriangles[i].corners[0].y;
         if (gShadowWaveTriangles[i].corners[1].y < min) {
             min = gShadowWaveTriangles[i].corners[1].y;
         } else if (gShadowWaveTriangles[i].corners[1].y > max) {
@@ -676,8 +677,8 @@ void shadowCutWaves(s32 cell) {
             corners[1].z = gShadowWaveTriangles[i].corners[1].z;
             corners[2].x = gShadowWaveTriangles[i].corners[2].x;
             corners[2].z = gShadowWaveTriangles[i].corners[2].z;
-            for (k = 0; k != 3; k++) {
-                corners[k].index = NO_INDEX;
+            for (m = 0; m != 3; m++) {
+                corners[m].index = NO_INDEX;
             }
             gShadowPlane = &gShadowWavePlanes[gShadowWavePlaneCount + i];
             count = shadowClip(3, corners, 4, square);
@@ -686,17 +687,17 @@ void shadowCutWaves(s32 cell) {
                 for (k = 0; k < count; k++) {
                     if (corners[k].index < 0) {
                         known = NO_INDEX;
-                        for (m = 0; m < gShadowPointCount && known == NO_INDEX; m++) {
+                        m = 0;
+                        for (; m < gShadowPointCount && known == NO_INDEX; m++) {
                             if (gShadowPoints[m].x == corners[k].x && gShadowPoints[m].z == corners[k].z) {
                                 known = m;
                             }
                         }
                         if (known == NO_INDEX) {
                             gShadowPoints[gShadowPointCount].x = corners[k].x;
-                            gShadowPoints[gShadowPointCount].z = corners[k].z;
                             gShadowPoints[gShadowPointCount].plane = gShadowPlane;
-                            gShadowPieces[gShadowPieceCount].points[k] = gShadowPointCount;
-                            gShadowPointCount++;
+                            gShadowPoints[gShadowPointCount].z = corners[k].z;
+                            gShadowPieces[gShadowPieceCount].points[k] = gShadowPointCount++;
                         } else {
                             gShadowPieces[gShadowPieceCount].points[k] = known;
                         }
@@ -705,15 +706,14 @@ void shadowCutWaves(s32 cell) {
                         gShadowPieces[gShadowPieceCount].edgeMask |= 1 << k;
                     }
                 }
-                gShadowPieces[gShadowPieceCount].count = count;
-                gShadowPieceCount++;
+                gShadowPieces[gShadowPieceCount++].count = count;
             }
         }
     }
     gShadowWavePlaneCount += found;
 }
 
-/* @draft 0x8002F2AC us shadowSetHeights
+/* @implements 0x8002F2AC us shadowSetHeights
    WHAT IT DOES: works out the height of every corner of the pieces
    HOW: from the plane of the triangle each was made with
    WAITS: no
@@ -722,25 +722,23 @@ void shadowSetHeights(void) {
     s32 i;
     s32 j;
     s32 index;
-    ShadowPoint *point;
-    ShadowEdgePoint *edgePoint;
+    Plane *plane;
 
     for (i = 0; i < gShadowPointCount; i++) {
-        point = &gShadowPoints[i];
-        point->y = -(point->x * point->plane->a + point->z * point->plane->c + point->plane->d) / point->plane->b;
+        plane = gShadowPoints[i].plane;
+        gShadowPoints[i].y = -(gShadowPoints[i].z * plane->c + gShadowPoints[i].x * plane->a + plane->d) / plane->b;
     }
     for (i = 0; i < 4; i++) {
-        index = i * EDGE_POINTS;
-        for (j = 0; j < gShadowEdgePointCounts[i]; j++) {
-            edgePoint = &gShadowEdgePoints[index];
+        for (j = 0, index = i * EDGE_POINTS; j < gShadowEdgePointCounts[i]; j++) {
+            plane = gShadowEdgePoints[index].plane;
+            gShadowEdgePoints[index].y = -(gShadowEdgePoints[index].z * plane->c + gShadowEdgePoints[index].x * plane->a
+                                           + plane->d) / plane->b;
             index++;
-            edgePoint->y = -(edgePoint->x * edgePoint->plane->a + edgePoint->z * edgePoint->plane->c
-                             + edgePoint->plane->d) / edgePoint->plane->b;
         }
     }
 }
 
-/* @draft 0x8002F440 us shadowBuildMesh
+/* @implements 0x8002F440 us shadowBuildMesh
    WHAT IT DOES: writes the pieces as vertices and triangles into this frame's buffers
    HOW: the texture is turned with the object; a shadow grows and fades with the height above the
         ground; a new batch starts at 24 vertices; each piece is a fan from its first corner
@@ -753,9 +751,9 @@ void shadowBuildMesh(void) {
     s32 mask;
     s16 u[8];
     s16 v[8];
-    f32 sine;
     f32 cosine;
     f32 half;
+    f32 sine;
     f32 scale;
     f32 height;
     f32 x;
@@ -768,11 +766,13 @@ void shadowBuildMesh(void) {
     sine = mathSinf(gShadowObject->trans.yaw);
     cosine = mathCosf(gShadowObject->trans.yaw);
     half = gShadowTexture->width << 4;
-    scale = half / gShadowHalfX * 1.4142f;
+    scale = (gShadowTexture->width << 4) / gShadowHalfX;
+    scale *= 1.4142f;
     if (gShadowFadeStart > 0.0f) {
         height = gShadowObject->trans.y - gShadowGroundY;
         if (gShadowFadeStart < height) {
-            alpha = 255 - (s32) (255.0f * (height - gShadowFadeStart) / gShadowFadeLength);
+            alpha = 255;
+            alpha -= (s32) (255 * (height - gShadowFadeStart) / gShadowFadeLength);
             if (alpha < 0) {
                 alpha = 0;
             }
@@ -807,11 +807,11 @@ void shadowBuildMesh(void) {
                 vertex->z = gShadowPoints[gShadowPieces[i].points[j]].z;
                 z = gShadowPoints[gShadowPieces[i].points[j]].z - gShadowObject->trans.z;
             }
+            mask >>= 1;
             vertex->r = 255;
             vertex->g = 255;
             vertex->b = 255;
             vertex->a = alpha;
-            mask >>= 1;
             u[j] = (x * cosine - z * sine) * scale + half;
             v[j] = (z * cosine + x * sine) * scale + half;
         }
@@ -898,7 +898,7 @@ f32 shadowLitPart(void) {
     return (gShadowArea - dark) / gShadowArea;
 }
 
-/* @draft 0x8002FD74 us shadowBoxTouches
+/* @implements 0x8002FD74 us shadowBoxTouches
    WHAT IT DOES: tests whether the box around some points touches a rectangle, seen from above
    HOW: finds the least and most x and z of the points
    WAITS: no
@@ -907,12 +907,14 @@ s32 shadowBoxTouches(f32 xMin, f32 zMin, f32 xMax, f32 zMax, s32 count, ClipPoin
     s32 i;
     f32 leastX;
     f32 mostX;
-    f32 leastZ;
     f32 mostZ;
+    f32 leastZ;
 
     if (count > 0) {
-        leastX = mostX = points[0].x;
-        leastZ = mostZ = points[0].z;
+        leastX = points[0].x;
+        mostX = points[0].x;
+        leastZ = points[0].z;
+        mostZ = points[0].z;
         for (i = 1; i < count; i++) {
             if (points[i].x < leastX) {
                 leastX = points[i].x;
@@ -932,7 +934,7 @@ s32 shadowBoxTouches(f32 xMin, f32 zMin, f32 xMax, f32 zMax, s32 count, ClipPoin
     return 0;
 }
 
-/* @draft 0x8002FF6C us shadowClip
+/* @implements 0x8002FF6C us shadowClip
    WHAT IT DOES: cuts a piece of ground to the sides of a square
    HOW: one side after another, from one buffer into the other; where a side cuts an edge the place
         is kept in gShadowEdgePoints under that side, and found again for the next triangle. A side
@@ -952,58 +954,49 @@ s32 shadowClip(s32 count, ClipPoint *points, s32 sides, PointXZ *square) {
     s32 known;
     s32 left;
     s32 index;
-    f32 x1;
-    f32 z1;
-    f32 x2;
-    f32 z2;
     f32 a;
     f32 b;
     f32 c;
     f32 side1;
     f32 side2;
     f32 part;
+    s32 number;
+    s32 unused;
 
     from = points;
     to = buffer;
-    for (i = 0; i < sides && count >= 3; i++) {
+    number = count;
+    i = 0;
+    while (i < sides && number >= 3) {
         next = i + 1;
         if (next >= sides) {
             next = 0;
         }
-        made = 0;
-        x2 = square[next].x;
-        x1 = square[i].x;
-        z2 = square[next].z;
-        z1 = square[i].z;
-        a = -(x2 - x1);
-        b = z2 - z1;
-        if (x1 < x2) {
-            c = -(z1 * a + b * x1);
+        a = square[next].z - square[i].z;
+        b = -(square[next].x - square[i].x);
+        if (square[i].x < square[next].x) {
+            c = -(a * square[i].x + b * square[i].z);
         } else {
-            c = -(z2 * a + b * x2);
+            c = -(a * square[next].x + b * square[next].z);
         }
-        for (j = 0; j < count; j++) {
+        for (j = 0, made = 0; j < number; j++) {
             next = j + 1;
-            if (next >= count) {
+            if (next >= number) {
                 next = 0;
             }
-            z1 = from[j].z;
-            x1 = from[j].x;
-            z2 = from[next].z;
-            x2 = from[next].x;
-            side1 = z1 * a + b * x1 + c;
-            side2 = z2 * a + b * x2 + c;
+            side1 = a * from[j].x + b * from[j].z + c;
+            side2 = a * from[next].x + b * from[next].z + c;
             if ((side1 >= 0.0f && side2 < 0.0f) || (side1 < 0.0f && side2 >= 0.0f)) {
                 left = gShadowEdgePointCounts[i];
-                index = i * EDGE_POINTS;
                 known = NO_INDEX;
+                index = i * EDGE_POINTS;
                 while (left > 0 && known < 0) {
                     left--;
-                    if (gShadowEdgePoints[index].fromX == x1 && gShadowEdgePoints[index].fromZ == z1
-                        && gShadowEdgePoints[index].toX == x2 && gShadowEdgePoints[index].toZ == z2) {
+                    if (gShadowEdgePoints[index].fromX == from[j].x && gShadowEdgePoints[index].fromZ == from[j].z
+                        && gShadowEdgePoints[index].toX == from[next].x && gShadowEdgePoints[index].toZ == from[next].z) {
                         known = index;
-                    } else if (gShadowEdgePoints[index].fromX == x2 && gShadowEdgePoints[index].fromZ == z2
-                               && gShadowEdgePoints[index].toX == x1 && gShadowEdgePoints[index].toZ == z1) {
+                    } else if (gShadowEdgePoints[index].fromX == from[next].x && gShadowEdgePoints[index].fromZ == from[next].z
+                               && gShadowEdgePoints[index].toX == from[j].x && gShadowEdgePoints[index].toZ == from[j].z) {
                         known = index;
                     }
                     index++;
@@ -1015,8 +1008,8 @@ s32 shadowClip(s32 count, ClipPoint *points, s32 sides, PointXZ *square) {
                     made++;
                 } else {
                     part = side1 / (side1 - side2);
-                    to[made].x = (x2 - x1) * part + x1;
-                    to[made].z = (from[next].z - from[j].z) * part + from[j].z;
+                    to[made].x = from[j].x + (from[next].x - from[j].x) * part;
+                    to[made].z = from[j].z + (from[next].z - from[j].z) * part;
                     if (gShadowEdgePointCounts[i] >= EDGE_POINTS) {
                         gShadowEdgePointCounts[i] = EDGE_POINTS - 1;
                     }
@@ -1042,24 +1035,25 @@ s32 shadowClip(s32 count, ClipPoint *points, s32 sides, PointXZ *square) {
         }
         swap = from;
         from = to;
+        number = made;
+        i++;
         to = swap;
-        count = made;
     }
-    if (count >= 3) {
+    if (number >= 3) {
         if (from != points) {
-            for (i = 0; i < count; i++) {
-                points[i].x = from[i].x;
-                points[i].z = from[i].z;
-                points[i].index = from[i].index;
+            for (j = 0; j < number; j++) {
+                points[j].x = from[j].x;
+                points[j].z = from[j].z;
+                points[j].index = from[j].index;
             }
         }
     } else {
-        count = 0;
+        number = 0;
     }
-    return count;
+    return number;
 }
 
-/* @draft 0x800304C8 us shadowFindGround
+/* @implements 0x800304C8 us shadowFindGround
    WHAT IT DOES: when the object is over a triangle, keeps the highest ground found under it
    HOW: the object is inside when it lies on the same side of all three edges
    WAITS: no
@@ -1067,41 +1061,30 @@ s32 shadowClip(s32 count, ClipPoint *points, s32 sides, PointXZ *square) {
 void shadowFindGround(ClipPoint *points) {
     f32 x;
     f32 z;
-    f32 x0;
-    f32 z0;
-    f32 z1;
-    f32 side;
+    f32 side0;
+    f32 side1;
+    f32 side2;
     s32 inside0;
     s32 inside1;
     s32 inside2;
     f32 y;
-    f32 unused[2];
-    f32 x1;
-    f32 z2;
-    f32 x2;
 
     inside0 = 0;
     inside1 = 0;
     inside2 = 0;
     x = gShadowObject->trans.x;
     z = gShadowObject->trans.z;
-    x0 = points[0].x;
-    z0 = points[0].z;
-    x1 = points[1].x;
-    z1 = points[1].z;
-    side = (x - x0) * (z1 - z0) - (z - z0) * (x1 - x0);
-    if (side >= 0.0f) {
+    side0 = (x - points[0].x) * (points[1].z - points[0].z) - (points[1].x - points[0].x) * (z - points[0].z);
+    if (side0 >= 0.0f) {
         inside0 = 1;
     }
-    x2 = points[2].x;
-    z2 = points[2].z;
-    side = (x - x1) * (z2 - z1) - (z - z1) * (x2 - x1);
-    if (side >= 0.0f) {
+    side1 = (x - points[1].x) * (points[2].z - points[1].z) - (points[2].x - points[1].x) * (z - points[1].z);
+    if (side1 >= 0.0f) {
         inside1 = 1;
     }
     if (inside0 == inside1) {
-        side = (x - x2) * (z0 - z2) - (z - z2) * (x0 - x2);
-        if (side >= 0.0f) {
+        side2 = (x - points[2].x) * (points[0].z - points[2].z) - (points[0].x - points[2].x) * (z - points[2].z);
+        if (side2 >= 0.0f) {
             inside2 = 1;
         }
         if (inside1 == inside2) {

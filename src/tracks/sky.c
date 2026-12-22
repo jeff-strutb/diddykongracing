@@ -110,31 +110,39 @@ void skySetObjectOn(s32 on) {
    WAITS: no
    entry: nothing; exit: commands added */
 void skyDrawPlane(void) {
+    s32 i;
     s32 widthMask;
     s32 heightMask;
-    s16 us[SKY_POINTS];
-    s16 vs[SKY_POINTS];
-    f32 sine;
-    f32 cosine;
-    f32 xs[SKY_POINTS];
-    f32 zs[SKY_POINTS];
-    f32 size;
-    f32 uStep;
-    f32 vStep;
-    s16 y;
-    s16 u;
-    s16 v;
-    s32 i;
+    s32 u;
+    s32 v;
     u32 primColour;
     u32 envColour;
-    ColourCycle *cycle;
-    ColourCycle *second;
-    Texture *texture;
-    Texture *frame;
-    Camera *camera;
+    s16 us[SKY_POINTS];
+    s16 vs[SKY_POINTS];
+    f32 size;
+    f32 sine;
+    f32 cosine;
+    f32 across;
+    f32 along;
+    f32 xs[SKY_POINTS];
+    f32 zs[SKY_POINTS];
+    f32 uAcross;                        /* the same two steps, once for u and once for v */
+    f32 uAlong;
+    f32 vAcross;
+    f32 vAlong;
+    s16 y;
     Vertex *vertex;
     Triangle *triangle;
     u8 *corners;
+    Camera *camera;
+    Texture *frame;
+    s32 wide;                           /* of the whole sky, in texels */
+    s32 high;
+    s32 unused[2];
+    ColourCycle *cycle;
+    ColourCycle *second;
+    Texture *texture;
+    s32 unknown[2];                     /* the frame is 344 bytes */
 
     vertex = gTrackVtx;
     triangle = gTrackTri;
@@ -145,50 +153,52 @@ void skyDrawPlane(void) {
     sine = mathSinf(-camera->trans.yaw);
     cosine = mathCosf(-camera->trans.yaw);
     size = SKY_SIZE;
-    uStep = cosine * size;
-    vStep = sine * size;
-    xs[0] = -uStep - vStep;
-    zs[0] = -uStep + vStep;
-    xs[1] = uStep - vStep;
-    zs[1] = -uStep - vStep;
-    xs[2] = uStep + vStep;
-    zs[2] = uStep - vStep;
-    xs[3] = -uStep + vStep;
-    zs[3] = uStep + vStep;
+    across = cosine * size;
+    along = sine * size;
+    xs[0] = -across - along;
+    zs[0] = -across + along;
+    xs[1] = across - along;
+    zs[1] = -across - along;
+    xs[2] = across + along;
+    zs[2] = across - along;
+    xs[3] = -across + along;
+    zs[3] = across + along;
     xs[4] = 0.0f;
     zs[4] = 0.0f;
-    xs[5] = -uStep - (vStep + vStep);
-    zs[5] = vStep - (uStep + uStep);
-    xs[6] = uStep - (vStep + vStep);
-    zs[6] = -(uStep + uStep) - vStep;
-    xs[7] = uStep + (vStep + vStep);
-    zs[7] = (uStep + uStep) - vStep;
-    xs[8] = -uStep + (vStep + vStep);
-    zs[8] = (uStep + uStep) + vStep;
-    u = ((s32) (camera->trans.x * ((size * 0.25f) / ((texture->width << 4) * gTrackHeader->skyRepeatU)))
-         + (gTrackHeader->skyU >> 4)) & widthMask;
-    v = ((s32) (camera->trans.z * ((size * 0.25f) / ((texture->height << 4) * gTrackHeader->skyRepeatV)))
-         + (gTrackHeader->skyV >> 4)) & heightMask;
-    uStep = ((texture->width << 4) * gTrackHeader->skyRepeatU) * cosine;
-    vStep = ((texture->height << 4) * gTrackHeader->skyRepeatV) * sine;
+    xs[5] = -across - (along + along);
+    zs[5] = along - (across + across);
+    xs[6] = across - (along + along);
+    zs[6] = -(across + across) - along;
+    xs[7] = across + (along + along);
+    zs[7] = (across + across) - along;
+    xs[8] = -across + (along + along);
+    zs[8] = (across + across) + along;
+    wide = (texture->width << 4) * gTrackHeader->skyRepeatU;
+    high = (texture->height << 4) * gTrackHeader->skyRepeatV;
+    u = ((s32) (camera->trans.x * ((size * 0.25f) / wide)) + (gTrackHeader->skyU >> 4)) & widthMask;
+    v = ((s32) (camera->trans.z * ((size * 0.25f) / high)) + (gTrackHeader->skyV >> 4)) & heightMask;
+    uAcross = wide * cosine;
+    vAcross = wide * cosine;
+    uAlong = high * sine;
+    vAlong = high * sine;
     us[4] = u;
     vs[4] = v;
-    us[0] = (s32) (-uStep - vStep) + u;
-    vs[0] = (s32) (vStep - uStep) + v;
-    us[1] = (s32) (uStep - vStep) + u;
-    vs[1] = (s32) (-uStep - vStep) + v;
-    us[2] = (s32) (uStep + vStep) + u;
-    vs[2] = (s32) (uStep - vStep) + v;
-    us[3] = (s32) (vStep - uStep) + u;
-    vs[3] = (s32) (uStep + vStep) + v;
-    us[5] = (s32) (-uStep - (vStep + vStep)) + u;
-    vs[5] = (s32) (vStep - (uStep + uStep)) + v;
-    us[6] = (s32) (uStep - (vStep + vStep)) + u;
-    vs[6] = (s32) (-(uStep + uStep) - vStep) + v;
-    us[7] = (s32) (uStep + (vStep + vStep)) + u;
-    vs[7] = (s32) ((uStep + uStep) - vStep) + v;
-    us[8] = (s32) ((vStep + vStep) - uStep) + u;
-    vs[8] = (s32) ((uStep + uStep) + vStep) + v;
+    us[0] = (s32) (-uAcross - uAlong) + u;
+    vs[0] = (s32) (vAlong - vAcross) + v;
+    us[1] = (s32) (uAcross - uAlong) + u;
+    vs[1] = (s32) (-vAcross - vAlong) + v;
+    us[2] = (s32) (uAcross + uAlong) + u;
+    vs[2] = (s32) (vAcross - vAlong) + v;
+    us[3] = (s32) (uAlong - uAcross) + u;
+    vs[3] = (s32) (vAcross + vAlong) + v;
+    us[5] = (s32) (-uAcross - (uAlong + uAlong)) + u;
+    vs[5] = (s32) (vAlong - (vAcross + vAcross)) + v;
+    us[6] = (s32) (uAcross - (uAlong + uAlong)) + u;
+    vs[6] = (s32) (-(vAcross + vAcross) - vAlong) + v;
+    us[7] = (s32) (uAcross + (uAlong + uAlong)) + u;
+    vs[7] = (s32) ((vAcross + vAcross) - vAlong) + v;
+    us[8] = (s32) ((uAlong + uAlong) - uAcross) + u;
+    vs[8] = (s32) ((vAcross + vAcross) + vAlong) + v;
     matrixDrawWorld(&gTrackDL, &gTrackMtx);
     cycle = gTrackHeader->colourCycles[0];
     if (cycle != NO_CYCLE) {
@@ -243,8 +253,8 @@ void skyDrawPlane(void) {
         triangle->vi.s.vi2 = corners[2];
         triangle->u2 = us[corners[2]];
         triangle->v2 = vs[corners[2]];
-        triangle++;
         corners += 3;
+        triangle++;
     }
     gTrackVtx = vertex;
     gTrackTri = triangle;
@@ -256,8 +266,9 @@ void skyDrawPlane(void) {
    WAITS: no
    entry: nothing; exit: commands added */
 void skyDrawColours(void) {
-    s16 top;
+    s32 unused;
     s16 bottom;
+    s16 top;
     u8 bottomR;
     u8 bottomG;
     u8 bottomB;

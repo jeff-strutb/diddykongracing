@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* gMenuStage: the numbers are the cases of postRaceLoop */
 #define STAGE_WAIT 0
 #define STAGE_SHRINK 1
@@ -91,7 +93,7 @@ void menuSetPortraits(void) {
     gPortraitDiddy[0].texture = gMenuTextures[59];
 }
 
-/* @draft 0x80094688 us postRaceInit
+/* @implements 0x80094688 us postRaceInit
    WHAT IT DOES: lists what the menu after the race offers and puts the world's background behind it
    HOW: one player outside a trophy race gets the menu, everyone else only waits for a button
    WAITS: for the ROM (the two background textures)
@@ -99,7 +101,6 @@ void menuSetPortraits(void) {
 void postRaceInit(s32 kind, s32 arg1) {
     s32 world;
     LevelHeader *header;
-    s16 *textures;
 
     rumbleEnable(0);
     header = levelGetHeader();
@@ -160,20 +161,19 @@ void postRaceInit(s32 kind, s32 arg1) {
     if (gMenuControllers == 1 && gTrophyWorld == 0) {
         gPostRaceLoadStep = 0;
         world = header->world - 1;
-        textures = &gTrackBackTextures[world * 3];
-        if (textures[0] != -1) {
-            menuTextureLoad(textures[0]);
-            gPostRaceBackground = gMenuTextures[textures[0]];
+        if (gTrackBackTextures[world * 3] != -1) {
+            menuTextureLoad(gTrackBackTextures[world * 3]);
+            gPostRaceBackground = gMenuTextures[gTrackBackTextures[world * 3]];
         } else {
             gPostRaceBackground = NULL;
         }
-        if (textures[1] != -1) {
-            menuTextureLoad(textures[1]);
-            gPostRaceBackground2 = gMenuTextures[textures[1]];
+        if (gTrackBackTextures[(world * 3) + 1] != -1) {
+            menuTextureLoad(gTrackBackTextures[(world * 3) + 1]);
+            gPostRaceBackground2 = gMenuTextures[gTrackBackTextures[(world * 3) + 1]];
         } else {
             gPostRaceBackground2 = NULL;
         }
-        gPostRaceBackgroundShift = textures[2];
+        gPostRaceBackgroundShift = gTrackBackTextures[(world * 3) + 2];
         if (!gameGetMode()) {
             backgroundSetTextures(gPostRaceBackground, gPostRaceBackground2, gPostRaceBackgroundShift);
         }
@@ -257,7 +257,7 @@ void postRaceUpdateMusic(s32 updateRate) {
     }
 }
 
-/* @draft 0x80094D28 us postRaceDraw
+/* @implements 0x80094D28 us postRaceDraw
    WHAT IT DOES: draws the stage the screen is at: the shrinking picture, the glow of what is new
         among times, order and records, or the menu in text window 7
    HOW: the times, the order and the records themselves are drawn by the elements' own code
@@ -265,15 +265,15 @@ void postRaceUpdateMusic(s32 updateRate) {
    entry: frames passed (not used); exit: gMenuDlist */
 void postRaceDraw(s32 updateRate) {
     GameState *state;
-    s32 count;
+    s32 count;                  /* frames, lines, a line; the menu's middle; how bright a line is */
     s32 top;
     s32 size;                   /* the picture's lower edge; the height of a line of the menu */
-    s32 y;
+    s32 gap;
     s32 glow;
     s32 i;
     s32 place;
     s32 colour;
-    s32 gap;
+    s32 lap;
 
     state = gameStateGet();
     if (gMenuControllers == 1) {
@@ -322,7 +322,7 @@ void postRaceDraw(s32 updateRate) {
                 colour = 255;
                 place = i;
                 if (menuIsTwoPlayerAdventure()) {
-                    place = i - 1;
+                    place--;
                     if (place == state->racers[1].startPosition) {
                         colour = (glow >> 1) + 128;
                     }
@@ -368,53 +368,53 @@ void postRaceDraw(s32 updateRate) {
                 count = gPostRaceOptionCount;
             }
             if (count >= 5) {
-                size = 13;
                 gap = 2;
+                size = 13;
             } else {
-                size = 16;
                 gap = 0;
+                size = 16;
             }
             top = ((count * size) + 1) >> 1;
-            y = 192;
+            count = 192;
             if (osTvType == 0) {
-                y = 218;
+                count = 218;
             }
-            textWindowSetBox(WINDOW_MENU, 0, y - top - gap - 4, 320, y + top + gap + 4);
+            textWindowSetBox(WINDOW_MENU, 0, count - top - gap - 4, 320, count + top + gap + 4);
             textWindowSetFill(WINDOW_MENU, 64, 64, 255, 0);
             textWindowSetColour(WINDOW_MENU, 255, 0, 255, 64, 255);
             if (gPostRaceSaving != 0) {
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_PLEASE_WAIT], 1, ALIGN_CENTRE);
             } else if (gPostRaceMessage != NULL) {
-                y = 12;
-                for (i = 0; i < gPostRaceMessageLines; i++) {
-                    textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y, gPostRaceMessage[i], 1, ALIGN_CENTRE);
-                    y += size;
+                top = 12;
+                for (count = 0; count < gPostRaceMessageLines; count++) {
+                    textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top, gPostRaceMessage[count], 1, ALIGN_CENTRE);
+                    top += size;
                 }
             } else if (gMenuConfirm != CONFIRM_NONE) {
                 top -= 24;
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
-                y = 0;
+                count = 0;
                 if (gMenuConfirm == CONFIRM_OK) {
-                    y = glow;
+                    count = glow;
                 }
-                textWindowSetColour(WINDOW_MENU, 255, 255, 255, y, 255);
-                y = 0;
+                textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
+                count = 0;
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 26, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
                 if (gMenuConfirm == CONFIRM_CANCEL) {
-                    y = glow;
+                    count = glow;
                 }
-                textWindowSetColour(WINDOW_MENU, 255, 255, 255, y, 255);
+                textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 42, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
             } else {
-                y = 12;
-                for (i = 0; i < gPostRaceOptionCount; i++) {
-                    if (i == gPakController) {
+                top = 12;
+                for (count = 0; count < gPostRaceOptionCount; count++) {
+                    if (count == gPakController) {
                         textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
                     } else {
                         textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
                     }
-                    textWindowAdd(WINDOW_MENU, 160, y, gPostRaceOptions[i], 1, ALIGN_CENTRE);
-                    y += size;
+                    textWindowAdd(WINDOW_MENU, 160, top, gPostRaceOptions[count], 1, ALIGN_CENTRE);
+                    top += size;
                 }
             }
             textWindowShow(WINDOW_MENU);
@@ -432,7 +432,7 @@ void postRaceDraw(s32 updateRate) {
     }
 }
 
-/* @draft 0x80095624 us postRaceSetMessage
+/* @implements 0x80095624 us postRaceSetMessage
    WHAT IT DOES: chooses the message about saving the ghost and counts its lines
    HOW: by the controller pak's answer
    WAITS: no
@@ -440,13 +440,9 @@ void postRaceDraw(s32 updateRate) {
 void postRaceSetMessage(s32 message) {
     switch (message & 0xFF) {
         case 1:
-        case 5:
-            gPostRaceMessage = gGhostMessageNoPak;
-            break;
+        case 5: gPostRaceMessage = gGhostMessageNoPak; break;
         case 4:
-        case 6:
-            gPostRaceMessage = gGhostMessagePakFull;
-            break;
+        case 6: gPostRaceMessage = gGhostMessagePakFull; break;
         case 7:
             gPostRaceMessage = gGhostMessageInsertPak;
             break;

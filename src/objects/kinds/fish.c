@@ -24,7 +24,7 @@ f32 mathCosf(s16 angle);
 s32 mathSin(s16 angle);
 f32 sqrtf(f32 x);
 
-/* @draft 0x80036C30 us fishInit
+/* @implements 0x80036C30 us fishInit
    WHAT IT DOES: sets a fish up and copies its mesh
    HOW: a new fish starts anywhere on its way; the texture coordinates are quarters of the texture
    WAITS: no
@@ -39,6 +39,7 @@ void fishInit(Object *obj, FishEntry *entry, s32 again) {
     f32 cosine;
     f32 side;
     s32 height;
+    s32 next;
 
     fish = obj->data.any;
     fish->speed = entry->speed << 4;
@@ -75,21 +76,23 @@ void fishInit(Object *obj, FishEntry *entry, s32 again) {
             fish->triangles[i].vi.s.vi1 = gFishTriangles[i].vi.s.vi1;
             fish->triangles[i].vi.s.vi2 = gFishTriangles[i].vi.s.vi2;
         }
+        next = 0;
         for (i = 0; i < FISH_VERTICES; i++) {
-            fish->vertices[i].x = gFishCorners[i].x;
-            fish->vertices[i].y = gFishCorners[i].y;
-            fish->vertices[i].z = gFishCorners[i].z;
+            fish->vertices[i].x = ((s16 *) gFishCorners)[next];
+            fish->vertices[i].y = ((s16 *) gFishCorners)[next + 1];
+            fish->vertices[i].z = ((s16 *) gFishCorners)[next + 2];
             fish->vertices[i].r = 255;
             fish->vertices[i].g = 255;
             fish->vertices[i].b = 255;
             fish->vertices[i].a = 255;
-            fish->vertices[i + FISH_VERTICES].x = gFishCorners[i].x;
-            fish->vertices[i + FISH_VERTICES].y = gFishCorners[i].y;
-            fish->vertices[i + FISH_VERTICES].z = gFishCorners[i].z;
+            fish->vertices[i + FISH_VERTICES].x = ((s16 *) gFishCorners)[next];
+            fish->vertices[i + FISH_VERTICES].y = ((s16 *) gFishCorners)[next + 1];
+            fish->vertices[i + FISH_VERTICES].z = ((s16 *) gFishCorners)[next + 2];
             fish->vertices[i + FISH_VERTICES].r = 255;
             fish->vertices[i + FISH_VERTICES].g = 255;
             fish->vertices[i + FISH_VERTICES].b = 255;
             fish->vertices[i + FISH_VERTICES].a = 255;
+            next += 3;
         }
         fish->buffer = 1;
     }
@@ -116,7 +119,7 @@ void fishInit(Object *obj, FishEntry *entry, s32 again) {
     }
 }
 
-/* @draft 0x800370D4 us fishLoop
+/* @implements 0x800370D4 us fishLoop
    WHAT IT DOES: swims a fish on; it goes away when a cutscene or menu camera is on
    HOW: along the figure of eight, one frame in eight choosing to rise or sink to a new height; it
    looks where it goes, and its tail beats faster the further it moved
@@ -139,8 +142,8 @@ void fishLoop(Object *obj, s32 updateRate) {
     s32 down;
     s32 cosineTail;
     s32 sineTail;
-    Vertex *vertices;
     Fish *fish;
+    Vertex *vertices;
 
     if (cameraGetLayout() > 0) {
         objectFree(obj);
@@ -180,9 +183,7 @@ void fishLoop(Object *obj, s32 updateRate) {
     dx = obj->trans.x - x;
     dy = obj->trans.y - y;
     dz = obj->trans.z - z;
-    obj->trans.x = 0.0f;
-    obj->trans.y = 0.0f;
-    obj->trans.z = 0.0f;
+    obj->trans.x = obj->trans.y = obj->trans.z = 0.0f;
     objectMoveAnywhere();
     objectMove(obj, x, y, z);
     distance = sqrtf(dy * dy + (dx * dx + dz * dz));

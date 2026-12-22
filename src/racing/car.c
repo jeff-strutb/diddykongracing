@@ -45,8 +45,8 @@ extern s16 gCameraFlight;
 void soundPlay(u16 sound, void **handle);
 void soundPlayAt(u16 sound, f32 x, f32 y, f32 z, void **handle);
 void soundSetVolumeOf(u16 sound, void *handle, u8 volume);
-void soundStop(void *handle);
-void soundSetReverbAt(void *handle, f32 x, f32 y, f32 z);
+void soundStop(s32 handle);
+void soundSetReverbAt(s32 handle, f32 x, f32 y, f32 z);
 s32 ticksForTv(s32 frames);
 s32 objectMove(Object *obj, f32 x, f32 y, f32 z);
 Object *racerAhead(Racer *racer, s32 places, f32 *distance);
@@ -203,7 +203,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         carFly(obj, racer, updateRate, updateRateF);
     }
     if (racer->unusedCarSound != NULL) {
-        soundStop(racer->unusedCarSound);
+        soundStop((s32) racer->unusedCarSound);
         racer->unusedCarSound = NULL;
     }
     if (racer->waterDepth != 0.0f && racer->vehicleBefore != 11) {
@@ -380,7 +380,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 }
 
-/* @draft 0x80050754 us racerFollowObject
+/* @implements 0x80050754 us racerFollowObject
    WHAT IT DOES: puts a racer on the object that holds it (holder) with that object's angles
    HOW: moves it there; its own speeds end
    WAITS: no
@@ -404,9 +404,9 @@ void racerFollowObject(Object *obj, Racer *racer, f32 updateRateF) {
     obj->velX = dx / updateRateF;
     obj->velY = dy / updateRateF;
     obj->velZ = dz / updateRateF;
-    racer->animationState = 0;
     racer->forwardSpeed = 0.0f;
     racer->sideSpeed = 0.0f;
+    racer->animationState = 0;
 }
 
 /* @implements 0x80050850 us racerEaseAngles
@@ -489,11 +489,11 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     s8 stuckWheels;
     f32 dragSpeed;
     f32 scale;
-    f32 count;
+    f32 count;                  /* the wheels on something, later sizes */
     f32 drag;
     f32 grip;
     f32 brake;
-    f32 slope;
+    f32 gravity;
     f32 drive;
     f32 speed;
     f32 *table;
@@ -593,11 +593,10 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             }
         }
         if (racer->turnRoundSide == 0) {
-            stick = racer->bodyYaw;
-            racer->heading += stick;
+            racer->cameraYawLag = racer->bodyYaw;
+            racer->heading += racer->bodyYaw;
             racer->bodyYaw = 0;
             racer->forwardSpeed = -racer->forwardSpeed;
-            racer->cameraYawLag = stick;
         }
     }
     if (racer->slideSide != 0 && gRacerPlayer >= 0) {
@@ -650,20 +649,20 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             if (racer->skidSound == NULL) {
                 soundPlayAt(1, obj->trans.x, obj->trans.y, obj->trans.z, &racer->skidSound);
             } else {
-                soundSetReverbAt(racer->skidSound, obj->trans.x, obj->trans.y, obj->trans.z);
+                soundSetReverbAt((s32) racer->skidSound, obj->trans.x, obj->trans.y, obj->trans.z);
             }
             if (racer->unusedSkidSound != NULL) {
-                soundStop(racer->unusedSkidSound);
+                soundStop((s32) racer->unusedSkidSound);
             }
         } else if (racer->skidSound != NULL) {
-            soundStop(racer->skidSound);
+            soundStop((s32) racer->skidSound);
         }
     } else {
         if (racer->skidSound != NULL) {
-            soundStop(racer->skidSound);
+            soundStop((s32) racer->skidSound);
         }
         if (racer->unusedSkidSound != NULL) {
-            soundStop(racer->unusedSkidSound);
+            soundStop((s32) racer->unusedSkidSound);
         }
     }
     stick = racer->steering;
@@ -682,7 +681,8 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         temp = -stick * i;
     }
     temp *= updateRate;
-    racer->heading -= (s32) ((f32) (temp >> 1) * gRacerHandling);
+    temp = (temp >> 1) * gRacerHandling;
+    racer->heading -= temp & 0xFFFF;
     carTurnBody(racer);
     drag = 0.0f;
     surface = 0;
@@ -813,7 +813,7 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         soundPlay(surface, &racer->surfaceSound);
     }
     if (racer->surfaceSound != NULL && (surface == 0 || racer->forwardSpeed > -2.0)) {
-        soundStop(racer->surfaceSound);
+        soundStop((s32) racer->surfaceSound);
     }
     if (racer->forwardSpeed < -2.0 && slides >= 4) {
         scale = (f32) (racer->frameCount & 1) * 0.5;
@@ -821,23 +821,23 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         racer->drawY -= racer->downY * scale;
         racer->drawZ -= racer->downZ * scale;
     }
-    drag = racer->forwardSpeed;
-    if (drag < 0.0f) {
-        drag = -drag;
+    speed = racer->forwardSpeed;
+    if (speed < 0.0f) {
+        speed = -speed;
     }
-    if (drag > 12.0f) {
-        drag = 12.0f;
+    if (speed > 12.0f) {
+        speed = 12.0f;
     }
-    temp = drag;
-    scale = drag - temp;
-    drag = gRacerStats[temp] * (1.0 - scale) + gRacerStats[temp + 1] * scale;
-    drag *= 1.7;
-    drag *= drive;
+    i = speed;
+    scale = speed - i;
+    speed = gRacerStats[i + 1] * scale + gRacerStats[i] * (1.0 - scale);
+    speed *= 1.7;
+    speed *= drive;
     if (racer->boostTime > 0) {
         if (gRacerCountdown == 0) {
             racer->throttle = 1.0f;
-            if (drag != 0.0) {
-                drag = 2.0f;
+            if (speed != 0.0) {
+                speed = 2.0f;
             }
             racer->boostTime -= updateRate;
         }
@@ -857,8 +857,8 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             racer->brake = 0.0f;
         }
     }
-    brake = racer->brake * drag * 0.32;
-    racer->forwardSpeed -= drag * racer->throttle;
+    brake = racer->brake * speed * 0.32;
+    racer->forwardSpeed -= speed * racer->throttle;
     if (racer->forwardSpeed > -0.04 && racer->forwardSpeed < 0.04) {
         racer->forwardSpeed = 0.0f;
     }
@@ -873,28 +873,27 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             racer->forwardSpeed = 0.0f;
         }
     }
-    drag = gRacerGravity;
-    obj->velY -= drag * updateRateF;
+    gravity = gRacerGravity;
+    obj->velY -= gravity * updateRateF;
     if (gCameraFlight != 0) {
-        drag = 0.0f;
+        gravity = 0.0f;
     }
     if (racer->brake < 0.9 && racer->vehicleBefore < 5 && gRacerCountdown == 0) {
-        speed = racer->downZ;
-        slope = speed;
-        if (speed < 0.0) {
-            slope = -slope;
-            slope -= 0.3;
-            if (slope < 0.0) {
-                slope = 0.0f;
+        count = racer->downZ;
+        if (count < 0.0) {
+            count = -count;
+            count -= 0.3;
+            if (count < 0.0) {
+                count = 0.0f;
             }
-            if (slope > 0.1) {
-                slope = 0.1f;
+            if (count > 0.1) {
+                count = 0.1f;
             }
-            slope *= 35.0f;
+            count *= 35.0f;
         } else {
-            slope = 0.0f;
+            count = 0.0f;
         }
-        racer->forwardSpeed += drag * (speed / (4.0f - slope)) * updateRateF;
+        racer->forwardSpeed += gravity * (racer->downZ / (4.0f - count)) * updateRateF;
     }
     racer->cameraSpeedZoom -= (racer->cameraSpeedZoom + racer->forwardSpeed * 0.05) * 0.125;
     racer->steeringY = racer->steering;
@@ -928,7 +927,7 @@ void wardenCallSet(s32 value) {
     gRacerTalkState = value;
 }
 
-/* @draft 0x800521C4 us racerUpdateGaze
+/* @implements 0x800521C4 us racerUpdateGaze
    WHAT IT DOES: chooses where the driver looks
    HOW: at another racer that is near, else now and then somewhere at random, less at speed
    WAITS: no
@@ -941,7 +940,8 @@ void racerUpdateGaze(Object *obj, Racer *racer, s32 updateRate) {
 
     found = FALSE;
     if (bossRaceGet()) {
-        found = racerLookAt(obj, racer, racerGet(1), 160000.0f);
+        other = racerGet(1);
+        found = racerLookAt(obj, racer, other, 160000.0f);
     }
     if (!found) {
         other = racerAhead(racer, 1, &distance);
@@ -1025,7 +1025,7 @@ s32 racerLookAt(Object *obj, Racer *racer, Object *target, f32 range) {
     return angle;
 }
 
-/* @draft 0x8005250C us carUpdateAnimation
+/* @implements 0x8005250C us carUpdateAnimation
    WHAT IT DOES: chooses and runs the driver's animation
    HOW: animationState is the animation's state; 0 is steering, whose frame follows the turn
    WAITS: no
@@ -1067,7 +1067,8 @@ void carUpdateAnimation(Object *obj, Racer *racer, s32 updateRate) {
     }
     switch (racer->animationState) {
         case 0:
-            frame = 40 - (s32) ((f32) (-racer->bodyYaw >> 8) / gRacerHandling);
+            frame = (f32) (-racer->bodyYaw >> 8) / gRacerHandling;
+            frame = 40 - frame;
             if (frame < 0) {
                 frame = 0;
             }
@@ -1274,19 +1275,19 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         } else {
             stick = gRacerStickX;
         }
-        racer->heading -= (stick * 6 * updateRate) >> 1;
+        racer->heading -= (u16) ((stick * 6 * updateRate) >> 1);
         delta = -(racer->groundRoll & 0xFFFF);
         WRAP_ANGLE(delta)
         racer->groundRoll += delta >> 3;
     }
     if (racer->surfaceSound != NULL) {
-        soundStop(racer->surfaceSound);
+        soundStop((s32) racer->surfaceSound);
     }
     if (racer->skidSound != NULL) {
-        soundStop(racer->skidSound);
+        soundStop((s32) racer->skidSound);
     }
     if (racer->unusedSkidSound != NULL) {
-        soundStop(racer->unusedSkidSound);
+        soundStop((s32) racer->unusedSkidSound);
     }
     if (racer->boxEffect == 1 || racer->boxEffect == 3) {
         racer->steeringY = racer->steering;
@@ -1323,7 +1324,7 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     if (racer->forwardSpeed > 0.3) {
         turn = -racer->steering * 6;
     }
-    racer->heading -= turn;
+    racer->heading -= (u16) turn;
     gRacerTurnYaw = racer->lastTurnYaw;
     if (racer->boostTime != 0 && racer->forwardSpeed > -20.0) {
         racer->forwardSpeed -= 1.6;
@@ -1368,7 +1369,8 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     if (racer->boostTime != 0) {
         gravity *= 0.5;
     }
-    delta = ((stick << 6) & 0xFFFF) - (obj->trans.pitch & 0xFFFF);
+    stick = (stick << 6) & 0xFFFF;
+    delta = stick - (obj->trans.pitch & 0xFFFF);
     WRAP_ANGLE(delta)
     obj->trans.pitch += delta >> 3;
     obj->velY -= gravity * updateRateF;
@@ -1456,7 +1458,7 @@ void racerUpdatePedals(Racer *racer) {
     }
 }
 
-/* @draft 0x80053750 us carUpdateWheels
+/* @implements 0x80053750 us carUpdateWheels
    WHAT IT DOES: turns, steers and drops the attached wheels
    HOW: a wheel turns by changing its model, one step for each 5 of way; wheels off the ground
         hang down, and grow in water; the front ones turn with the stick
@@ -1475,8 +1477,10 @@ void carUpdateWheels(Object *obj, Racer *racer, f32 updateRateF) {
     }
     count = obj->attach->count;
     if (count == 2) {
-        obj->attach->objects[0]->trans.yaw = 0x4000;
-        obj->attach->objects[1]->trans.yaw = 0x4000;
+        wheel = obj->attach->objects[0];
+        wheel->trans.yaw = 0x4000;
+        wheel = obj->attach->objects[1];
+        wheel->trans.yaw = 0x4000;
     }
     if (count >= 4) {
         speed = racer->forwardSpeed;
@@ -1536,6 +1540,7 @@ void carUpdateWheels(Object *obj, Racer *racer, f32 updateRateF) {
                 }
             }
         }
+        bit = 1;
         if (racer->hopPause != 0) {
             for (i = 0; i < 2; i++) {
                 wheel = obj->attach->objects[i];
@@ -1553,17 +1558,18 @@ void carUpdateWheels(Object *obj, Racer *racer, f32 updateRateF) {
             }
             obj->particleFlags |= 0xC00;
         }
-        for (i = 0, bit = 1; i < 4; i++, bit <<= 1) {
+        for (i = 0; i < 4; i++) {
             wheel = obj->attach->objects[i];
             if (!(racer->wheelBits & bit)) {
                 wheel->trans.y += (-10.0f - wheel->trans.y) * 0.125;
-                if (racer->floatTime != 0) {
+                if (racer->floatTime) {
                     wheel->trans.scale += (wheel->header->scale * 1.4 - wheel->trans.scale) * 0.1;
                 }
             } else {
                 wheel->trans.y -= wheel->trans.y * 0.125;
                 wheel->trans.scale += (wheel->header->scale - wheel->trans.scale) * 0.1;
             }
+            bit <<= 1;
         }
         wheel = obj->attach->objects[2];
         wheel->trans.yaw = gRacerStickX * 100;
@@ -1809,7 +1815,7 @@ void carUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRate
     }
 }
 
-/* @draft 0x8005492C us carDriveComputer
+/* @implements 0x8005492C us carDriveComputer
    WHAT IT DOES: carDrive for a car the computer drives: no slides, one surface for all wheels
    HOW: as carDrive, with the front left wheel's surface
    WAITS: no
@@ -1855,7 +1861,8 @@ void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF
         temp = -stick * amount;
     }
     temp *= updateRate;
-    racer->heading -= (s32) ((f32) (temp >> 1) * gRacerHandling);
+    temp = (temp >> 1) * gRacerHandling;
+    racer->heading -= temp & 0xFFFF;
     carTurnBody(racer);
     racer->sideSpeed *= 0.9;
     drag = 0.0f;
@@ -1905,7 +1912,7 @@ void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF
     }
     temp = speed;
     scale = speed - temp;
-    speed = gRacerStats[temp] * (1.0 - scale) + gRacerStats[temp + 1] * scale;
+    speed = gRacerStats[temp + 1] * scale + gRacerStats[temp] * (1.0 - scale);
     speed *= 1.7;
     speed *= drive;
     if (racer->boostTime > 0) {

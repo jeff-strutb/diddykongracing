@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+u16 joypadNew(s32 player);
+
 /* which talk, as dialogueLoop gets it */
 #define TALK_TAJ 0
 #define TALK_TT 2
@@ -576,9 +578,11 @@ s32 dialogueTT(void) {
             }
             if (i > 0) {
                 y = 58 - ((i - 1) << 3);
-                for (i = 0; gGhostMessage[i] != NULL; i++) {
+                i = 0;
+                while (gGhostMessage[i] != NULL) {
                     textWindowAdd(WINDOW_TALK, TEXT_CENTRE, y, gGhostMessage[i], 1, ALIGN_TOP);
                     y += 16;
+                    i++;
                 }
             }
             if (buttons & (CONT_A | CONT_B)) {
@@ -594,8 +598,10 @@ s32 dialogueTT(void) {
             }
             break;
         case TT_INTRODUCTION:
-            for (i = TEXT_TT_INTRODUCTION; gMenuText[i] != NULL; i++) {
+            i = TEXT_TT_INTRODUCTION;
+            while (gMenuText[i] != NULL) {
                 textWindowAdd(WINDOW_TALK, TEXT_CENTRE, ((i - TEXT_TT_INTRODUCTION) * 16) + 6, gMenuText[i], 1, ALIGN_TOP);
+                i++;
             }
             if (buttons & (CONT_A | CONT_B)) {
                 state->cutsceneFlags |= FLAG_TT_MET;
@@ -666,7 +672,7 @@ s32 dialogueTT(void) {
     return result;
 }
 
-/* @draft 0x8009E3D0 us dialogueDrawStatus
+/* @implements 0x8009E3D0 us dialogueDrawStatus
    WHAT IT DOES: draws the state of the adventure: the balloons, the two amulets, the trophies and
         the keys
    HOW: gMenuSprites placed one after the other; not in the first frame, the textures were loaded in it
@@ -679,7 +685,8 @@ void dialogueDrawStatus(void) {
     s32 y;
     s32 mask;
     GameState *state;
-    s32 tens;
+    s32 row;
+    s32 column;
 
     if (gStatusShown == 1) {
         gStatusShown++;
@@ -704,9 +711,9 @@ void dialogueDrawStatus(void) {
         gMenuSprites[STATUS_NUMBER].trans.x = x - 124;
         gMenuSprites[STATUS_NUMBER].trans.y = 98 - y;
         gMenuSprites[STATUS_NUMBER].trans.x -= 6.0f;
-        tens = state->balloons[0] / 10;
-        if (tens != 0) {
-            gMenuSprites[STATUS_NUMBER].frame = tens;
+        mask = state->balloons[0] / 10;
+        if (mask) {
+            gMenuSprites[STATUS_NUMBER].frame = mask;
             menuSpriteDraw(STATUS_NUMBER);
             gMenuSprites[STATUS_NUMBER].trans.x += 12.0f;
         }

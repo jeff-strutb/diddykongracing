@@ -32,7 +32,7 @@ void emittersUpdate(Object *obj, s32 updateRate);
 void hitListGather(s32 count, f32 *from, f32 *to, s32 vehicle);
 s32 hitListMovePoints(f32 *from, f32 *to, f32 *radii, s8 *surfaces, s32 count, s32 *hits);
 s32 blockWaterHeight(Object *obj, f32 *height, Vec3f *normal, s32 kind);
-s32 levelGetType(void);
+u8 levelGetType(void);
 s32 menuActiveCodes(void);
 s32 menuPlayerCount(void);
 
@@ -46,7 +46,7 @@ void bananaThiefInit(Object *obj, BananaThiefEntry *entry) {
     obj->prop0.i = (entry->player - 1) & 3;
 }
 
-/* @draft 0x8003D058 us bananaThiefUpdate
+/* @implements 0x8003D058 us bananaThiefUpdate
    WHAT IT DOES: takes the player's bananas one by one while he has any, once he was near
    HOW: every 8 ticks one leaves the racer and flies to the box
    WAITS: no
@@ -71,8 +71,8 @@ void bananaThiefUpdate(Object *obj, s32 updateRate) {
             dx = obj->trans.x - racerObj->trans.x;
             dy = obj->trans.y - racerObj->trans.y;
             dz = obj->trans.z - racerObj->trans.z;
-            value = dx * dx + dy * dy + dz * dz;
-            if (value < 50625.0f) {
+            dx = dx * dx + dy * dy + dz * dz;
+            if (dx < 50625.0f) {
                 obj->prop1.i = 8;
                 takesOne = TRUE;
             }

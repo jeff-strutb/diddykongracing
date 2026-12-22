@@ -45,7 +45,7 @@ void doorSet(Object *obj, s32 number);
 void debugPrintf(const char *format, ...);
 s32 textboxState(void);
 void textboxSetNumber(s32 number);
-void textboxShow(u8 text);
+void textboxShow(u16 text);
 void musicFade(s32 step);
 void jingleSetVoiceLimit(u8 channel);
 void jinglePlayLocked(u8 tune);
@@ -55,7 +55,7 @@ void lineJinglesAllow(void);
 s32 doorsAreHeldOpen(void);
 void soundPointPlay(u16 soundId, f32 x, f32 y, f32 z, u8 kind, void **handle);
 void soundPointStop(void *handle);
-s32 levelGetType(void);
+u8 levelGetType(void);
 void actorStartTrack(s32 animation);
 void kind39GetPlace(s32 switchId, f32 *x, f32 *y, f32 *z);
 s32 countdownTick(s32 switchId);
@@ -107,7 +107,7 @@ void doorInit(Object *obj, DoorEntry *entry) {
     }
 }
 
-/* @draft 0x8003B988 us doorUpdate
+/* @implements 0x8003B988 us doorUpdate
    WHAT IT DOES: opens and shuts a door, and says why it stays shut
    HOW: it may open when its bit is set in the level's flags; the balloons or the key set that bit.
    It turns or goes up, and a racer in the wrong vehicle keeps it shut
@@ -153,7 +153,7 @@ void doorUpdate(Object *obj, s32 updateRate) {
                         lineJinglesStop();
                         jinglePlayLocked(MUSIC_DOOR);
                         textboxSetNumber(door->balloons);
-                        textboxShow(door->text & 0xFF);
+                        textboxShow((u8) door->text);
                     }
                     door->textTimer = 300;
                 }
@@ -276,12 +276,13 @@ void doorUpdate(Object *obj, s32 updateRate) {
         } else {
             door->moving = 0;
             if (door->sound != NULL) {
-                soundPointStop(door->sound);
+                soundPointStop((void *) (s32) door->sound);
                 door->sound = NULL;
             }
         }
         if (door->key >= 0) {
-            if (state->keys & (1 << door->key)) {
+            vehicle = 1 << door->key;   /* here the bit of its key */
+            if (state->keys & vehicle) {
                 state->courseFlags[state->level] |= bit;
             }
         } else if (entry->ofWorld == 0) {
@@ -338,7 +339,7 @@ void ttDoorInit(Object *obj, TTDoorEntry *entry) {
     }
 }
 
-/* @draft 0x8003C2E4 us ttDoorUpdate
+/* @implements 0x8003C2E4 us ttDoorUpdate
    WHAT IT DOES: opens and shuts one half of the clock man's door, and says why it stays shut
    HOW: it wants the four pieces of his amulet and 47 balloons
    WAITS: no
@@ -368,7 +369,7 @@ void ttDoorUpdate(Object *obj, s32 updateRate) {
                     door->musicTimer = 140;
                     jingleSetVoiceLimit(TUNE_CHANNEL_LOUD);
                     jinglePlayLocked(MUSIC_DOOR);
-                    textboxShow(door->text & 0xFF);
+                    textboxShow((u8) door->text);
                 }
                 door->textTimer = 300;
             }
@@ -413,7 +414,7 @@ void ttDoorUpdate(Object *obj, s32 updateRate) {
             soundPointPlay(SOUND_DOOR, obj->trans.x, obj->trans.y, obj->trans.z, 1, &door->sound);
         }
     } else if (door->sound != NULL) {
-        soundPointStop(door->sound);
+        soundPointStop((void *) (s32) door->sound);
         door->sound = NULL;
     }
     obj->interaction->distance = 255;

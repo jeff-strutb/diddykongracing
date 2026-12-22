@@ -85,7 +85,7 @@ u8 *inflate(u8 *packed, u8 *out) {
     return out;
 }
 
-/* @draft 0x800C6274 us inflateMakeTables
+/* @implements 0x800C6274 us inflateMakeTables
    WHAT IT DOES: makes the tables that decode a set of codes from the codes' lengths
    HOW: a first table looked up with some bits at once; longer codes lead on to further tables.
    Codes are met in the order of their lengths, and counted as they come out of the packed data,
@@ -178,16 +178,12 @@ void inflateMakeTables(u32 *lengths, u32 count, u32 plain, u16 *bases, u8 *extra
             while (length > before + bits) {
                 level++;
                 before += bits;
-                size = longest - before;
-                size = size > (u32) bits ? bits : size;
-                j = length - before;
-                step = 1 << j;
-                if (step > left + 1) {
+                size = (size = longest - before) > (u32) bits ? bits : size;
+                if ((step = 1 << (j = length - before)) > left + 1) {
                     step -= left + 1;
                     start = counts + length;
                     while (++j < size) {
-                        step <<= 1;
-                        if (step <= *++start) {
+                        if ((step <<= 1) <= *++start) {
                             break;
                         }
                         step -= *start;
@@ -197,8 +193,7 @@ void inflateMakeTables(u32 *lengths, u32 count, u32 plain, u16 *bases, u8 *extra
                 table = &gInflatePool[gInflatePoolUsed];
                 gInflatePoolUsed += size + 1;
                 *result = table + 1;
-                result = &table->v.table;
-                *result = NULL;
+                *(result = &table->v.table) = NULL;
                 tables[level] = ++table;
                 if (level) {
                     starts[level] = i;

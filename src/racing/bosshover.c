@@ -29,7 +29,7 @@ Object **objectList(s32 *first, s32 *count);
 Object *objectSpawn(ObjectEntry *entry, s32 flags);
 s32 randomRange(s32 low, s32 high);
 
-/* @draft 0x8005D820 us bossHoverUpdate
+/* @implements 0x8005D820 us bossHoverUpdate
    WHAT IT DOES: moves the boss for a frame
    HOW: drives like a hovercraft; one animation ends before the next starts, by its speed and whether
    it is on the ground; steps are heard; in a second race it drops obstacles
@@ -43,17 +43,18 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     s16 head;
     f32 span;                   /* the animation's length; later the way to the player in x */
     f32 dz;
-    s32 turn;
-    f32 step;
-    s32 timer;
+    s32 step;                   /* which of the animation's steps is heard */
+    f32 speed;
+    s32 turn;                   /* the start timer while the car is driven; later the angle to the player */
     ModelInstance *instance;
+    s32 limit;                  /* unused */
     ObjectModel *model;
     Object *player;
 
     bossSetSounds(gBossHoverSounds);
     animation = obj->animationId;
-    head = racer->headYaw;
     frame = obj->animFrame;
+    head = racer->headYaw;
     if (racer->forwardSpeed < 0.3 && racer->forwardSpeed > -0.3) {
         *stick = 0;
     }
@@ -61,8 +62,8 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
         actorStartTrack(130);
         racer->finished++;
     }
-    timer = *startTimer;
-    if (timer == TIMER_OFF) {
+    turn = *startTimer;
+    if (turn == TIMER_OFF) {
         gBossHoverStage = 0;
     }
     if (racer->playerIndex == -1 && *startTimer != TIMER_OFF) {
@@ -82,7 +83,7 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     racer->vehicle = VEHICLE_BOSS_HOVER;
     planeUpdate(updateRate, updateRateF, obj, racer);
     racer->vehicle = racer->vehicleBefore;
-    *startTimer = timer;
+    *startTimer = turn;
     obj->particleFlags = 0;
     racer->headYaw = head;
     obj->animationId = animation;
@@ -112,13 +113,13 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     instance = obj->models[0];
     model = instance->model;
     span = ((ModelAnimation *) model->animations)[obj->animationId].frames * 16 - 17;
-    step = racer->forwardSpeed * updateRateF * 0.45;
-    if (step <= 0.0) {
-        if (step > -2.0) {
-            step = -2.0f;
+    speed = racer->forwardSpeed * updateRateF * 0.45;
+    if (speed <= 0.0) {
+        if (speed > -2.0) {
+            speed = -2.0f;
         }
-    } else if (step < 2.0) {
-        step = 2.0f;
+    } else if (speed < 2.0) {
+        speed = 2.0f;
     }
     switch (obj->animationId) {
     case ANIM_IDLE:
@@ -127,13 +128,13 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
         break;
     case ANIM_RISE:
         if (racer->aiState == ANIM_WALK) {
-            racer->animationPlace += step;
+            racer->animationPlace += speed;
         } else {
-            racer->animationPlace -= step;
+            racer->animationPlace -= speed;
         }
         break;
     case ANIM_WALK:
-        racer->animationPlace -= step;
+        racer->animationPlace -= speed;
         racer->aiState = ANIM_WALK;
         break;
     case ANIM_CROUCH:
@@ -149,6 +150,8 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
         break;
     case ANIM_HURT:
         racer->animationPlace += updateRateF * 2.0;
+        break;
+    default:
         break;
     }
     while (racer->animationPlace >= span) {
@@ -202,11 +205,11 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     obj->particleFlags = 0;
     if (obj->animationId != ANIM_RISE && obj->animationId != ANIM_WALK) {
         frame >>= 4;
-        turn = 1;
+        step = 1;
         if (obj->animationId == ANIM_IDLE) {
-            turn = 3;
+            step = 3;
         }
-        if (frame == turn && obj->animFrame >> 4 == turn + 1) {
+        if (frame == step && obj->animFrame >> 4 == step + 1) {
             soundPointPlay(547, obj->trans.x, obj->trans.y, obj->trans.z, 4, NULL);
         }
     }
@@ -242,7 +245,7 @@ void bossHoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer,
     }
 }
 
-/* @draft 0x8005E204 us bossDropObstacles
+/* @implements 0x8005E204 us bossDropObstacles
    WHAT IT DOES: drops an obstacle when a boss comes to a place marked for this lap
    HOW: once for each time it comes within the place's radius
    WAITS: no
@@ -261,7 +264,7 @@ void bossDropObstacles(Object *obj, Racer *racer, f32 behind, s32 objectId, s32 
     Object *dropped;
 
     objects = objectList(&first, &count);
-    entry.objectId = objectId;
+    entry.objectId = objectId & 0xFF;
     entry.size = sizeof(ObjectEntry) | ((objectId & 0x100) >> 1);
     entry.x = obj->trans.x - racer->backX * behind;
     entry.y = obj->trans.y - racer->backY * behind;
@@ -270,7 +273,7 @@ void bossDropObstacles(Object *obj, Racer *racer, f32 behind, s32 objectId, s32 
         point = objects[i];
         if (point->behaviorId == BEHAVIOUR_DROP_POINT) {
             place = (DropPointEntry *) point->entry;
-            if (racer->lap + 1 == place->lap || place->lap == 0) {
+            if (place->lap == racer->lap + 1 || place->lap == 0) {
                 dx = point->trans.x - obj->trans.x;
                 dy = point->trans.y - obj->trans.y;
                 dz = point->trans.z - obj->trans.z;

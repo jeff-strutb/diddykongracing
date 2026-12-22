@@ -3,6 +3,8 @@
  */
 #include "menuselect.h"
 
+s32 joypadNew(s32 player);
+
 #define CAUTION_FRAMES 60
 #define PANELS 3
 

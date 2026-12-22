@@ -62,7 +62,7 @@ void kindUpdate(Object *obj, s32 ticks);
 void cutsceneSwapIn(s32 a);
 void collisionUpdateMatrices(Object *obj);
 void racerUpdate(Object *obj, s32 ticks);
-s32 levelGetType(void);
+u8 levelGetType(void);
 void racerAiLearn(Object *obj, Racer *racer, s32 ticks);
 void particleUpdate(Object *particle, s32 ticks);
 void lightsUpdate(s32 ticks);
@@ -95,7 +95,7 @@ void racerChangeVehicleTick(void);
 void objectScrollTexture(Object *obj, s32 ticks);
 void objectModelsAge(void);
 
-/* @draft 0x80010994 us objectsTick
+/* @implements 0x80010994 us objectsTick
    WHAT IT DOES: moves everything in the level on by one frame
    HOW: the platforms first, then the other objects, then the racers in their order, the boosts, the
    things that follow a racer, the particles and the lights. Objects made on the way wait for the
@@ -104,11 +104,11 @@ void objectModelsAge(void);
    entry: ticks since the last frame; exit: the objects */
 void objectsTick(s32 ticks) {
     s32 i;
-    s32 j;
     s32 last;
     Object *obj;
-    s32 buttons;
     Racer *racer;
+    s32 j; /* counts the models; at the end the buttons pressed on any controller */
+    ModelInstance *instance;
 
     objectLogAdd(-1);
     gRaceCountdownBefore = gRaceCountdown;
@@ -154,8 +154,9 @@ void objectsTick(s32 ticks) {
             }
             if (obj->header->modelType == MODEL_3D) {
                 for (j = 0; j < obj->header->numberOfModelIds; j++) {
-                    if (obj->models[j] != NULL) {
-                        obj->models[j]->model->animationTicks = ticks;
+                    instance = obj->models[j];
+                    if (instance != NULL) {
+                        instance->model->animationTicks = ticks;
                     }
                 }
                 if (obj->header->scrollTexture != 255) {
@@ -227,13 +228,13 @@ void objectsTick(s32 ticks) {
     contactsTick();
     if (gIntroSkipState == 1) {
         if (gRaceCountdown == COUNTDOWN && gCutscene == 0) {
-            buttons = 0;
+            j = 0;
             for (last = 0; last < 4; last++) {
-                buttons |= joypadNew(last);
+                j |= joypadNew(last);
             }
-            if (buttons & BUTTON_A) {
+            if (j & BUTTON_A) {
                 cutsceneSetId(100);
-            } else if ((buttons & BUTTON_B) && !trophyRaceWorld() && !menuIsTracksMode()) {
+            } else if ((j & BUTTON_B) && !trophyRaceWorld() && !menuIsTracksMode()) {
                 exitStart(1);
             }
         }
@@ -242,7 +243,7 @@ void objectsTick(s32 ticks) {
     }
 }
 
-/* @draft 0x80011134 us objectAnimateTextures
+/* @implements 0x80011134 us objectAnimateTextures
    WHAT IT DOES: moves the textures of an object's model that have several frames on
    HOW: textureAnimate counts in frames times 64; the fraction is not kept
    WAITS: no
@@ -255,27 +256,25 @@ void objectAnimateTextures(Object *obj, s32 ticks) {
     ObjectModel *model;
     TriangleBatch *batches;
     Texture *texture;
-    s32 textureIndex;
 
     instance = obj->models[obj->modelIndex];
     model = instance->model;
-    animated = model->animatedBatches;
     batches = model->batches;
+    animated = model->animatedBatches;
     for (i = 0; animated > 0 && i < model->numberOfBatches; i++) {
         if (batches[i].flags & BATCH_ANIMATED) {
-            textureIndex = batches[i].textureIndex;
-            if (textureIndex != BATCH_NO_TEXTURE) {
-                texture = ((ModelTexture *) model->textures)[textureIndex].texture;
+            if (batches[i].textureIndex != BATCH_NO_TEXTURE) {
+                texture = ((ModelTexture *) model->textures)[batches[i].textureIndex].texture;
                 frame = batches[i].frame;
                 frame <<= 6;
                 textureAnimate(texture, &batches[i].flags, &frame, ticks);
-                batches[i].frame = frame >> 6;
+                batches[i].frame = (frame >> 6) & 0x3FF;
             }
         }
     }
 }
 
-/* @draft 0x80011264 us objectShowNumber
+/* @implements 0x80011264 us objectShowNumber
    WHAT IT DOES: puts an object's number on its model
    HOW: the texture with more than nine frames has the ones, the other the tens from 1 on; a frame
    is four steps
@@ -289,20 +288,21 @@ void objectShowNumber(ObjectModel *model, Object *obj) {
     TriangleBatch *batches;
     Texture *texture;
     CounterData *counter;
-    s32 textureIndex;
 
     if (model->animatedBatches > 0) {
         counter = obj->data.any;
-        batches = model->batches;
         base = 10;
         ones = counter->number;
-        tens = (ones / base - 1) << 2;
-        ones = (ones % base) << 2;
-        for (i = 0; i < model->numberOfBatches; i++) {
+        tens = ones / base - 1;
+        ones %= base;
+        tens <<= 2;
+        ones <<= 2;
+        i = 0;
+        batches = model->batches;
+        for (; i < model->numberOfBatches; i++) {
             if (batches[i].flags & BATCH_ANIMATED) {
-                textureIndex = batches[i].textureIndex;
-                if (textureIndex != BATCH_NO_TEXTURE) {
-                    texture = ((ModelTexture *) model->textures)[textureIndex].texture;
+                if (batches[i].textureIndex != BATCH_NO_TEXTURE) {
+                    texture = ((ModelTexture *) model->textures)[batches[i].textureIndex].texture;
                     if (texture->frames > TENTH_FRAME) {
                         batches[i].frame = ones;
                     } else if (tens >= 0) {
@@ -370,7 +370,7 @@ s32 raceTicks(void) {
     return gRaceTicks;
 }
 
-/* @draft 0x800113CC us objectStepNoise
+/* @implements 0x800113CC us objectStepNoise
    WHAT IT DOES: shakes the cameras and makes a noise when an animation reaches certain frames, as a
    foot coming down
    HOW: compares the frame before with the frame now, both ways; two noises in turn
@@ -382,7 +382,7 @@ s32 objectStepNoise(Object *obj, s32 index, s32 before, s32 oddSound, s32 evenSo
     s32 count;
     s32 now;
     s32 sound;
-    StepFrames *steps;
+    s8 *steps;
     f32 distance;
     f32 strength;
     s32 result;
@@ -390,15 +390,14 @@ s32 objectStepNoise(Object *obj, s32 index, s32 before, s32 oddSound, s32 evenSo
     result = 0;
     if (index < obj->header->stepListCount) {
         steps = assetGet((&obj->header->stepLists)[index]);
-        distance = (steps->speed & 0xFF) * 8.0f;
-        strength = steps->strength;
-        count = steps->count;
-        now = obj->animFrame;
+        distance = (steps[1] & 0xFF) * 8.0f;
+        strength = steps[2];
+        count = steps[0];
         before >>= 4;
-        now >>= 4;
+        now = obj->animFrame >> 4;
         for (i = 0; i < count; i++) {
-            if ((now >= steps->frames[i] && before < steps->frames[i]) ||
-                (now <= steps->frames[i] && before > steps->frames[i])) {
+            if ((now >= steps[i + 3] && before < steps[i + 3]) ||
+                (now <= steps[i + 3] && before > steps[i + 3])) {
                 cameraShakeNear(obj->trans.x, obj->trans.y, obj->trans.z, distance, strength);
                 if (i & 1) {
                     sound = oddSound;

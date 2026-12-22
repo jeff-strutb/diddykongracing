@@ -47,7 +47,7 @@ void trophyCabinetInit(Object *obj, YawEntry *entry) {
     obj->trans.yaw = (entry->yaw & 0xFF) << 10;
 }
 
-/* @draft 0x80034E9C us trophyCabinetLoop
+/* @implements 0x80034E9C us trophyCabinetLoop
    WHAT IT DOES: shows the world's trophy and lets the player start its trophy race
    HOW: puts the trophy in once. Driving against it with 8 balloons and the boss's second race won
    opens the menu (prop0 1), else shows a text and lowers the music for 140 frames
@@ -64,7 +64,7 @@ void trophyCabinetLoop(Object *obj, s32 updateRate) {
     f32 dz;
     s32 choice;
     f32 distance;
-    s32 unused;
+    s32 bosses;
     s32 open;
 
     state = gameStateGet();
@@ -92,9 +92,11 @@ void trophyCabinetLoop(Object *obj, s32 updateRate) {
         dx = obj->trans.x - other->trans.x;
         dz = obj->trans.z - other->trans.z;
         distance = sqrtf(dx * dx + dz * dz);
+        bosses = state->bosses;
+        bosses |= 0x800;
         open = state->balloons[state->world] >= BALLOONS_FOR_BOSS;
         if (open) {
-            open = ((1 << (state->world + 6)) & (state->bosses | 0x800)) != 0;
+            open = ((1 << (state->world + 6)) & bosses) != 0;
         }
         if (obj->prop0.i == 0 && textboxState() == 0 && CONTACT(obj)->obj != NULL && cabinet->textTimer == 0) {
             if (open) {

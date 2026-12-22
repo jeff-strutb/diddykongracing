@@ -42,7 +42,7 @@ void animatorInit(Object *obj, AnimatorEntry *entry, s32 again) {
     animatorLoop(obj, 0x20000);
 }
 
-/* @draft 0x800377E4 us animatorLoop
+/* @implements 0x800377E4 us animatorLoop
    WHAT IT DOES: moves the texture coordinates of the batch's triangles
    HOW: by whole texels' 32nds, what is left over kept; coordinates past twice the texture's size
    are brought back
@@ -57,20 +57,23 @@ void animatorLoop(Object *obj, s32 updateRate) {
     LevelBlock *block;
     TriangleBatch *batch;
     Triangle *triangle;
+    s32 start;
     s32 textureIndex;
-    s32 i;
-    s32 end;
     s32 moveU;
     s32 moveV;
-    s32 start;
+    s32 end;
+    s32 i;
+    Texture *texture;
 
     animator = obj->data.any;
     moveU = animator->speedU;
     moveV = animator->speedV;
     moveU *= updateRate;
-    animator->restU += moveU << 4;
     moveV *= updateRate;
-    animator->restV += moveV << 4;
+    moveU <<= 4;
+    moveV <<= 4;
+    animator->restU += moveU;
+    animator->restV += moveV;
     moveU = animator->restU >> 4;
     animator->restU &= 0xF;
     moveV = animator->restV >> 4;
@@ -79,12 +82,13 @@ void animatorLoop(Object *obj, s32 updateRate) {
         model = trackGetLevelModel();
         block = &model->blocks[animator->block];
         batch = &block->batches[animator->batch];
-        textureIndex = batch->textureIndex;
         start = batch->triangleStart;
+        textureIndex = batch->textureIndex;
         end = batch[1].triangleStart;
         if (textureIndex != BATCH_NO_TEXTURE) {
-            width = model->textures[textureIndex].texture->width << 7;
-            height = model->textures[textureIndex].texture->width << 7;
+            texture = model->textures[textureIndex].texture;
+            width = texture->width << 7;
+            height = texture->width << 7;
             for (i = start; i < end; i++) {
                 triangle = &block->triangles[i];
                 if (!(triangle->vi.s.flags & TRIANGLE_NO_TEXTURE)) {

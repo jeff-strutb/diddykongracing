@@ -3,8 +3,10 @@
  * they took.
  */
 #include "objectparts.h"
+#include "testprint.h"
 
 #define SCRATCH_WORDS 512
+#define MOST_OBJECTS 512
 
 /* what a kind asks for besides its models (kindParts) */
 #define PART_SHADING 0x01
@@ -68,7 +70,7 @@ s32 kindDataSize(Object *obj, void *data);
 void *memSubPoolAlloc(void *pool, s32 size);
 void *memAlloc(s32 size, u32 colour);
 void memFree(void *data);
-void kindInit(Object *obj, ObjectEntry *entry);
+void kindInit(Object *obj, ObjectEntry *entry, s32 unused);
 void *lightAddToObject(Object *obj, LightEntry *entry);
 void shadingSet(ObjectShading *shading, f32 ambient, f32 diffuse, s32 a, s32 pitch, s32 yaw);
 void emitterSetDefault(Emitter *emitter, s32 a, s32 b);
@@ -91,7 +93,7 @@ Object *objectSpawnPart(s32 kind);
 /* the address a pointer into the scratch buffer has in the object's own memory */
 #define MOVED(type, pointer) ((type) ((u8 *) obj + (s32) (pointer) - (s32) gObjectScratch))
 
-/* @draft 0x8000EA54 us objectSpawn
+/* @implements 0x8000EA54 us objectSpawn
    WHAT IT DOES: makes an object with its models, shadow, lights and parts
    HOW: builds it in the scratch buffer, asks for as much as was used and moves the pointers. When
    anything is missing all that was got is freed again. For kind 100 the variable that holds the
@@ -109,7 +111,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     u8 *next;
     Object *obj;
     Object *built;
-    ObjectHeader *header;
+    s32 adventureTwo;
     s32 used;
     s8 failed;
 
@@ -131,6 +133,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     obj->trans.flags = OBJECT_FLAG_1;
     obj->header = objectHeaderLoad(kind);
     if (obj->header == NULL) {
+        testPrint("ObjSetupObject(1) Memory fail!!\n");
         return NULL;
     }
     if (obj->header->flags & 0x80) {
@@ -149,13 +152,13 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     obj->objectId = value;
     objectLogAdd(value);
     obj->trans.scale = obj->header->scale;
-    obj->opacity = 255;
     obj->radius = obj->header->radius * obj->trans.scale;
+    obj->opacity = 255;
     parts = kindParts(obj->header->behaviorId);
-    obj->models = (ModelInstance **) ((u8 *) obj + sizeof(Object));
     obj->header->spawnCount++;
-    value = obj->header->modelType;
     count = obj->header->numberOfModelIds;
+    value = obj->header->modelType;
+    obj->models = (ModelInstance **) ((u8 *) obj + sizeof(Object));
     if (flags & SPAWN_ONE_MODEL) {
         count = 1;
     }
@@ -211,8 +214,9 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
                 obj->header->numberOfModelIds = 1;
                 break;
             case 25:
+                adventureTwo = menuIsAdventureTwo();
                 count = 5;
-                if (menuIsAdventureTwo()) {
+                if (adventureTwo) {
                     for (i = 0; i < 5; i++) {
                         obj->header->modelIds[i] = obj->header->modelIds[i + 5];
                     }
@@ -224,7 +228,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     }
     failed = FALSE;
     if (value == MODEL_3D) {
-        for (; i < count; i++) {
+        while (i < count) {
             if (i == 0 && (flags & SPAWN_NO_MODEL_0)) {
                 obj->models[i] = NULL;
             } else if (i == 1 && (flags & SPAWN_NO_MODEL_1)) {
@@ -235,6 +239,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
                     failed = TRUE;
                 }
             }
+            i++;
         }
     } else if (value == MODEL_TEXTURE) {
         for (; i < count; i++) {
@@ -252,6 +257,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
         }
     }
     if (failed) {
+        testPrint("ObjSetupObject(2) Memory fail!!\n");
         objectFreeModels(obj, count, value);
         objectHeaderRelease(kind);
         return NULL;
@@ -267,6 +273,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
         used = objectInitShadow(obj, (ShadowData *) next);
         next += used;
         if (used == 0) {
+            testPrint("ObjSetupObject(5) Memory fail!!\n");
             objectFreeModels(obj, count, value);
             objectHeaderRelease(kind);
             return NULL;
@@ -276,6 +283,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
         used = objectInitWaterEffect(obj, (WaterEffect *) next);
         next += used;
         if (used == 0) {
+            testPrint("ObjSetupObject(6) Memory fail!!\n");
             if (gNewShadowTexture != NULL) {
                 textureFree((s32) gNewShadowTexture);
             }
@@ -306,6 +314,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     built = obj;
     obj = memSubPoolAlloc(gObjectPool, size);
     if (obj == NULL) {
+        testPrint("ObjSetupObject(3) Memory fail!!\n");
         if (gNewShadowTexture != NULL) {
             textureFree((s32) gNewShadowTexture);
         }
@@ -316,10 +325,12 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
         objectHeaderRelease(kind);
         return NULL;
     }
+    i = 0;
     if (size & 0xF) {
         size = (size & ~0xF) + 16;
     }
-    for (i = 0; i < size >> 2; i++) {
+    size >>= 2;                         /* in words from here on */
+    for (; i < size; i++) {
         ((s32 *) obj)[i] = gObjectScratch[i];
     }
     if (obj->waterEffect != NULL) {
@@ -353,8 +364,11 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     if (flags & SPAWN_LISTED) {
         gObjects[gObjectCount] = obj;
         gObjectCount++;
+        if (gObjectCount >= MOST_OBJECTS) {
+            testPrint("ObjList Overflow %d!!!\n", gObjectCount);
+        }
     }
-    kindInit(obj, entry);
+    kindInit(obj, entry, 0);
     if (obj->interaction != NULL) {
         obj->interaction->x = obj->trans.x;
         obj->interaction->y = obj->trans.y;
@@ -362,6 +376,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
     }
     if (obj->header->attachPointCount > 0 && obj->header->attachPointCount < 10) {
         if (objectInitParts(obj)) {
+            testPrint("ObjSetupObject(4) Memory fail!!\n");
             if (gNewShadowTexture != NULL) {
                 textureFree((s32) gNewShadowTexture);
             }
@@ -481,10 +496,10 @@ s32 objectInitParts(Object *obj) {
     s32 failed;
 
     attach = obj->attach;
-    attach->count = obj->header->attachPointCount;
+    attach->count = obj->header->attachPointCount;      /* the ROM stores it twice */
     failed = FALSE;
     for (i = 0; i < attach->count; i++) {
-        attach->objects[i] = objectSpawnPart(obj->header->vehiclePartIds[i]);
+        attach->objects[i] = objectSpawnPart(*(s32 *) ((s32) obj->header->vehiclePartIds + (i << 2)));
         if (attach->objects[i] == NULL) {
             failed = TRUE;
         }
@@ -504,25 +519,29 @@ s32 objectInitParts(Object *obj) {
     return FALSE;
 }
 
-/* @draft 0x8000FAC4 us objectInitEmitters
+typedef struct {
+    s32 kind;                           /* and texture, as two bytes and a halfword */
+    s32 place;                          /* two halfwords */
+} ParticleEntry;
+
+/* @implements 0x8000FAC4 us objectInitEmitters
    WHAT IT DOES: sets up what an object can throw particles from
    HOW: two words of its header each; the first word's high half all ones means the short form
    WAITS: no
    entry: the object, the room for them; exit: the bytes used */
 s32 objectInitEmitters(Object *obj, Emitter *emitters) {
     s32 i;
-    s32 *entry;
+    ParticleEntry *entries;
 
     obj->particleEmitters = emitters;
-    entry = obj->header->particleEntries;
+    entries = (ParticleEntry *) obj->header->particleEntries;
     for (i = 0; i < obj->header->particleCount; i++) {
-        if ((entry[0] & ALL_WORD) == ALL_WORD) {
-            emitterSetDefault(&((Emitter *) obj->particleEmitters)[i], (entry[0] >> 8) & 0xFF, entry[0] & 0xFF);
+        if ((entries[i].kind & ALL_WORD) == ALL_WORD) {
+            emitterSetDefault(&((Emitter *) obj->particleEmitters)[i], (entries[i].kind >> 8) & 0xFF, entries[i].kind & 0xFF);
         } else {
-            emitterSet(&((Emitter *) obj->particleEmitters)[i], (entry[0] >> 24) & 0xFF, (entry[0] >> 16) & 0xFF,
-                          entry[0], (entry[1] >> 16) & 0xFFFF, entry[1] & 0xFFFF);
+            emitterSet(&((Emitter *) obj->particleEmitters)[i], (entries[i].kind >> 24) & 0xFF, (entries[i].kind >> 16) & 0xFF,
+                          entries[i].kind & 0xFFFF, (entries[i].place >> 16) & 0xFFFF, entries[i].place & 0xFFFF);
         }
-        entry += 2;
     }
     return (obj->header->particleCount * sizeof(Emitter) + 3) & ~3;
 }
@@ -591,7 +610,7 @@ s32 objectInitCollision(Object *obj, void *collision) {
     return COLLISION_SIZE;
 }
 
-/* @draft 0x8000FD54 us objectSpawnPart
+/* @implements 0x8000FD54 us objectSpawnPart
    WHAT IT DOES: makes a part of an object: an object with models and nothing else
    HOW: by its kind, straight into its own memory
    WAITS: for the ROM, when a model has to be loaded
@@ -627,8 +646,8 @@ Object *objectSpawnPart(s32 kind) {
     if (header->flags & 0x80) {
         obj->trans.flags |= OBJECT_FLAG_80;
     }
-    modelType = obj->header->modelType;
     count = obj->header->numberOfModelIds;
+    modelType = obj->header->modelType;
     obj->models = (ModelInstance **) ((u8 *) obj + sizeof(Object));
     failed = FALSE;
     if (modelType == MODEL_3D) {

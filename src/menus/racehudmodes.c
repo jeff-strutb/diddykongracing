@@ -350,7 +350,7 @@ void hudDrawBattle(s32 countdown, Object *obj, s32 updateRate) {
     spriteSetFrameDirect(0);
 }
 
-/* @draft 0x800A1E48 us hudDrawLives
+/* @implements 0x800A1E48 us hudDrawLives
    WHAT IT DOES: draws the lives of the four racers, or of the view's own racer in three or four views
    HOW: the face and what stands beside it are moved together; the crossed picture's y goes the other
         way, as it is a sprite measured from the middle
@@ -368,12 +368,15 @@ void hudDrawLives(Object *obj, s32 updateRate) {
     s32 row;
     s32 moveX;
     s32 moveY;
+    s32 rowX;
+    s32 rowY;
 
     racers = racersGet(&count);
+    i = 0;
     if (obj != NULL) {
         racer = obj->data.racer;
     } else {
-        racer = racers[0]->data.racer;
+        racer = racers[i]->data.racer;
     }
     spriteSetFrameDirect(1);
     if (count == 4) {

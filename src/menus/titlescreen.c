@@ -41,7 +41,7 @@ extern s32 gCastNumber;
 extern s32 gCastUnused;
 extern CastName gCastNames[10];
 extern s32 gCastTrailCount;
-extern u8 gCastTrailColours[CAST_TRAIL][5];
+extern u8 gCastTrailColours[CAST_TRAIL * 5];
 extern CastTrail gCastTrail[CAST_TRAIL];
 extern s32 gMenuButtons[5];               /* buttons pressed now: four controllers, then all */
 extern s16 gMenuStickNewYAll;                  /* the sticks of all: up is above 0 */
@@ -163,20 +163,20 @@ void logosSetUpGame(void) {
     menuLoadText(menuLanguage());
 }
 
-/* @draft 0x80083098 us titleDrawCast
+/* @implements 0x80083098 us titleDrawCast
    WHAT IT DOES: draws the names of the cast, one after the other, each with a fading trail
    HOW: a name slides in, stays and slides out by its four times; the trail keeps its last places
    WAITS: no
    entry: seconds passed; exit: gCastTime, gCastNumber, the trail */
 void titleDrawCast(f32 seconds) {
     s32 i;
-    s32 j;
+    s32 j;                      /* first where the colour is */
     s32 shown;
     s32 x;
     s32 y;
     CastName *name;
-    char *text;
     f32 elapsed;
+    char *text;
     f32 length;
 
     shown = FALSE;
@@ -190,9 +190,9 @@ void titleDrawCast(f32 seconds) {
         fontSetBackColour(0, 0, 0, 0);
         i = 0;
         while (i < gCastTrailCount) {
-            fontSetColour(gCastTrailColours[gCastTrail[i].age][0], gCastTrailColours[gCastTrail[i].age][1],
-                          gCastTrailColours[gCastTrail[i].age][2], gCastTrailColours[gCastTrail[i].age][3],
-                          gCastTrailColours[gCastTrail[i].age][4]);
+            j = gCastTrail[i].age * 5;
+            fontSetColour(gCastTrailColours[j], gCastTrailColours[j + 1], gCastTrailColours[j + 2],
+                          gCastTrailColours[j + 3], gCastTrailColours[j + 4]);
             fontDrawAt(&gMenuDlist, gCastTrail[i].x, gCastTrail[i].y, gCastTrail[i].text, 12);
             gCastTrail[i].age++;
             if (gCastTrail[i].age >= CAST_TRAIL) {
@@ -351,7 +351,7 @@ void titleDraw(s32 updateRate, f32 seconds) {
     }
 }
 
-/* @draft 0x800839E4 us titleLoop
+/* @implements 0x800839E4 us titleLoop
    WHAT IT DOES: runs the title: changes the demo, brings the name in, takes the choice
    HOW: the music fades as the name comes in and is back at 5 seconds; 31 frames after a choice the
         character select or the options open
@@ -361,7 +361,7 @@ s32 titleLoop(s32 updateRate) {
     s32 cursor;
     s32 next;                   /* change the demo; which controller; the scene for the next level */
     s32 players;
-    s8 *demo;
+    s8 *demo;                   /* not used */
     f32 seconds;
     Camera *camera;
 
@@ -397,21 +397,19 @@ s32 titleLoop(s32 updateRate) {
     }
     if (gMenuDelay == 0 && (actorsGetSignals() || next)) {
         gTitleDemo += 3;
-        demo = &gTitleDemos[gTitleDemo];
-        if (*demo == DEMO_END) {
+        if (gTitleDemos[gTitleDemo] == DEMO_END) {
             gTitleDemo = 0;
-            demo = gTitleDemos;
         }
         if (gTitleLogoTimer == 0) {
             gTitleLogoTimer = 1;
         }
-        players = demo[1];
+        players = gTitleDemos[gTitleDemo + 1];
         gTitleDemoFrames = 0;
         if (players == DEMO_NO_OBJECT) {
             players = 0;
             gTitleDemoFrames = 1500;
         }
-        menuChangeScene(demo[0], players, demo[2]);
+        menuChangeScene(gTitleDemos[gTitleDemo], players, gTitleDemos[gTitleDemo + 2]);
         if (gTitleDemos[gTitleDemo] == gTitleDemos[0]) {
             gCastTime = 0.0f;
             gCastNumber = 0;

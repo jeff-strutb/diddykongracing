@@ -3,6 +3,7 @@
  * points are sorted across the view and the gaps between the outlines are filled with walls.
  */
 #include "level.h"
+#include "testprint.h"
 
 #define ACROSS_MAX 300
 #define ACROSS_MAX_F 300.0f
@@ -51,7 +52,7 @@ void voidAddPoint(s16 across, s16 y, s32 flags);
 void voidFillStrip(s16 count, s8 *edges, f32 right, f32 left);
 s32 voidAddWall(f32 *lower, f32 *upper, f32 left, f32 right);
 
-/* @draft 0x80025510 us voidAlloc
+/* @implements 0x80025510 us voidAlloc
    WHAT IT DOES: allocates what the void needs: points, edges, and for each viewport two buffers
    HOW: one piece of memory cut up; with more than one viewport half the walls
    WAITS: no
@@ -77,8 +78,8 @@ void voidAlloc(s32 viewports) {
     gVoidBuffers = memAllocSafe(viewports * sizeof(VoidBuffers), VOID_COLOUR);
     size = pointsSize + edgesSize + (verticesSize + trianglesSize) * 2 * viewports;
     gVoidMemory = memAllocSafe(size, VOID_COLOUR);
-    if (gVoidMemory != NULL) {
-        memory = gVoidMemory;
+    memory = gVoidMemory;
+    if (memory != NULL) {
         gVoidPoints = (VoidPoint *) memory;
         memory += pointsSize;
         gVoidEdges = (s8 *) memory;
@@ -111,7 +112,7 @@ void voidFree(void) {
     }
 }
 
-/* @draft 0x8002581C us voidDraw
+/* @implements 0x8002581C us voidDraw
    WHAT IT DOES: finds and draws the void's walls for one viewport
    HOW: a block with corners on both sides of the line gives points where the line cuts it; four more
         points close the level's height; then a sweep across the view keeps the list of open edges and
@@ -121,21 +122,19 @@ void voidFree(void) {
 void voidDraw(u8 *blockIds, s32 count, s32 viewport) {
     s32 *words;
     s32 temp;
-    s32 sorted;
     s32 next;
+    BoundingBox *box;
     Vertex *savedVtx;
     Triangle *savedTri;
-    BoundingBox *box;
-    s8 open[40];
     f32 sine;
     f32 cosine;
     f32 distance;
+    s8 open[32];
     s16 i;
     s16 j;
     s16 openCount;
-    s16 behind;
+    s16 sorted;
     s16 left;
-    s16 slot;
 
     gVoidTriangles[0] = gVoidBuffers[viewport].triangles[0];
     gVoidTriangles[1] = gVoidBuffers[viewport].triangles[1];
@@ -152,18 +151,20 @@ void voidDraw(u8 *blockIds, s32 count, s32 viewport) {
     gVoidAcrossX = -cosine;
     gVoidAcrossZ = sine;
     gVoidAcrossD = -(gVoidAcrossX * gVoidX + gVoidAcrossZ * gVoidZ);
-    for (i = 0; i < count; i++) {
+    i = 0;
+    while (i < count) {
         box = &gLevelModel->bounds[blockIds[i]];
-        behind = (sine * box->x1 + cosine * box->z1 + distance <= 0.0);
-        behind += (sine * box->x2 + cosine * box->z1 + distance <= 0.0);
-        behind += (sine * box->x1 + cosine * box->z2 + distance <= 0.0);
-        behind += (sine * box->x2 + cosine * box->z2 + distance <= 0.0);
-        if (behind & 3) {
+        sorted = (sine * box->x1 + cosine * box->z1 + distance <= 0.0);
+        sorted += (sine * box->x2 + cosine * box->z1 + distance <= 0.0);
+        sorted += (sine * box->x1 + cosine * box->z2 + distance <= 0.0);
+        sorted += (sine * box->x2 + cosine * box->z2 + distance <= 0.0);
+        if (sorted & 3) {
             voidAddBlock(&gLevelModel->blocks[blockIds[i]], sine, cosine, distance);
             if (gLevelModel->blocks[blockIds[i]].flags & 2) {
                 voidAddBox(box, sine, cosine, distance);
             }
         }
+        i++;
     }
     voidAddPoint(ACROSS_MAX, gLevelModel->yMin - 195, POINT_OPENS_ABOVE);
     voidAddPoint(-ACROSS_MAX, gLevelModel->yMin - 195, POINT_OPENS_ABOVE);
@@ -192,12 +193,12 @@ void voidDraw(u8 *blockIds, s32 count, s32 viewport) {
             } while (!sorted);
             openCount = 0;
             while (i < gVoidPointCount) {
-                slot = gVoidPoints[i].edge << 1;
-                if (gVoidEdges[slot] == NO_POINT) {
+                j = gVoidPoints[i].edge << 1;
+                if (gVoidEdges[j] == NO_POINT) {
                     gVoidPoints[i].flags |= POINT_STARTS;
-                    gVoidEdges[slot] = i;
+                    gVoidEdges[j] = i;
                 } else {
-                    gVoidEdges[slot + 1] = i;
+                    gVoidEdges[j + 1] = i;
                 }
                 i++;
             }
@@ -249,7 +250,7 @@ void voidDraw(u8 *blockIds, s32 count, s32 viewport) {
     }
 }
 
-/* @draft 0x80026070 us voidAddBox
+/* @implements 0x80026070 us voidAddBox
    WHAT IT DOES: adds the floor line of a block's box where the line across the view cuts it
    HOW: finds the two sides cut, orders the cuts, keeps them within 300 to each side
    WAITS: no
@@ -288,7 +289,7 @@ void voidAddBox(BoundingBox *box, f32 sine, f32 cosine, f32 distance) {
             if (next >= 4) {
                 next = 0;
             }
-            if (behind[next] != behind[i]) {
+            if (behind[i] ^ behind[next]) {
                 t = side[i] / (side[i] - side[next]);
                 crossX[crossings] = x[i] + (x[next] - x[i]) * t;
                 crossZ[crossings] = z[i] + (z[next] - z[i]) * t;
@@ -328,16 +329,18 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
     s16 tri;
     s16 vertexStart;
     s16 end;
-    f32 value;
+    s16 i;
+    s16 next;
     f32 t;
-    f32 *plane;
+    s16 count;
+    s16 crossings;                      /* how many cuts, then the points' flags */
     s8 side[4];
     Vertex *vertex;
     f32 x[3];
     f32 y[3];
     f32 z[3];
     f32 across[3];
-    s32 first;
+    s16 first;
     f32 crossY[2];
     f32 crossX[2];
     f32 crossZ[2];
@@ -345,10 +348,7 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
     f32 acrossD;
     f32 acrossZ;
     f32 acrossX;
-    s16 i;
-    s16 next;
-    s16 count;
-    s16 crossings;                      /* how many cuts, then the points' flags */
+    s32 unused[2];                      /* the frame is 272 bytes */
 
     if (gVoidPointCount < gVoidPointMax) {
         for (batch = 0; batch < block->batchCount; batch++) {
@@ -380,10 +380,11 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                             if (next >= 3) {
                                 next = 0;
                             }
-                            if (side[next] != side[i]) {
+                            if (side[i] ^ side[next]) {
                                 t = across[i] / (across[i] - across[next]);
                                 crossX[crossings] = x[i] + (x[next] - x[i]) * t;
-                                firstY[crossings] = crossY[crossings] = y[i] + (y[next] - y[i]) * t;
+                                crossY[crossings] = y[i] + (y[next] - y[i]) * t;
+                                firstY[crossings] = crossY[crossings];
                                 crossZ[crossings] = z[i] + (z[next] - z[i]) * t;
                                 crossings++;
                             }
@@ -408,7 +409,6 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                         if (!(side[0] | side[1])) {
                             crossings = 1;
                         } else if (side[1] != side[0]) {
-                            crossings = 1;
                             i = 0;
                             if (across[1] < across[0]) {
                                 i = 1;
@@ -424,16 +424,16 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                                 crossY[next] = crossY[next] + (crossY[i] - crossY[next]) * t;
                                 across[next] = ACROSS_MAX_F;
                             }
+                            crossings = 1;
                         }
                         if (crossings) {
                             next = block->facets[tri].plane << 2;
-                            plane = &((f32 *) block->planes)[next];
-                            value = plane[0] * (crossX[0] + acrossX);
-                            value += crossY[0] * plane[1];
-                            value += (crossZ[0] + acrossZ) * plane[2];
-                            value += plane[3];
-                            crossings = (value > 0.0) << 2;
-                            if (plane[1] < 0.0f) {
+                            t = ((f32 *) block->planes)[next] * (crossX[0] + acrossX);
+                            t += crossY[0] * ((f32 *) block->planes)[next + 1];
+                            t += (crossZ[0] + acrossZ) * ((f32 *) block->planes)[next + 2];
+                            t += ((f32 *) block->planes)[next + 3];
+                            crossings = (t > 0.0) << 2;
+                            if (((f32 *) block->planes)[next + 1] < 0.0f) {
                                 crossings |= POINT_OPENS_ABOVE;
                             }
                             if (across[0] == across[1]) {
@@ -485,7 +485,7 @@ void voidAddPoint(s16 across, s16 y, s32 flags) {
     }
 }
 
-/* @draft 0x80026E54 us voidFillStrip
+/* @implements 0x80026E54 us voidFillStrip
    WHAT IT DOES: fills the gaps between the edges that cross one strip of the view
    HOW: works out each edge's height at both sides of the strip, sorts the edges by the sum, and puts
         a wall where an edge with nothing above it lies under one with nothing below
@@ -512,7 +512,8 @@ void voidFillStrip(s16 count, s8 *edges, f32 right, f32 left) {
 
     if (count < 10 && count != 0) {
         n = 0;
-        for (i = 0; i < count; i++) {
+        i = 0;
+        while (i < count) {
             slot = edges[i] << 1;
             first = &gVoidPoints[gVoidEdges[slot]];
             second = &gVoidPoints[gVoidEdges[slot + 1]];
@@ -521,15 +522,15 @@ void voidFillStrip(s16 count, s8 *edges, f32 right, f32 left) {
             x2 = second->across;
             y2 = second->y;
             if (x1 == x2) {
+                testPrint("Solid Clipping x0=x1 Error!!!\n");
                 return;
             }
-            heights[n] = (y2 - y1) * ((x1 - left) / (x1 - x2)) + y1;
-            n++;
+            heights[n++] = (y2 - y1) * ((x1 - left) / (x1 - x2)) + y1;
             sums[i] = heights[n - 1];
             order[i] = i;
-            heights[n] = (y1 - y2) * ((right - x2) / (x1 - x2)) + y2;
-            n++;
+            heights[n++] = (y1 - y2) * ((right - x2) / (x1 - x2)) + y2;
             sums[i] += heights[n - 1];
+            i++;
         }
         i = 0;
         do {
@@ -561,7 +562,7 @@ void voidFillStrip(s16 count, s8 *edges, f32 right, f32 left) {
     }
 }
 
-/* @draft 0x80027184 us voidAddWall
+/* @implements 0x80027184 us voidAddWall
    WHAT IT DOES: adds one wall of the void: four vertices and two triangles
    HOW: turns the places across the view back into the level's x and z; draws what is there first
         when 24 vertices wait
@@ -570,10 +571,10 @@ void voidFillStrip(s16 count, s8 *edges, f32 right, f32 left) {
 s32 voidAddWall(f32 *lower, f32 *upper, f32 left, f32 right) {
     Vertex *vertex;
     Triangle *triangle;
-    s32 x1;
-    s32 z1;
-    s32 x2;
-    s32 z2;
+    s16 x1;
+    s16 z1;
+    s16 x2;
+    s16 z2;
     u8 r;
     u8 g;
     u8 b;

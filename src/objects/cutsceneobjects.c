@@ -317,7 +317,7 @@ void cutsceneSwapOut(void) {
     }
 }
 
-/* @draft 0x8001E93C us cutsceneInit
+/* @implements 0x8001E93C us cutsceneInit
    WHAT IT DOES: makes the lists of keys and swap places for the cutscene that is set
    HOW: a new cutscene first frees what the old keys moved. The keys are sorted by track, those of
    every cutscene first, then by order; in the end each track is numbered from 0 on
@@ -330,23 +330,21 @@ void cutsceneInit(void) {
     s32 sorted;
     s32 current;
     Object *obj;
-    Object *next;
+    Object *other;
     KeyEntry *entry;
     KeyEntry *nextEntry;
     s16 track;
     s16 nextTrack;
     s32 number;
-    Object *moved;
     SwapEntry *swap;
 
     if (gCutsceneChanged) {
         for (count = 0; count < gActorKeyCount; count++) {
             obj = gActorKeys[count];
             entry = (KeyEntry *) obj->entry;
-            moved = obj->data.obj;
-            if (moved != NULL && entry->cutscene != ANY_CUTSCENE) {
-                objectFree(moved);
-                obj->data.obj = NULL;
+            if (obj->data.i != 0 && entry->cutscene != ANY_CUTSCENE) {
+                objectFree((Object *) obj->data.i);
+                obj->data.i = 0;
             }
         }
     }
@@ -379,10 +377,8 @@ void cutsceneInit(void) {
     do {
         sorted = TRUE;
         for (i = 0; i < count - 1; i++) {
-            obj = gActorKeys[i];
-            next = gActorKeys[i + 1];
-            entry = (KeyEntry *) obj->entry;
-            nextEntry = (KeyEntry *) next->entry;
+            entry = (KeyEntry *) gActorKeys[i]->entry;
+            nextEntry = (KeyEntry *) gActorKeys[i + 1]->entry;
             track = entry->track;
             nextTrack = nextEntry->track;
             if (entry->cutscene == ANY_CUTSCENE) {
@@ -392,18 +388,21 @@ void cutsceneInit(void) {
                 nextTrack -= 400;
             }
             if (nextTrack < track) {
-                gActorKeys[i] = next;
-                gActorKeys[i + 1] = obj;
+                other = gActorKeys[i];
+                gActorKeys[i] = gActorKeys[i + 1];
+                gActorKeys[i + 1] = other;
                 sorted = FALSE;
             } else if (track == nextTrack) {
                 if (nextEntry->order < entry->order) {
-                    gActorKeys[i] = next;
-                    gActorKeys[i + 1] = obj;
+                    other = gActorKeys[i];
+                    gActorKeys[i] = gActorKeys[i + 1];
+                    gActorKeys[i + 1] = other;
                     sorted = FALSE;
-                } else if (nextEntry->order == entry->order) {
-                    if (next->prop0.i == 1 || obj->prop0.i == 2) {
-                        gActorKeys[i] = next;
-                        gActorKeys[i + 1] = obj;
+                } else if (entry->order == nextEntry->order) {
+                    if (gActorKeys[i + 1]->prop0.i == 1 || gActorKeys[i]->prop0.i == 2) {
+                        other = gActorKeys[i];
+                        gActorKeys[i] = gActorKeys[i + 1];
+                        gActorKeys[i + 1] = other;
                         sorted = FALSE;
                     }
                 }

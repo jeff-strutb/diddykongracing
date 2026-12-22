@@ -12,8 +12,15 @@
 #define FILE_PARTICLE_SPRITES 47
 #define NO_OFFSET -1
 #define DOUBLE_SIDED 0x40
+#define SPRITE_VERTICES 0               /* a sprite brings its own */
 #define LINE_VERTICES 6
 #define LINE_TRIANGLES 4
+/* the triangles a particle has for itself; lines and trails share theirs */
+#define TRIANGLE_OWN 1
+#define QUAD_OWN 2
+#define SPRITE_OWN 0
+#define LINE_OWN 0
+#define TRAIL_OWN 0
 #define TRAIL_VERTICES 16               /* two sets of eight, used in turn */
 
 typedef struct {
@@ -175,7 +182,7 @@ void emittersInit(void) {
     }
 }
 
-/* @draft 0x800AE728 us particlesInit
+/* @implements 0x800AE728 us particlesInit
    WHAT IT DOES: makes the pools for a level
    HOW: a number below 0 stands for the usual one. The models of a pool lie behind its particles;
         lines and trails share their triangles, which are in the program
@@ -183,11 +190,12 @@ void emittersInit(void) {
    entry: how many of each kind; exit: the pools allocated and empty */
 void particlesInit(s32 triangles, s32 quads, s32 sprites, s32 lines, s32 trails) {
     s32 i;
-    s32 ownTriangles;
+    s32 unused1;
     ParticleModel *models;
     s16 *ids;
     Vertex *vertex;
     Triangle *triangle;
+    s32 unused2;
 
     gParticleColour = 0;
     if (triangles < 0) {
@@ -216,9 +224,8 @@ void particlesInit(s32 triangles, s32 quads, s32 sprites, s32 lines, s32 trails)
     gTrailParticleMax = trails;
     gTrailParticlesFull = FALSE;
     particleFreeMeshes();
-    ownTriangles = 0;                   /* lines and trails need none */
-    gParticleVertices = memAllocSafe((triangles * 3 + quads * 4 + lines * LINE_VERTICES + trails * TRAIL_VERTICES) * sizeof(Vertex), COLOUR_PARTICLES);
-    gParticleTriangles = memAllocSafe((triangles + quads * 2 + ownTriangles) * sizeof(Triangle), COLOUR_PARTICLES);
+    gParticleVertices = memAllocSafe((triangles * 3 + quads * 4 + sprites * SPRITE_VERTICES + lines * LINE_VERTICES + trails * TRAIL_VERTICES) * sizeof(Vertex), COLOUR_PARTICLES);
+    gParticleTriangles = memAllocSafe((triangles * TRIANGLE_OWN + quads * QUAD_OWN + sprites * SPRITE_OWN + lines * LINE_OWN + trails * TRAIL_OWN) * sizeof(Triangle), COLOUR_PARTICLES);
     gParticleSkipOff = 0;
     particleFreePools();
     if (gTriParticleMax > 0) {
@@ -241,25 +248,25 @@ void particlesInit(s32 triangles, s32 quads, s32 sprites, s32 lines, s32 trails)
         gTrailParticleCount = 0;
         gTrailParticles = memAllocSafe(trails * (sizeof(TrailParticle) + sizeof(ParticleModel)), COLOUR_PARTICLES);
     }
-    vertex = gParticleVertices;
-    triangle = gParticleTriangles;
-    models = (ParticleModel *) &gTriParticles[gTriParticleMax];
+    vertex = &gParticleVertices[gSpriteParticleMax * SPRITE_VERTICES];
+    triangle = &gParticleTriangles[gSpriteParticleMax * SPRITE_OWN];
+    models = (ParticleModel *) ((u8 *) gTriParticles + gTriParticleMax * sizeof(Particle));
     for (i = 0; i < gTriParticleMax; i++) {
         gTriParticles[i].u.model = i + models;
         particleMakeTriangle(gTriParticles[i].u.model, &vertex, &triangle);
     }
-    models = (ParticleModel *) &gQuadParticles[gQuadParticleMax];
+    models = (ParticleModel *) ((u8 *) gQuadParticles + gQuadParticleMax * sizeof(Particle));
     for (i = 0; i < gQuadParticleMax; i++) {
         gQuadParticles[i].u.model = i + models;
         particleMakeQuad(gQuadParticles[i].u.model, &vertex, &triangle);
     }
-    models = (ParticleModel *) &gLineParticles[gLineParticleMax];
+    models = (ParticleModel *) ((u8 *) gLineParticles + gLineParticleMax * sizeof(Particle));
     for (i = 0; i < gLineParticleMax; i++) {
         gLineParticles[i].u.model = i + models;
         triangle = gLineTriangles;
         particleMakeLine(gLineParticles[i].u.model, &vertex, &triangle);
     }
-    models = (ParticleModel *) &gTrailParticles[gTrailParticleMax];
+    models = (ParticleModel *) ((u8 *) gTrailParticles + gTrailParticleMax * sizeof(TrailParticle));
     for (i = 0; i < gTrailParticleMax; i++) {
         gTrailParticles[i].p.u.model = i + models;
         triangle = gTrailTriangles;

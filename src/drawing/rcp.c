@@ -20,8 +20,6 @@
 #define G_RM_OPAQUE 0x0C080000
 #define G_RM_OPAQUE2 0x03024000
 
-typedef Gfx GfxPair[2];
-
 extern u8 gRspBootStart[];              /* the RSP's start program */
 extern u8 gRspBootEnd[];              /* its end */
 extern u8 gGfxDramMicrocode[];              /* two graphics programs and their data */
@@ -72,8 +70,8 @@ extern Gfx gBackgroundTexturesDL[];
 extern Gfx gBackgroundCheckerDL[];
 extern Gfx gTexturesDL[];
 extern Gfx gTexturesScaledDL[];
-extern GfxPair gTexturesScaledModesOpaque[];            /* render modes by kind, for opaque colours */
-extern GfxPair gTexturesScaledModesClear[];            /* and for others */
+extern Gfx gTexturesScaledModesOpaque[];                /* two render modes by kind, for opaque colours */
+extern Gfx gTexturesScaledModesClear[];                 /* and for others */
 
 u32 videoGetSize(void);
 OSMesgQueue *schedEventQueue(Scheduler *sched);
@@ -449,7 +447,7 @@ void backgroundSetTextures(Texture *texture1, Texture *texture2, s32 step) {
         }                                                                                             \
     }
 
-/* @draft 0x80078190 us backgroundDrawTextures
+/* @implements 0x80078190 us backgroundDrawTextures
    WHAT IT DOES: fills the screen with one texture, or rows of two by turns
    HOW: each row begins gBackgroundStep further left. The second texture is taken to be as wide as
    the first. Its rows go on four times past the right and lower edges: the screen's size is
@@ -487,8 +485,8 @@ void backgroundDrawTextures(Gfx **dlist) {
         screenWidth <<= 2;
         screenHeight <<= 2;
         width = gBackgroundTexture1->width << 2;
-        height = gBackgroundTexture1->height << 2;
         y = 0;
+        height = gBackgroundTexture1->height << 2;
         rowStep = (gBackgroundTexture2->height << 2) + height;
         offset = 0;
         for (; y < screenHeight; y += rowStep) {
@@ -537,22 +535,21 @@ void backgroundStopChecker(void) {
     gCheckerOn = FALSE;
 }
 
-/* @draft 0x800787FC us backgroundDrawChecker
+/* @implements 0x800787FC us backgroundDrawChecker
    WHAT IT DOES: fills the screen with checks
    HOW: all fields of the first colour, then all of the second
    WAITS: no
    entry: display list; exit: the list, longer */
 void backgroundDrawChecker(Gfx **dlist) {
-    s32 size;
     s32 width;
     s32 height;
     s32 x;
     s32 y;
     s32 odd;
 
-    size = videoGetSize();
-    width = size & 0xFFFF;
-    height = (size >> 16) & 0xFFFF;
+    width = videoGetSize();
+    height = (width >> 16) & 0xFFFF;
+    width &= 0xFFFF;
     gSPDisplayList((*dlist)++, gBackgroundCheckerDL);
     gDPSetPrimColor((*dlist)++, 0, 0, gCheckerRed1, gCheckerGreen1, gCheckerBlue1, gCheckerAlpha1);
     y = 0;
@@ -638,8 +635,6 @@ void texturesDraw(Gfx **dlist, MenuTexture *elements, s32 x, s32 y, u8 r, u8 g, 
 void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 scaleX, f32 scaleY, u32 colour,
                         s32 flags) {
     s32 size;
-    s32 screenWidth;
-    s32 screenHeight;
     s32 originX;
     s32 originY;
     s32 i;
@@ -647,28 +642,26 @@ void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 sc
     Texture *texture;
     s32 left;
     s32 top;
+    s32 s;
+    s32 t;
     s32 stepS;
     s32 right;
     s32 bottom;
     s32 stepT;
-    s32 s;
-    s32 t;
 
     size = videoGetSize();
-    screenWidth = size & 0xFFFF;
-    screenHeight = (size >> 16) & 0xFFFF;
     if ((colour & 0xFF) == 255) {
-        mode = gTexturesScaledModesOpaque[flags & 0xFF];
+        mode = &gTexturesScaledModesOpaque[(flags & 0xFF) * 2];
     } else {
-        mode = gTexturesScaledModesClear[flags & 0xFF];
+        mode = &gTexturesScaledModesClear[(flags & 0xFF) * 2];
     }
     gSPDisplayList((*dlist)++, gTexturesScaledDL);
     gDma1p((*dlist)++, G_DMADL, OS_K0_TO_PHYSICAL(mode), 2 * sizeof(Gfx), 2);
     gDPSetColor((*dlist)++, G_SETPRIMCOLOR, colour);
-    scaleX *= 4.0f;
-    scaleY *= 4.0f;
     originX = x * 4.0f;
     originY = y * 4.0f;
+    scaleX *= 4.0f;
+    scaleY *= 4.0f;
     for (i = 0; (texture = elements[i].texture) != NULL; i++) {
         if (!(flags & FLIP_X)) {
             left = (s32) (elements[i].x * scaleX) + originX;
@@ -682,7 +675,7 @@ void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 sc
             bottom = originY - (s32) (elements[i].y * scaleY);
             top = bottom - (s32) (texture->height * scaleY);
         }
-        if (left < screenWidth << 2 && top < screenHeight << 2) {
+        if (left < (size & 0xFFFF) << 2 && top < ((size >> 16) & 0xFFFF) << 2) {
             if (!(flags & FLIP_X)) {
                 right = (s32) (texture->width * scaleX) + left;
             }
@@ -690,17 +683,19 @@ void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 sc
                 bottom = (s32) (texture->height * scaleY) + top;
             }
             if (right > 0 && bottom > 0 && left < right && top < bottom) {
-                s = 0;
-                t = 0;
                 stepS = ((texture->width - 1) << 12) / (right - left);
                 if (flags & FLIP_X) {
                     s = (texture->width - 1) << 5;
                     stepS = -stepS;
+                } else {
+                    s = 0;
                 }
                 stepT = ((texture->height - 1) << 12) / (bottom - top);
                 if (flags & FLIP_Y) {
                     t = (texture->height - 1) << 5;
                     stepT = -stepT;
+                } else {
+                    t = 0;
                 }
                 if (left < 0) {
                     s += (-left * stepS) >> 7;

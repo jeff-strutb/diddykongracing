@@ -116,7 +116,7 @@ extern WaveTexCoord *gWaveTexCoords;
 extern f32 *gWaveEdges[9];              /* how much of the waves is left at each corner */
 extern Vertex *gWaveVertices[4];        /* two buffers, for each of two views */
 extern Triangle *gWaveTriangles[4];
-extern Triangle gWaveFlatTriangles[2][2];
+extern Triangle gWaveFlatTriangles[4];
 extern Vertex gWaveFlatVertices[2][4];
 extern Texture *gWaveTexture;
 extern u32 *gWaveCells;                 /* a byte for each quarter: the part's number, 0: flat */

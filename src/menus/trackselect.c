@@ -35,8 +35,8 @@ typedef struct TrackPanel {
     s16 x, y;                   /* 0x08  from the middle of the screen, y up */
     u8 shown;                   /* 0x0C */
     u8 opacity;                 /* 0x0D  of its picture, 255: over the level that runs */
-    u8 chosen : 1;              /* 0x0E  the level that runs is this one */
-    u8 arrows : 7;
+    u32 chosen : 1;             /* 0x0E  the level that runs is this one */
+    u32 arrows : 7;
     u8 sprite;                  /* 0x0F */
 } TrackPanel;
 
@@ -52,8 +52,8 @@ extern s32 gTrackUnusedHeight;
 extern s32 gTrackRacesBefore;
 extern s32 gTrackChosen;                /* a track was just taken: its sound is due */
 
-extern Vertex *gTrackBackVertices[2];
-extern Triangle *gTrackBackTriangles[2]; /* the first is the start of the one allocation */
+Vertex *gTrackBackVertices[2];
+Triangle *gTrackBackTriangles[2]; /* the first is the start of the one allocation */
 extern s16 gTrackBackTextures[TRACK_WORLDS][3]; /* two for each world, -1: none */
 extern Texture *gTrackBackLoaded[];   /* the same, two after two */
 extern u8 gTrackBackStrips[];           /* row, texture, opacity above and below, shift */
@@ -95,11 +95,10 @@ s32 trackBackgroundOn(void) {
 void trackSelectInit(void) {
     s32 levels;
     s32 worlds;
-    s32 i;
-    s32 j;
-    s32 x;
     s32 count;
-    s32 bits;
+    s32 i;                      /* first the size of a frame's triangles */
+    s32 j;                      /* and of its vertices */
+    s32 x;
     s8 *list;
     GameState *state;
 
@@ -131,24 +130,26 @@ void trackSelectInit(void) {
     transitionBegin(gFadeMenuIn);
     transitionsDisable();
     backgroundSetFill(50, 105, 223);
-    for (i = 0; i != TRACK_WORLDS; i++) {
-        if (gTrackBackTextures[i][0] != -1) {
-            menuTextureLoad(gTrackBackTextures[i][0]);
-            gTrackBackLoaded[i << 1] = gMenuTextures[gTrackBackTextures[i][0]];
+    for (count = 0; count != TRACK_WORLDS; count++) {
+        if (gTrackBackTextures[count][0] != -1) {
+            menuTextureLoad(gTrackBackTextures[count][0]);
+            gTrackBackLoaded[count << 1] = gMenuTextures[gTrackBackTextures[count][0]];
         } else {
-            gTrackBackLoaded[i << 1] = NULL;
+            gTrackBackLoaded[count << 1] = NULL;
         }
-        if (gTrackBackTextures[i][1] != -1) {
-            menuTextureLoad(gTrackBackTextures[i][1]);
-            gTrackBackLoaded[(i << 1) + 1] = gMenuTextures[gTrackBackTextures[i][1]];
+        if (gTrackBackTextures[count][1] != -1) {
+            menuTextureLoad(gTrackBackTextures[count][1]);
+            gTrackBackLoaded[(count << 1) + 1] = gMenuTextures[gTrackBackTextures[count][1]];
         } else {
-            gTrackBackLoaded[(i << 1) + 1] = NULL;
+            gTrackBackLoaded[(count << 1) + 1] = NULL;
         }
     }
-    gTrackBackTriangles[0] = memAllocSafe(2 * (BACK_VERTICES * sizeof(Vertex) + BACK_TRIANGLES * sizeof(Triangle)), 0xFFFF00FF);
-    gTrackBackTriangles[1] = gTrackBackTriangles[0] + BACK_TRIANGLES;
-    gTrackBackVertices[0] = (Vertex *) (gTrackBackTriangles[1] + BACK_TRIANGLES);
-    gTrackBackVertices[1] = gTrackBackVertices[0] + BACK_VERTICES;
+    i = BACK_TRIANGLES * sizeof(Triangle);
+    j = BACK_VERTICES * sizeof(Vertex);
+    gTrackBackTriangles[0] = memAllocSafe(2 * (j + i), 0xFFFF00FF);
+    gTrackBackTriangles[1] = (Triangle *) ((u8 *) gTrackBackTriangles[0] + i);
+    gTrackBackVertices[0] = (Vertex *) ((u8 *) gTrackBackTriangles[1] + i);
+    gTrackBackVertices[1] = (Vertex *) ((u8 *) gTrackBackVertices[0] + j);
     x = -COLUMN_WIDTH / 2;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < BACK_VERTICES; j++) {
@@ -200,16 +201,13 @@ void trackSelectInit(void) {
                 }
             } else if (j == COLUMN_TROPHY) {
                 count = 0;
-                x = 0;
-                do {
+                for (x = 0; x < 4; x++) {
                     if (list[i * WORLD_TRACKS + x] != -1 && (state->courseFlags[list[i * WORLD_TRACKS + x]] & (COURSE_WON | COURSE_SILVER_COINS)) == (COURSE_WON | COURSE_SILVER_COINS)) {
                         count++;
                     }
-                    x++;
-                } while (x < 4);
+                }
                 if (count == 4 && i != 4) {
-                    bits = 0x82 << i;
-                    if (bits != (state->bosses & bits)) {
+                    if ((0x82 << i) != (state->bosses & (0x82 << i))) {
                         count = 0;
                     }
                 }
@@ -466,33 +464,37 @@ s32 trackBackgroundDraw(Gfx **dlist, Mtx **mtx) {
     gDPSetEnvColor((*dlist)++, 255, 255, 255, 0);
     vertices = gTrackBackVertices[gTrackBackBuffer];
     triangles = gTrackBackTriangles[gTrackBackBuffer];
+    strip = gTrackBackStrips;
     i = 0;
-    while (gTrackBackStrips[i] < row) {
+    while (strip[i] < row) {
         i += 5;
     }
-    strip = &gTrackBackStrips[i];
+    strip += i;
     while (top >= -gScreenHalfHeight && strip[0] < BACK_ROWS && count < 64) {
         row = strip[0];
         texture = gTrackBackLoaded[strip[1]];
+        strip += 2;
         firstVertex = vertices;
         firstTriangle = triangles;
-        vertices[0].y = top;
-        vertices[1].y = top;
-        vertices[0].a = strip[2];
-        vertices[1].a = strip[2];
-        opacity = strip[2];
-        vertices[2].y = top - BACK_ROW_HEIGHT;
-        vertices[2].a = strip[3];
-        vertices[3].y = top - BACK_ROW_HEIGHT;
-        vertices[3].a = strip[3];
-        opacity += strip[3];
-        vertices += 4;
-        strip += 4;
+        vertices->y = top;
+        vertices->a = strip[0];
+        vertices++;
+        vertices->y = top;
+        vertices->a = strip[0];
+        vertices++;
+        opacity = *strip++;
+        vertices->y = top - BACK_ROW_HEIGHT;
+        vertices->a = strip[0];
+        vertices++;
+        vertices->y = top - BACK_ROW_HEIGHT;
+        vertices->a = strip[0];
+        vertices++;
+        opacity += *strip++;
         if (texture != NULL) {
             u = (texture->width - 1) & x;
-            u = (u << 5) + (strip[0] << 5);
+            u <<= 5;
+            u += *strip++ << 5;
             v = texture->height << 5;
-            strip++;
         }
         triangles[0].u0 = u;
         triangles[0].v0 = 0;
@@ -529,7 +531,7 @@ s32 trackBackgroundDraw(Gfx **dlist, Mtx **mtx) {
     return 0;
 }
 
-/* @draft 0x8008FA54 us trackPanelDraw
+/* @implements 0x8008FA54 us trackPanelDraw
    WHAT IT DOES: draws one window of the grid with its names, frame, picture and arrows
    HOW: the frame twice, once with flag 4096; the chosen window's frame has the size of the level's
    view, which grows when it is taken
@@ -549,6 +551,7 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
     f32 scaleX;
     f32 scaleY;
     s16 *places;
+    char *lastWorld;
 
     textY = 0;
     screenX = x + 160;
@@ -567,7 +570,8 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
         textOpacity = 255;
     }
     if (title != gTrackTitleDrawn) {
-        if (levelGetName(levelGetHub(3)) == title) {
+        lastWorld = levelGetName(levelGetHub(3));
+        if (title == lastWorld) {
             fontSetTight(TRUE);
         }
         fontSetColour(0, 0, 0, 255, textOpacity / 2);
@@ -620,7 +624,7 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
     drawReset(&gMenuDlist);
 }
 
-/* @draft 0x8008FF1C us trackPanelsDraw
+/* @implements 0x8008FF1C us trackPanelsDraw
    WHAT IT DOES: draws the windows round the one the screen is on
    HOW: fills an entry for each of nine, then draws those inside the grid; a track that is not open
    shows gTrackUnknownName. The fifth row exists once its trophy race column does
@@ -633,7 +637,7 @@ void trackPanelsDraw(s32 updateRate) {
     s32 column;
     s32 firstColumn;
     s32 firstRow;
-    TrackPanel *panel;
+    s32 k;                      /* the entry in gTrackPanels */
     s32 rows;
     s8 *list;
     GameState *state;
@@ -648,71 +652,69 @@ void trackPanelsDraw(s32 updateRate) {
         }
         firstColumn = (s32) (gTrackScrollX / 320.0f);
         firstRow = (s32) (gTrackScrollY / (f32) -gScreenHeight);
-        row = firstRow - 1;
-        panel = gTrackPanels;
-        for (j = -1; j < 2; j++) {
+        for (j = -1, k = 0; j < 2; j++) {
+            row = firstRow + j;
             for (i = -1; i != 2; i++) {
                 column = firstColumn + i;
                 if (row < 0 || row > rows || column < 0 || column >= WORLD_TRACKS) {
-                    panel->shown = SHOWN_NOT;
+                    gTrackPanels[k].shown = SHOWN_NOT;
                 } else {
-                    panel->shown = SHOWN_OPEN;
-                    panel->title = levelGetName(levelGetHub(row + 1));
+                    gTrackPanels[k].shown = SHOWN_OPEN;
+                    gTrackPanels[k].title = levelGetName(levelGetHub(row + 1));
                     if (gTrackGrid[row][column] != -1) {
-                        panel->name = levelGetName(list[row * WORLD_TRACKS + column]);
+                        gTrackPanels[k].name = levelGetName(list[row * WORLD_TRACKS + column]);
                         if (column == COLUMN_TROPHY) {
                             if (((state->trophies >> (row * 2)) & 3) == 3) {
-                                panel->shown = SHOWN_WON;
+                                gTrackPanels[k].shown = SHOWN_WON;
                             }
                         } else if (state->courseFlags[list[row * WORLD_TRACKS + column]] & COURSE_WON) {
-                            panel->shown = SHOWN_WON;
+                            gTrackPanels[k].shown = SHOWN_WON;
                         }
                     } else {
-                        panel->name = gTrackUnknownName;
+                        gTrackPanels[k].name = gTrackUnknownName;
                     }
-                    panel->x = (s32) ((f32) (column * COLUMN_WIDTH) - gTrackScrollX);
-                    panel->opacity = 255;
-                    panel->y = (s32) ((f32) (-row * gScreenHeight) - gTrackScrollY);
+                    gTrackPanels[k].x = (s32) ((f32) (column * COLUMN_WIDTH) - gTrackScrollX);
+                    gTrackPanels[k].y = (s32) ((f32) (-row * gScreenHeight) - gTrackScrollY);
+                    gTrackPanels[k].opacity = 255;
                     if (column == gTrackShownColumn && row == gTrackShownRow) {
-                        panel->chosen = TRUE;
+                        gTrackPanels[k].chosen = TRUE;
                         if (gMenuCounter < 32) {
-                            panel->opacity = gMenuCounter * 8;
+                            gTrackPanels[k].opacity = gMenuCounter * 8;
                         }
                     } else {
-                        panel->chosen = FALSE;
+                        gTrackPanels[k].chosen = FALSE;
                     }
-                    panel->arrows = 0;
+                    gTrackPanels[k].arrows = 0;
                     if (gMenuDelay == 0) {
                         if (row > 0) {
-                            panel->arrows |= ARROW_UP;
+                            gTrackPanels[k].arrows |= ARROW_UP;
                         }
                         if (column < COLUMN_CHALLENGE) {
-                            panel->arrows |= ARROW_RIGHT;
+                            gTrackPanels[k].arrows |= ARROW_RIGHT;
                         }
                         if (row < rows) {
-                            panel->arrows |= ARROW_DOWN;
+                            gTrackPanels[k].arrows |= ARROW_DOWN;
                         }
                         if (column > 0) {
-                            panel->arrows |= ARROW_LEFT;
+                            gTrackPanels[k].arrows |= ARROW_LEFT;
                         }
                         if (column == COLUMN_TROPHY && row == 4) {
-                            panel->arrows &= ~ARROW_RIGHT;
+                            gTrackPanels[k].arrows &= ~ARROW_RIGHT;
                         }
                         if (column == COLUMN_CHALLENGE && row == 3) {
-                            panel->arrows &= ~ARROW_DOWN;
+                            gTrackPanels[k].arrows &= ~ARROW_DOWN;
                         }
                     }
                     if (column == COLUMN_TROPHY) {
-                        panel->sprite = SPRITE_TROPHY;
+                        gTrackPanels[k].sprite = SPRITE_TROPHY;
                     } else if (column == COLUMN_CHALLENGE) {
-                        panel->sprite = SPRITE_CHALLENGE;
+                        gTrackPanels[k].sprite = SPRITE_CHALLENGE;
                     } else {
-                        panel->sprite = SPRITE_TRACK;
+                        gTrackPanels[k].sprite = SPRITE_TRACK;
                     }
                 }
-                panel++;
+                k++;
             }
-            row++;
         }
         screenTurnOff(0, 1);
         menuSetCamera();
@@ -810,7 +812,8 @@ void trackSelectInput(s32 updateRate) {
         }
         height = (step + 20) * gScreenHalfHeight / 40;
         screenSetBox(0, x - step * 4 - 80, y - height, step * 4 + x + 80, height + y);
-        scale = (f32) step / 20.0f + 1.0f;
+        scale = 1.0f;
+        scale += step / 20.0f;
         gMenuSprites[SPRITE_TRACK].trans.scale = gMenuSpritesStart[SPRITE_TRACK].trans.scale * scale;
         gMenuSprites[SPRITE_TROPHY].trans.scale = gMenuSpritesStart[SPRITE_TROPHY].trans.scale * scale;
         gMenuSprites[SPRITE_CHALLENGE].trans.scale = gMenuSpritesStart[SPRITE_CHALLENGE].trans.scale * scale;

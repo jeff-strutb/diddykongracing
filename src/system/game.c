@@ -144,7 +144,6 @@ extern s32 gMtxCounts[4];
 extern s32 gTriangleCounts[4];
 extern s8 gSkipFrames;                  /* the picture on the screen stays for so many frames */
 extern u8 gFadeLevelFreed[8];                /* fades */
-extern s32 gUpdateRate;
 extern u8 gFadeToScene[8];
 extern u8 gFadeExit[8];
 extern u8 gFadeExitSlow[8];
@@ -208,7 +207,7 @@ void pakInit(void);
 void romInit(void);
 void viewDrawBars(Gfx **dlist);
 void viewDrawWideBars(Gfx **dlist);
-void rcpStart(Gfx *start, Gfx *end, s32 a);
+s32 rcpStart(Gfx *start, Gfx *end, s32 a);
 s32 rcpWait(void);
 void backgroundClear(Gfx **dlist, Mtx **mtx, s32 a);
 void rcpStartDrawing(Gfx **dlist);
@@ -383,13 +382,14 @@ void gameInit(void) {
     osSetTime(0);
 }
 
-/* @draft 0x8006C60C us gameFrame
+/* @implements 0x8006C60C us gameFrame
    WHAT IT DOES: one frame: sends the last display list off and builds the next
    HOW: runs the intro, the menu, the race or the crash screen by gGameMode, then the sound, the text
    and the fades, waits for the list that was sent, and shows its picture
    WAITS: for the RDP and the retrace
    entry: nothing; exit: gUpdateRate: how many sixtieths it took, 6 at most */
 void gameFrame(void) {
+    static s32 gUpdateRate = 12; /* at 0x800DD404 */
     s32 i;
     s32 size;
 
@@ -403,7 +403,7 @@ void gameFrame(void) {
     }
     if (gSkipFrames == 0) {
         rcpStart(gGfxBuffers[gFrameIndex], gGfx, 0);
-        gFrameIndex += 1;
+        gFrameIndex++;
         gFrameIndex &= 1;
     }
     if (gSkipFrames) {
@@ -426,7 +426,10 @@ void gameFrame(void) {
         gGameMode = MODE_CRASH;
     }
     if (gSlowDown) {
-        for (i = 0; i < 10000000; i++) {}
+        i = 0;
+        while (i < 10000000) {
+            i++;
+        }
         if (i > 20000000) {
             printText("BBB\n");
         }
@@ -478,8 +481,9 @@ void gameFrame(void) {
         }
         memCopy16(gVideoShowBuffer, gVideoDrawBuffer, gVideoDrawBuffer + size);
     }
-    gUpdateRate = videoShowFrame(gFrameAnswer);
-    if (gUpdateRate > MAX_UPDATE_RATE) {
+    i = videoShowFrame(gFrameAnswer);
+    gUpdateRate = i;
+    if (i > MAX_UPDATE_RATE) {
         gUpdateRate = MAX_UPDATE_RATE;
     }
 }
@@ -542,7 +546,7 @@ void gameFreeLevel(void) {
     memSetFreeDelay(2);
 }
 
-/* @draft 0x8006CCF0 us raceUpdate
+/* @implements 0x8006CCF0 us raceUpdate
    WHAT IT DOES: a frame of a level that is played, and what comes after it
    HOW: objects, drawing, then the pause menu, the menu after the race and the text boxes; each can
    ask to leave. Levels put aside by levelPush come first; then another level or a menu is loaded
@@ -603,34 +607,13 @@ void raceUpdate(s32 updateRate) {
                 gSceneTimer = 0;
                 held |= LEAVE | LEAVE_TO_TITLE;
                 break;
-            case 5:
-                held |= LEAVE;
-                next = TO_CHARACTERS;
-                break;
-            case 8:
-                held |= LEAVE;
-                next = TO_TROPHY_ROUND;
-                break;
-            case 9:
-                held |= LEAVE;
-                next = TO_RANKINGS;
-                break;
-            case 10:
-                held |= LEAVE;
-                next = TO_TROPHY_SCENE;
-                break;
-            case 11:
-                held |= LEAVE;
-                next = TO_TROPHY_END;
-                break;
-            case 12:
-                held |= LEAVE;
-                next = TO_TRACKS;
-                break;
-            case 13:
-                held |= LEAVE;
-                next = TO_RESULTS;
-                break;
+            case 5: held |= LEAVE; next = TO_CHARACTERS; break;
+            case 8: held |= LEAVE; next = TO_TROPHY_ROUND; break;
+            case 9: held |= LEAVE; next = TO_RANKINGS; break;
+            case 10: held |= LEAVE; next = TO_TROPHY_SCENE; break;
+            case 11: held |= LEAVE; next = TO_TROPHY_END; break;
+            case 12: held |= LEAVE; next = TO_TRACKS; break;
+            case 13: held |= LEAVE; next = TO_RESULTS; break;
         }
     }
     textboxUpdate(updateRate);
@@ -1063,7 +1046,7 @@ void menuDrawScene(s32 updateRate) {
     }
 }
 
-/* @draft 0x8006DCF8 us menuFrame
+/* @implements 0x8006DCF8 us menuFrame
    WHAT IT DOES: a frame of a menu, and what the player chose
    HOW: the menu answers a number: a level to load, where a race is left to, an entry of the exit
    taken, or how many players begin the level chosen
@@ -1149,12 +1132,13 @@ void menuFrame(s32 updateRate) {
         gGfx = gGfxBuffers[gFrameIndex];
         gDPFullSync(gGfx++);
         gSPEndDisplayList(gGfx++);
-        gLevelReturn.choice = answer & MENU_NUMBER;
+        answer &= MENU_NUMBER;
+        gLevelReturn.choice = answer;
         gLevelReturn.level = gNextLevel;
-        gNextLevel = gLevelReturn.levels[answer & MENU_NUMBER];
-        gNextEntrance = gLevelReturn.entrances[answer & MENU_NUMBER];
+        gNextLevel = gLevelReturn.levels[answer];
+        gNextEntrance = gLevelReturn.entrances[answer];
         gGameMode = MODE_RACE;
-        gNextCutscene = gLevelReturn.levelCutscenes[answer & MENU_NUMBER];
+        gNextCutscene = gLevelReturn.levelCutscenes[answer];
         vehicle = menuVehicleOf(0);
         gNextPlayers = gGameState->playerCount - 1;
         gameLoadLevel(gNextLevel, gNextPlayers, gNextEntrance, vehicle);
@@ -1197,13 +1181,13 @@ void menuChangeScene(s32 level, s32 players, s32 cutscene) {
     }
 }
 
-/* @draft 0x8006E3BC us gameStateInit
+/* @implements 0x8006E3BC us gameStateInit
    WHAT IT DOES: makes the game state and asks for the saves to be read
    HOW: one piece of memory: the state, then its arrays, by how many levels and worlds there are
    WAITS: for the cartridge
    entry: nothing; exit: gGameState, gSaveRequests */
 void gameStateInit(void) {
-    s32 step;
+    s32 size;
     s32 offsets[15];
     s32 worlds;
     s32 levels;
@@ -1211,23 +1195,23 @@ void gameStateInit(void) {
     levelListInit();
     menuControllersReset();
     levelGetCounts(&levels, &worlds);
-    step = levels * sizeof(u16);
     offsets[0] = sizeof(GameState);
     offsets[1] = offsets[0] + levels * sizeof(s32);
     offsets[2] = offsets[1] + worlds * sizeof(s16);
-    offsets[3] = offsets[2] + step;
-    offsets[4] = offsets[3] + step;
-    offsets[5] = offsets[4] + step;
-    offsets[6] = offsets[5] + step;
-    offsets[7] = offsets[6] + step;
-    offsets[8] = offsets[7] + step;
-    offsets[9] = offsets[8] + step;
-    offsets[10] = offsets[9] + step;
-    offsets[11] = offsets[10] + step;
-    offsets[12] = offsets[11] + step;
-    offsets[13] = offsets[12] + step;
-    offsets[14] = offsets[13] + step;
-    gGameState = memAllocSafe(offsets[14], 0xFFFFFFFF);
+    offsets[3] = offsets[2] + levels * sizeof(u16);
+    offsets[4] = offsets[3] + levels * sizeof(u16);
+    offsets[5] = offsets[4] + levels * sizeof(u16);
+    offsets[6] = offsets[5] + levels * sizeof(u16);
+    offsets[7] = offsets[6] + levels * sizeof(u16);
+    offsets[8] = offsets[7] + levels * sizeof(u16);
+    offsets[9] = offsets[8] + levels * sizeof(u16);
+    offsets[10] = offsets[9] + levels * sizeof(u16);
+    offsets[11] = offsets[10] + levels * sizeof(u16);
+    offsets[12] = offsets[11] + levels * sizeof(u16);
+    offsets[13] = offsets[12] + levels * sizeof(u16);
+    offsets[14] = offsets[13] + levels * sizeof(u16);
+    size = offsets[14];
+    gGameState = memAllocSafe(size, 0xFFFFFFFF);
     gGameState->courseFlags = (s32 *) (offsets[0] + (u8 *) gGameState);
     gGameState->balloons = (s16 *) (offsets[1] + (u8 *) gGameState);
     gGameState->challengeFlags = 0;
@@ -1294,6 +1278,7 @@ void gameStateLoadTimes(GameState *state, s32 which) {
     s32 level;
     s32 worlds;
     s32 levels;
+    s32 unused;
     u16 *times;
 
     levelGetCounts(&levels, &worlds);
@@ -1301,12 +1286,12 @@ void gameStateLoadTimes(GameState *state, s32 which) {
     for (vehicle = 0; vehicle < VEHICLES; vehicle++) {
         for (level = 0; level < levels; level++) {
             if (which & 1) {
-                state->recordsA[vehicle][level] = times[level * 12 + (vehicle << 2) + 3];
-                state->recordsB[vehicle][level] = times[level * 12 + (vehicle << 2) + 2];
+                state->recordsA[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[3];
+                state->recordsB[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[2];
             }
             if (which & 2) {
-                state->recordsC[vehicle][level] = times[level * 12 + (vehicle << 2) + 1];
-                state->recordsD[vehicle][level] = times[level * 12 + (vehicle << 2)];
+                state->recordsC[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[1];
+                state->recordsD[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[0];
             }
         }
     }
@@ -1528,13 +1513,15 @@ void saveRequestOptionsWrite(void) {
    entry: players less one; exit: the buffers and their sizes */
 void buffersMake(s32 players) {
     s32 size;
+    s32 i;
 
     if (gBuffersFor != players) {
+        i = 0;
         gBuffersFor = players;
         memSetFreeDelay(0);
         memFree(gGfxBuffers[0]);
         memFree(gGfxBuffers[1]);
-        size = gTriangleCounts[players] * sizeof(Triangle) + gGfxCounts[players] * sizeof(Gfx) + gMtxCounts[players] * sizeof(Mtx) + gVertexCounts[players] * sizeof(Vertex);
+        size = gGfxCounts[players] * sizeof(Gfx) + gMtxCounts[players] * sizeof(Mtx) + gVertexCounts[players] * sizeof(Vertex) + gTriangleCounts[players] * sizeof(Triangle);
         gGfxBuffers[0] = memAllocAt(size, gGfxBuffers[0], COLOUR_BUFFER_1);
         gGfxBuffers[1] = memAllocAt(size, gGfxBuffers[1], COLOUR_BUFFER_2);
         if (gGfxBuffers[0] == NULL || gGfxBuffers[1] == NULL) {
@@ -1548,12 +1535,12 @@ void buffersMake(s32 players) {
             }
             buffersInit();
         }
-        gMtxBuffers[0] = (Mtx *) &gGfxBuffers[0][gGfxCounts[players]];
-        gTriangleBuffers[0] = (Triangle *) &gMtxBuffers[0][gMtxCounts[players]];
-        gVertexBuffers[0] = (Vertex *) &gTriangleBuffers[0][gTriangleCounts[players]];
-        gMtxBuffers[1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[players]];
-        gTriangleBuffers[1] = (Triangle *) &gMtxBuffers[1][gMtxCounts[players]];
-        gVertexBuffers[1] = (Vertex *) &gTriangleBuffers[1][gTriangleCounts[players]];
+        gMtxBuffers[i] = (Mtx *) &gGfxBuffers[0][gGfxCounts[players]];
+        gTriangleBuffers[i] = (Triangle *) &gMtxBuffers[0][gMtxCounts[players]];
+        gVertexBuffers[i] = (Vertex *) &gTriangleBuffers[0][gTriangleCounts[players]];
+        gMtxBuffers[i + 1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[players]];
+        gTriangleBuffers[i + 1] = (Triangle *) &gMtxBuffers[1][gMtxCounts[players]];
+        gVertexBuffers[i + 1] = (Vertex *) &gTriangleBuffers[1][gTriangleCounts[players]];
         gGfxCount = gGfxCounts[players];
         gMtxCount = gMtxCounts[players];
         gTriangleCount = gTriangleCounts[players];
@@ -1580,28 +1567,30 @@ s32 dmemIsEmpty(void) {
     return TRUE;
 }
 
-/* @draft 0x8006EFDC us buffersInit
+/* @implements 0x8006EFDC us buffersInit
    WHAT IT DOES: makes the buffers for the first time, as large as for four players
    HOW: here the vertices come before the triangles
    WAITS: no
    entry: nothing; exit: the buffers and their sizes */
 void buffersInit(void) {
+    s32 players;
     s32 size;
 
-    gBuffersFor = 3;
-    size = gTriangleCounts[3] * sizeof(Triangle) + gGfxCounts[3] * sizeof(Gfx) + gMtxCounts[3] * sizeof(Mtx) + gVertexCounts[3] * sizeof(Vertex);
+    players = 3;
+    gBuffersFor = players;
+    size = gGfxCounts[players] * sizeof(Gfx) + gMtxCounts[players] * sizeof(Mtx) + gVertexCounts[players] * sizeof(Vertex) + gTriangleCounts[players] * sizeof(Triangle);
     gGfxBuffers[0] = memAllocSafe(size, COLOUR_BUFFER_1);
-    gMtxBuffers[0] = (Mtx *) &gGfxBuffers[0][gGfxCounts[3]];
-    gVertexBuffers[0] = (Vertex *) &gMtxBuffers[0][gMtxCounts[3]];
-    gTriangleBuffers[0] = (Triangle *) &gVertexBuffers[0][gVertexCounts[3]];
+    gMtxBuffers[0] = (Mtx *) &gGfxBuffers[0][gGfxCounts[players]];
+    gVertexBuffers[0] = (Vertex *) &gMtxBuffers[0][gMtxCounts[players]];
+    gTriangleBuffers[0] = (Triangle *) &gVertexBuffers[0][gVertexCounts[players]];
     gGfxBuffers[1] = memAllocSafe(size, COLOUR_BUFFER_2);
-    gMtxBuffers[1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[3]];
-    gVertexBuffers[1] = (Vertex *) &gMtxBuffers[1][gMtxCounts[3]];
-    gTriangleBuffers[1] = (Triangle *) &gVertexBuffers[1][gVertexCounts[3]];
-    gGfxCount = gGfxCounts[3];
-    gMtxCount = gMtxCounts[3];
-    gTriangleCount = gTriangleCounts[3];
-    gVertexCount = gVertexCounts[3];
+    gMtxBuffers[1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[players]];
+    gVertexBuffers[1] = (Vertex *) &gMtxBuffers[1][gMtxCounts[players]];
+    gTriangleBuffers[1] = (Triangle *) &gVertexBuffers[1][gVertexCounts[players]];
+    gGfxCount = gGfxCounts[players];
+    gMtxCount = gMtxCounts[players];
+    gTriangleCount = gTriangleCounts[players];
+    gVertexCount = gVertexCounts[players];
 }
 
 /* @implements 0x8006F140 us exitStart

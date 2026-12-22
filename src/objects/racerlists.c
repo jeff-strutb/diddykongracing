@@ -16,25 +16,26 @@ extern s32 gRacerCount;                  /* how many */
 
 f32 racerDistanceTo(Racer *racer, Racer *other);
 
-/* @draft 0x8001B7A8 us racerAhead
+/* @implements 0x8001B7A8 us racerAhead
    WHAT IT DOES: gives the racer some places before another, and how far it is
    HOW: by the list in the order of places
    WAITS: no
    entry: the racer, how many places less one is meant (0: the one before); exit: the object or NULL,
    the distance along the track */
 Object *racerAhead(Racer *racer, s32 places, f32 *distance) {
-    s32 place;
+    Racer *other;
     Object *obj;
 
-    place = racer->racePlace - places - 1;
-    if (place < 0 || place >= gRacerCount) {
+    places = racer->racePlace - places - 1;
+    if (places < 0 || places >= gRacerCount) {
         return NULL;
     }
-    obj = gRacersByPlace[place];
+    obj = gRacersByPlace[places];
     if (obj == NULL) {
         return NULL;
     }
-    *distance = racerDistanceTo(racer, obj->data.racer);
+    other = obj->data.racer;
+    *distance = racerDistanceTo(racer, other);
     return obj;
 }
 

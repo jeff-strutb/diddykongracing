@@ -13,6 +13,9 @@ DEFAULT = ['-O2', '-mips1']
 WARN = ['-fullwarn', '-woff', '516,649,838,712']
 
 
+STATIC = re.compile(r'\bstatic\s+(\w+)\s*(\*?)[^;(]*;\s*/\* at (0x[0-9A-Fa-f]{8})')     # a variable inside a function, and where the ROM has it
+
+
 class CompileError(Exception):
     pass
 
@@ -32,7 +35,9 @@ def compile_file(path, defs=()):
         p = subprocess.run(cmd, capture_output=True, text=True, cwd=d)
         if p.returncode or not os.path.exists(o):
             raise CompileError(p.stderr + p.stdout)
-        return Obj(o)
+        obj = Obj(o)
+        obj.statics = [(int(a, 16), 4 if p else {'8': 1, '16': 2}.get(t[1:], 4)) for t, p, a in STATIC.findall(text)]
+        return obj
 
 
 def words(b):
@@ -70,6 +75,7 @@ class Obj:
         self.funcs = {}
         for k, (v, n) in enumerate(named):
             self.funcs[n] = (v, named[k + 1][0] if k + 1 < len(named) else 4 * len(self.text))
+        self.statics = []
         self._pair()
 
     def _str(self, sec, o):
@@ -101,6 +107,24 @@ class Obj:
         if s['type'] == 3 or (s['shndx'] not in (0, 0xfff1, 0xfff2) and s['bind'] == 0):
             return self.secs[s['shndx']]['name']
         return None
+
+    def static(self, si, add):
+        """The ROM address of a static variable: the source gives them in the order the file lays them out."""
+        def place(k, a):
+            s = self.syms[k]
+            return s['shndx'], (0 if s['type'] == 3 else s['value']) + a
+        if not hasattr(self, '_statics'):
+            at = sorted({place(r[1], r[2]) for r in self.reloc.values()
+                         if r[0] in (5, 6) and self.secname(r[1]) in ('.bss', '.data', '.sbss', '.sdata')})
+            firsts, self._statics = [], {}
+            for p in at:        # a part of the variable before it (its last byte read alone) is no new variable
+                if not (firsts and len(firsts) <= len(self.statics) and p[0] == firsts[-1][0] and p[1] < firsts[-1][1] + self.statics[len(firsts) - 1][1]):
+                    firsts.append(p)
+                if len(firsts) <= len(self.statics):
+                    self._statics[p] = self.statics[len(firsts) - 1][0] + p[1] - firsts[-1][1]
+            if len(firsts) != len(self.statics):
+                self._statics = {}
+        return self._statics.get(place(si, add))
 
     def body(self, name):
         s, e = self.funcs[name]

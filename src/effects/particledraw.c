@@ -4,6 +4,7 @@
 #include "particle.h"
 #include "objectparts.h"
 
+
 #define DRAW_SOLID 0xA                  /* flags for the sprite and the texture */
 #define DRAW_CLEAR 0x10E
 #define DRAW_LINE 0x0800010B
@@ -39,7 +40,7 @@ void particlesDrawLate(Gfx **dList, Mtx **mtx, Vertex **vtx) {
     }
 }
 
-/* @draft 0x800B3740 us particleDraw
+/* @implements 0x800B3740 us particleDraw
    WHAT IT DOES: draws a particle
    HOW: its colour is the environment, its brightness and opacity the primitive. A ribbon with one
         end yet is one triangle, with both its whole model
@@ -48,7 +49,7 @@ void particlesDrawLate(Gfx **dList, Mtx **mtx, Vertex **vtx) {
 void particleDraw(Particle *p, Gfx **dList, Mtx **mtx, Vertex **vtx, s32 skipFlags) {
     s32 flags;
     s32 opacity;
-    s32 frame;
+    s32 frame;                          /* of a trail: which of its two buffers */
     ParticleModel *model;
     Vertex *vertices;
 
@@ -95,7 +96,9 @@ void particleDraw(Particle *p, Gfx **dList, Mtx **mtx, Vertex **vtx, s32 skipFla
                             particleBuildTrail((TrailParticle *) p);
                         }
                         model = p->u.model;
-                        vertices = &model->vertices[((TrailParticle *) p)->buffer << 3];
+                        frame = ((TrailParticle *) p)->buffer;
+                        frame <<= 3;
+                        vertices = &model->vertices[frame];
                         textureSetFrame(dList, model->texture, DRAW_LINE, p->frame << 8);
                         gSPVertices((*dList)++, OS_K0_TO_PHYSICAL(vertices), model->vertexCount);
                         gSPTriangles((*dList)++, OS_K0_TO_PHYSICAL(model->triangles), model->triangleCount, 1);
@@ -125,7 +128,7 @@ void particleDraw(Particle *p, Gfx **dList, Mtx **mtx, Vertex **vtx, s32 skipFla
     }
 }
 
-/* @draft 0x800B3E64 us particleBuildTrail
+/* @implements 0x800B3E64 us particleBuildTrail
    WHAT IT DOES: makes the vertices of a whole trail for this frame
    HOW: from the newest point to the oldest, up to one that has ended: four corners across the
         point, then a copy of the four of the point before it, so that the pieces join
@@ -142,8 +145,6 @@ void particleBuildTrail(TrailParticle *p) {
     ParticleModel *model;
     ParticleModel *previousModel;
     Vertex *vertex;
-    Vertex *own;
-    Vertex *last;
     Vertex *from;
 
     emitter = p->emitter;
@@ -196,13 +197,11 @@ void particleBuildTrail(TrailParticle *p) {
             vertex->g = point->p.colour.c.g;
             vertex->b = point->p.colour.c.b;
             vertex->a = point->p.opacity >> 8;
-            own = &model->vertices[point->buffer << 3];
-            vertex = own;
+            vertex = &model->vertices[point->buffer << 3];
             if (previousModel != NULL) {
-                last = &previousModel->vertices[previous->buffer << 3];
-                from = last + 4;
+                from = &previousModel->vertices[(previous->buffer << 3) + 4];
             } else {
-                from = own + 4;
+                from = &model->vertices[(point->buffer << 3) + 4];
             }
             for (j = 0; j < 4; j++) {
                 vertex->x = from->x;

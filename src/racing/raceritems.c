@@ -8,6 +8,9 @@
 #define SPAWN_LOCAL 8
 #define RACE_BATTLE 64
 
+/* a boost of a time in 60 a second and a kind */
+#define BOOST(racer, frames, kind) { (racer)->boostTime = ticksForTv(frames); (racer)->boostKind = (kind); }
+
 extern s32 gRacerButtons;                  /* buttons held */
 extern s32 gRacerButtonsPressed;                  /* buttons pressed this frame */
 extern s32 gRacerButtonsReleased;                  /* buttons let go this frame */
@@ -31,7 +34,7 @@ s32 raceCountdownBefore(void);
 Object *racerAhead(Racer *racer, s32 place, f32 *distance);
 Object **racersGet(s32 *count);
 s8 *assetGet(s32 table);
-s32 levelGetType(void);
+u8 levelGetType(void);
 s32 randomRange(s32 low, s32 high);
 void mtxFromTransform(MtxF mtx, Transform *trans);
 void guMtxXFMF(MtxF mtx, f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ);
@@ -47,7 +50,7 @@ void racerPlaySound(Object *obj, s32 soundId);
 void racerSetNextSound(Object *obj, s32 soundId, s32 delay);
 void racerPlayVoice(Object *obj, s32 soundId, s32 range, s32 flags);
 
-/* @draft 0x80055EC0 us racerUseItem
+/* @implements 0x80055EC0 us racerUseItem
    WHAT IT DOES: throws the thing a racer holds, or uses the balloon it carries
    HOW: the item comes from table 12 by the balloon's kind and level; magnets and homing shots look
    for a target while Z is held and act when it is let go; a new object starts with the racer's speed
@@ -208,16 +211,13 @@ void racerUseItem(Object *obj, Racer *racer, s32 updateRate) {
         case 15:
             switch (itemId) {
             case 15:
-                racer->boostTime = ticksForTv(75);
-                racer->boostKind = 2;
+                BOOST(racer, 75, 2)
                 break;
             case 8:
-                racer->boostTime = ticksForTv(55);
-                racer->boostKind = 1;
+                BOOST(racer, 55, 1)
                 break;
             default:
-                racer->boostTime = ticksForTv(35);
-                racer->boostKind = 0;
+                BOOST(racer, 35, 0)
                 break;
             }
             if (racer->aNotHeld != 0) {
@@ -260,8 +260,8 @@ void racerUseItem(Object *obj, Racer *racer, s32 updateRate) {
                 if (targetRacer != NULL) {
                     targetRacer->magnetPulled = 1;
                     targetRacer->magnetTime = 120;
-                    targetRacer->magnetKind = 2;
                     targetRacer->itemTarget = obj;
+                    targetRacer->magnetKind = 2;
                 }
                 if (racer->finished == 0) {
                     rumbleStart(racer->playerIndex, 15);
@@ -367,7 +367,7 @@ void racerHorn(Object *obj, Racer *racer) {
     }
 }
 
-/* @draft 0x8005698C us racerFindTarget
+/* @implements 0x8005698C us racerFindTarget
    WHAT IT DOES: finds the racer to shoot at
    HOW: a computer racer takes the one before it; a player the one ahead that is nearest to its line
    WAITS: no
@@ -378,7 +378,7 @@ Object *racerFindTarget(Object *obj, Racer *racer, f32 *outDistance) {
     Object *other;
     f32 distance;
     f32 dirX;
-    s32 raceType;
+    Object *best;
     f32 dirY;
     f32 dirZ;
     f32 sideX;
@@ -390,10 +390,11 @@ Object *racerFindTarget(Object *obj, Racer *racer, f32 *outDistance) {
     f32 bestAside;
     f32 aside;
     f32 asideAbs;
-    s32 inChallenge;
+    Racer *otherRacer;
     s32 count;
     Object **racers;
-    Object *best;
+    s32 inChallenge;
+    s32 raceType;
 
     raceType = levelGetType();
     inChallenge = raceType & 0x40;
@@ -416,20 +417,20 @@ Object *racerFindTarget(Object *obj, Racer *racer, f32 *outDistance) {
     bestAside = 10000.0f;
     bestDistance = 10000.0f;
     for (i = 0; i < count; i++) {
-        other = racers[i];
-        if (obj != other && (!inChallenge || other->data.racer->finished == 0)) {
-            if (racer->arenaFloor == other->data.racer->arenaFloor) {
+        if (obj != racers[i]) {
+            other = racers[i];
+            otherRacer = racers[i]->data.racer;
+            if ((!inChallenge || otherRacer->finished == 0) && otherRacer->arenaFloor == racer->arenaFloor) {
                 distance = -(other->trans.x * dirX + dirY * other->trans.y + dirZ * other->trans.z + aheadD);
                 if (distance > 0.0f) {
                     aside = other->trans.x * sideX + sideY * other->trans.y + sideZ * other->trans.z + sideD;
-                    asideAbs = aside;
                     if (aside < 0.0f) {
-                        asideAbs = -aside;
+                        aside = -aside;
                     }
-                    if (asideAbs < distance || raceType == 8) {
-                        if (asideAbs < bestAside) {
+                    if (aside < distance || raceType == 8) {
+                        if (aside < bestAside) {
                             bestDistance = distance;
-                            bestAside = asideAbs;
+                            bestAside = aside;
                             best = other;
                         }
                     }
@@ -523,7 +524,7 @@ void racerSetNextSound(Object *obj, s32 soundId, s32 delay) {
     racer->nextSoundDelay = delay;
 }
 
-/* @draft 0x800570B8 us racerPlayVoice
+/* @implements 0x800570B8 us racerPlayVoice
    WHAT IT DOES: lets a driver say one of several things
    HOW: each driver has every twelfth sound; not the same one twice; with 2 a new kind cuts off the
    old one, with 3 it is said half of the time, with bit 7 only by players
@@ -531,7 +532,6 @@ void racerSetNextSound(Object *obj, s32 soundId, s32 delay) {
    entry: the racer, the first sound, how many, flags; exit: the voice's handle */
 void racerPlayVoice(Object *obj, s32 soundId, s32 range, s32 flags) {
     s32 voice;
-    s32 last;
     Racer *racer;
 
     racer = obj->data.racer;
@@ -545,11 +545,10 @@ void racerPlayVoice(Object *obj, s32 soundId, s32 range, s32 flags) {
         if (racer->voiceSound == NULL && (flags != 3 || randomRange(0, 1) != 0)) {
             racer->lastVoiceKind = soundId;
             soundId += racer->characterId;
-            last = range - 1;
-            voice = randomRange(0, last) * 12 + soundId;
-            if (last > 0) {
+            voice = randomRange(0, range - 1) * 12 + soundId;
+            if (range - 1 > 0) {
                 while (voice == racer->lastVoice) {
-                    voice = randomRange(0, last) * 12 + soundId;
+                    voice = randomRange(0, range - 1) * 12 + soundId;
                 }
             }
             soundPointPlay(voice, obj->trans.x, obj->trans.y, obj->trans.z, 4, &racer->voiceSound);
@@ -558,7 +557,7 @@ void racerPlayVoice(Object *obj, s32 soundId, s32 range, s32 flags) {
     }
 }
 
-/* @draft 0x80057220 us racerStartBoost
+/* @implements 0x80057220 us racerStartBoost
    WHAT IT DOES: gives the boost off the line for A pressed at the right moment, and says how a racer's
    bananas change its speed
    HOW: the nearer to 14 frames before the start, the longer the boost; more than ten bananas count
@@ -579,7 +578,8 @@ f32 racerStartBoost(Object *obj, Racer *racer) {
     }
     canRumble = raceCountdownBefore();
     if (gRacerCountdown > 0 && gRacerCountdown < 30 && racer->startPressed == 0) {
-        late = gRacerCountdown - 14;
+        late = gRacerCountdown;
+        late -= 14;
         if (gRacerButtonsPressed & BUTTON_A) {
             if (late < 0 && canRumble >= 0) {
                 late = 0;
@@ -656,7 +656,8 @@ f32 racerStartBoost(Object *obj, Racer *racer) {
     if (bananas < -limit) {
         bananas = -limit;
     }
-    return top + bananas * 0.025f;
+    top += bananas * 0.025f;
+    return top;
 }
 
 /* @implements 0x800575EC us racerSetAxes
@@ -680,7 +681,7 @@ void racerSetAxes(Object *obj, Racer *racer) {
     guMtxXFMF(mtx, 1.0f, 0.0f, 0.0f, &racer->sideX, &racer->sideY, &racer->sideZ);
 }
 
-/* @draft 0x800576E0 us racerDropBananas
+/* @implements 0x800576E0 us racerDropBananas
    WHAT IT DOES: throws up to two of a racer's bananas out behind it
    HOW: two go to its two sides; none in the battle games of type 64, nor with a cheat
    WAITS: no

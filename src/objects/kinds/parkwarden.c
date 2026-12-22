@@ -166,22 +166,20 @@ void wardenLoop(Object *obj, s32 updateRate) {
     Object *racerObj;
     Object *other;
     Walker *walker;
-    s32 start;
+    s32 value;                          /* whether the talk starts; how far he fades or turns; a surface */
     s32 angle;
     s32 answer;
     s32 count;
-    s32 fade;
+    s32 volume;
     Racer *racer;
     f32 speed;
     s8 smoke;
     LevelHeader *header;
-    s32 i;
+    s32 buttons;
     f32 near;
     Camera *camera;
     s32 pan;
     Object **racers;
-    s32 turn;
-    s32 volume;
 
     smoke = FALSE;
     y = obj->trans.y;
@@ -205,11 +203,11 @@ void wardenLoop(Object *obj, s32 updateRate) {
         dz = racerObj->trans.z - racer->backZ * 50.0f - obj->trans.z;
         distance = sqrtf(dx * dx + dz * dz);
     }
-    i = joypadNew(0);
-    start = FALSE;
+    buttons = joypadNew(0);
+    value = FALSE;
     if (obj->prop0.i == WARDEN_WALKS && distance < 300.0) {
-        if (((obj->interaction->flags & HIT_TOUCHED) && racerObj == obj->interaction->obj) || (i & BUTTON_Z)) {
-            if (i & BUTTON_Z) {
+        if (((obj->interaction->flags & HIT_TOUCHED) && racerObj == obj->interaction->obj) || (buttons & BUTTON_Z)) {
+            if (buttons & BUTTON_Z) {
                 racerHorn(racerObj, racer);
             }
             angle = mathAtan2f(racerObj->trans.x - obj->trans.x, racerObj->trans.z - obj->trans.z);
@@ -221,12 +219,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
                 angle = 0xFFFF;
             }
             if (angle > -0x2000 && angle < 0x2000) {
-                start = TRUE;
+                value = TRUE;
             }
         }
     }
     obj->interaction->flags = HIT_PUSHED;
-    if (wardenIsCalled() || start) {
+    if (wardenIsCalled() || value) {
         if (obj->prop0.i == WARDEN_WALKS || obj->prop0.i == WARDEN_CALLED) {
             musicChannelsReset();
             musicSetVoiceLimit(SEQUENCE_TALK);
@@ -244,7 +242,7 @@ void wardenLoop(Object *obj, s32 updateRate) {
             if (angle < -0x8000) {
                 angle = 0xFFFF;
             }
-            if (start) {
+            if (value) {
                 obj->prop0.i = WARDEN_COMES;
             } else {
                 obj->prop0.i = WARDEN_FADES_TO_PLAYER;
@@ -260,12 +258,17 @@ void wardenLoop(Object *obj, s32 updateRate) {
         racersHold();
         hudHide(3);
     }
-    if (obj->prop0.i == WARDEN_BOWS || obj->prop0.i == WARDEN_TALKS || obj->prop0.i == WARDEN_CASTS ||
-        obj->prop0.i == WARDEN_CHANGES) {
-        answer = dialogueLoop(DIALOGUE_WARDEN);
-    } else {
-        dialogueStart(DIALOGUE_WARDEN);
-        answer = 0;
+    switch (obj->prop0.i) {
+        case WARDEN_BOWS:
+        case WARDEN_TALKS:
+        case WARDEN_CASTS:
+        case WARDEN_CHANGES:
+            answer = dialogueLoop(DIALOGUE_WARDEN);
+            break;
+        default:
+            dialogueStart(DIALOGUE_WARDEN);
+            answer = 0;
+            break;
     }
     switch (obj->prop0.i) {
         case WARDEN_COMES:
@@ -328,9 +331,9 @@ void wardenLoop(Object *obj, s32 updateRate) {
                 gWardenGreeting = SOUND_HELLO;
             }
             obj->velX = dx * 0.125;
-            obj->velY = 0;
+            obj->velY = 0.0f;
             obj->velZ = dz * 0.125;
-            objectMove(obj, obj->velX * rate, obj->velY * rate, obj->velZ * rate);
+            objectMove(obj, obj->velX * rate, 0 * rate, obj->velZ * rate);
             break;
         case WARDEN_BOWS:
             obj->animationId = 1;
@@ -396,8 +399,8 @@ void wardenLoop(Object *obj, s32 updateRate) {
             }
             break;
         case WARDEN_CASTS:
-            cameraFlyOut();
             obj->animationId = 5;
+            cameraFlyOut();
             walker->frame += rate * 2.0;
             if (walker->frame > 25.0) {
                 obj->particleFlags = 11;
@@ -424,12 +427,13 @@ void wardenLoop(Object *obj, s32 updateRate) {
                 if (walker->frame != 0.0f) {
                     walker->frame += 8.0;
                 }
-                fade = updateRate;
-                if (fade > 4) {
-                    fade = 4;
+                value = updateRate;
+                if (value > 4) {
+                    value = 4;
                 }
-                if (racer->opacity < 255 - fade * 32) {
-                    racer->opacity += fade * 32;
+                value *= 32;
+                if (racer->opacity < 255 - value) {
+                    racer->opacity += value;
                 } else {
                     racer->opacity = 255;
                     if (walker->frame == 0.0) {
@@ -471,12 +475,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
             if (walker->frame > 79.0f) {
                 walker->frame = 79.0f;
             }
-            fade = updateRate * 8;
+            value = updateRate * 8;
             if (walker->frame < 20.0f) {
-                fade = 0;
+                value = 0;
             }
-            if (obj->opacity > fade) {
-                obj->opacity -= fade;
+            if (obj->opacity > value) {
+                obj->opacity -= value;
             } else {
                 smoke = TRUE;
                 soundPlay(SOUND_SMOKE, NULL);
@@ -509,12 +513,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
             if (walker->frame > 79.0f) {
                 walker->frame = 79.0f;
             }
-            fade = updateRate * 8;
+            value = updateRate * 8;
             if (walker->frame < 20.0f) {
-                fade = 0;
+                value = 0;
             }
-            if (obj->opacity > fade) {
-                obj->opacity -= fade;
+            if (obj->opacity > value) {
+                obj->opacity -= value;
             } else {
                 racer->vehicleSound = vehicleSoundNew(racer->characterId, racer->vehicle);
                 fogChange(0, walker->fogR, walker->fogG, walker->fogB, walker->fogNear, walker->fogFar, 180);
@@ -540,12 +544,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
             if (walker->frame > 79.0f) {
                 walker->frame = 79.0f;
             }
-            fade = updateRate * 8;
+            value = updateRate * 8;
             if (walker->frame < 20.0f) {
-                fade = 0;
+                value = 0;
             }
-            if (obj->opacity > fade) {
-                obj->opacity -= fade;
+            if (obj->opacity > value) {
+                obj->opacity -= value;
             } else {
                 obj->opacity = 0;
                 obj->prop0.i = WARDEN_APPEARS_HOME;
@@ -599,11 +603,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
                     walker->turnTimer = 0;
                 }
                 if (walker->turnTimer < 120) {
-                    walker->frame += nodePathMove(walker, obj, rate, 1.0f, 0);
+                    speed = nodePathMove(walker, obj, rate, 1.0f, 0);
+                    walker->frame += speed;
                 } else {
-                    turn = walker->turnYaw - (obj->trans.yaw & 0xFFFF);
-                    WRAP_ANGLE(turn);
-                    obj->trans.yaw += (turn * updateRate) >> 4;
+                    value = walker->turnYaw - (obj->trans.yaw & 0xFFFF);
+                    WRAP_ANGLE(value);
+                    obj->trans.yaw += (value * updateRate) >> 4;
                     dx = mathSinf(obj->trans.yaw + 0x8000);
                     dz = mathCosf(obj->trans.yaw + 0x8000);
                     objectMove(obj, updateRate * dx * 1.1, 0.0f, updateRate * dz * 1.1);
@@ -623,9 +628,9 @@ void wardenLoop(Object *obj, s32 updateRate) {
                     pan = soundPanAt(obj->trans.x - camera->trans.x, obj->trans.z - camera->trans.z,
                                         camera->trans.yaw);
                     volume = 127.0f * near / MUSIC_RANGE;
-                    musicChannelSetFade(CHANNEL_A, volume);
-                    musicChannelSetFade(CHANNEL_B, volume);
-                    musicChannelSetFade(CHANNEL_C, volume);
+                    musicChannelSetFade(CHANNEL_A, (u8) volume);
+                    musicChannelSetFade(CHANNEL_B, (u8) volume);
+                    musicChannelSetFade(CHANNEL_C, (u8) volume);
                     musicChannelSetPan(CHANNEL_A, pan);
                     musicChannelSetPan(CHANNEL_B, pan);
                     musicChannelSetPan(CHANNEL_C, pan);
@@ -688,12 +693,12 @@ void wardenLoop(Object *obj, s32 updateRate) {
             break;
     }
     obj->trans.y = y;
-    i = surfaceHeightsAt(obj->cell, obj->trans.x, obj->trans.z, &surfaces);
-    if (i != 0) {
-        for (i--; i >= 0; i--) {
-            if (surfaces[i]->surface != SURFACE_WATER && surfaces[i]->surface != SURFACE_WATER_BLOCK &&
-                surfaces[i]->normalY > 0.0) {
-                obj->trans.y = surfaces[i]->y;
+    value = surfaceHeightsAt(obj->cell, obj->trans.x, obj->trans.z, &surfaces);
+    if (value != 0) {
+        for (value--; value >= 0; value--) {
+            if (surfaces[value]->surface != SURFACE_WATER && surfaces[value]->surface != SURFACE_WATER_BLOCK &&
+                surfaces[value]->normalY > 0.0) {
+                obj->trans.y = surfaces[value]->y;
             }
         }
     }

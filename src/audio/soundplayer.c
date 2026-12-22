@@ -5,6 +5,7 @@
  */
 #include "game.h"
 #include "audio.h"
+#include "testprint.h"
 
 #define FRAME_TIME 33000
 #define RETRY_TIME 33333        /* a frame in microseconds */
@@ -83,7 +84,7 @@ void soundSetVoiceLimit(s32 voices) {
     }
 }
 
-/* @draft 0x800031C0 us soundPlayerInit
+/* @implements 0x800031C0 us soundPlayerInit
    WHAT IT DOES: makes the sound player
    HOW: states, events and volume groups from the audio heap; joins the synthesizer's clients
    WAITS: no
@@ -92,6 +93,7 @@ void soundPlayerInit(SoundPlayerConfig *c) {
     u32 i;
     void *items;
     ALEvent evt;
+    SoundState *states;
 
     gSoundPlayer->maxVoices = c->maxVoices;
     gSoundPlayer->voiceLimit = c->maxVoices;
@@ -102,7 +104,8 @@ void soundPlayerInit(SoundPlayerConfig *c) {
     alEvtqNew(&gSoundPlayer->evtq, items, c->maxEvents);
     gSoundList.free = gSoundPlayer->states;
     for (i = 1; i < c->maxStates; i++) {
-        alLink((ALLink *) (i + gSoundPlayer->states), (ALLink *) (i + gSoundPlayer->states - 1));
+        states = gSoundPlayer->states;
+        alLink((ALLink *) (i + states), (ALLink *) (i + states - 1));
     }
     gSoundGroups = alHeapAlloc(c->heap, 2, c->groups);
     for (i = 0; i < c->groups; i++) {
@@ -154,14 +157,13 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
     SoundState *state;
     SoundEvent evt;
     SoundEvent nextEvt;
-    s32 pan;
+    u8 pan;
     s32 fx;
     s32 volume;
     ALMicroTime delta;
     s32 tooMany;
     s32 bus;
     s32 last;
-    s32 single;
     s32 gotVoice;
     SoundState *started;
     SoundState *next;
@@ -169,6 +171,7 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
     u16 used;
     SoundState *victim;
     SoundEvent endEvt;
+    s32 single;
 
     last = TRUE;
     gotVoice = FALSE;
@@ -186,12 +189,17 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
         sound = state->sound;
         if (sound == NULL) {
             soundCountStates(&unused, &used);
+            testPrint("Bad soundState: voices =%d, states free =%d, states busy =%d, type %d data %x\n", gSoundVoices, unused, used,
+                      event->type, event->param.i);
             return;
         }
         keyMap = sound->keyMap;
         next = state->next;
         switch (event->type) {
             case SOUND_EVT_PLAY:
+                if (state->phase == SOUND_PLAYING) {
+                    testPrint("playing a playing sound\n");
+                }
                 if (state->phase != SOUND_NEW && state->phase != SOUND_WAITING) {
                     return;
                 }
@@ -211,7 +219,8 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
                         state->retries--;
                         alEvtqPostEvent(&player->evtq, (ALEvent *) event, RETRY_TIME);
                         return;
-                    } else if (tooMany) {
+                    }
+                    if (tooMany) {
                         victim = gSoundList.tail;
                         do {
                             if (victim->priority <= state->priority && victim->phase != SOUND_STOLEN) {
@@ -228,25 +237,24 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
                             state->retries = 2;
                             alEvtqPostEvent(&player->evtq, (ALEvent *) event, STEAL_TIME + 1);
                             return;
-                        } else {
-                            soundEnd(state);
-                            return;
                         }
-                    } else {
                         soundEnd(state);
                         return;
                     }
+                    soundEnd(state);
+                    return;
                 }
                 state->flags |= SOUND_VOICED;
                 alSynStartVoice(player->drvr, &state->voice, sound->wavetable);
                 state->phase = SOUND_PLAYING;
                 gSoundVoices++;
                 delta = sound->envelope->attackTime / state->pitch / state->basePitch;
-                volume = (SOUND_VOLUME(sound->envelope->attackVolume) * gSoundMasterVolume) >> 8;
+                volume = SOUND_VOLUME(sound->envelope->attackVolume);
+                volume = (volume * gSoundMasterVolume) >> 8;
                 alSynSetVol(player->drvr, &state->voice, 0, 0);
                 alSynSetVol(player->drvr, &state->voice, volume, delta);
-                pan = state->pan + sound->samplePan - AL_PAN_CENTER;
-                synthSetPan(player->drvr, &state->voice, MIN(MAX(pan, 0), 127));
+                pan = MIN(MAX(state->pan + sound->samplePan - AL_PAN_CENTER, 0), 127);
+                synthSetPan(player->drvr, &state->voice, pan);
                 alSynSetPitch(player->drvr, &state->voice, state->pitch * state->basePitch);
                 fx = (state->fxMix + (keyMap->keyMax & 0xF)) * 8;
                 fx = MIN(127, MAX(0, fx));
@@ -287,8 +295,8 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
             case SOUND_EVT_PAN:
                 state->pan = event->param.i;
                 if (state->phase == SOUND_PLAYING) {
-                    pan = state->pan + sound->samplePan - AL_PAN_CENTER;
-                    synthSetPan(player->drvr, &state->voice, MIN(MAX(pan, 0), 127));
+                    pan = MIN(MAX(state->pan + sound->samplePan - AL_PAN_CENTER, 0), 127);
+                    synthSetPan(player->drvr, &state->voice, pan);
                 }
                 break;
             case SOUND_EVT_PITCH:
@@ -311,20 +319,23 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
             case SOUND_EVT_VOLUME:
                 state->volume = event->param.i;
                 if (state->phase == SOUND_PLAYING) {
-                    volume = (SOUND_VOLUME(sound->envelope->decayVolume) * gSoundMasterVolume) >> 8;
+                    volume = SOUND_VOLUME(sound->envelope->decayVolume);
+                    volume = (volume * gSoundMasterVolume) >> 8;
                     alSynSetVol(player->drvr, &state->voice, volume, AL_GAIN_CHANGE_TIME);
                 }
                 break;
             case SOUND_EVT_GROUP:
                 if (state->phase == SOUND_PLAYING) {
                     delta = sound->envelope->releaseTime / state->basePitch / state->pitch;
-                    volume = (SOUND_VOLUME(sound->envelope->decayVolume) * gSoundMasterVolume) >> 8;
+                    volume = SOUND_VOLUME(sound->envelope->decayVolume);
+                    volume = (volume * gSoundMasterVolume) >> 8;
                     alSynSetVol(player->drvr, &state->voice, volume, delta);
                 }
                 break;
             case SOUND_EVT_DECAY:
                 if (!(state->flags & SOUND_LOOPED)) {
-                    volume = (SOUND_VOLUME(sound->envelope->decayVolume) * gSoundMasterVolume) >> 8;
+                    volume = SOUND_VOLUME(sound->envelope->decayVolume);
+                    volume = (volume * gSoundMasterVolume) >> 8;
                     delta = sound->envelope->decayTime / state->basePitch / state->pitch;
                     alSynSetVol(player->drvr, &state->voice, volume, delta);
                     evt.type = SOUND_EVT_STOP;
@@ -349,13 +360,16 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
                     }
                 }
                 break;
+            default:
+                testPrint("Nonsense sndp event\n");
+                break;
         }
         single = event->type & SINGLE_EVENTS;
         state = next;
-        if (next != NULL && !single) {
-            last = next->flags & SOUND_FIRST;
+        if (state != NULL && !single) {
+            last = state->flags & SOUND_FIRST;
         }
-    } while (!last && next != NULL && !single);
+    } while (!last && state != NULL && !single);
 }
 
 /* @implements 0x8000410C us soundEnd
@@ -453,7 +467,7 @@ u16 soundCountStates(u16 *unused, u16 *used) {
     return backCount;
 }
 
-/* @draft 0x80004384 us soundNewState
+/* @implements 0x80004384 us soundNewState
    WHAT IT DOES: takes a free state for a sound
    HOW: puts it at the head of the used ones; its priority is 64, one more for a sound that loops
    WAITS: no
@@ -461,9 +475,8 @@ u16 soundCountStates(u16 *unused, u16 *used) {
 SoundState *soundNewState(ALBank *bank, ALSound *sound) {
     SoundState *state;
     ALKeyMap *keyMap;
-    s32 unused;
+    s32 looped;
     OSIntMask mask;
-    s32 priority;
 
     keyMap = sound->keyMap;
     state = gSoundList.free;
@@ -483,8 +496,8 @@ SoundState *soundNewState(ALBank *bank, ALSound *sound) {
             gSoundList.tail = state;
         }
         osSetIntMask(mask);
-        priority = (sound->envelope->decayTime == -1) + 64;
-        state->priority = priority;
+        looped = sound->envelope->decayTime == -1;
+        state->priority = looped + 64;
         state->phase = SOUND_NEW;
         state->retries = 2;
         state->sound = sound;
@@ -496,7 +509,7 @@ SoundState *soundNewState(ALBank *bank, ALSound *sound) {
         } else {
             state->basePitch = alCents2Ratio(keyMap->keyBase * KEY_CENTS + keyMap->detune - MIDDLE_C_CENTS);
         }
-        if (priority != 64) {
+        if (looped + 64 != 64) {
             state->flags |= SOUND_LOOPED;
         }
         state->fxMix = 0;
@@ -731,7 +744,7 @@ u16 soundGetGroupVolume(u8 group) {
     return gSoundGroups[group];
 }
 
-/* @draft 0x80004A60 us soundSetGroupVolume
+/* @implements 0x80004A60 us soundSetGroupVolume
    WHAT IT DOES: sets the volume of a group of sounds
    HOW: every sound of the group gets an event; interrupts are off
    WAITS: no
@@ -747,8 +760,7 @@ void soundSetGroupVolume(u8 group, u16 volume) {
     state = gSoundList.head;
     gSoundGroups[group] = volume;
     for (; state != NULL; state = state->next) {
-        keyMap = state->sound->keyMap;
-        if ((keyMap->keyMin & GROUP_MASK) == group) {
+        if ((state->sound->keyMap->keyMin & GROUP_MASK) == group) {
             evt.type = SOUND_EVT_GROUP;
             evt.state = state;
             alEvtqPostEvent(&gSoundPlayer->evtq, (ALEvent *) &evt, 0);

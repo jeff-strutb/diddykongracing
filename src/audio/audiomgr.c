@@ -90,7 +90,6 @@ extern s32 gAudioCheckSum;
 extern s32 gAudioCheckSize;
 extern s16 *gAudioLastData;
 extern s32 gAudioLastSize;
-extern s32 gAudioFirstTime;
 extern u8 gRspBootStart[];              /* the RSP's boot code */
 extern u8 gRspBootEnd[];              /* its end */
 extern u8 gAudioMicrocode[];              /* the audio microcode */
@@ -114,7 +113,7 @@ s32 audioDma(s32 addr, s32 len, void *state);
 ALDMAproc audioDmaNew(DmaState **state);
 void audioDmaAge(void);
 
-/* @draft 0x80002660 us audioManagerInit
+/* @implements 0x80002660 us audioManagerInit
    WHAT IT DOES: makes the synthesizer, the buffers and the audio thread
    HOW: samples in a frame from the output rate and the retraces, rounded up to 16; adds the bytes
         of raceUpdatePlaces up and compares: a changed program detunes the output
@@ -123,8 +122,9 @@ void audioDmaAge(void);
 void audioManagerInit(ALSynConfig *c, OSPri pri, Scheduler *sched) {
     f32 frameSize;
     s32 *table;
-    s32 size;
     u8 *output;
+    s32 size;
+    u8 *params;
     s32 i;
     s32 sum;
     u8 *code;
@@ -146,12 +146,12 @@ void audioManagerInit(ALSynConfig *c, OSPri pri, Scheduler *sched) {
     if (c->fxType[0] == AL_FX_CUSTOM) {
         table = romLoadFile(ASSET_AUDIO_TABLE);
         size = table[AUDIO_END] - table[AUDIO_REVERB];
-        output = memAllocSafe(size, AUDIO_COLOUR);
-        romLoadPart(ASSET_AUDIO, output, table[AUDIO_REVERB], size);
-        c->params[0] = (s32 *) output;
+        params = memAllocSafe(size, AUDIO_COLOUR);
+        romLoadPart(ASSET_AUDIO, params, table[AUDIO_REVERB], size);
+        c->params[0] = (s32 *) params;
         c->params[1] = NULL;
         alInit(&gAudioManager.globals, c);
-        memFree(output);
+        memFree(params);
     } else {
         alInit(&gAudioManager.globals, c);
     }
@@ -163,12 +163,13 @@ void audioManagerInit(ALSynConfig *c, OSPri pri, Scheduler *sched) {
     }
     gDmaBuffers[i].ptr = alHeapAlloc(c->heap, 1, DMA_BUFFER_LENGTH);
     gAudioCheckOffset = 1024;
+    sum = (s32) raceUpdatePlaces - gAudioCheckOffset;
     gAudioCheckFailed = FALSE;
-    code = (u8 *) raceUpdatePlaces - gAudioCheckOffset;
-    code = &code[gAudioCheckOffset];
+    code = (u8 *) (gAudioCheckOffset + sum);
+    i = 0;
     sum = 0;
-    for (i = 0; i < gAudioCheckSize; i++) {
-        sum += *code++;
+    for (; i < gAudioCheckSize; i++) {
+        sum += code[i];
         gAudioCheckOffset++;
     }
     if (sum != gAudioCheckSum) {
@@ -240,7 +241,7 @@ void audioManagerMain(void *arg) {
     alClose(&gAudioManager.globals);
 }
 
-/* @draft 0x80002C00 us audioBuildFrame
+/* @implements 0x80002C00 us audioBuildFrame
    WHAT IT DOES: plays the last buffer and sends the task for the next to the scheduler
    HOW: makes as many samples as keep the interface a little ahead; a failed check gives a random
         output rate each frame
@@ -251,11 +252,17 @@ void audioBuildFrame(AudioInfo *info, AudioInfo *lastInfo) {
     Acmd *end;
     SchedTask *task;
     u32 samplesLeft;
+    s16 *data;
+    s32 bytes;
 
     audioDmaAge();
     output = (s16 *) osVirtualToPhysical(info->data);
     if (lastInfo != NULL) {
-        osAiSetNextBuffer(gAudioLastData = lastInfo->data, gAudioLastSize = lastInfo->frameSamples << 2);
+        data = lastInfo->data;
+        gAudioLastData = data;
+        bytes = lastInfo->frameSamples << 2;
+        gAudioLastSize = bytes;
+        osAiSetNextBuffer(data, bytes);
         if (gAudioCheckFailed) {
             osAiSetFrequency(randomRange(0, 10000) + OUTPUT_RATE);
         }
@@ -291,12 +298,13 @@ void audioBuildFrame(AudioInfo *info, AudioInfo *lastInfo) {
     gAudioCmdList ^= 1;
 }
 
-/* @draft 0x80002DF8 us audioFrameDone
+/* @implements 0x80002DF8 us audioFrameDone
    WHAT IT DOES: looks whether the interface ran dry
    HOW: nothing is done about it; the first frames do not count
    WAITS: no
    entry: the finished buffer; exit: nothing */
 void audioFrameDone(AudioInfo *info) {
+    static s32 gAudioFirstTime = 1; /* at 0x800DC6A0 */
     u32 samplesLeft;
 
     samplesLeft = osAiGetLength() >> 2;
@@ -305,7 +313,7 @@ void audioFrameDone(AudioInfo *info) {
     }
 }
 
-/* @draft 0x80002E38 us audioDma
+/* @implements 0x80002E38 us audioDma
    WHAT IT DOES: gives the address of samples, bringing them in from the ROM if need be
    HOW: looks through the buffers in use, in the order of their addresses; takes a free one if
         none holds the samples
@@ -314,11 +322,12 @@ void audioFrameDone(AudioInfo *info) {
    The original's fault: with no free buffer it gives an old one, whatever it holds. */
 s32 audioDma(s32 addr, s32 len, void *state) {
     void *found;
-    s32 addrEnd;
     s32 delta;
+    s32 addrEnd;
     s32 buffEnd;
     DmaBuffer *buffer;
     DmaBuffer *last;
+    s32 unused;
 
     last = NULL;
     delta = addr & 1;

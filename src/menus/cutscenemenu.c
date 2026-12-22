@@ -1,6 +1,8 @@
 /* cutscenemenu.c: plays a list of cutscenes one after the other, and says what comes after them. */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 extern s8 *gCutsceneList;               /* the one that plays; three bytes each */
 extern s32 gCutsceneAtEnd;              /* what the loop answers when the list is over, */
 extern s32 gCutsceneOnStart;            /* when A or START is pressed (0: cannot), */

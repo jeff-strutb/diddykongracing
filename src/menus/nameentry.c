@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* the letters after Z . ? of the row */
 #define LETTER_SPACE 28
 #define LETTER_DELETE 29
@@ -72,7 +74,7 @@ s32 namePack(char *name, s32 letters) {
     return packed;
 }
 
-/* @draft 0x800977D0 us nameTrim
+/* @implements 0x800977D0 us nameTrim
    WHAT IT DOES: copies a name without the spaces at its end
    HOW: a run of spaces is copied only when a letter follows it
    WAITS: no
@@ -82,13 +84,15 @@ void nameTrim(char *from, char *to) {
     s32 start;
 
     i = 0;
-    while (from[i] != '\0') {
+    start = 0;
+    while (from[i]) {
         if (from[i] == ' ') {
             start = i;
-            do {
+            i++;
+            while (from[i] == ' ') {
                 i++;
-            } while (from[i] == ' ');
-            if (from[i] != '\0') {
+            }
+            if (from[i]) {
                 while (start < i) {
                     *to++ = from[start++];
                 }
@@ -122,7 +126,7 @@ void nameEntryStart(s32 y, s32 nameX, s32 nameY, s32 font, s32 *letter, char *na
     fontLoad(2);
 }
 
-/* @draft 0x80097918 us nameEntryDraw
+/* @implements 0x80097918 us nameEntryDraw
    WHAT IT DOES: draws the row of letters around the chosen one, and the name so far
    HOW: from the middle to the right edge, then to the left; the last three are SP, DEL and OK
    WAITS: no
@@ -137,6 +141,7 @@ void nameEntryDraw(s32 updateRate) {
     s32 first;
     s32 y;
     char name[8];
+    char *text;
 
     first = gNameEntryScroll;
     startX = 160 - (s32) ((gNameEntryScroll - first) * 40.0f);
@@ -147,7 +152,8 @@ void nameEntryDraw(s32 updateRate) {
     fontSetColour(255, 128, 255, 96, 255);
     fontDrawAt(&gMenuDlist, 160, gNameEntryY - 24, gMenuText[TEXT_ENTER_INITIALS], ALIGN_CENTRE);
     y = gNameEntryY;
-    for (pass = 0; pass < 2; pass++) {
+    pass = 0;
+    do {
         x = startX;
         letter = first;
         if (pass != 0) {
@@ -188,14 +194,16 @@ void nameEntryDraw(s32 updateRate) {
             x += stepX;
             letter += step;
         }
-    }
-    nameTrim(gNameEntryName, name);
-    if (name != NULL) {
+        pass++;
+    } while (pass < 2);
+    text = name;
+    nameTrim(gNameEntryName, text);
+    if (text != NULL) {
         fontSelect(gNameEntryFont);
         fontSetColour(0, 0, 0, 255, 128);
-        fontDrawAt(&gMenuDlist, gNameEntryNameX + 1, gNameEntryNameY + 3, name, ALIGN_CENTRE);
+        fontDrawAt(&gMenuDlist, gNameEntryNameX + 1, gNameEntryNameY + 3, text, ALIGN_CENTRE);
         fontSetColour(255, 255, 255, 0, 255);
-        fontDrawAt(&gMenuDlist, gNameEntryNameX, gNameEntryNameY, name, ALIGN_CENTRE);
+        fontDrawAt(&gMenuDlist, gNameEntryNameX, gNameEntryNameY, text, ALIGN_CENTRE);
     }
 }
 

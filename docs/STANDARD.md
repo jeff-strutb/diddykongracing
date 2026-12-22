@@ -5,8 +5,8 @@ the C in `src/` and the assembly in `asm/` are the source of its code, and that 
 
 ## What counts
 
-The game's own code is 1,659 functions the compiler made (802,016 bytes) and 57 written by hand in
-assembly (13,424 bytes): 815,440 bytes, listed in `config/us/functions.csv`. The system library
+The game's own code is 1,658 functions the compiler made (802,000 bytes) and 58 written by hand in
+assembly (13,440 bytes): 815,440 bytes, listed in `config/us/functions.csv`. The system library
 (257 functions, 66,096 bytes) is Nintendo's and Silicon Graphics', is named where it can be
 recognised, and is not in the count. `tools/denominator.py --check` proves that the table covers the
 code from the first byte to the last with no gap.
@@ -40,9 +40,9 @@ ran; such a function is not counted.
   states in `tools/equiv/states.py` only.
 - `--control` tests the tool: byte-exact functions must come out EQUAL, and copies with one
   instruction changed must be found.
-  On 2026-12-21, of 1,044 byte-exact functions 1,020 came out EQUAL, 20 THIN, 4 could not be run and none
-  was called different. Of 2,056 changed copies 1,978 were found (96%). 51 of the 78 others were called
-  EQUAL: mostly a constant or a mask changed by one, or an offset, where no run showed the difference.
+  On 2026-12-22, of 1,410 byte-exact functions 1,359 came out EQUAL, 45 THIN, 6 could not be run and none
+  was called different. Of 2,788 changed copies 2,646 were found (95%). Of the first 60 it missed, 49 were
+  called EQUAL: a constant, a mask or an offset changed where no run showed the difference.
 
 ## The image
 

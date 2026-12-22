@@ -324,8 +324,8 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
     s32 draw;
     s32 offsetX;
     s32 offsetY;
-    s32 glyphHeight;
     s32 left;
+    s32 glyphHeight;
     s32 top;
     s32 right;
     s32 bottom;
@@ -334,8 +334,8 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
     Font *font;
     Texture *texture;
 
-    width = -1;
     loaded = -1;
+    width = -1;
     if (text != NULL) {
         x = window->x;
         y = window->y;
@@ -392,7 +392,7 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
                         y += font->lineHeight;
                         break;
                     case '\t':
-                        x = font->tabWidth + x - (x - window->scrollX) % font->tabWidth;
+                        x += font->tabWidth - (x - window->scrollX) % font->tabWidth;
                         break;
                     case '\v':
                         y += font->lineHeight;
@@ -429,8 +429,8 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
             }
             if (draw) {
                 left = window->x1 + x + offsetX;
-                top = window->y1 + y + offsetY;
                 left <<= 2;
+                top = window->y1 + y + offsetY;
                 top <<= 2;
                 right = (width << 2) + left;
                 bottom = (glyphHeight << 2) + top;
@@ -463,7 +463,7 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
     }
 }
 
-/* @draft 0x800C4DA0 us fontTextWidth
+/* @implements 0x800C4DA0 us fontTextWidth
    WHAT IT DOES: how wide text is
    HOW: adds up its characters; a tab goes to the next multiple of the font's tab width
    WAITS: no
@@ -484,11 +484,11 @@ s32 fontTextWidth(char *text, s32 x, s32 font) {
     }
     data = &gFonts[font];
     for (i = 0; text[i] != '\0'; i++) {
-        letter = text[i];
         last = end;
+        letter = text[i];
         if (letter <= ' ' || letter >= 128) {
             if (letter == '\t') {
-                end = data->tabWidth + end - end % data->tabWidth;
+                end += data->tabWidth - end % data->tabWidth;
             } else {
                 end += data->spaceWidth;
             }
@@ -773,7 +773,7 @@ void textWindowClear(s32 window) {
     }
 }
 
-/* @draft 0x800C54E8 us textWindowMoveText
+/* @implements 0x800C54E8 us textWindowMoveText
    WHAT IT DOES: moves one line of text from its place
    HOW: down in pixels, lines of its font or windows full of lines
    WAITS: no
@@ -791,7 +791,7 @@ void textWindowMoveText(s32 window, WindowText *text, s32 dx, s32 dy, s32 unit) 
                     dy *= font->lineHeight;
                     break;
                 case UNIT_PAGES:
-                    dy = (box->height / font->lineHeight) * dy * font->lineHeight;
+                    dy *= (box->height / font->lineHeight) * font->lineHeight;
                     break;
             }
             text->movedX += dx;
@@ -883,7 +883,7 @@ void textWindowsDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices) {
     }
 }
 
-/* @draft 0x800C580C us textWriteNumber
+/* @implements 0x800C580C us textWriteNumber
    WHAT IT DOES: writes a number in digits
    HOW: by powers of ten, without zeros in front
    WAITS: no
@@ -903,14 +903,16 @@ void textWriteNumber(char **out, s32 number) {
         to++;
         number = -number;
     }
-    for (i = 0; i < POWERS; i++) {
-        digit = '0';
+    i = 0;
+    while (i < POWERS) {
         power = gPowersOfTen[i];
+        i++;
+        digit = '0';
         if (number >= power) {
             started = TRUE;
             times = number / power;
-            digit = times + '0';
             number -= times * power;
+            digit = times + '0';
         }
         if (started) {
             *to = digit;
@@ -943,7 +945,7 @@ void textFillRect(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2) {
     }
 }
 
-/* @draft 0x800C5B58 us textWindowDraw
+/* @implements 0x800C5B58 us textWindowDraw
    WHAT IT DOES: draws a window: its background with a dark border, the menu's own things, its text
    HOW: a window too small for a border is one dark rectangle; the corners of the background are rounded
    by a table of rectangles
@@ -953,7 +955,7 @@ void textFillRect(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2) {
 void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
     TextWindow *box;
     WindowText *line;
-    BorderRow *row;
+    s32 i;
     s32 x1;
     s32 x2;
     char buffer[256];
@@ -975,18 +977,18 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
         }
         gDPPipeSync((*dlist)++);
         gDPSetEnvColor((*dlist)++, box->fillR, box->fillG, box->fillB, box->fillA);
-        for (row = gWindowBorder; row->inset >= 0; row++) {
-            x1 = row->inset + box->x1;
-            if (row->topFromBottom) {
-                y1 = row->top + box->y2;
+        for (i = 0; gWindowBorder[i].inset >= 0; i++) {
+            x1 = gWindowBorder[i].inset + box->x1;
+            if (gWindowBorder[i].topFromBottom) {
+                y1 = gWindowBorder[i].top + box->y2;
             } else {
-                y1 = row->top + box->y1;
+                y1 = gWindowBorder[i].top + box->y1;
             }
-            x2 = box->x2 - row->inset;
-            if (row->bottomFromBottom) {
-                y2 = row->bottom + box->y2;
+            x2 = box->x2 - gWindowBorder[i].inset;
+            if (gWindowBorder[i].bottomFromBottom) {
+                y2 = gWindowBorder[i].bottom + box->y2;
             } else {
-                y2 = row->bottom + box->y1;
+                y2 = gWindowBorder[i].bottom + box->y1;
             }
             textFillRect(dlist, x1, y1, x2, y2);
         }
@@ -1024,12 +1026,14 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
    WAITS: no
    entry: text, where the copy goes, number; exit: the copy */
 void textPutNumber(char *from, char *to, s32 number) {
-    while (*from != '\0') {
-        if (*from == TEXT_NUMBER) {
+    s32 letter;
+
+    while ((letter = *from) != '\0') {
+        if (TEXT_NUMBER == letter) {
             textWriteNumber(&to, number);
             from++;
         } else {
-            *to = *from;
+            *to = letter;
             from++;
             to++;
         }

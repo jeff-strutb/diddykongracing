@@ -124,7 +124,7 @@ void drawPlainOn(void);
 void drawPlainOff(void);
 void drawReset(Gfx **dlist);
 void drawColoured(Gfx **dlist, s32 mode, u32 primary, u32 environment);
-void objectAnimate(Object *obj);
+s32 objectAnimate(Object *obj);
 s32 cameraGetLayout(void);
 s32 cameraGetActive(void);
 void modelShade(ObjectModel *model, Object *obj, s32 mode, f32 tint);
@@ -210,7 +210,7 @@ void objectDrawOwnMesh(Object *obj) {
     }
 }
 
-/* @draft 0x80011C94 us objectDrawSprite
+/* @implements 0x80011C94 us objectDrawSprite
    WHAT IT DOES: draws an object that is a sprite
    HOW: with its light, its fading and some kinds' own colours; a few kinds are drawn over a racer,
    nearer to the camera
@@ -229,7 +229,7 @@ void objectDrawSprite(Object *obj) {
     light = 255;
     primaryIsSet = FALSE;
     environmentIsSet = FALSE;
-    flags = obj->trans.flags | 0x108;
+    flags = obj->trans.flags | 0x100 | 8;
     if (obj->shading != NULL) {
         light = obj->shading->ambient * 255.0f;
         primaryIsSet = TRUE;
@@ -237,7 +237,7 @@ void objectDrawSprite(Object *obj) {
     }
     if (obj->behaviorId == KIND_22) {
         if (obj->opacity > 255) {
-            obj->opacity = obj->prop1.i;
+            obj->opacity = obj->prop1.i & 0xFF;
         } else {
             obj->opacity = (obj->opacity * (obj->prop1.i & 0xFF)) >> 8;
         }
@@ -308,7 +308,7 @@ void objectDrawSprite(Object *obj) {
     }
 }
 
-/* @draft 0x800120C8 us objectDrawModel
+/* @implements 0x800120C8 us objectDrawModel
    WHAT IT DOES: draws an object that is a model, with its parts and what it carries
    HOW: the vertices are lit when the model needs it; the solid batches are drawn, then the parts,
    then the batches one can see through. A part that lights up is drawn again later from a list of
@@ -336,7 +336,6 @@ void objectDrawModel(Object *obj) {
     ModelInstance *instance;
     ObjectModel *model;
     ModelInstance *sprite;
-    Vertex *vertex;
 
     instance = obj->models[obj->modelIndex];
     if (instance == NULL) {
@@ -452,10 +451,9 @@ void objectDrawModel(Object *obj) {
                 index = obj->attach->partIndices[i];
                 if (index >= 0 && index < model->attachPointCount) {
                     sprite = part->models[part->modelIndex];
-                    vertex = &obj->vertices[model->attachPoints[index]];
-                    x = vertex->x;
-                    y = vertex->y;
-                    z = vertex->z;
+                    x = obj->vertices[model->attachPoints[index]].x;
+                    y = obj->vertices[model->attachPoints[index]].y;
+                    z = obj->vertices[model->attachPoints[index]].z;
                     part->trans.x += x;
                     part->trans.y += y;
                     part->trans.z += z;
@@ -488,9 +486,7 @@ void objectDrawModel(Object *obj) {
                             laterListEnd(&gObjectDL);
                         }
                     }
-                    part->trans.x -= x;
-                    part->trans.y -= y;
-                    part->trans.z -= z;
+                    part->trans.x -= x; part->trans.y -= y; part->trans.z -= z;
                 }
             }
         }
@@ -501,10 +497,9 @@ void objectDrawModel(Object *obj) {
             index = obj->header->heldAttachPoint;
             if (index >= 0 && index < model->attachPointCount) {
                 sprite = part->models[part->modelIndex];
-                vertex = &obj->vertices[model->attachPoints[index]];
-                x = vertex->x;
-                y = vertex->y;
-                z = vertex->z;
+                x = obj->vertices[model->attachPoints[index]].x;
+                y = obj->vertices[model->attachPoints[index]].y;
+                z = obj->vertices[model->attachPoints[index]].z;
                 part->trans.x += (x - part->trans.x) * 0.25;
                 part->trans.y += (y - part->trans.y) * 0.25;
                 part->trans.z += (z - part->trans.z) * 0.25;
@@ -609,7 +604,7 @@ void objectDraw(Gfx **dlist, Mtx **matrices, Vertex **vertices, Object *obj) {
     crashNoteObject(2, -1);
 }
 
-/* @draft 0x80012E28 us racerPoseSet
+/* @implements 0x80012E28 us racerPoseSet
    WHAT IT DOES: gives a racer the angles and the height it is drawn with
    HOW: adds the racer's own angles; a car that leans is lifted, up to 24
    WAITS: no
@@ -625,7 +620,7 @@ void racerPoseSet(Object *obj) {
         obj->trans.yaw += racer->drawYaw;
         obj->trans.pitch += racer->drawPitch;
         obj->trans.roll += racer->drawRoll;
-        lift = 0.0f;
+        lift = 0;
         if (racer->vehicleBefore < CAR_VEHICLES) {
             leaning = mathCosf(racer->drawRoll);
             upright = mathCosf(racer->drawPitch - racer->drawPitchWanted) * leaning;
@@ -658,7 +653,7 @@ void racerPoseClear(Object *obj) {
     }
 }
 
-/* @draft 0x80012F94 us objectDrawPrepare
+/* @implements 0x80012F94 us objectDrawPrepare
    WHAT IT DOES: readies a racer for drawing: which of its models, how big and dark, which lamps shine
    HOW: the farther from the camera the simpler the model, by a table for the vehicle and the number of
    players. A player's own is always the best one, a ghost the second
@@ -704,9 +699,9 @@ void objectDrawPrepare(Object *obj) {
                 if (racer->playerIndex != cameraGetActive()) {
                     limits += 5;
                 }
-                away = obj->cameraDistance;
-                distance = away;
+                distance = obj->cameraDistance;
                 distance >>= 3;
+                away = obj->cameraDistance;
                 if (away < 0.0f) {
                     away = 0.0f;
                 } else if (away > 3500.0f) {
@@ -752,10 +747,10 @@ void objectDrawPrepare(Object *obj) {
             } else {
                 racer->lamps &= ~0x40;
             }
-            instance = obj->models[obj->modelIndex];
-            model = instance->model;
             /* from here the frame of the lamps */
             index = racer->lamps & 0xF;
+            instance = obj->models[obj->modelIndex];
+            model = instance->model;
             if (index != 0) {
                 index--;
                 if (racer->lamps & 0x80) {
@@ -825,7 +820,7 @@ void objectDrawFinish(Object *obj) {
     }
 }
 
-/* @draft 0x800135B8 us objectDrawBoost
+/* @implements 0x800135B8 us objectDrawBoost
    WHAT IT DOES: draws a racer's boost: its sprite, and the cone when it burns
    HOW: with the racer's matrix; boostShow has put the cone's place in Object.prop1
    WAITS: no
@@ -837,7 +832,8 @@ void objectDrawBoost(Object *obj) {
     BoostShape *shape;
     BoostEffect *boost;
     BoostEffect *look;
-    BoostEffect *looks;
+    ConeVertex *vertices;
+    ConeTriangle *triangles;
 
     index = (obj->prop1.i >> 28) & 0xF;
     boost = obj->data.any;
@@ -852,8 +848,7 @@ void objectDrawBoost(Object *obj) {
             shape = &boost->shapes[2];
             break;
     }
-    looks = assetGet(ASSET_BOOSTS);
-    look = &looks[gBoostLooks[index]];
+    look = (BoostEffect *) assetGet(ASSET_BOOSTS) + gBoostLooks[index];
     racerPoseSet(obj->prop0.p);
     matrixPush(&gObjectDL, &gObjectMtx, obj->prop0.p, 1.0f, 0.0f);
     racerPoseClear(obj->prop0.p);
@@ -881,15 +876,15 @@ void objectDrawBoost(Object *obj) {
         } else {
             textured = FALSE;
         }
-        gSPVertices(gObjectDL++,
-                    OS_K0_TO_PHYSICAL(&gBoostVertices[gBoostBuffer][(obj->prop1.i >> 14) & 0x3FFF]), 9);
-        gSPTriangles(gObjectDL++, OS_K0_TO_PHYSICAL(&gBoostTriangles[gBoostBuffer][obj->prop1.i & 0x3FFF]), 8,
-                     textured);
+        vertices = &gBoostVertices[gBoostBuffer][(obj->prop1.i >> 14) & 0x3FFF];
+        triangles = &gBoostTriangles[gBoostBuffer][obj->prop1.i & 0x3FFF];
+        gSPVertices(gObjectDL++, OS_K0_TO_PHYSICAL(vertices), 9);
+        gSPTriangles(gObjectDL++, OS_K0_TO_PHYSICAL(triangles), 8, textured);
     }
     matrixPop(&gObjectDL);
 }
 
-/* @draft 0x800138A8 us objectDrawNearer
+/* @implements 0x800138A8 us objectDrawNearer
    WHAT IT DOES: draws a sprite over an object, moved some way to the camera
    HOW: turns its place with the object, then goes along the line to the camera
    WAITS: no
@@ -901,26 +896,19 @@ void objectDrawNearer(Object *parent, Sprite *sprite, SpritePlace *place, s32 fl
     f32 z;
     Camera *camera;
     f32 length;
-    f32 part;
 
     vecRotate(&parent->trans, (Vec3f *) &place->trans.x);
-    place->trans.x += parent->trans.x;
-    place->trans.y += parent->trans.y;
-    place->trans.z += parent->trans.z;
+    place->trans.x += parent->trans.x; place->trans.y += parent->trans.y; place->trans.z += parent->trans.z;
     camera = cameraGet();
-    x = camera->trans.x - place->trans.x;
-    y = camera->trans.y - place->trans.y;
-    z = camera->trans.z - place->trans.z;
+    x = camera->trans.x - place->trans.x; y = camera->trans.y - place->trans.y; z = camera->trans.z - place->trans.z;
     length = sqrtf(x * x + y * y + z * z);
     if (length > 0.0) {
-        part = place->nearer / length;
-        x *= part;
-        y *= part;
-        z *= part;
+        length = place->nearer / length;
+        x *= length;
+        y *= length;
+        z *= length;
     }
-    place->trans.x += x;
-    place->trans.y += y;
-    place->trans.z += z;
+    place->trans.x += x; place->trans.y += y; place->trans.z += z;
     spriteDraw(&gObjectDL, &gObjectMtx, &gObjectVtx, (Object *) place, sprite, flags);
 }
 

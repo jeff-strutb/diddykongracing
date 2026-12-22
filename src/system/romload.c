@@ -28,13 +28,13 @@ u8 *inflate(u8 *packed, u8 *out);
 
 void romCopy(u32 rom, u32 ram, s32 size);
 
-/* @draft 0x80076BA0 us romInit
+/* @implements 0x80076BA0 us romInit
    WHAT IT DOES: starts the cartridge interface and loads the table of files
    HOW: the table's memory is locked
    WAITS: for the DMA
    entry: nothing; exit: gRomTable */
 void romInit(void) {
-    s32 size;
+    u32 size;
 
     osCreateMesgQueue(&gRomPiQueue, gRomPiMsgs, PI_MESSAGES);
     osCreateMesgQueue(&gRomDoneQueue, gRomDoneMsgs, 1);
@@ -82,29 +82,26 @@ u8 *romLoadPacked(u32 file, s32 extra) {
     u32 start;
     s32 fullSize;
     u8 *header;
-    u8 *data;
-    u32 rom;
-    u8 *packed;
+    u32 *data;                          /* the entry of the table, then the file */
 
     if (gRomTable[0] < file) {
         return NULL;
     }
     file++;
-    start = gRomTable[file];
-    size = gRomTable[file + 1] - start;
+    data = &gRomTable[file];
+    start = data[0];
+    size = data[1] - start;
     header = memAllocSafe(PACK_HEADER, COLOUR_WHITE);
-    rom = start + (u32) gRomFilesStart;
-    romCopy(rom, (u32) header, PACK_HEADER);
+    romCopy(start + (u32) gRomFilesStart, (u32) header, PACK_HEADER);
     fullSize = inflateSize(header) + extra;
     memFree(header);
     data = memAllocSafe(fullSize + extra, COLOUR_GREY);
     if (data == NULL) {
         return NULL;
     }
-    packed = data + fullSize - size;
-    romCopy(rom, (u32) packed, size);
-    inflate(packed, data);
-    return data;
+    romCopy(start + (u32) gRomFilesStart, (u32) ((u8 *) data + fullSize - size), size);
+    inflate((u8 *) data + fullSize - size, (u8 *) data);
+    return (u8 *) data;
 }
 
 /* @implements 0x80076DFC us romLoadFileTo

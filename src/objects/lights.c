@@ -63,12 +63,14 @@ void lightsFree(void) {
    entry: how many; exit: gLights and the rest */
 void lightsInit(s32 count) {
     s32 i;
+    u8 *memory;
 
     lightsFree();
     gLightMax = count;
-    gLights = memAllocSafe(gLightMax * (sizeof(Light *) + sizeof(Light) + sizeof(LightOnObject) + sizeof(Vec3f)),
-                            COLOUR_LIGHTS);
-    gLightMemory = (Light *) ((u8 *) gLights + gLightMax * sizeof(Light *));
+    memory = memAllocSafe(gLightMax * (sizeof(Light *) + sizeof(Light) + sizeof(LightOnObject) + sizeof(Vec3f)),
+                          COLOUR_LIGHTS);
+    gLights = (Light **) memory;
+    gLightMemory = (Light *) (memory + gLightMax * sizeof(Light *));
     gLightsOnObject = (LightOnObject *) ((u8 *) gLightMemory + gLightMax * sizeof(Light));
     gLightDirections = (Vec3f *) ((u8 *) gLightsOnObject + gLightMax * sizeof(LightOnObject));
     for (i = 0; i < gLightMax; i++) {
@@ -76,7 +78,7 @@ void lightsInit(s32 count) {
     }
 }
 
-/* @draft 0x80031CAC us lightAddFromMap
+/* @implements 0x80031CAC us lightAddFromMap
    WHAT IT DOES: makes a light from the level's map
    HOW: takes the next of gLights. A colour that changes is one of the level's cycles. The pitch never
    turns: its time is set back to 0 at once
@@ -85,7 +87,7 @@ void lightsInit(s32 count) {
 Light *lightAddFromMap(Object *obj, LightMapEntry *entry) {
     s32 i;
     Light *light;
-    ColourCycle *cycle;
+    LevelHeader *header;
 
     light = NULL;
     if (gLightCount < gLightMax) {
@@ -123,14 +125,14 @@ Light *lightAddFromMap(Object *obj, LightMapEntry *entry) {
         light->brightnessTime = 0;
         light->steps = NULL;
         if (entry->colourCycle < COLOUR_CYCLES) {
-            cycle = levelGetHeader()->colourCycles[entry->colourCycle];
-            if ((s32) cycle != -1) {
-                light->steps = (LightStep *) cycle;
-                light->stepCount = cycle->count;
+            header = levelGetHeader();
+            if ((s32) header->colourCycles[entry->colourCycle] != -1) {
+                light->steps = (LightStep *) header->colourCycles[entry->colourCycle];
+                light->stepCount = ((ColourCycle *) light->steps)->count;
                 light->stepIndex = 0;
                 light->stepTime = 0;
                 light->stepsLength = 0;
-                light->steps = (LightStep *) cycle->steps;
+                light->steps = (LightStep *) ((ColourCycle *) light->steps)->steps;
                 for (i = 0; i < light->stepCount; i++) { light->stepsLength += light->steps[i].time; }
             }
         }
@@ -150,10 +152,10 @@ Light *lightAddFromMap(Object *obj, LightMapEntry *entry) {
         light->pitchStep = entry->pitchStep;
         if (entry->pitchStep != 0) {
             light->pitchTime = LIGHT_FOREVER;
-            light->pitchTime = 0;
         } else {
             light->pitchTime = 0;
         }
+        light->pitchTime = 0;
         light->changed = 1;
         lightUpdate(light, 0);
     }
@@ -258,23 +260,23 @@ void lightToggle(Light *light) {
     }
 }
 
-/* @draft 0x80032248 us lightFadeColour
+/* @implements 0x80032248 us lightFadeColour
    WHAT IT DOES: lets a light go over to another colour (unreached)
    HOW: a step for each tick; a time of 0 leaves that part as it is
    WAITS: no
    entry: the light, for red, green and blue the value and the ticks; exit: the steps */
 void lightFadeColour(Light *light, s32 r, s32 rTime, s32 g, s32 gTime, s32 b, s32 bTime) {
     if (rTime > 0) {
-        light->rTime = rTime;
         light->rStep = ((r << 16) - light->r) / rTime;
+        light->rTime = rTime;
     }
     if (gTime > 0) {
-        light->gTime = gTime;
         light->gStep = ((g << 16) - light->g) / gTime;
+        light->gTime = gTime;
     }
     if (bTime > 0) {
-        light->bTime = bTime;
         light->bStep = ((b << 16) - light->b) / bTime;
+        light->bTime = bTime;
     }
 }
 
@@ -303,7 +305,7 @@ void lightsUpdate(s32 ticks) {
     }
 }
 
-/* @draft 0x80032424 us lightUpdate
+/* @implements 0x80032424 us lightUpdate
    WHAT IT DOES: moves a light on: its place with its object, its colour, its direction
    HOW: a cycle of colours has a colour between two steps each tick; else the colour goes by its step
    until its time is over. When it moved or turned, the box around it is worked out again. The index
@@ -311,10 +313,11 @@ void lightsUpdate(s32 ticks) {
    WAITS: no
    entry: the light, ticks; exit: the light */
 void lightUpdate(Light *light, s32 ticks) {
+    Vec3s angles;
     LightStep *step;
     LightStep *next;
     s32 fraction;
-    Vec3s angles;
+    s32 time;
 
     if (light->obj != NULL) {
         light->x = light->homeX;
@@ -348,62 +351,68 @@ void lightUpdate(Light *light, s32 ticks) {
         light->brightness = (next->a - step->a) * light->stepTime * fraction + (step->a << 16);
     } else {
         if (light->rTime != 0) {
-            if (ticks < light->rTime) {
+            time = light->rTime;
+            if (ticks < time) {
                 light->r += light->rStep * ticks;
-                light->rTime -= ticks;
+                light->rTime = time - ticks;
             } else {
-                light->r += light->rStep * light->rTime;
+                light->r += light->rStep * time;
                 light->rTime = 0;
             }
         }
         if (light->gTime != 0) {
-            if (ticks < light->gTime) {
+            time = light->gTime;
+            if (ticks < time) {
                 light->g += light->gStep * ticks;
-                light->gTime -= ticks;
+                light->gTime = time - ticks;
             } else {
-                light->g += light->gStep * light->gTime;
+                light->g += light->gStep * time;
                 light->gTime = 0;
             }
         }
         if (light->bTime != 0) {
-            if (ticks < light->bTime) {
+            time = light->bTime;
+            if (ticks < time) {
                 light->b += light->bStep * ticks;
-                light->bTime -= ticks;
+                light->bTime = time - ticks;
             } else {
-                light->b += light->bStep * light->bTime;
+                light->b += light->bStep * time;
                 light->bTime = 0;
             }
         }
         if (light->brightnessTime != 0) {
-            if (ticks < light->brightnessTime) {
+            time = light->brightnessTime;
+            if (ticks < time) {
                 light->brightness += light->brightnessStep * ticks;
-                light->brightnessTime -= ticks;
+                light->brightnessTime = time - ticks;
             } else {
-                light->brightness += light->brightnessStep * light->brightnessTime;
+                light->brightness += light->brightnessStep * time;
                 light->brightnessTime = 0;
             }
         }
     }
     if (light->yawTime != 0) {
-        if (light->yawTime == LIGHT_FOREVER) {
+        time = light->yawTime;
+        if (time == LIGHT_FOREVER) {
             light->yaw += light->yawStep * ticks;
-        } else if (ticks < light->yawTime) {
+        } else if (ticks < time) {
             light->yaw += light->yawStep * ticks;
-            light->yawTime -= ticks;
+            light->yawTime = time - ticks;
         } else {
-            light->yaw += light->yawStep * light->yawTime;
+            light->yaw += light->yawStep * time;
             light->yawTime = 0;
         }
         light->changed = 1;
     }
     if (light->pitchTime != 0) {
-        if (light->pitchTime == LIGHT_FOREVER) {
+        time = light->pitchTime;
+        if (time == LIGHT_FOREVER) {
             light->pitch += light->pitchStep * ticks;
-        } else if (ticks < light->pitchTime) {
+        } else if (ticks < time) {
             light->pitch += light->pitchStep * ticks;
-            light->pitchTime -= ticks;
+            light->pitchTime = time - ticks;
         } else {
-            light->pitch += light->pitchStep * light->pitchTime;
+            light->pitch += light->pitchStep * time;
             light->pitchTime = 0;
         }
         light->changed = 1;
@@ -477,7 +486,7 @@ s32 lightsGetCount(void) {
     return gLightCount;
 }
 
-/* @draft 0x80032C7C us objectSetLights
+/* @implements 0x80032C7C us objectSetLights
    WHAT IT DOES: works out which lights reach an object and writes their light into its shading
    HOW: a light counts when the object is in its box and nearer than its radius. An object whose kind
    can be lit from a side gets the two brightest with their directions, any other all mixed into one
@@ -485,7 +494,7 @@ s32 lightsGetCount(void) {
    WAITS: no
    entry: the object; exit: Object.shading, gLightsOnObject */
 void objectSetLights(Object *obj) {
-    s32 mask;
+    u8 mask;
     s32 i;
     Light *light;
     s16 x;
@@ -494,7 +503,7 @@ void objectSetLights(Object *obj) {
     s16 first;
     s16 second;
     f32 strength;
-    f32 inverse;
+    f32 factor;
 
     if (obj->header->neverLit != 0) {
         return;
@@ -548,14 +557,15 @@ void objectSetLights(Object *obj) {
                         strength = 1.0f;
                     }
                     if (strength > 0.0f) {
-                        strength *= lightGetStrength(light);
+                        factor = lightGetStrength(light);
+                        strength *= factor;
                         if (strength > 0.0f) {
                             if (obj->header->litFromSides != 0) {
                                 if (gLightDistanceSquare > 0.0f) {
-                                    inverse = 1.0f / sqrtf(gLightDistanceSquare);
-                                    gLightDX *= inverse;
-                                    gLightDY *= inverse;
-                                    gLightDZ *= inverse;
+                                    factor = 1.0f / sqrtf(gLightDistanceSquare);
+                                    gLightDX *= factor;
+                                    gLightDY *= factor;
+                                    gLightDZ *= factor;
                                 } else {
                                     gLightDX = 0;
                                     gLightDY = 0;
@@ -600,10 +610,11 @@ void objectSetLights(Object *obj) {
             }
             for (i = 2; i < gLightsOnObjectCount; i++) {
                 if (gLightsOnObject[second].brightness < gLightsOnObject[i].brightness) {
-                    second = i;
                     if (gLightsOnObject[first].brightness < gLightsOnObject[i].brightness) {
                         second = first;
                         first = i;
+                    } else {
+                        second = i;
                     }
                 }
             }

@@ -38,7 +38,7 @@ s32 blockBuildPlanes(LevelBlock *block) {
     s32 index2;
     s32 faceCount;
     s32 facePlane;
-    s32 neighbour;
+    s32 index;
     f32 x0;
     f32 y0;
     f32 z0;
@@ -55,26 +55,27 @@ s32 blockBuildPlanes(LevelBlock *block) {
     f32 edgeB;
     f32 edgeC;
     f32 length;
+    s32 unused[2];
+    Vertex *vertex;
 
     planeCount = 0;
     for (i = 0; i < block->batchCount; i++) {
-        start = block->batches[i].triangleStart;
         end = block->batches[i + 1].triangleStart;
         vertexStart = block->batches[i].vertexStart;
-        for (j = start; j < end; j++) {
-            if (!(block->triangles[j].vi.s.flags & TRIANGLE_NOT_SOLID)) {
-                index1 = block->triangles[j].vi.s.vi0 + vertexStart;
-                x0 = block->vertices[index1].x;
-                y0 = block->vertices[index1].y;
-                z0 = block->vertices[index1].z;
-                index1 = block->triangles[j].vi.s.vi1 + vertexStart;
-                x1 = block->vertices[index1].x;
-                y1 = block->vertices[index1].y;
-                z1 = block->vertices[index1].z;
-                index1 = block->triangles[j].vi.s.vi2 + vertexStart;
-                x2 = block->vertices[index1].x;
-                y2 = block->vertices[index1].y;
-                z2 = block->vertices[index1].z;
+        for (start = block->batches[i].triangleStart; start < end; start++) {
+            if (!(block->triangles[start].vi.s.flags & TRIANGLE_NOT_SOLID)) {
+                vertex = &block->vertices[block->triangles[start].vi.s.vi0 + vertexStart];
+                x0 = vertex->x;
+                y0 = vertex->y;
+                z0 = vertex->z;
+                vertex = &block->vertices[block->triangles[start].vi.s.vi1 + vertexStart];
+                x1 = vertex->x;
+                y1 = vertex->y;
+                z1 = vertex->z;
+                vertex = &block->vertices[block->triangles[start].vi.s.vi2 + vertexStart];
+                x2 = vertex->x;
+                y2 = vertex->y;
+                z2 = vertex->z;
                 a = (z1 - z2) * y0 + y1 * (z2 - z0) + y2 * (z0 - z1);
                 b = (x1 - x2) * z0 + z1 * (x2 - x0) + z2 * (x0 - x1);
                 c = (y1 - y2) * x0 + x1 * (y2 - y0) + x2 * (y0 - y1);
@@ -84,11 +85,11 @@ s32 blockBuildPlanes(LevelBlock *block) {
                     b /= length;
                     c /= length;
                 }
-                block->planes[planeCount].a = a;
-                block->planes[planeCount].b = b;
-                block->planes[planeCount].c = c;
-                block->planes[planeCount].d = -(x0 * a + y0 * b + z0 * c);
-                planeCount++;
+                index = planeCount++;
+                ((f32 *) block->planes)[(index << 2)] = a;
+                ((f32 *) block->planes)[(index << 2) + 1] = b;
+                ((f32 *) block->planes)[(index << 2) + 2] = c;
+                ((f32 *) block->planes)[(index << 2) + 3] = -(x0 * a + y0 * b + z0 * c);
             }
         }
     }
@@ -116,17 +117,19 @@ s32 blockBuildPlanes(LevelBlock *block) {
                     }
                     index1 = block->triangles[j].vi.v[k + 1] + vertexStart;
                     index2 = block->triangles[j].vi.v[next + 1] + vertexStart;
-                    neighbour = block->facets[j].edges[k];
-                    if (neighbour < faceCount) {
-                        edgeA = block->planes[neighbour].a + a;
-                        edgeB = block->planes[neighbour].b + b;
-                        edgeC = block->planes[neighbour].c + c;
-                        x0 = block->vertices[index1].x;
-                        y0 = block->vertices[index1].y;
-                        z0 = block->vertices[index1].z;
-                        x1 = block->vertices[index2].x;
-                        y1 = block->vertices[index2].y;
-                        z1 = block->vertices[index2].z;
+                    next = block->facets[j].edges[k];
+                    if (next < faceCount) {
+                        edgeA = block->planes[next].a + a;
+                        edgeB = block->planes[next].b + b;
+                        edgeC = block->planes[next].c + c;
+                        vertex = &block->vertices[index1];
+                        x0 = vertex->x;
+                        y0 = vertex->y;
+                        z0 = vertex->z;
+                        vertex = &block->vertices[index2];
+                        x1 = vertex->x;
+                        y1 = vertex->y;
+                        z1 = vertex->z;
                         x2 = edgeA * EDGE_HEIGHT + x0;
                         y2 = edgeB * EDGE_HEIGHT + y0;
                         z2 = edgeC * EDGE_HEIGHT + z0;
@@ -139,19 +142,19 @@ s32 blockBuildPlanes(LevelBlock *block) {
                             edgeB /= length;
                             edgeC /= length;
                         }
-                        if (neighbour != facePlane) {
+                        if (next != facePlane) {
                             for (m = 0; m < 3; m++) {
-                                if (facePlane == block->facets[neighbour].edges[m]) {
-                                    block->facets[neighbour].edges[m] = planeCount | PLANE_TURNED;
+                                if (facePlane == block->facets[next].edges[m]) {
+                                    block->facets[next].edges[m] = planeCount | PLANE_TURNED;
                                 }
                             }
                         }
                         block->facets[j].edges[k] = planeCount;
-                        block->planes[planeCount].a = edgeA;
-                        block->planes[planeCount].b = edgeB;
-                        block->planes[planeCount].c = edgeC;
-                        block->planes[planeCount].d = -(x0 * edgeA + y0 * edgeB + z0 * edgeC);
-                        planeCount++;
+                        index = planeCount++;
+                        ((f32 *) block->planes)[(index << 2)] = edgeA;
+                        ((f32 *) block->planes)[(index << 2) + 1] = edgeB;
+                        ((f32 *) block->planes)[(index << 2) + 2] = edgeC;
+                        ((f32 *) block->planes)[(index << 2) + 3] = -(x0 * edgeA + y0 * edgeB + z0 * edgeC);
                     }
                 }
             }

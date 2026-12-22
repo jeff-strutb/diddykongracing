@@ -93,9 +93,6 @@ extern s8 gEggProgress[ARENA_RACERS]; /* each racer's eggs, 0x40: one hatches, 0
 extern s8 gBattleHunters[ARENA_RACERS]; /* who hunts each racer: his number + 1 */
 extern s8 gBattleFloors[ARENA_RACERS]; /* the floor each player is on */
 extern s16 gBossRushTime;              /* the time until a boss runs faster */
-extern s8 gAiLearnCoastTime;               /* how long a boost was driven without the A button */
-extern s8 gAiLearnBoostSeen;
-extern s8 gAiLearnBalloonLevel;               /* the last count of balloons */
 
 Object **objectList(s32 *first, s32 *count);
 s32 finishGetTimer(void);
@@ -118,7 +115,7 @@ s32 bossRaceGet(void);
 void racerPlayVoice(Object *obj, s32 sound, s32 range, s32 flags);
 void bossPlaySoundAt(f32 x, f32 y, f32 z, s32 kind);
 s32 cameraGetLayout(void);
-s32 levelGetType(void);
+u8 levelGetType(void);
 AiLevelHeader *levelGetHeader(void);
 AiTuning *levelGetAi(void);
 s32 randomRange(s32 low, s32 high);
@@ -146,32 +143,31 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     f32 *speeds;
     f32 speedFirst;
     f32 speedLast;
-    s16 bossDefeats;
+    s16 i;                      /* a place, a wait at the start, the number of the speed */
     s16 leading;
     s16 computers;
+    s16 before;
     s16 rank;
     s16 boss;
     s16 oldLane;
     s32 count;
-    s16 i;
+    s32 total;                  /* the places from the last of the computer's racers to the first */
     Object **racers;
     Racer *ahead;
+    Racer *back;
     AiTuning *tuning;
     AiLevelHeader *header;
+    Object *other;
     s8 weapon;
     s8 *aggression;
     s8 *hates;
-    s8 character;
     s8 otherCharacter;
+    s8 character;
     s16 otherChance;
     s16 trickChance;
     s16 balloonChance;
     s16 weaponChance;
     s16 firstPlayer;
-    s32 fromLast;
-    Racer *back;
-    s32 before;
-    s32 total;
 
     oldLane = racer->pathIndex;
     hates = (s8 *) assetGet(1);
@@ -188,15 +184,11 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
         gRacerButtons |= BUTTON_A;
         return;
     }
-    leading = 0;
-    computers = 0;
-    firstPlayer = -1;
-    before = TRUE;
-    for (i = 0; i < count; i++) {
+    for (i = 0, leading = 0, computers = 0, firstPlayer = -1, before = TRUE; i < count; i++) {
         ahead = racers[i]->data.racer;
         if (ahead == racer) {
-            rank = i;
             before = FALSE;
+            rank = i;
         }
         if (ahead->playerIndex == -1) {
             computers++;
@@ -248,14 +240,14 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     gapAhead = 0.0f;
     gapBehind = 0.0f;
     ahead = NULL;
-    obj = racerAhead(racer, 1, &gapAhead);
-    if (obj != NULL) {
-        ahead = obj->data.racer;
+    other = racerAhead(racer, 1, &gapAhead);
+    if (other != NULL) {
+        ahead = other->data.racer;
     }
     back = NULL;
-    obj = racerAhead(racer, -1, &gapBehind);
-    if (obj != NULL) {
-        back = obj->data.racer;
+    other = racerAhead(racer, -1, &gapBehind);
+    if (other != NULL) {
+        back = other->data.racer;
     }
     character = racer->characterId;
     if (ahead != NULL) {
@@ -273,7 +265,8 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     if (gRaceOpeningTime != 0.0f) {
         racer->pathIndex = gAiStartLanes[racer->place];
     }
-    i = (racer->aiSkill - 2) << 2;
+    i = racer->aiSkill - 2;
+    i <<= 2;
     if (i <= 300.0f - gRaceOpeningTime) {
         gRacerButtons |= BUTTON_A;
     }
@@ -284,11 +277,10 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
         weapon = racer->balloonKind;
     }
     total = 7;
-    fromLast = total - leading;
-    balloonChance = (tuning->balloon[1] - tuning->balloon[0]) * fromLast / total + tuning->balloon[0];
-    weaponChance = (tuning->weapon[1] - tuning->weapon[0]) * fromLast / total + tuning->weapon[0];
-    trickChance = (tuning->trick[1] - tuning->trick[0]) * fromLast / total + tuning->trick[0];
-    otherChance = (tuning->other[1] - tuning->other[0]) * fromLast / total + tuning->other[0];
+    balloonChance = tuning->balloon[0] + (tuning->balloon[1] - tuning->balloon[0]) * (total - leading) / total;
+    weaponChance = tuning->weapon[0] + (tuning->weapon[1] - tuning->weapon[0]) * (total - leading) / total;
+    trickChance = tuning->trick[0] + (tuning->trick[1] - tuning->trick[0]) * (total - leading) / total;
+    otherChance = tuning->other[0] + (tuning->other[1] - tuning->other[0]) * (total - leading) / total;
     if (racer->aiFlags & 1) {
         if (racer->fullUpdateTime == 0) {
             if (racer->balloonLevel == 0 && racerAiChance(balloonChance)) {
@@ -363,18 +355,22 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
         }
         racer->aiTime = 300;
     }
-    if (fromLast == 7 && back != NULL && gapBehind < -2500.0) {
+    if (total - leading == 7 && back != NULL && gapBehind < -2500.0) {
         racer->pathIndex = 1;
         racer->aiFlags &= 0xFFFB;
     }
     if (gRacerCountdown == 0) {
-        speedFirst = sqrtf((tuning->speedFirst * 0.025 + 0.561) / 0.004);
-        speedLast = sqrtf((tuning->speedLast * 0.025 + 0.561) / 0.004);
-        speed = speedLast + (speedFirst - speedLast) / total * fromLast;
+        speedFirst = tuning->speedFirst;
+        speedFirst = sqrtf((speedFirst * 0.025 + 0.561) / 0.004);
+        speed = tuning->speedLast;
+        speedLast = sqrtf((speed * 0.025 + 0.561) / 0.004);
+        speed = speedLast;
+        speed += (speedFirst - speedLast) / total * (total - leading);
         if (racer->pathIndex >= 2) {
             speed += (f32) (racer->pathIndex - 1) * 0.2;
         }
-        racer->aiSpeed = (speed * speed * 0.004 - 0.595) / 0.025;
+        speed = (speed * speed * 0.004 - 0.595) / 0.025;
+        racer->aiSpeed = speed;
     }
     if (ahead != NULL && racer->pathIndex == 3 && gapAhead > 500.0) {
         racer->pathIndex = 2;
@@ -382,7 +378,7 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     switch (racer->aiWant) {
         case WANT_NOTHING:
             if (ahead != NULL && ahead->playerIndex == -1 && ahead->aiWant == WANT_NOTHING
-                && racer->pathIndex == ahead->pathIndex && gapAhead < 100.0) {
+                && ahead->pathIndex == racer->pathIndex && gapAhead < 100.0) {
                 racer->pathIndex++;
                 if (racer->pathIndex > 3) {
                     racer->pathIndex = 3;
@@ -400,17 +396,16 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
             }
             break;
     }
-    bossDefeats = challengeGet();
-    if (bossDefeats != 0 || boss != 0) {
+    if ((i = challengeGet()) != 0 || boss != 0) {
         racer->pathIndex = 0;
         racer->aiWant = WANT_NOTHING;
         if (boss != 0) {
             speeds = (f32 *) assetGet(18);
-            bossDefeats = boss;
+            i = boss;
         } else {
             speeds = (f32 *) assetGet(17);
         }
-        racer->aiSpeed = speeds[bossDefeats - 1];
+        racer->aiSpeed = speeds[i - 1];
     }
     if (boss != 0) {
         if (gRacerCountdown != 0) {
@@ -423,14 +418,14 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
                     racer->aiSpeed += 2.0;
                 }
             } else {
-                speed = racer->aiSpeed;
+                speedFirst = racer->aiSpeed;
                 if (gBossRushTime > 720) {
-                    speed += 5.0;
+                    speedFirst += 5.0;
                 } else if (rank == 1 || gapBehind < 200.0) {
-                    speed += 10.0;
+                    speedFirst += 10.0;
                 }
-                if (racer->aiSpeed < speed) {
-                    racer->aiSpeed = speed;
+                if (racer->aiSpeed < speedFirst) {
+                    racer->aiSpeed = speedFirst;
                 }
             }
         }
@@ -462,13 +457,17 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x80043ECC us racerAiLearn
+/* @implements 0x80043ECC us racerAiLearn
    WHAT IT DOES: makes the computer's racers better as a player shows what he can do
    HOW: a boost, a boost driven without the A button, a balloon collected and a weapon used each
         raise their pair of chances by its step; all stay from 0 to 100
    WAITS: no
    entry: 0 to start anew; the player's racer; exit: the level's chances */
 void racerAiLearn(s32 running, Racer *racer, s32 updateRate) {
+    /* how long a boost was driven without the A button */
+    static s8 gAiLearnCoastTime; /* at 0x8011D5BA */
+    static s8 gAiLearnBoostSeen; /* at 0x8011D5BB */
+    static s8 gAiLearnBalloonLevel; /* at 0x8011D5BC */
     AiTuning *tuning;
     s8 *weapons;
     s8 weapon;
@@ -535,7 +534,7 @@ void racerAiLearn(s32 running, Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x80044170 us racerAiUpdate
+/* @implements 0x80044170 us racerAiUpdate
    WHAT IT DOES: sets the buttons and the stick for a racer the computer drives
    HOW: by the kind of race; a racer that stood still for 60 frames backs out for 60 frames
    WAITS: no
@@ -585,8 +584,8 @@ void racerAiUpdate(Object *obj, Racer *racer, s32 updateRate) {
         }
     }
     if (racer->backOutTime != 0) {
-        gRacerButtons &= ~BUTTON_A;
         gRacerStickX = -gRacerStickX;
+        gRacerButtons &= ~BUTTON_A;
         gRacerStickY = -50;
         gRacerButtons |= BUTTON_B;
     }
@@ -990,18 +989,17 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
     s32 first;
     s32 count;
     s8 leader;
-    s8 best;
+    s8 kind;                    /* the best score, later which of an object's kinds is wanted */
     s8 victim;
     s8 score;
     Object *other;
     s32 found;
     Object *target;
+    Object **objects;
+    s32 behavior;
     s8 *chances;
     EggData *egg;
     EggPlaceEntry *place;
-    s32 behavior;
-    s32 kind;
-    Object **objects;
 
     gRacerButtonsPressed = 0;
     gRacerButtonsReleased = 0;
@@ -1027,7 +1025,7 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
         do {
             victim = -1;
             leader = 0;
-            best = 0;
+            kind = 0;
             for (i = ARENA_RACERS - 1; i >= 0; i--) {
                 score = (gEggProgress[i] & 0xF) * 3;
                 if (gEggProgress[i] & 0x40) {
@@ -1035,8 +1033,8 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
                 } else if (gEggProgress[i] & 0x80) {
                     score += 1;
                 }
-                if (best < score) {
-                    best = score;
+                if (kind < score) {
+                    kind = score;
                     leader = i;
                 }
             }
@@ -1055,17 +1053,10 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
                     }
                 }
                 if (kind == 2) {
-                    if (racer->racerIndex != 0 && (gEggProgress[0] & 0x40)) {
-                        victim = 0;
-                    }
-                    if (racer->racerIndex != 1 && (gEggProgress[1] & 0x40)) {
-                        victim = 1;
-                    }
-                    if (racer->racerIndex != 2 && (gEggProgress[2] & 0x40)) {
-                        victim = 2;
-                    }
-                    if (racer->racerIndex != 3 && (gEggProgress[3] & 0x40)) {
-                        victim = 3;
+                    for (i = 0; i < ARENA_RACERS; i++) {
+                        if (racer->racerIndex != i && (gEggProgress[i] & 0x40)) {
+                            victim = i;
+                        }
                     }
                     if (victim == -1) {
                         kind = 1;
@@ -1141,9 +1132,9 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
                     break;
             }
             if (behavior != 0 && behavior != OBJ_RACER) {
-                target = NULL;
                 nearest = 1000000.0f;
                 objects = objectList(&first, &count);
+                target = NULL;
                 for (first = 0; first < count; first++) {
                     other = objects[first];
                     found = FALSE;
@@ -1300,7 +1291,7 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
     f32 z;
     f32 lanesX[4];
     f32 lanesY[4];
-    f32 at;
+    f32 at;                     /* the place between two checkpoints; the factor for a length */
     f32 dx;
     f32 dy;
     f32 dz;
@@ -1311,8 +1302,8 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
     gRacerButtonsPressed = 0;
     gRacerButtonsReleased = 0;
     gRacerStickX = 0;
-    gRacerStickY = 0;
     sharp = FALSE;
+    gRacerStickY = 0;
     count = checkpointCount();
     if (count == 0) {
         gRacerStickX = 25;
@@ -1350,18 +1341,18 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
         }
     }
     if (racer->aiWant == WANT_NOTHING) {
-        racer->pathSide = (lanesX[2] - lanesX[1]) * at + lanesX[1];
-        racer->pathHeight = (lanesY[2] - lanesY[1]) * at + lanesY[1];
+        racer->pathSide = lanesX[1] + (lanesX[2] - lanesX[1]) * at;
+        racer->pathHeight = lanesY[1] + (lanesY[2] - lanesY[1]) * at;
     }
     dx = curveSlope(pointsX, 0, at);
     dy = curveSlope(pointsY, 0, at);
     dz = curveSlope(pointsZ, 0, at);
-    length = sqrtf(dx * dx + dy * dy + dz * dz);
-    if (length != 0.0f) {
-        length = 100.0f / length;
-        dx *= length;
-        dy *= length;
-        dz *= length;
+    at = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (at != 0.0f) {
+        at = 100.0f / at;
+        dx *= at;
+        dy *= at;
+        dz *= at;
     }
     yaw = (mathAtan2f(dx, dz) - 0x8000) & 0xFFFF;
     pitch = mathAtan2f(dy, 100.0f) & 0xFFFF;
@@ -1412,12 +1403,12 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
     x = curveAtWithSlope(pointsX, 0, at, &dx);
     y = curveAtWithSlope(pointsY, 0, at, &dy);
     z = curveAtWithSlope(pointsZ, 0, at, &dz);
-    length = sqrtf(dx * dx + dy * dy + dz * dz);
-    if (length != 0.0f) {
-        length = 500.0f / length;
-        dx *= length;
-        dy *= length;
-        dz *= length;
+    at = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (at != 0.0f) {
+        at = 500.0f / at;
+        dx *= at;
+        dy *= at;
+        dz *= at;
     }
     dx = x + dx - obj->trans.x;
     dy = y + dy - obj->trans.y;

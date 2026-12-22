@@ -254,7 +254,7 @@ void particleUpdateLine(Particle *p) {
     }
 }
 
-/* @draft 0x800B2FBC us particleAnimate
+/* @implements 0x800B2FBC us particleAnimate
    WHAT IT DOES: runs a particle's frames
    HOW: a step each tick. At the last frame it turns back, starts again or stops there; running
         back it turns, starts again from the end or stops at the first
@@ -270,6 +270,7 @@ void particleAnimate(Particle *p) {
     s32 back;
 
     running = -1;
+    i = 0;
     if (p->kind == PARTICLE_SPRITE) {
         frames = p->u.sprite->frameCount;
         frames <<= 8;
@@ -280,7 +281,6 @@ void particleAnimate(Particle *p) {
     bounce = p->flags & PARTICLE_ANIM_BOUNCE;
     wrap = p->flags & PARTICLE_ANIM_WRAP;
     back = p->flags & PARTICLE_ANIM_BACK;
-    i = 0;
     while (i++ < gParticleRate && running) {
         if (!back) {
             p->frame += p->frameStep;

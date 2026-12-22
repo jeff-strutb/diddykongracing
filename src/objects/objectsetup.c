@@ -2,6 +2,7 @@
  * level's map.
  */
 #include "objectparts.h"
+#include "testprint.h"
 
 #define OBJECT_POOL_SIZE 0x15800
 #define OBJECT_POOL_SLOTS 512
@@ -117,7 +118,7 @@ s32 menuIsTwoPlayerAdventure(void);
 void racersSwap(void);
 GameState *gameStateGet(void);
 s32 menuIsTracksMode(void);
-s32 levelGetType(void);
+u8 levelGetType(void);
 void checkpointsInit(void);
 void kind10Init(void);
 void cutsceneInit(void);
@@ -127,14 +128,13 @@ void objectDestroy(Object *obj, s32 all);
 void assetUnscramble(u8 *data, s32 size);
 void objectsReset(void);
 
-/* @draft 0x8000BF8C us objectsInit
+/* @implements 0x8000BF8C us objectsInit
    WHAT IT DOES: gets the memory of all object lists and loads the tables of object kinds
    HOW: the counts come from the tables' end marks; one asset is unscrambled at once
    WAITS: no
    entry: nothing; exit: the lists, empty */
 void objectsInit(void) {
     s32 i;
-    s32 size;
 
     shadingSetLevel(0.67f, 0.33f, 0, -0x2000, 0);
     gObjectPool = memNewSubPool(OBJECT_POOL_SIZE, OBJECT_POOL_SLOTS);
@@ -172,8 +172,8 @@ void objectsInit(void) {
     while (gObjectAssetOffsets[gObjectAssetCount] != -1) {
         gObjectAssetCount++;
     }
-    size = (gObjectAssetOffsets[ASSET_SCRAMBLED + 1] - gObjectAssetOffsets[ASSET_SCRAMBLED]) * 4;
-    assetUnscramble((u8 *) &gObjectAssets[gObjectAssetOffsets[ASSET_SCRAMBLED]], size);
+    assetUnscramble((u8 *) &gObjectAssets[gObjectAssetOffsets[ASSET_SCRAMBLED]],
+                    (gObjectAssetOffsets[ASSET_SCRAMBLED + 1] - gObjectAssetOffsets[ASSET_SCRAMBLED]) * 4);
     gObjects = memAllocSafe(2048, COLOUR_OBJECTS);
     gRaceWon = 0;
     gTimeTrialChosen = 0;
@@ -182,7 +182,7 @@ void objectsInit(void) {
     objectsReset();
 }
 
-/* @draft 0x8000C2D8 us assetUnscramble
+/* @implements 0x8000C2D8 us assetUnscramble
    WHAT IT DOES: undoes the scrambling of an asset, in place
    HOW: in each four bytes, the pairs of bits are dealt out again; then the two bits of a pair
    change places
@@ -190,22 +190,20 @@ void objectsInit(void) {
    entry: the data, its size in bytes; exit: the data */
 void assetUnscramble(u8 *data, s32 size) {
     s32 i;
-    s32 count;
+    s32 j;
     u8 *at;
     u8 bits[4];
 
     at = data;
-    count = size >> 2;
-    for (i = 0; i < count; i++) {
-        bits[0] = ((at[3] & 0xC0) >> 6) | (at[0] & 0xC0) | ((at[1] & 0xC0) >> 2) | ((at[2] & 0xC0) >> 4);
-        bits[1] = ((at[3] & 0x30) >> 4) | ((at[0] & 0x30) << 2) | (at[1] & 0x30) | ((at[2] & 0x30) >> 2);
-        bits[2] = ((at[3] & 0x0C) >> 2) | ((at[0] & 0x0C) << 4) | ((at[1] & 0x0C) << 2) | (at[2] & 0x0C);
-        bits[3] = (at[3] & 0x03) | ((at[0] & 0x03) << 6) | ((at[1] & 0x03) << 4) | ((at[2] & 0x03) << 2);
-        at[0] = ((bits[0] & 0x55) << 1) | ((bits[0] & 0xAA) >> 1);
-        at[1] = ((bits[1] & 0x55) << 1) | ((bits[1] & 0xAA) >> 1);
-        at[2] = ((bits[2] & 0x55) << 1) | ((bits[2] & 0xAA) >> 1);
-        at[3] = ((bits[3] & 0x55) << 1) | ((bits[3] & 0xAA) >> 1);
-        at += 4;
+    for (i = 0; i < size >> 2; i++) {
+        bits[0] = (at[0] & 0xC0) | ((at[1] & 0xC0) >> 2) | ((at[2] & 0xC0) >> 4) | ((at[3] & 0xC0) >> 6);
+        bits[1] = ((at[0] & 0x30) << 2) | (at[1] & 0x30) | ((at[2] & 0x30) >> 2) | ((at[3] & 0x30) >> 4);
+        bits[2] = ((at[0] & 0x0C) << 4) | ((at[1] & 0x0C) << 2) | (at[2] & 0x0C) | ((at[3] & 0x0C) >> 2);
+        bits[3] = ((at[0] & 0x03) << 6) | ((at[1] & 0x03) << 4) | ((at[2] & 0x03) << 2) | (at[3] & 0x03);
+        for (j = 0; j < 4; j++) {
+            *at = ((bits[j] & 0xAA) >> 1) | ((bits[j] & 0x55) << 1);
+            at++;
+        }
     }
 }
 
@@ -317,6 +315,7 @@ ObjectHeader *objectHeaderLoad(s32 kind) {
         gObjectHeaders[kind] = header;
         gObjectHeaderUses[kind] = 1;
     } else {
+        testPrint("Objects out of ram(1) !!\n");
         return NULL;
     }
     return header;
@@ -348,7 +347,7 @@ s32 ticksForTv(s32 time) {
     return time * 5 / 6;
 }
 
-/* @draft 0x8000C8F8 us objectMapLoad
+/* @implements 0x8000C8F8 us objectMapLoad
    WHAT IT DOES: loads one of a level's object maps and makes its objects
    HOW: reads the packed map to the end of its memory and unpacks it to the start. An empty map
    leaves the table of offsets allocated: the ROM forgets it
@@ -357,18 +356,19 @@ s32 ticksForTv(s32 time) {
 void objectMapLoad(s32 mapId, s32 slot) {
     s32 size;
     s32 offset;
-    s32 i;
+    s32 value;                  /* the bosses beaten, then the place in the map */
     u8 *map;
     s32 count;
     GameState *state;
     s32 *offsets;
     ObjectEntry *entry;
     u8 *packed;
-    s32 bosses;
+    s32 inflated;
 
     state = gameStateGet();
-    bosses = state->bosses;
-    gSilverCoinsOut = !(state->courseFlags[state->level] & 4) && ((1 << state->world) & (bosses | 0x820));
+    value = state->bosses;
+    value |= 0x820;
+    gSilverCoinsOut = !(state->courseFlags[state->level] & 4) && ((1 << state->world) & value);
     if (!(state->courseFlags[state->level] & 2)) {
         gSilverCoinsOut = FALSE;
     }
@@ -393,17 +393,18 @@ void objectMapLoad(s32 mapId, s32 slot) {
     offset = offsets[mapId];
     size = offsets[mapId + 1] - offset;
     if (size != 0) {
-        packed = map + inflateSizeInFile(FILE_MAPS, offset) - size + 32;
+        inflated = inflateSizeInFile(FILE_MAPS, offset);
+        packed = map + inflated - size + 32;
         romLoadPart(FILE_MAPS, packed, offset, size);
         inflate(packed, map);
         memFree(offsets);
         gObjectMapEntries[slot] = (ObjectEntry *) (gObjectMaps[slot] + 1);
         gObjectMapSizes[slot] = ((ObjectMap *) map)->size;
         gCurrentObjectMap = slot;
-        for (i = 0; i < gObjectMapSizes[slot];) {
+        for (value = 0; value < gObjectMapSizes[slot];) {
             objectSpawn(gObjectMapEntries[slot], SPAWN_LISTED);
             entry = gObjectMapEntries[slot];
-            i += entry->size & 0x3F;
+            value += entry->size & 0x3F;
             gObjectMapEntries[slot] = (ObjectEntry *) ((entry->size & 0x3F) + (u8 *) entry);
         }
         gObjectMapEntries[slot] = (ObjectEntry *) (gObjectMaps[slot] + 1);
@@ -430,18 +431,23 @@ void doorsClear(void) {
     for (i = 0; i < DOORS; i++) { gDoors[i] = NULL; }
 }
 
-/* @draft 0x8000CBF0 us doorSet
+/* @implements 0x8000CBF0 us doorSet
    WHAT IT DOES: puts a door into its place in the table when it is free
    HOW: the first door there stays
    WAITS: no
    entry: the door, its number; exit: gDoors */
 void doorSet(Object *door, s32 index) {
+    Object **place;
     Object *there;
 
-    there = gDoors[index];
+    place = &gDoors[index];
+    there = *place;
     if (there == NULL) {
-        gDoors[index] = door;
+        *place = door;
         return;
+    }
+    if (there != door) {
+        testPrint("Door numbering error %d!!\n", index);
     }
 }
 

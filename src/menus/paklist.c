@@ -44,7 +44,7 @@ extern u8 gFadeMenuIn[];
 
 s32 pakListLoop(s32 updateRate);
 
-/* @draft 0x80087F14 us pakListRead
+/* @implements 0x80087F14 us pakListRead
    WHAT IT DOES: looks at the pak, then reads the names and sizes of its files
    HOW: written for more controllers than the one it looks at: from the last one it goes the way of
         the stick to the next that has a pak
@@ -72,8 +72,8 @@ s32 pakListRead(s32 *controller, s32 direction) {
         gPakDamaged[i] = FALSE;
         gPakFull[i] = FALSE;
         gPakBad[i] = FALSE;
-        error = pakFreeSpace(i, &bytesFree, &filesFree);
-        if (error == 0) {
+        result = pakFreeSpace(i, &bytesFree, &filesFree);
+        if (result == 0) {
             gPakReady[i] = TRUE;
             if (bytesFree == 0 || filesFree == 0) {
                 gPakFull[i] = TRUE;
@@ -83,7 +83,7 @@ s32 pakListRead(s32 *controller, s32 direction) {
             }
             ready++;
         } else {
-            result = error & 0xFF;
+            result &= 0xFF;
             gPakReady[i] = FALSE;
             if (result == 9) {
                 gPakBad[i] = TRUE;
@@ -224,7 +224,7 @@ void pakCheckInit(void) {
     gPakCheckTimer = 0;
 }
 
-/* @draft 0x8008860C us pakCheckLoop
+/* @implements 0x8008860C us pakCheckLoop
    WHAT IT DOES: shows the game's name for 32 frames, looks at the pak, shows it up to frame 140,
         then runs the pak's list
    HOW: the name is drawn below the screen, at 300, when it is not to be seen
@@ -233,13 +233,14 @@ void pakCheckInit(void) {
 s32 pakCheckLoop(s32 updateRate) {
     s32 result;
     s32 y;
+    s32 centre;
 
     result = 0;
+    centre = 120;
     if (osTvType == OS_TV_PAL) {
-        y = 132;
-    } else {
-        y = 120;
+        centre = 132;
     }
+    y = centre;
     switch (gPakCheckState) {
         case CHECK_SHOW_NAME:
             if (gPakCheckTimer < 32) {
@@ -267,10 +268,10 @@ s32 pakCheckLoop(s32 updateRate) {
             }
             break;
         case CHECK_RUN:
-            y = 300;
             if (gMenuDelay != 0 && transitionActive() == 0) {
                 transitionBegin(gFadePakCheckOut);
             }
+            y = 300;
             result = pakListLoop(updateRate);
             break;
     }
@@ -353,12 +354,13 @@ void pakListDraw(s32 updateRate) {
     if (gPakMessage != MESSAGE_NONE) {
         menuElementsDraw(1, gPakMessageElements, 1.0f);
     } else if (gPakListWanted != 0) {
+        y = 30;
         fontSelect(2);
         fontSetColour(0, 0, 0, 255, 128);
-        fontDrawAt(&gMenuDlist, 161, 33, gMenuText[35], 12);
+        fontDrawAt(&gMenuDlist, 161, y + 3, gMenuText[35], 12);
         fontSetColour(255, 255, 255, 0, 255);
-        fontDrawAt(&gMenuDlist, 160, 30, gMenuText[35], 12);
-        y = 48;
+        fontDrawAt(&gMenuDlist, 160, y, gMenuText[35], 12);
+        y += 18;
         textWindowClear(6);
         textWindowSetBox(6, 58, y, 262, y + 30);
         if (gMenuChoice == LIST_TOP) {
@@ -386,7 +388,7 @@ void pakListDraw(s32 updateRate) {
                 size = gMenuText[117];
                 pages = 1;
             } else {
-                number = size = "~";
+                size = number = "~";
                 if (gMenuChoice == i + gMenuCounter) {
                     textWindowSetFill(6, 255, 255, 255, (glow >> 1) + 128);
                 } else {

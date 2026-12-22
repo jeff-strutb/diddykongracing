@@ -2,6 +2,7 @@
  * looks toward the light. A level places one object for it, and others that hide it near them.
  */
 #include "weather.h"
+#include "testprint.h"
 
 #define MAX_BLOCKERS 16
 #define FLARE_SPRITE_FLAGS 0x104
@@ -147,7 +148,7 @@ void flareSet(Object *obj) {
     gFlareDirection.z = -gFlareDirection.z;
 }
 
-/* @draft 0x800ACA20 us flareDraw
+/* @implements 0x800ACA20 us flareDraw
    WHAT IT DOES: draws the lens flare and lights the whole screen with its colour
    HOW: by how straight the camera looks at the light. The pictures lie along two lines from the
         light: the light's direction mirrored in the camera's, then that mirrored back
@@ -157,25 +158,24 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
     Gfx *gfx;
     s32 i;
     FlarePicture *picture;
-    f32 line[3];
+    Vec3f line;
     f32 light[3];
     f32 facing;
     f32 facing2;
     f32 facing4;
     SpritePlace place;
     f32 along;
-    s32 size;
+    s32 height;
     FlareEntry *entry;
     s32 width;
-    s32 height;
 
     if (gFlareObject != NULL && gFlareHidden == FALSE && cameraGetLayout() == 0) {
         entry = (FlareEntry *) gFlareObject->entry;
-        line[0] = 0.0f;
-        line[1] = 0.0f;
-        line[2] = -1.0f;
-        mtxRotateVec(*cameraGetMatrix(), (Vec3f *) line, (Vec3f *) line);
-        facing = gFlareDirection.x * line[0] + gFlareDirection.y * line[1] + line[2] * gFlareDirection.z;
+        line.x = 0.0f;
+        line.y = 0.0f;
+        line.z = -1.0f;
+        mtxRotateVec(*cameraGetMatrix(), &line, &line);
+        facing = line.z * gFlareDirection.z + (gFlareDirection.x * line.x + gFlareDirection.y * line.y);
         if (facing > 0.0f) {
             cameraDrawView(dList, mtx);
             matrixDrawWorld(dList, mtx);
@@ -184,9 +184,10 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
             light[2] = gFlareDirection.z * FLARE_DISTANCE + camera->trans.z;
             facing2 = facing * facing;
             facing4 = facing2 * facing2;
-            line[0] = 2.0f * facing * line[0] - gFlareDirection.x;
-            line[1] = 2.0f * facing * line[1] - gFlareDirection.y;
-            line[2] = 2.0f * facing * line[2] - gFlareDirection.z;
+            along = 2 * facing;
+            line.x = along * line.x - gFlareDirection.x;
+            line.y = along * line.y - gFlareDirection.y;
+            line.z = along * line.z - gFlareDirection.z;
             place.trans.yaw = 0;
             place.trans.pitch = 0;
             place.trans.roll = 0;
@@ -204,9 +205,9 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
                         place.trans.y = light[1];
                         place.trans.z = light[2];
                         if (i != 0) {
-                            place.trans.x += picture->distance * line[0];
-                            place.trans.y += picture->distance * line[1];
-                            place.trans.z += picture->distance * line[2];
+                            place.trans.x += picture->distance * line.x;
+                            place.trans.y += picture->distance * line.y;
+                            place.trans.z += picture->distance * line.z;
                         }
                         place.trans.scale = picture->scale * facing2;
                         gDPSetPrimColor((*dList)++, 0, 0, picture->r, picture->g, picture->b, (s32) (picture->a * facing4));
@@ -215,15 +216,15 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
                     }
                 }
                 if (i == 1) {
-                    along = line[0] * gFlareDirection.x + line[1] * gFlareDirection.y + gFlareDirection.z * line[2];
-                    line[0] = along * 2.0f * gFlareDirection.x - line[0];
-                    line[1] = along * 2.0f * gFlareDirection.y - line[1];
-                    line[2] = along * 2.0f * gFlareDirection.z - line[2];
+                    along = 2 * (gFlareDirection.z * line.z + (line.x * gFlareDirection.x + line.y * gFlareDirection.y));
+                    line.x = along * gFlareDirection.x - line.x;
+                    line.y = along * gFlareDirection.y - line.y;
+                    line.z = along * gFlareDirection.z - line.z;
                 }
             }
-            size = videoGetSize();
-            height = (size >> 16) & 0xFFFF;
-            width = size & 0xFFFF;
+            width = videoGetSize();
+            height = (width >> 16) & 0xFFFF;
+            width &= 0xFFFF;
             gfx = *dList;
             gSPDisplayList(gfx++, gFlareSetupDL);
             gDPSetPrimColor(gfx++, 0, 0, entry->r, entry->g, entry->b, (s32) (entry->a * facing4));
@@ -245,6 +246,8 @@ void flareAddBlocker(Object *obj) {
     if (gFlareBlockerCount < MAX_BLOCKERS) {
         gFlareBlockers[gFlareBlockerCount] = obj;
         gFlareBlockerCount++;
+    } else {
+        testPrint("\nMaximum limit of %d lens flare switches, per level, has been exceeded.", MAX_BLOCKERS);
     }
 }
 

@@ -4,6 +4,8 @@
  */
 #include "menucalls.h"
 
+s32 joypadNew(s32 player);
+
 #define SAVE_FILES 3                    /* adventures in the cartridge */
 #define SAVE_LOADED 3                   /* gMenuSaves[3]: an adventure read from a pak */
 #define SAVE_LIST 80
@@ -117,14 +119,14 @@ void saveOptionsInit(void) {
     transitionBegin(gFadeMenuIn);
 }
 
-/* @draft 0x800853D0 us saveOptionsDrawEntry
+/* @implements 0x800853D0 us saveOptionsDrawEntry
    WHAT IT DOES: draws one entry: a panel, a picture, where it is and what it is; an adventure has
         its balloons in two digits beside a balloon
    HOW: by the entry's type; what is on a pak has the colour of its controller
    WAITS: no
    entry: the entry, its top left place; exit: gMenuDlist, one more panel */
 void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
-    s32 spriteY;
+    s32 i;                      /* a place in the name, then the height of the balloon */
     s32 tens;
     s32 ones;
     s32 balloon;
@@ -134,7 +136,6 @@ void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
     char *title;
     char name[16];
     Texture *texture;
-    s32 i;
 
     balloon = SPRITE_BALLOON;
     switch (entry->type) {
@@ -186,31 +187,31 @@ void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
             break;
         case SAVE_PAK_TIMES:
             picture = gSavePictureTimes;
-            title = gMenuText[entry->slot + 86];
-            text = entry->text;
             texture = gMenuTextures[68];
             colour = gPakColours[entry->slot];
+            text = entry->text;
+            title = gMenuText[entry->slot + 86];
             break;
         case SAVE_PAK_GHOSTS:
             picture = gSavePictureGhosts;
-            title = gMenuText[entry->slot + 86];
-            text = gMenuText[121];
             texture = gMenuTextures[68];
             colour = gPakColours[entry->slot];
+            text = gMenuText[121];
+            title = gMenuText[entry->slot + 86];
             break;
         case SAVE_PAK_OTHER:
             picture = gSavePictureOther;
-            title = gMenuText[entry->slot + 86];
-            text = entry->text;
             texture = gMenuTextures[68];
             colour = gPakColours[entry->slot];
+            text = entry->text;
+            title = gMenuText[entry->slot + 86];
             break;
         case SAVE_PAK_FREE:
             picture = gSavePictureFree;
-            title = gMenuText[entry->slot + 86];
-            text = gMenuText[122];
             texture = gMenuTextures[68];
             colour = gPakColours[entry->slot];
+            text = gMenuText[122];
+            title = gMenuText[entry->slot + 86];
             break;
         case SAVE_GHOSTS:
             picture = gSavePictureGhosts;
@@ -240,13 +241,13 @@ void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
     }
     if (entry->type == SAVE_PAK_GAME || (entry->type == SAVE_GAME && !gMenuSaves[entry->slot]->newGame)) {
         if (osTvType == OS_TV_PAL) {
-            spriteY = 134;
+            i = 134;
         } else {
-            spriteY = 120;
+            i = 120;
         }
         spriteSetFrameDirect(TRUE);
-        gMenuSprites[SPRITE_DIGIT].trans.y = spriteY - y - 49;
-        gMenuSprites[balloon].trans.y = spriteY - y - 24;
+        gMenuSprites[SPRITE_DIGIT].trans.y = i - y - 49;
+        gMenuSprites[balloon].trans.y = i - y - 24;
         spriteSetMode(FALSE);
         gMenuSprites[SPRITE_DIGIT].trans.x = x - 133;
         gMenuSprites[SPRITE_DIGIT].frame = tens;
@@ -278,19 +279,18 @@ void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
     }
 }
 
-/* @draft 0x80085B9C us saveOptionsDraw
+/* @implements 0x80085B9C us saveOptionsDraw
    WHAT IT DOES: draws the save options by what they are doing
    HOW: the first entry's place is 80 less the scroll's part of an entry; the others go right from it
         to the edge of the screen, then left
    WAITS: no
    entry: frames passed (not used); exit: gMenuDlist */
 void saveOptionsDraw(s32 updateRate) {
-    s32 i;
+    s32 i;                      /* first the height of an arrow */
     s32 width;
     s32 left;
     s32 x;
-    s32 first;
-    s32 y;
+    s32 first;                  /* and the arrows drawn */
     s32 showSources;
     s32 showTargets;
     s32 showWait;
@@ -341,14 +341,14 @@ void saveOptionsDraw(s32 updateRate) {
     fontDrawAt(&gMenuDlist, 160, 32, gMenuText[165], 12);
     if (showTargets) {
         if (osTvType == OS_TV_PAL) {
-            y = 132;
+            i = 132;
         } else {
-            y = 120;
+            i = 120;
         }
-        y += (gMenuBlink & 0x1F) >> 1;
-        for (i = 0; i < 2; i++) {
-            texturesDraw(&gMenuDlist, gArrowDown, 160, y, 255, 255, 255, 255);
-            y += 16;
+        i += (gMenuBlink & 0x1F) >> 1;
+        for (first = 0; first < 2; first++) {
+            texturesDraw(&gMenuDlist, gArrowDown, 160, i, 255, 255, 255, 255);
+            i += 16;
         }
     }
     if (showSources) {
@@ -401,7 +401,7 @@ void saveOptionsDraw(s32 updateRate) {
     menuPanelsSwap();
 }
 
-/* @draft 0x800860A8 us saveOptionsAddFreeSpace
+/* @implements 0x800860A8 us saveOptionsAddFreeSpace
    WHAT IT DOES: adds an entry for a new file on a controller pak, when the pak has room for it
    HOW: the pak's free bytes go straight into the entry that may be added. After the player said
         the pak is not wanted, error 7 is no error. The last value is not used
@@ -409,6 +409,7 @@ void saveOptionsDraw(s32 updateRate) {
    entry: the controller, whether to look, the list and its count, the bytes needed
    exit: 0 or the error; only errors 2, 3, 7 and 9 are passed on */
 s32 saveOptionsAddFreeSpace(s32 controller, s32 *pakState, SaveEntry *entries, s32 *count, s32 size, s32 slot) {
+    s32 unused;
     s32 result;
 
     result = 0;
@@ -450,7 +451,7 @@ void saveOptionsAddNewGames(SaveEntry *entries, s32 *count) {
     }
 }
 
-/* @draft 0x800862C4 us saveOptionsListSources
+/* @implements 0x800862C4 us saveOptionsListSources
    WHAT IT DOES: lists what can be copied or erased: adventures begun, the times, the bonuses, and
         the files on the first controller's pak
    HOW: an adventure on a pak is read into gMenuSaves[3] for its balloons and name; one that cannot be
@@ -469,17 +470,18 @@ s32 saveOptionsListSources(void) {
     u8 types[PAK_FILES];
     char *name;
     s32 sizes[PAK_FILES];
+    s32 slot;
 
     loaded = gMenuSaves[SAVE_LOADED];
     gSaveSourceCount = 0;
     gSaveSource = 0;
     gSaveSourceScroll = 0.0f;
-    for (i = 0; i < SAVE_FILES; i++) {
-        if (!gMenuSaves[i]->newGame) {
+    for (slot = 0; slot < SAVE_FILES; slot++) {
+        if (!gMenuSaves[slot]->newGame) {
             gSaveSources[gSaveSourceCount].type = SAVE_GAME;
             gSaveSources[gSaveSourceCount].inUse = 1;
-            gSaveSources[gSaveSourceCount].balloons = gMenuSaves[i]->balloons[0];
-            gSaveSources[gSaveSourceCount].slot = i;
+            gSaveSources[gSaveSourceCount].balloons = gMenuSaves[slot]->balloons[0];
+            gSaveSources[gSaveSourceCount].slot = slot;
             gSaveSources[gSaveSourceCount].size = pakGameBytes();
             gSaveSourceCount++;
         }
@@ -756,7 +758,7 @@ s32 saveOptionsCopy(void) {
     return result;
 }
 
-/* @draft 0x800871D8 us saveOptionsOpenMessage
+/* @implements 0x800871D8 us saveOptionsOpenMessage
    WHAT IT DOES: opens the message for an error, with its answers
    HOW: text window 7, as high as the message has lines
    WAITS: no
@@ -764,13 +766,15 @@ s32 saveOptionsCopy(void) {
 void saveOptionsOpenMessage(s32 error) {
     s32 i;
     s32 j;
+    s32 answer;
     s32 y;
     s32 height;
     char *title;
 
     gMessageController = (error >> 30) & 3;
-    gMessageText = gMessageTexts[error & 0x3FFFFFFF];
-    gMessageError = error & 0x3FFFFFFF;
+    error &= 0x3FFFFFFF;
+    gMessageText = gMessageTexts[error];
+    gMessageError = error;
     gMessageAnswerCount = 0;
     i = 0;
     while (gMessageText[i] != NULL) {
@@ -807,10 +811,10 @@ void saveOptionsOpenMessage(s32 error) {
     }
     j++;
     y += 16;
-    i = 0;
+    answer = 0;
     while (gMessageText[j] != NULL) {
-        gMessageAnswerLines[i] = textWindowAdd(7, TEXT_CENTRE, y, gMessageText[j], 1, 12);
-        i++;
+        gMessageAnswerLines[answer] = textWindowAdd(7, TEXT_CENTRE, y, gMessageText[j], 1, 12);
+        answer++;
         j++;
         y += 16;
     }
@@ -886,7 +890,7 @@ s32 saveOptionsConfirm(s32 buttons, s32 stickX) {
     return 0;
 }
 
-/* @draft 0x80087734 us saveOptionsAnswerMessage
+/* @implements 0x80087734 us saveOptionsAnswerMessage
    WHAT IT DOES: moves the choice among a message's answers, and acts on the answer
    HOW: the last answer is always no, as B is. What follows depends on the error and on what the
         screen was doing: look at the pak again, mend it, go on without it
@@ -910,7 +914,7 @@ s32 saveOptionsAnswerMessage(s32 buttons, s32 stickY) {
             gMessageAnswerLines[i]->a = 0;
         }
     }
-    if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMessageAnswerCount == gMessageAnswer + 1)) {
+    if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMessageAnswer == gMessageAnswerCount - 1)) {
         soundPlay(SOUND_BACK, NULL);
         gMenuStage &= ~STAGE_MESSAGE;
         switch (stage) {

@@ -3,6 +3,8 @@
  */
 #include "menuselect.h"
 
+s32 joypadNew(s32 player);
+
 #define LETTER_ROWS 4
 #define LETTER_COLUMNS 7
 #define LETTER_DEL 5                    /* in the last row, after Z */
@@ -41,7 +43,6 @@ extern s32 gCodeCount;                  /* how many there are */
 extern s32 gMenuUnusedValue;
 extern s32 gCreditsByCode;
 extern char *gMagicCodesLines[4];             /* the menu's lines */
-extern s32 gRomChecksum;
 extern s32 gRomChecksumDone;
 extern u8 gRomFilesEnd[];                 /* the end of the ROM's files */
 
@@ -78,7 +79,7 @@ void magicCodesInit(void) {
     fontLoad(2);
 }
 
-/* @draft 0x800896A4 us magicCodesDraw
+/* @implements 0x800896A4 us magicCodesDraw
    WHAT IT DOES: draws the letters, the menu under them, what was typed or found, and the question
         whether to clear all codes
    HOW: the letters run from A in rows of seven; DEL and OK follow Z
@@ -95,6 +96,9 @@ void magicCodesDraw(s32 updateRate) {
     s32 green;
     char letter[4];
     u8 character;
+    u16 *starts;
+    s32 lineY;
+    char *text;
 
     fontSetBackColour(0, 0, 0, 0);
     textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_CODES);
@@ -113,7 +117,9 @@ void magicCodesDraw(s32 updateRate) {
                 if (pulse >= 256) {
                     pulse = 511 - pulse;
                 }
-                fontSetColour(128, 255, 192, (pulse >> 1) + 128, 255);
+                pulse >>= 1;
+                pulse += 128;
+                fontSetColour(128, 255, 192, pulse, 255);
             }
             if (character <= 'Z') {
                 letter[0] = character;
@@ -135,18 +141,21 @@ void magicCodesDraw(s32 updateRate) {
         pulse = 511 - pulse;
     }
     fontSelect(0);
-    y = 164;
+    row = 0;
+    lineY = 164;
     lineHeight = 16;
     if (osTvType == OS_TV_PAL) {
         lineHeight = 24;
     }
-    for (row = 0; gMagicCodesLines[row] != NULL; row++, y += lineHeight) {
+    while (gMagicCodesLines[row] != NULL) {
         glow = 0;
         if (row == gMenuCursor && gMenuStage == 0) {
             glow = pulse;
         }
         fontSetColour(255, 255, 255, glow, 255);
-        fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, gMagicCodesLines[row], 12);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, lineY, gMagicCodesLines[row], 12);
+        row++;
+        lineY += lineHeight;
     }
     fontSelect(0);
     fontSetColour(255, 255, 128, 128, 255);
@@ -155,7 +164,9 @@ void magicCodesDraw(s32 updateRate) {
         if (gCodeFound == -1) {
             fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, gMenuText[18], 12);
         } else {
-            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, (char *) gCodeTable + (gCodeTable + 1)[gCodeFound + 1], 12);
+            starts = gCodeTable + 1;
+            text = (char *) gCodeTable + starts[gCodeFound + 1];
+            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, text, 12);
         }
     } else if (gMenuCursor == CODES_TYPING) {
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, gCodeTyped, 12);
@@ -164,15 +175,15 @@ void magicCodesDraw(s32 updateRate) {
     }
     if (gMenuStage != 0) {
         if (osTvType == OS_TV_PAL) {
-            y = 134;
+            lineY = 134;
         } else {
-            y = 120;
+            lineY = 120;
         }
         textWindowClear(WINDOW_CLEAR);
         textWindowSetFont(WINDOW_CLEAR, 0);
-        textWindowSetBox(WINDOW_CLEAR, 76, y - 28, 244, y + 28);
+        textWindowSetBox(WINDOW_CLEAR, 76, lineY - 28, 244, lineY + 28);
         textWindowSetFill(WINDOW_CLEAR, 0, 0, 0, 160);
-        y = 4;
+        lineY = 4;
         for (row = 0; row != 3; row++) {
             green = 255;
             glow = 0;
@@ -183,11 +194,11 @@ void magicCodesDraw(s32 updateRate) {
                 glow = pulse;
             }
             textWindowSetColour(WINDOW_CLEAR, 255, green, 255, glow, 255);
-            textWindowAdd(WINDOW_CLEAR, TEXT_CENTRE, y, gMenuText[row + 148], 1, 4);
+            textWindowAdd(WINDOW_CLEAR, TEXT_CENTRE, lineY, gMenuText[row + 148], 1, 4);
             if (row != 0) {
-                y += 16;
+                lineY += 16;
             } else {
-                y += 20;
+                lineY += 20;
             }
         }
         textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_CLEAR);
@@ -197,7 +208,7 @@ void magicCodesDraw(s32 updateRate) {
     }
 }
 
-/* @draft 0x80089CD8 us magicCodesLoop
+/* @implements 0x80089CD8 us magicCodesLoop
    WHAT IT DOES: runs the code screen: its menu, the typing, and the question whether to clear all
    HOW: a finished word is compared with each code; the bit of the one found is set in the known
         codes and in those switched on
@@ -215,11 +226,9 @@ s32 magicCodesLoop(s32 updateRate) {
     s32 back;
     s32 chosen;
     s32 moved;
-    s32 bit;
     char *code;
     u16 *starts;
-    char codeLetter;
-    char letter;
+    s32 old;                    /* where the cursor was */
 
     deleted = FALSE;
     finished = FALSE;
@@ -260,7 +269,7 @@ s32 magicCodesLoop(s32 updateRate) {
             gMenuCursor = CODES_ENTER;
         }
     } else if (gMenuCursor == CODES_TYPING) {
-        i = ((gCodeColumn & 0xF) << 4) | gCodeRow;
+        old = ((gCodeColumn & 0xF) << 4) | gCodeRow;
         if (stickX < 0) {
             gCodeColumn--;
             if (gCodeColumn < 0) {
@@ -285,7 +294,7 @@ s32 magicCodesLoop(s32 updateRate) {
                 gCodeRow = LETTER_ROWS - 1;
             }
         }
-        if (i != (((gCodeColumn & 0xF) << 4) | gCodeRow)) {
+        if (old != (((gCodeColumn & 0xF) << 4) | gCodeRow)) {
             moved = TRUE;
         }
         if (buttons & CONT_A) {
@@ -330,12 +339,10 @@ s32 magicCodesLoop(s32 updateRate) {
                     i = -1;
                     do {
                         i++;
-                        codeLetter = code[i];
-                        letter = gCodeTyped[i];
-                        if (codeLetter != letter) {
+                        if (code[i] != gCodeTyped[i]) {
                             found = FALSE;
                         }
-                    } while (found && codeLetter != 0 && letter != 0);
+                    } while (found && code[i] != 0 && gCodeTyped[i] != 0);
                     if (!found) {
                         gCodeFound += 2;
                     }
@@ -343,9 +350,8 @@ s32 magicCodesLoop(s32 updateRate) {
                 if (!found) {
                     gCodeFound = -1;
                 } else {
-                    bit = 1 << (gCodeFound >> 1);
-                    gCodesKnown |= bit;
-                    gCodesOn |= bit;
+                    gCodesKnown |= 1 << (gCodeFound >> 1);
+                    gCodesOn |= 1 << (gCodeFound >> 1);
                 }
                 gMenuCursor = CODES_RESULT;
                 gMenuCounter = MESSAGE_FRAMES;
@@ -360,8 +366,8 @@ s32 magicCodesLoop(s32 updateRate) {
             if (gMenuStage == 1) {
                 chosen = TRUE;
                 gCodesOn = 0;
-                gCodesKnown &= 3;
                 gMenuCursor = CODES_CLEARED;
+                gCodesKnown &= 3;
                 gMenuCounter = MESSAGE_FRAMES;
             } else {
                 back = TRUE;
@@ -378,7 +384,7 @@ s32 magicCodesLoop(s32 updateRate) {
             gMenuStage = 1;
         }
     } else {
-        i = gMenuCursor;
+        old = gMenuCursor;
         if (stickY < 0) {
             gMenuCursor++;
             if (gMenuCursor > CODES_RETURN) {
@@ -391,7 +397,7 @@ s32 magicCodesLoop(s32 updateRate) {
                 gMenuCursor = 0;
             }
         }
-        if (i != gMenuCursor) {
+        if (old != gMenuCursor) {
             moved = TRUE;
         }
         if (buttons & BUTTONS_ACCEPT) {
@@ -477,7 +483,7 @@ void magicListInit(void) {
     }
 }
 
-/* @draft 0x8008A56C us magicListDraw
+/* @implements 0x8008A56C us magicListDraw
    WHAT IT DOES: draws the known codes, each with ON or OFF, and the way back under them
    HOW: from line gMenuStage on; an arrow blinks when there is more below
    WAITS: no
@@ -496,10 +502,7 @@ void magicListDraw(s32 updateRate) {
     fontDrawAt(&gMenuDlist, 161, 35, gMenuText[20], 12);
     fontSetColour(255, 255, 255, 0, 255);
     fontDrawAt(&gMenuDlist, 160, 32, gMenuText[20], 12);
-    i = 0;
-    bit = 1;
-    count = 0;
-    for (; i < CODES; i++) {
+    for (i = 0, bit = 1, count = 0; i < CODES; i++) {
         if (bit & gCodesKnown) {
             gCodeList[count] = i;
             count++;
@@ -550,7 +553,7 @@ void magicCodeExclude(s32 code, s32 group, s32 others) {
     }
 }
 
-/* @draft 0x8008A928 us magicListLoop
+/* @implements 0x8008A928 us magicListLoop
    WHAT IT DOES: runs the list of known codes: left or right switches the one under the cursor
    HOW: a code switched on switches off those it does not go with
    WAITS: no
@@ -587,10 +590,7 @@ s32 magicListLoop(s32 updateRate) {
             stickY += gMenuStickY[i];
         }
     }
-    i = 0;
-    bit = 1;
-    count = 0;
-    for (; i < CODES; i++) {
+    for (i = 0, bit = 1, count = 0; i < CODES; i++) {
         if (bit & gCodesKnown) {
             gCodeList[count] = i;
             count++;
@@ -664,12 +664,13 @@ void magicListFree(void) {
     fontFree(2);
 }
 
-/* @draft 0x8008AD44 us romChecksumPrint
+/* @implements 0x8008AD44 us romChecksumPrint
    WHAT IT DOES: prints the sum of the ROM's bytes on the screen
    HOW: adds them up once, 20 KB at a time, from the end of the boot code to the end of the files
    WAITS: for the ROM
    entry: nothing; exit: nothing */
 void romChecksumPrint(void) {
+    static s32 gRomChecksum = 0; /* at 0x800E1E14 */
     s32 i;
     s32 size;
     s32 left;
@@ -677,8 +678,8 @@ void romChecksumPrint(void) {
     u8 *buffer;
 
     if (gRomChecksumDone == 0) {
-        left = (s32) gRomFilesEnd - ROM_START;
         offset = ROM_START;
+        left = (s32) gRomFilesEnd - ROM_START;
         buffer = memAllocSafe(ROM_PIECE, 0xFF);
         while (left != 0) {
             size = left;

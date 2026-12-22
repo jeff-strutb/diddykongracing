@@ -119,19 +119,22 @@ void wardenSmokeLoop(Object *obj, s32 updateRate) {
     }
 }
 
-/* @draft 0x80038B74 us explosionInit
+/* @implements 0x80038B74 us explosionInit
    WHAT IT DOES: sets an explosion up
    HOW: one of its models by chance; the entry says how many more follow it
    WAITS: no
    entry: the object, its entry; exit: prop0 the time, prop1 the opacity with the number above it */
-void explosionInit(Object *obj, ByteEntry *entry) {
+void explosionInit(Object *obj, ObjectEntry *entry) {
+    ByteEntry *byteEntry;
+
+    byteEntry = (ByteEntry *) entry;
     obj->animFrame = 0;
     obj->trans.scale = 0.5f;
     obj->modelIndex = randomRange(0, obj->header->numberOfModelIds - 1);
     obj->prop0.i = 0;
     obj->prop1.i = 255;
-    if (entry->value != 0) {
-        obj->prop1.i |= (entry->value << 8) & 0xFF00;
+    if (byteEntry->value != 0) {
+        obj->prop1.i |= (byteEntry->value << 8) & 0xFF00;
     }
     obj->particleFlags = 1;
 }

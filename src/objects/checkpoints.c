@@ -63,7 +63,7 @@ s16 checkpointGetPath(void) {
     return gCheckpointPath;
 }
 
-/* @draft 0x80017E98 us checkpointsInit
+/* @implements 0x80017E98 us checkpointsInit
    WHAT IT DOES: makes the table of checkpoints from the objects of the level
    HOW: gathers those of the course in use, sorts them by number (a branch counts 255 more, so they
    all come last), joins each branch to the one it stands beside, then works out the plane of each
@@ -79,7 +79,7 @@ void checkpointsInit(void) {
     s32 branches;
     s32 found;
     s32 id;
-    s32 next;
+    s32 unused;
     Object *obj;
     CheckpointEntry *entry;
     f32 dirX;
@@ -99,14 +99,14 @@ void checkpointsInit(void) {
         if (!(obj->trans.flags & 0x8000) && obj->behaviorId == BEHAVIOR_CHECKPOINT
             && gCheckpointCount < MAX_CHECKPOINTS) {
             entry = (CheckpointEntry *) obj->entry;
-            if (gCheckpointPath == entry->path) {
+            if (entry->path == gCheckpointPath) {
                 gCheckpoints[gCheckpointCount].obj = obj;
-                id = entry->number;
+                j = entry->number;
                 if (entry->isBranch) {
-                    id += BRANCH_ID;
+                    j += BRANCH_ID;
                     branches++;
                 }
-                gCheckpoints[gCheckpointCount].radius = id;
+                gCheckpoints[gCheckpointCount].radius = j;
                 gCheckpoints[gCheckpointCount].branch = NO_CHECKPOINT;
                 gCheckpointCount++;
             }
@@ -122,8 +122,8 @@ void checkpointsInit(void) {
             }
             if (gCheckpoints[i + 1].radius < gCheckpoints[i].radius) {
                 id = gCheckpoints[i].radius;
-                gCheckpoints[i].radius = gCheckpoints[i + 1].radius;
                 obj = gCheckpoints[i].obj;
+                gCheckpoints[i].radius = gCheckpoints[i + 1].radius;
                 gCheckpoints[i].obj = gCheckpoints[i + 1].obj;
                 gCheckpoints[i + 1].radius = id;
                 gCheckpoints[i + 1].obj = obj;
@@ -139,8 +139,7 @@ void checkpointsInit(void) {
     }
     for (i = gCheckpointCount; i < gCheckpointTotal; i++) {
         id = gCheckpoints[i].radius - BRANCH_ID;
-        found = FALSE;
-        for (j = 0; j < gCheckpointCount && !found; j++) {
+        for (j = 0, found = FALSE; j < gCheckpointCount && !found; j++) {
             if (id == gCheckpoints[j].radius) {
                 gCheckpoints[j].branch = i;
                 gCheckpoints[i].branch = j;
@@ -173,35 +172,36 @@ void checkpointsInit(void) {
         node->branchDistance = 0.0f;
         node->distance = 0.0f;
         if (i < gCheckpointCount) {
-            next = i + 1;
-            if (next == gCheckpointCount) {
-                next = 0;
+            id = i + 1;
+            if (id == gCheckpointCount) {
+                id = 0;
             }
-            dx = obj->trans.x - gCheckpoints[next].obj->trans.x;
-            dy = obj->trans.y - gCheckpoints[next].obj->trans.y;
-            dz = obj->trans.z - gCheckpoints[next].obj->trans.z;
+            dx = obj->trans.x - gCheckpoints[id].obj->trans.x;
+            dy = obj->trans.y - gCheckpoints[id].obj->trans.y;
+            dz = obj->trans.z - gCheckpoints[id].obj->trans.z;
             node->distance = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (gCheckpoints[next].branch != NO_CHECKPOINT) {
-                dx = obj->trans.x - gCheckpoints[gCheckpoints[next].branch].obj->trans.x;
-                dy = obj->trans.y - gCheckpoints[gCheckpoints[next].branch].obj->trans.y;
-                dz = obj->trans.z - gCheckpoints[gCheckpoints[next].branch].obj->trans.z;
+            if (gCheckpoints[id].branch != NO_CHECKPOINT) {
+                dx = obj->trans.x - gCheckpoints[gCheckpoints[id].branch].obj->trans.x;
+                dy = obj->trans.y - gCheckpoints[gCheckpoints[id].branch].obj->trans.y;
+                dz = obj->trans.z - gCheckpoints[gCheckpoints[id].branch].obj->trans.z;
                 node->branchDistance = sqrtf(dx * dx + dy * dy + dz * dz);
             } else {
                 node->branchDistance = node->distance;
             }
         } else {
-            next = gCheckpoints[i].branch + 1;
-            if (next == gCheckpointCount) {
-                next = 0;
+            id = gCheckpoints[i].branch;
+            id++;
+            if (id == gCheckpointCount) {
+                id = 0;
             }
-            dx = obj->trans.x - gCheckpoints[next].obj->trans.x;
-            dy = obj->trans.y - gCheckpoints[next].obj->trans.y;
-            dz = obj->trans.z - gCheckpoints[next].obj->trans.z;
+            dx = obj->trans.x - gCheckpoints[id].obj->trans.x;
+            dy = obj->trans.y - gCheckpoints[id].obj->trans.y;
+            dz = obj->trans.z - gCheckpoints[id].obj->trans.z;
             node->distance = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (gCheckpoints[next].branch != NO_CHECKPOINT) {
-                dx = obj->trans.x - gCheckpoints[gCheckpoints[next].branch].obj->trans.x;
-                dy = obj->trans.y - gCheckpoints[gCheckpoints[next].branch].obj->trans.y;
-                dz = obj->trans.z - gCheckpoints[gCheckpoints[next].branch].obj->trans.z;
+            if (gCheckpoints[id].branch != NO_CHECKPOINT) {
+                dx = obj->trans.x - gCheckpoints[gCheckpoints[id].branch].obj->trans.x;
+                dy = obj->trans.y - gCheckpoints[gCheckpoints[id].branch].obj->trans.y;
+                dz = obj->trans.z - gCheckpoints[gCheckpoints[id].branch].obj->trans.z;
                 node->branchDistance = sqrtf(dx * dx + dy * dy + dz * dz);
             } else {
                 node->branchDistance = node->distance;
@@ -216,7 +216,7 @@ void checkpointsInit(void) {
     }
 }
 
-/* @draft 0x800185E4 us checkpointPassed
+/* @implements 0x800185E4 us checkpointPassed
    WHAT IT DOES: says whether something went through its next checkpoint and how far it is along the
    way to the one after
    HOW: the way is the share of the distances to the planes behind and before it, taken along the line
@@ -246,7 +246,6 @@ s32 checkpointPassed(s32 index, Object *obj, f32 oldX, f32 oldY, f32 oldZ, f32 *
     if (gCheckpointCount == 0) {
         return 1;
     }
-    tookBranch = FALSE;
     next = &gCheckpoints[index];
     if (index != 0) {
         last = &gCheckpoints[index - 1];
@@ -261,6 +260,7 @@ s32 checkpointPassed(s32 index, Object *obj, f32 oldX, f32 oldY, f32 oldZ, f32 *
             last = &gCheckpoints[last->branch];
         }
     }
+    tookBranch = FALSE;
     if (*onBranch == 0 && last->branch == NO_CHECKPOINT && next->branch != NO_CHECKPOINT) {
         node = &gCheckpoints[next->branch];
         dx = node->x - obj->trans.x;
@@ -287,20 +287,19 @@ s32 checkpointPassed(s32 index, Object *obj, f32 oldX, f32 oldY, f32 oldZ, f32 *
     lastDist = last->dirX * obj->trans.x + last->dirY * obj->trans.y + last->dirZ * obj->trans.z + last->planeOffset;
     fromLast = last->dirX * dx + last->dirY * dy + last->dirZ * dz;
     fromLast = lastDist / fromLast;
-    ratio = toNext + fromLast;
-    if (ratio != 0.0) {
-        ratio = toNext / ratio;
+    if (toNext + fromLast != 0.0) {
+        fromLast = toNext / (toNext + fromLast);
     } else {
-        ratio = 0.0f;
+        fromLast = 0.0f;
     }
-    *way = ratio;
+    *way = fromLast;
     if (obj->behaviorId == 1) {
         racer = obj->data.racer;
         if (racer->playerIndex == -1) {
-            if (ratio < -0.3) {
+            if (fromLast < -0.3) {
                 return -100;
             }
-            if (ratio > 1.3) {
+            if (fromLast > 1.3) {
                 return -100;
             }
         }
@@ -334,26 +333,25 @@ s32 checkpointPassed(s32 index, Object *obj, f32 oldX, f32 oldY, f32 oldZ, f32 *
                        + last->planeOffset;
             fromLast = last->dirX * dx + last->dirY * dy + last->dirZ * dz;
             fromLast = lastDist / fromLast;
-            ratio = toNext + fromLast;
-            if (ratio != 0.0) {
-                ratio = toNext / ratio;
+            if (toNext + fromLast != 0.0) {
+                fromLast = toNext / (toNext + fromLast);
             } else {
-                ratio = 0.0f;
+                fromLast = 0.0f;
             }
-            *way = ratio;
+            *way = fromLast;
         } else {
             *way = 0.0f;
         }
         return 0;
     }
-    percent = ratio * 100.0f;
+    percent = fromLast * 100.0f;
     if (percent == 0) {
         percent++;
     }
     return percent;
 }
 
-/* @draft 0x8001955C us checkpointCurve
+/* @implements 0x8001955C us checkpointCurve
    WHAT IT DOES: finds a point before an object on the smooth curve through the checkpoints
    HOW: takes four checkpoints from two before the given one, each moved sideways and up in its own
    scale, and goes 500 on from the curve's point in the curve's direction
@@ -371,11 +369,10 @@ s32 checkpointCurve(Object *obj, s32 index, u8 branch, s32 sideways, s32 up, f32
     f32 x;
     f32 y;
     f32 z;
-    f32 length;
+    f32 t;
     f32 slopeX;
     f32 slopeY;
     f32 slopeZ;
-    f32 t;
     f32 across;
     f32 height;
     Checkpoint *node;
@@ -410,9 +407,9 @@ s32 checkpointCurve(Object *obj, s32 index, u8 branch, s32 sideways, s32 up, f32
     x = curveAtWithSlope(pointsX, 0, t, &slopeX);
     y = curveAtWithSlope(pointsY, 0, t, &slopeY);
     z = curveAtWithSlope(pointsZ, 0, t, &slopeZ);
-    length = sqrtf(slopeX * slopeX + slopeY * slopeY + slopeZ * slopeZ);
-    if (length != 0.0f) {
-        t = 500.0 / length;
+    t = sqrtf(slopeX * slopeX + slopeY * slopeY + slopeZ * slopeZ);
+    if (t != 0.0f) {
+        t = 500.0 / t;
         slopeX *= t;
         slopeY *= t;
         slopeZ *= t;

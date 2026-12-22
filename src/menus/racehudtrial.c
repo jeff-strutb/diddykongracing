@@ -18,7 +18,7 @@ typedef struct HudAnimation {
     s32 frames;                 /* 0x04 */
 } HudAnimation;
 
-/* @draft 0x800A277C us hudDrawTimeTrial
+/* @implements 0x800A277C us hudDrawTimeTrial
    WHAT IT DOES: draws the displays of a time trial: the stopwatch, which moves with the music and
                  speaks, its hand, the laps' times and what went wrong with the ghost's file
    HOW: the watch is an object of its own, made here when it is missing. Its poses: 4 nods to the
@@ -26,35 +26,31 @@ typedef struct HudAnimation {
    WAITS: no
    entry: the countdown, the racer and the ticks since the last frame; exit: nothing */
 void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
-    Object *ghost;
-    s32 frames;
     s32 i;
     s32 y;
     s32 minutes;
     s32 seconds;
     s32 hundredths;
     s32 time;
-    s32 best;
+    s32 nod;
     Racer *racer;
     Object *watch;
     ModelInstance *instance;
     ObjectEntry watchEntry;
     ObjectEntry handEntry;
+    Object *ghost;
+    s32 frames;
     f32 beat;
-    f32 distance;
     f32 dx;
     f32 dy;
     f32 dz;
     s32 level;
     u16 voice;
-    char *line1;
-    char *line2;
-    char *line3;
 
     racer = obj->data.racer;
     time = 0;
     if (gHudAssets[ASSET_WATCH] == NULL) {
-        watchEntry.objectId = gHudAssetIds[ASSET_WATCH];
+        watchEntry.objectId = gHudAssetIds[ASSET_WATCH] & HUD_NUMBER;
         watchEntry.size = sizeof(ObjectEntry);
         watchEntry.x = 0;
         watchEntry.y = 0;
@@ -66,7 +62,7 @@ void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
         }
     }
     if (gHudAssets[ASSET_WATCH_HAND] == NULL) {
-        handEntry.objectId = gHudAssetIds[ASSET_WATCH_HAND];
+        handEntry.objectId = gHudAssetIds[ASSET_WATCH_HAND] & HUD_NUMBER;
         handEntry.size = sizeof(ObjectEntry);
         handEntry.x = 0;
         handEntry.y = 0;
@@ -86,20 +82,20 @@ void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
             watch->animFrame = 16;
         } else if (gHudWatchPose == 4) {
             beat = musicBeat();
-            frames = (((HudAnimation *) instance->model->animations)[gHudWatchPose].frames - 1) << 4;
+            nod = (((HudAnimation *) instance->model->animations)[gHudWatchPose].frames - 1) << 4;
             if (beat == -1.0) {
                 watch->animFrame = 0;
             } else if (beat > 0.5) {
                 beat = beat - 0.5;
                 beat = beat * 2.0;
-                watch->animFrame = frames - beat * frames;
+                watch->animFrame = nod - beat * nod;
             } else {
                 beat = beat * 2;
-                watch->animFrame = frames * beat;
+                watch->animFrame = nod * beat;
             }
         } else if (gameIsPaused() == 0) {
             if (gHudWatchSpeed < 0) {
-                if (-(updateRate * gHudWatchSpeed) < watch->animFrame) {
+                if (watch->animFrame > -(updateRate * gHudWatchSpeed)) {
                     watch->animFrame += updateRate * gHudWatchSpeed;
                 } else {
                     watch->animFrame = 1;
@@ -193,14 +189,14 @@ void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
         && gHudVoice == NULL && racer->vehicle < 3) {
         gHudState = gameStateGet();
         level = levelGetId();
-        best = LAP_OF(racer, racer->lap - 1);
-        if (best < gHudState->recordsB[racer->vehicle][level]) {
+        if (LAP_OF(racer, racer->lap - 1) < gHudState->recordsB[racer->vehicle][level]) {
+            time = LAP_OF(racer, racer->lap - 1);
             for (i = 0; i < racer->lap - 1; i++) {
-                if (LAP_OF(racer, i) <= best) {
-                    best = 0;
+                if (LAP_OF(racer, i) <= time) {
+                    time = 0;
                 }
             }
-            if (best) {
+            if (time) {
                 soundPlay(VOICE_FASTEST_LAP, &gHudVoice);
             }
         }
@@ -211,8 +207,7 @@ void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
             dx = ghost->trans.x - obj->trans.x;
             dy = ghost->trans.y - obj->trans.y;
             dz = ghost->trans.z - obj->trans.z;
-            distance = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (distance < 600.0f && gHudVoice == NULL && gHudGhostVoiceWait == 0) {
+            if (sqrtf(dx * dx + dy * dy + dz * dz) < 600.0f && gHudVoice == NULL && gHudGhostVoiceWait == 0) {
                 voice = randomRange(0, 2) + VOICE_GHOST;
                 while (voice == gHudLastVoice) {
                     voice = randomRange(0, 2) + VOICE_GHOST;
@@ -241,6 +236,10 @@ void hudDrawTimeTrial(s32 countdown, Object *obj, s32 updateRate) {
     hudDrawStart(countdown, updateRate);
     hudDrawSpeed(obj, updateRate);
     if (ghostSaveProblem() > 0) {
+        char *line1;
+        char *line2;
+        char *line3;
+
         switch (ghostSaveProblem()) {
             case 1:
                 line1 = "CAN'T";
@@ -324,7 +323,7 @@ void hudRestNeedle(void) {
     gHud[HUD_SPEED_NEEDLE].roll = NEEDLE_REST;
 }
 
-/* @draft 0x800A3884 us hudDrawSpeed
+/* @implements 0x800A3884 us hudDrawSpeed
    WHAT IT DOES: draws the speedometer of a player alone, unless he chose the map
    HOW: the needle follows the speed, half the way each frame when rising and an eighth when falling
    WAITS: no
@@ -333,7 +332,6 @@ void hudDrawSpeed(Object *obj, s32 updateRate) {
     f32 speed;
     Racer *racer;
     s32 opacity;
-    f32 needle;
 
     if (gHudViews == 1 && cameraInCutscene() == 0) {
         racer = obj->data.racer;
@@ -362,11 +360,10 @@ void hudDrawSpeed(Object *obj, s32 updateRate) {
                 speed = 25744.0f;
             }
             if (gameIsPaused() == 0) {
-                needle = gHud[HUD_SPEED_NEEDLE].roll;
-                if (speed < needle) {
-                    gHud[HUD_SPEED_NEEDLE].roll = needle + (speed - needle) / 2;
+                if (speed < gHud[HUD_SPEED_NEEDLE].roll) {
+                    gHud[HUD_SPEED_NEEDLE].roll += (speed - gHud[HUD_SPEED_NEEDLE].roll) / 2;
                 } else {
-                    gHud[HUD_SPEED_NEEDLE].roll = needle + (speed - needle) / 8;
+                    gHud[HUD_SPEED_NEEDLE].roll += (speed - gHud[HUD_SPEED_NEEDLE].roll) / 8;
                 }
             }
             if (gHudShowsMap[gHudLayout] == 0) {
@@ -392,7 +389,7 @@ void hudDrawSpeed(Object *obj, s32 updateRate) {
     }
 }
 
-/* @draft 0x800A3CE4 us hudDrawStart
+/* @implements 0x800A3CE4 us hudDrawStart
    WHAT IT DOES: draws the words before the start and at it, with their sounds, and now and then lets a
                  racer say something while all wait
    HOW: gHudStartStage goes on by one with each sound, so each is heard once for all views; the GO of
@@ -400,12 +397,6 @@ void hudDrawSpeed(Object *obj, s32 updateRate) {
    WAITS: no
    entry: the countdown and the ticks since the last frame; exit: nothing */
 void hudDrawStart(s32 countdown, s32 updateRate) {
-    f32 pitch;
-    Object **racers;
-    Object *speaker;
-    Racer *racer;
-    s32 count;
-
     if (gameIsPaused()) {
         return;
     }
@@ -427,13 +418,21 @@ void hudDrawStart(s32 countdown, s32 updateRate) {
             }
         }
         if (gHudStartLine == NULL && bossRaceGet() == 0) {
+            f32 pitch;
+            s32 volume;
+            Object **racers;
+            Object *speaker;
+            Racer *racer;
+            s32 count;
+
             racers = racersGet(&count);
             speaker = racers[randomRange(1, count) - 1];
             racer = speaker->data.racer;
             if (racer->vehicle == 0 && randomRange(0, 100) >= 96) {
                 pitch = 1.25 - randomRange(0, 7) * 0.5 / 7.0;
+                volume = randomRange(0, 7) * 63 / 7 + 24;
                 soundPointPlayWide(76, speaker->trans.x, speaker->trans.y, speaker->trans.z, 4,
-                              randomRange(0, 7) * 63 / 7 + 24, pitch * 100.0f, &gHudStartLine);
+                              volume, pitch * 100.0f, &gHudStartLine);
             }
         }
     } else if (gHud[HUD_GO].x > -200.0f) {
@@ -466,7 +465,7 @@ void hudDrawStart(s32 countdown, s32 updateRate) {
     spriteSetMode(0);
 }
 
-/* @draft 0x800A4154 us hudDrawBananas
+/* @implements 0x800A4154 us hudDrawBananas
    WHAT IT DOES: draws the bananas the racer holds: one that turns when another is picked up, and sparkles,
                  a cross and the number
    HOW: in a split screen only on the page the player chose, and not in the first three seconds of a
@@ -475,82 +474,78 @@ void hudDrawStart(s32 countdown, s32 updateRate) {
    entry: the racer and the ticks since the last frame; exit: nothing */
 void hudDrawBananas(Racer *racer, s32 updateRate) {
     s32 count;
+    s32 tens;
+    s32 units;
     u8 frame;
 
-    if (racer->playerIndex != -1) {
-        if (gHudLayout > 0 && gHudPages[gHudLayout][racer->playerIndex] != HUD_PAGE_BANANAS
-            && gHudLevel->raceType != RACE_BANANAS && gHudLevel->raceType != RACE_BATTLE) {
-            return;
-        }
-        if (racer->finished != 0) {
-            return;
-        }
-        if (gHudLayout > 0 && racer->lap > 0 && LAP_OF(racer, racer->lap) < 180
-            && !(gHudLevel->raceType & RACE_CHALLENGE)) {
-            return;
-        }
-    }
-    hudDraw(&gHud[HUD_BANANA_CROSS]);
-    count = racer->bananas;
-    frame = gHud[HUD_BANANA].frame;
-    if (gHud[HUD_BANANA].u.banana.pulse == 0 && count != gHud[HUD_BANANA].u.banana.shown) {
-        gHud[HUD_BANANA].u.banana.pulse = 2;
-        gHud[HUD_BANANA].u.banana.shown = racer->bananas;
-    } else if (gHud[HUD_BANANA].u.banana.pulse) {
-        gHud[HUD_BANANA_SPARKLE].scale = 2.0f;
-        frame += updateRate * HUD_SWIFT;
-        if (frame < (gHud[HUD_BANANA].frame & 0xFF)) {
-            gHud[HUD_BANANA].u.banana.pulse--;
-            if (gHud[HUD_BANANA].u.banana.pulse == 0) {
-                gHud[HUD_BANANA_SPARKLE].u.step.timer = 1;
-                gHud[HUD_BANANA_SPARKLE].u.step.stage = SPARKLE_FRAMES;
-                frame = 0;
-                gHud[HUD_BANANA_SPARKLE].frame = 1;
-            }
-        }
-    }
-    if (frame == 0) {
-        spriteSetMode(1);
-        cameraSetFlatAspect(1);
-        hudDraw(&gHud[HUD_BANANA_STILL]);
-        cameraSetFlatAspect(0);
-        spriteSetMode(0);
-        gHud[HUD_BANANA].frame = frame;
-        if (gHud[HUD_BANANA_SPARKLE].u.step.timer) {
-            gHud[HUD_BANANA_SPARKLE].u.step.stage -= updateRate;
-            if (gHud[HUD_BANANA_SPARKLE].u.step.stage < 0) {
-                gHud[HUD_BANANA_SPARKLE].u.step.stage = SPARKLE_FRAMES;
-                if (gHud[HUD_BANANA_SPARKLE].frame == SPARKLE_FRAMES) {
-                    gHud[HUD_BANANA_SPARKLE].frame = 0;
-                    gHud[HUD_BANANA_SPARKLE].u.step.timer--;
-                } else {
-                    gHud[HUD_BANANA_SPARKLE].frame++;
+    if (racer->playerIndex == -1
+        || ((gHudLayout <= 0 || gHudPages[gHudLayout][racer->playerIndex] == HUD_PAGE_BANANAS
+             || gHudLevel->raceType == RACE_BANANAS || gHudLevel->raceType == RACE_BATTLE)
+            && racer->finished == 0
+            && (gHudLayout <= 0 || racer->lap <= 0 || LAP_OF(racer, racer->lap) >= 180
+                || (gHudLevel->raceType & RACE_CHALLENGE)))) {
+        hudDraw(&gHud[HUD_BANANA_CROSS]);
+        count = racer->bananas;
+        frame = gHud[HUD_BANANA].frame;
+        if (gHud[HUD_BANANA].u.banana.pulse == 0 && racer->bananas != gHud[HUD_BANANA].u.banana.shown) {
+            gHud[HUD_BANANA].u.banana.pulse = 2;
+            gHud[HUD_BANANA].u.banana.shown = racer->bananas;
+        } else if (gHud[HUD_BANANA].u.banana.pulse) {
+            gHud[HUD_BANANA_SPARKLE].scale = 2.0f;
+            frame += updateRate * HUD_SWIFT;
+            if (frame < (gHud[HUD_BANANA].frame & 0xFF)) {
+                gHud[HUD_BANANA].u.banana.pulse--;
+                if (gHud[HUD_BANANA].u.banana.pulse == 0) {
+                    gHud[HUD_BANANA_SPARKLE].u.step.timer = 1;
+                    gHud[HUD_BANANA_SPARKLE].u.step.stage = SPARKLE_FRAMES;
+                    frame = 0;
+                    gHud[HUD_BANANA_SPARKLE].frame = 1;
                 }
             }
-            cameraSetFlatAspect(1);
-            hudDraw(&gHud[HUD_BANANA_SPARKLE]);
-            cameraSetFlatAspect(0);
         }
-    } else {
-        gHud[HUD_BANANA].frame = frame + 128;
-        spriteSetFrameDirect(0);
-        spriteSetMode(1);
-        cameraSetFlatAspect(1);
-        hudDraw(&gHud[HUD_BANANA]);
-        spriteSetMode(0);
-        cameraSetFlatAspect(0);
-        spriteSetFrameDirect(1);
-        gHud[HUD_BANANA].frame -= 128;
+        if (frame == 0) {
+            spriteSetMode(1);
+            cameraSetFlatAspect(1);
+            hudDraw(&gHud[HUD_BANANA_STILL]);
+            cameraSetFlatAspect(0);
+            spriteSetMode(0);
+            gHud[HUD_BANANA].frame = frame;
+            if (gHud[HUD_BANANA_SPARKLE].u.step.timer) {
+                gHud[HUD_BANANA_SPARKLE].u.step.stage -= updateRate;
+                if (gHud[HUD_BANANA_SPARKLE].u.step.stage < 0) {
+                    gHud[HUD_BANANA_SPARKLE].u.step.stage = SPARKLE_FRAMES;
+                    if (gHud[HUD_BANANA_SPARKLE].frame == SPARKLE_FRAMES) {
+                        gHud[HUD_BANANA_SPARKLE].frame = 0;
+                        gHud[HUD_BANANA_SPARKLE].u.step.timer--;
+                    } else {
+                        gHud[HUD_BANANA_SPARKLE].frame++;
+                    }
+                }
+                cameraSetFlatAspect(1);
+                hudDraw(&gHud[HUD_BANANA_SPARKLE]);
+                cameraSetFlatAspect(0);
+            }
+        } else {
+            gHud[HUD_BANANA].frame = frame + 128;
+            spriteSetFrameDirect(0);
+            spriteSetMode(1);
+            cameraSetFlatAspect(1);
+            hudDraw(&gHud[HUD_BANANA]);
+            spriteSetMode(0);
+            cameraSetFlatAspect(0);
+            spriteSetFrameDirect(1);
+            gHud[HUD_BANANA].frame -= 128;
+        }
+        if (count / 10) {
+            gHud[HUD_BANANA_DIGIT].frame = count / 10;
+            gHud[HUD_BANANA_DIGIT_2].frame = count % 10;
+            hudDraw(&gHud[HUD_BANANA_DIGIT_2]);
+        } else {
+            gHud[HUD_BANANA_DIGIT].frame = count % 10;
+        }
+        hudDraw(&gHud[HUD_BANANA_DIGIT]);
+        hudColour(255, 255, 255, 255);
     }
-    if (count / 10) {
-        gHud[HUD_BANANA_DIGIT].frame = count / 10;
-        gHud[HUD_BANANA_DIGIT_2].frame = count % 10;
-        hudDraw(&gHud[HUD_BANANA_DIGIT_2]);
-    } else {
-        gHud[HUD_BANANA_DIGIT].frame = count % 10;
-    }
-    hudDraw(&gHud[HUD_BANANA_DIGIT]);
-    hudColour(255, 255, 255, 255);
 }
 
 /* @implements 0x800A45F0 us hudDrawChallengeBananas

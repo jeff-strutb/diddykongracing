@@ -102,7 +102,7 @@ void cameraFlyOut(void) {
     gCameraFliesOut = 1;
 }
 
-/* @draft 0x8005A3D0 us racerCheckCode
+/* @implements 0x8005A3D0 us racerCheckCode
    WHAT IT DOES: finds out whether a function of the game was changed
    HOW: adds up its bytes; another sum makes every computer racer's head turn
    WAITS: no
@@ -110,17 +110,19 @@ void cameraFlyOut(void) {
 void racerCheckCode(void) {
     s32 i;
     s32 sum;
+    u8 *code;
 
     sum = 0;
+    code = (u8 *) &goldenBalloonUpdate;
     for (i = 0; i < gCodeCheckSize; i++) {
-        sum += ((u8 *) &goldenBalloonUpdate)[i];
+        sum += code[i];
     }
     if (sum != gCodeCheckSum) {
         gCodeCheckHeadTurn = 0x800;
     }
 }
 
-/* @draft 0x8005A424 us racerDriveIntoDoor
+/* @implements 0x8005A424 us racerDriveIntoDoor
    WHAT IT DOES: drives a player's racer through a door and changes the level
    HOW: steers along the door's direction at a slow speed, the camera beside it; once it is straight
    the screen fades, and when the time has run down the door's level is asked for
@@ -148,8 +150,7 @@ void racerDriveIntoDoor(Racer *racer, s32 updateRate) {
     gRacerCamera->trans.x += direction[0] * updateRate * 1.5;
     gRacerCamera->trans.z += direction[2] * updateRate * 1.5;
     if (gRacerStickX > 75) {
-        gRacerButtons |= BUTTON_A | BUTTON_B;
-        gRacerStickX = 75;
+        gRacerStickX = 75; gRacerButtons |= BUTTON_A | BUTTON_B;
     }
     if (gRacerStickX < -75) {
         gRacerStickX = -75;
@@ -177,7 +178,7 @@ void racerDriveIntoDoor(Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x8005A6F0 us racerUpdateComputer
+/* @implements 0x8005A6F0 us racerUpdateComputer
    WHAT IT DOES: everything a computer racer does in a frame
    HOW: with a player near, or for 30 frames after, its driver makes buttons and its vehicle's own
    update drives it; else it slides along the line; then its checkpoint and lap, bananas, shield,
@@ -186,23 +187,23 @@ void racerDriveIntoDoor(Racer *racer, s32 updateRate) {
    entry: the racer, frames twice; exit: the racer */
 void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     s32 n;                      /* a counter, how the checkpoint was passed, the head's turn */
-    Object *other;
+    Racer *other;
     s32 paused;
     s32 count;
     f32 oldX;
     f32 oldY;
     f32 oldZ;
     f32 oldDistance;
+    f32 step;
     f32 nearest;
     f32 dz;
     LevelHeader *level;
     Object *playerOne;
     Object *playerTwo;
-    Racer *otherRacer;
     s32 checkpoints;
     Object **racers;
     Checkpoint *point;
-    f32 step;
+    s8 *heights;                /* of the mark, by the character */
 
     gRacerPlayer = -1;
     paused = gameGetMode();
@@ -249,13 +250,12 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
         playerTwo = NULL;
         playerOne = NULL;
         for (n = 0; n < count; n++) {
-            other = racers[n];
-            otherRacer = other->data.racer;
-            if (otherRacer->playerIndex == 0) {
-                playerOne = other;
+            other = racers[n]->data.racer;
+            if (other->playerIndex == 0) {
+                playerOne = racers[n];
             }
-            if (otherRacer->playerIndex == 1) {
-                playerTwo = other;
+            if (other->playerIndex == 1) {
+                playerTwo = racers[n];
             }
         }
         if (playerOne != NULL) {
@@ -312,9 +312,9 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
             racerUpdateMagnet(obj, racer, updateRate);
         }
         if (racer->vehicle != 1) {
-            gRacerSurfaceCount = 0;
             racer->floatTime = 0;
             racer->waterDepth = 0.0f;
+            gRacerSurfaceCount = 0;
         } else {
             gRacerSurfaceCount = surfaceHeightsAt(obj->cell, obj->trans.x, obj->trans.z, &gRacerSurfaces);
         }
@@ -328,40 +328,29 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
         }
         switch (racer->vehicle) {
         case 0:
-            carUpdate(updateRate, updateRateF, obj, racer);
-            break;
+            carUpdate(updateRate, updateRateF, obj, racer); break;
         case 4:
-            racerUpdateLoop(updateRate, updateRateF, obj, racer);
-            break;
+            racerUpdateLoop(updateRate, updateRateF, obj, racer); break;
         case 1:
-            hoverUpdate(updateRate, updateRateF, obj, racer);
-            break;
+            hoverUpdate(updateRate, updateRateF, obj, racer); break;
         case 2:
-            planeUpdate(updateRate, updateRateF, obj, racer);
-            break;
+            planeUpdate(updateRate, updateRateF, obj, racer); break;
         case 3:
         case 10:
-            racerUpdateAsPlane(updateRate, updateRateF, obj, racer);
-            break;
+            racerUpdateAsPlane(updateRate, updateRateF, obj, racer); break;
         case 5:
-            bossClimbUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown);
-            break;
+            bossClimbUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown); break;
         case 6:
-            bossWallUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown);
-            break;
+            bossWallUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown); break;
         case 7:
         case 8:
-            bossHoverUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerStickX, &gRacerCountdown);
-            break;
+            bossHoverUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerStickX, &gRacerCountdown); break;
         case 11:
-            bossDropUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown);
-            break;
+            bossDropUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown); break;
         case 12:
-            bossDiveUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown);
-            break;
+            bossDiveUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown); break;
         case 13:
-            bossFinalUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown);
-            break;
+            bossFinalUpdate(updateRate, updateRateF, obj, racer, &gRacerButtons, &gRacerButtonsPressed, &gRacerCountdown); break;
         }
         if (paused != 1) {
             vehicleSoundUpdate(obj, gRacerButtonsPressed, gRacerButtons, updateRate);
@@ -475,7 +464,8 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
     gRacersBrake = 0;
     if (racer->positionArrow != NULL && gRacerCountdown == 0) {
         racer->positionArrow->trans.x = obj->trans.x;
-        racer->positionArrow->trans.y = ((s8 *) assetGet(0))[racer->characterId] + obj->trans.y;
+        heights = (s8 *) assetGet(0);
+        racer->positionArrow->trans.y = heights[racer->characterId] + obj->trans.y;
         racer->positionArrow->trans.z = obj->trans.z;
         racer->positionArrow->trans.scale = obj->cameraDistance / 265.0f;
         if (obj->cameraDistance < 1500.0) {
@@ -497,11 +487,11 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
    WAITS: no
    entry: the racer, frames twice; exit: its place, speed, checkpoint, lap and angles */
 void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
-    s32 i;
+    s32 i;                      /* a counter; before that the angle turned */
     s32 index;
     s32 count;
     s32 second;
-    s32 turn;                   /* the angle turned; later the first or second step along the curve */
+    s32 pass;                   /* the first or second step along the curve */
     f32 x[PATH_POINTS];
     f32 y[PATH_POINTS];
     f32 z[PATH_POINTS];
@@ -510,12 +500,12 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     f32 dz;
     f32 offsetX[PATH_POINTS];
     f32 offsetY[PATH_POINTS];
-    f32 speed;
+    f32 length;                 /* what brings a direction to its wanted length */
     f32 dirX;
     f32 dirY;
     f32 dirZ;
     f32 step;
-    f32 wanted;
+    f32 wanted;                 /* the speed it should have, then the speed it has */
     f32 t;
     Checkpoint *point;
     LevelHeader *level;
@@ -537,32 +527,32 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     if (racer->aiSpeed > dirZ) {
         racer->aiSpeed = dirZ;
     }
-    speed = sqrtf((racer->aiSpeed * 0.025 + 0.595) / 0.004);
+    wanted = sqrtf((racer->aiSpeed * 0.025 + 0.595) / 0.004);
     if (racer->boostTime != 0) {
-        speed = speed * 1.3;
+        wanted = wanted * 1.3;
     }
     if (racer->vehicle == 1) {
-        turn = (racer->pathYaw & 0xFFFF) - (racer->pathYawBefore & 0xFFFF);
-        WRAP_ANGLE(turn)
-        if (turn < 0) {
-            turn = -turn;
+        i = (racer->pathYaw & 0xFFFF) - (racer->pathYawBefore & 0xFFFF);
+        WRAP_ANGLE(i)
+        if (i < 0) {
+            i = -i;
         }
-        turn -= 200;
-        if (turn < 0) {
-            turn = 0;
+        i -= 200;
+        if (i < 0) {
+            i = 0;
         }
-        dirZ = (f32) turn / 150.0;
-        speed -= dirZ;
-        if (speed < 2.0) {
-            speed = 2.0f;
+        dirZ = (f32) i / 150.0;
+        wanted -= dirZ;
+        if (wanted < 2.0) {
+            wanted = 2.0f;
         }
-        if (racer->forwardSpeed < -speed) {
-            racer->forwardSpeed = -speed;
+        if (racer->forwardSpeed < -wanted) {
+            racer->forwardSpeed = -wanted;
         } else {
-            racer->forwardSpeed += (-speed - racer->forwardSpeed) * 0.125;
+            racer->forwardSpeed += (-wanted - racer->forwardSpeed) * 0.125;
         }
     } else {
-        racer->forwardSpeed += (-speed - racer->forwardSpeed) * 0.25;
+        racer->forwardSpeed += (-wanted - racer->forwardSpeed) * 0.25;
     }
     index = racer->nextCheckpoint - 2;
     if (index < 0) {
@@ -594,7 +584,7 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     if (racer->pathStep == 0.0) {
         racer->pathStep = 0.01f;
     }
-    for (turn = 0; turn < 2; turn++) {
+    for (pass = 0; pass < 2; pass++) {
         t = 1.0 - racer->wayLeft + racer->pathStep * updateRateF;
         if (t >= 1.0) {
             second = 1;
@@ -606,14 +596,14 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
         dx -= racer->pathX;
         dy -= racer->pathY;
         dz -= racer->pathZ;
-        if (turn == 0) {
+        if (pass == 0) {
             second = 0;
             step = sqrtf(dx * dx + dy * dy + dz * dz) / updateRateF;
             if (step != 0.0f) {
                 racer->pathStep *= wanted / step;
             } else {
                 racer->pathStep += 0.01;
-                turn = -1;
+                pass = -1;
             }
         }
     }
@@ -625,9 +615,9 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     dz = racer->pathZ - obj->trans.z;
     step = sqrtf(dx * dx + dz * dz) / updateRateF;
     if (step > 35.0) {
-        speed = 35.0 / step;
-        dx *= speed;
-        dz *= speed;
+        length = 35.0 / step;
+        dx *= length;
+        dz *= length;
     }
     racer->wayLeft = 1.0 - t;
     if (second != 0) {
@@ -652,13 +642,13 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     } else {
         racer->boostTime = 0;
     }
-    racer->pathSide = (offsetX[2] - offsetX[1]) * t + offsetX[1];
-    racer->pathHeight = (offsetY[2] - offsetY[1]) * t + offsetY[1];
-    speed = sqrtf(dirX * dirX + dirZ * dirZ);
-    if (speed != 0.0f) {
-        dirX /= speed;
-        dirY /= speed;
-        dirZ /= speed;
+    racer->pathSide = offsetX[1] + (offsetX[2] - offsetX[1]) * t;
+    racer->pathHeight = offsetY[1] + (offsetY[2] - offsetY[1]) * t;
+    length = sqrtf(dirX * dirX + dirZ * dirZ);
+    if (length != 0.0f) {
+        dirX /= length;
+        dirY /= length;
+        dirZ /= length;
         racer->heading = mathAtan2f(dirX, dirZ) - 0x8000;
         obj->trans.yaw = racer->heading;
         obj->trans.pitch = mathAtan2f(dirY, 1.0f);

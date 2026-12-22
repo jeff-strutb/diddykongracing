@@ -5,6 +5,7 @@
 #define ROM_TEXTS 8
 #define TEXT_SPACE 4096
 
+GameState *gMenuSaves[4];               /* the three save files, then one to load a pak's into */
 extern s32 *gMenuTextTable;             /* how many texts, then where each language's starts */
 extern s32 gMenuSkipFade;
 extern s32 gMenuFrames;                 /* counts for the blinking text */
@@ -12,40 +13,39 @@ extern u16 *gCodeTable;
 extern s32 gCodeCount;
 extern s32 gMenuUnused;
 extern s8 gMenuUnusedByte;
-extern s32 gMenuVoices[2];
-extern s32 gMenuVoicesLast[2];
+void *gMenuVoices[4];                   /* handles of sounds; defined here, so its words share a lui */
 extern s32 gMenuUnusedValue;
 
-/* the screens' own text lists, filled in from gMenuText */
-extern char *gAudioModes[3];
-extern char *gMusicTestText;
-extern MenuLine gAudioLines[7];
-extern char *gMagicCodesLines[4];
-extern MenuElement gPostRaceTimes[];
-extern MenuElement gPostRaceOrder[];
-extern MenuElement gPostRaceRecords[];
-extern char *gOptionsLines[7];
-extern char *gFileEmptyNames[3];
-extern char *gMessagePakMissing[];
-extern char *gMessagePakCorrupt[];
-extern char *gMessagePakDamaged[];
-extern char *gMessagePakFull[];
-extern char *gMessagePakChanged[];
-extern char *gMessageGhostsFull[];
-extern char *gMessagePakTryAgain[];
-extern char *gMessageRumbleFound[];
-extern char *gMessageInsertRumble[];
-extern char *gMessageSecondAdventure[];
-extern char *gTitleLines[3];
-extern MenuElement gGameSelectTwo[];
-extern MenuElement gGameSelectThree[];
-extern char *gGhostMessageBadPak[5];
-extern char *gGhostMessagePakFull[5];
-extern char *gGhostMessageNoPak[5];
-extern char *gGhostMessageCorrupt[6];
-extern char *gGhostMessageInsertPak[4];
-extern char *gGhostMessageInsertRumble[4];
-extern MenuElement gCautionElements[];
+/* the screens' own text lists, filled in from gMenuText; defined here, so that a list has one address */
+char *gAudioModes[3];
+char *gMusicTestText;
+MenuLine gAudioLines[7];
+char *gMagicCodesLines[4];
+MenuElement gPostRaceTimes[8];
+MenuElement gPostRaceOrder[11];
+MenuElement gPostRaceRecords[9];
+char *gOptionsLines[7];
+char *gFileEmptyNames[3];
+char *gMessagePakMissing[6];
+char *gMessagePakCorrupt[6];
+char *gMessagePakDamaged[6];
+char *gMessagePakFull[5];
+char *gMessagePakChanged[7];
+char *gMessageGhostsFull[6];
+char *gMessagePakTryAgain[6];
+char *gMessageRumbleFound[6];
+char *gMessageInsertRumble[6];
+char *gMessageSecondAdventure[10];
+char *gTitleLines[3];
+MenuElement gGameSelectTwo[7];
+MenuElement gGameSelectThree[9];
+char *gGhostMessageBadPak[5];
+char *gGhostMessagePakFull[5];
+char *gGhostMessageNoPak[5];
+char *gGhostMessageCorrupt[6];
+char *gGhostMessageInsertPak[4];
+char *gGhostMessageInsertRumble[4];
+MenuElement gCautionElements[14];
 
 void magicCodesInit(void);
 s32 magicCodesLoop(s32 updateRate);
@@ -76,13 +76,14 @@ s32 cutsceneMenuLoop(s32 updateRate);
 void creditsInit(void);
 s32 creditsLoop(s32 updateRate);
 
-/* @draft 0x8007F900 us menuLoadText
+/* @implements 0x8007F900 us menuLoadText
    WHAT IT DOES: reads every text of a language into gMenuText and gives the screens' lists theirs
    HOW: the file starts with an offset for each text, -1 for one the language has not
    WAITS: for the ROM
    entry: the language as menuLanguage gives it: 0 English; exit: gMenuText and the lists */
 void menuLoadText(s32 language) {
     s32 i;
+    char **texts;
     s32 start;                  /* first the language's place in the table */
     s32 size;
 
@@ -115,124 +116,125 @@ void menuLoadText(s32 language) {
                 gMenuText[i] = (char *) ((s32) gMenuText[i] + (s32) gMenuText);
             }
         }
-        gAudioModes[0] = gMenuText[0];
-        gAudioModes[1] = gMenuText[1];
-        gAudioModes[2] = gMenuText[2];
-        gAudioLines[1].text = gMenuText[3];
-        gAudioLines[2].text = gMenuText[4];
-        gAudioLines[3].text = gMenuText[5];
-        gAudioLines[4].text = gMenuText[6];
-        gAudioLines[5].text = gMenuText[6];
-        gMusicTestText = gMenuText[7];
-        gMagicCodesLines[0] = gMenuText[14];
-        gMagicCodesLines[1] = gMenuText[15];
-        gMagicCodesLines[2] = gMenuText[16];
-        gMagicCodesLines[3] = gMenuText[5];
-        gPostRaceTimes[1].content.text = gMenuText[29];
-        gPostRaceTimes[2].content.text = gMenuText[30];
-        gPostRaceOrder[8].content.text = gMenuText[31];
-        gPostRaceOrder[9].content.text = gMenuText[31];
-        gPostRaceRecords[0].content.text = gMenuText[32];
-        gPostRaceRecords[1].content.text = gMenuText[32];
-        gPostRaceRecords[2].content.text = gMenuText[9];
-        gPostRaceRecords[5].content.text = gMenuText[10];
-        gOptionsLines[0] = gMenuText[34];
+        texts = gMenuText;
+        gAudioModes[0] = texts[0];
+        gAudioModes[1] = texts[1];
+        gAudioModes[2] = texts[2];
+        gAudioLines[1].text = texts[3];
+        gAudioLines[2].text = texts[4];
+        gAudioLines[3].text = texts[5];
+        gAudioLines[4].text = texts[6];
+        gAudioLines[5].text = texts[6];
+        gMusicTestText = texts[7];
+        gMagicCodesLines[0] = texts[14];
+        gMagicCodesLines[1] = texts[15];
+        gMagicCodesLines[2] = texts[16];
+        gMagicCodesLines[3] = texts[5];
+        gPostRaceTimes[1].content.text = texts[29];
+        gPostRaceTimes[2].content.text = texts[30];
+        gPostRaceOrder[8].content.text = texts[31];
+        gPostRaceOrder[9].content.text = texts[31];
+        gPostRaceRecords[0].content.text = texts[32];
+        gPostRaceRecords[1].content.text = texts[32];
+        gPostRaceRecords[2].content.text = texts[9];
+        gPostRaceRecords[5].content.text = texts[10];
+        gOptionsLines[0] = texts[34];
         if (gMenuSettings & SETTING_SUBTITLES) {
-            gOptionsLines[1] = gMenuText[182];
+            gOptionsLines[1] = texts[182];
         } else {
-            gOptionsLines[1] = gMenuText[183];
+            gOptionsLines[1] = texts[183];
         }
-        gOptionsLines[2] = gMenuText[6];
-        gOptionsLines[3] = gMenuText[165];
-        gOptionsLines[4] = gMenuText[17];
-        gOptionsLines[5] = gMenuText[5];
-        gFileEmptyNames[0] = gMenuText[72];
-        gFileEmptyNames[1] = gMenuText[73];
-        gFileEmptyNames[2] = gMenuText[74];
-        gMessagePakMissing[0] = gMenuText[90];
-        gMessagePakMissing[1] = gMenuText[91];
-        gMessagePakMissing[3] = gMenuText[85];
-        gMessagePakCorrupt[0] = gMenuText[90];
-        gMessagePakCorrupt[1] = gMenuText[93];
-        gMessagePakCorrupt[3] = gMenuText[94];
-        gMessagePakCorrupt[4] = gMenuText[85];
-        gMessagePakDamaged[0] = gMenuText[90];
-        gMessagePakDamaged[1] = gMenuText[95];
-        gMessagePakDamaged[3] = gMenuText[96];
-        gMessagePakDamaged[4] = gMenuText[85];
-        gMessagePakFull[0] = gMenuText[90];
-        gMessagePakFull[1] = gMenuText[97];
-        gMessagePakFull[3] = gMenuText[98];
-        gMessagePakChanged[0] = gMenuText[90];
-        gMessagePakChanged[1] = gMenuText[99];
-        gMessagePakChanged[2] = gMenuText[100];
-        gMessagePakChanged[4] = gMenuText[85];
-        gMessageGhostsFull[0] = gMenuText[90];
-        gMessageGhostsFull[1] = gMenuText[102];
-        gMessageGhostsFull[2] = gMenuText[103];
-        gMessageGhostsFull[4] = gMenuText[98];
-        gMessagePakTryAgain[0] = gMenuText[90];
-        gMessagePakTryAgain[1] = gMenuText[184];
-        gMessagePakTryAgain[3] = gMenuText[23];
-        gMessagePakTryAgain[4] = gMenuText[85];
-        gMessageRumbleFound[0] = gMenuText[153];
-        gMessageRumbleFound[1] = gMenuText[154];
-        gMessageRumbleFound[2] = gMenuText[155];
-        gMessageRumbleFound[4] = gMenuText[98];
-        gMessageInsertRumble[0] = gMenuText[156];
-        gMessageInsertRumble[1] = gMenuText[157];
-        gMessageInsertRumble[2] = gMenuText[158];
-        gMessageInsertRumble[4] = gMenuText[98];
-        gMessageSecondAdventure[0] = gMenuText[104];
-        gMessageSecondAdventure[1] = gMenuText[105];
-        gMessageSecondAdventure[2] = gMenuText[106];
-        gMessageSecondAdventure[3] = gMenuText[107];
-        gMessageSecondAdventure[4] = gMenuText[108];
-        gMessageSecondAdventure[5] = gMenuText[109];
-        gMessageSecondAdventure[7] = gMenuText[98];
-        gTitleLines[0] = gMenuText[137];
-        gTitleLines[1] = gMenuText[36];
-        gGameSelectTwo[0].content.text = gMenuText[76];
-        gGameSelectTwo[1].content.text = gMenuText[76];
-        gGameSelectTwo[3].content.text = gMenuText[142];
-        gGameSelectTwo[5].content.text = gMenuText[144];
-        gGameSelectThree[0].content.text = gMenuText[76];
-        gGameSelectThree[1].content.text = gMenuText[76];
-        gGameSelectThree[3].content.text = gMenuText[142];
-        gGameSelectThree[5].content.text = gMenuText[143];
-        gGameSelectThree[7].content.text = gMenuText[144];
-        gGhostMessageBadPak[0] = gMenuText[69];
-        gGhostMessagePakFull[0] = gMenuText[68];
-        gGhostMessageNoPak[0] = gMenuText[67];
-        gGhostMessageCorrupt[0] = gMenuText[184];
+        gOptionsLines[2] = texts[6];
+        gOptionsLines[3] = texts[165];
+        gOptionsLines[4] = texts[17];
+        gOptionsLines[5] = texts[5];
+        gFileEmptyNames[0] = texts[72];
+        gFileEmptyNames[1] = texts[73];
+        gFileEmptyNames[2] = texts[74];
+        gMessagePakMissing[0] = texts[90];
+        gMessagePakMissing[1] = texts[91];
+        gMessagePakMissing[3] = texts[85];
+        gMessagePakCorrupt[0] = texts[90];
+        gMessagePakCorrupt[1] = texts[93];
+        gMessagePakCorrupt[3] = texts[94];
+        gMessagePakCorrupt[4] = texts[85];
+        gMessagePakDamaged[0] = texts[90];
+        gMessagePakDamaged[1] = texts[95];
+        gMessagePakDamaged[3] = texts[96];
+        gMessagePakDamaged[4] = texts[85];
+        gMessagePakFull[0] = texts[90];
+        gMessagePakFull[1] = texts[97];
+        gMessagePakFull[3] = texts[98];
+        gMessagePakChanged[0] = texts[90];
+        gMessagePakChanged[1] = texts[99];
+        gMessagePakChanged[2] = texts[100];
+        gMessagePakChanged[4] = texts[85];
+        gMessageGhostsFull[0] = texts[90];
+        gMessageGhostsFull[1] = texts[102];
+        gMessageGhostsFull[2] = texts[103];
+        gMessageGhostsFull[4] = texts[98];
+        gMessagePakTryAgain[0] = texts[90];
+        gMessagePakTryAgain[1] = texts[184];
+        gMessagePakTryAgain[3] = texts[23];
+        gMessagePakTryAgain[4] = texts[85];
+        gMessageRumbleFound[0] = texts[153];
+        gMessageRumbleFound[1] = texts[154];
+        gMessageRumbleFound[2] = texts[155];
+        gMessageRumbleFound[4] = texts[98];
+        gMessageInsertRumble[0] = texts[156];
+        gMessageInsertRumble[1] = texts[157];
+        gMessageInsertRumble[2] = texts[158];
+        gMessageInsertRumble[4] = texts[98];
+        gMessageSecondAdventure[0] = texts[104];
+        gMessageSecondAdventure[1] = texts[105];
+        gMessageSecondAdventure[2] = texts[106];
+        gMessageSecondAdventure[3] = texts[107];
+        gMessageSecondAdventure[4] = texts[108];
+        gMessageSecondAdventure[5] = texts[109];
+        gMessageSecondAdventure[7] = texts[98];
+        gTitleLines[0] = texts[137];
+        gTitleLines[1] = texts[36];
+        gGameSelectTwo[0].content.text = texts[76];
+        gGameSelectTwo[1].content.text = texts[76];
+        gGameSelectTwo[3].content.text = texts[142];
+        gGameSelectTwo[5].content.text = texts[144];
+        gGameSelectThree[0].content.text = texts[76];
+        gGameSelectThree[1].content.text = texts[76];
+        gGameSelectThree[3].content.text = texts[142];
+        gGameSelectThree[5].content.text = texts[143];
+        gGameSelectThree[7].content.text = texts[144];
+        gGhostMessageBadPak[0] = texts[69];
+        gGhostMessagePakFull[0] = texts[68];
+        gGhostMessageNoPak[0] = texts[67];
+        gGhostMessageCorrupt[0] = texts[184];
         gGhostMessageCorrupt[4] = NULL;
         gGhostMessageCorrupt[5] = NULL;
         for (i = 0; i < 3; i++) {
-            gGhostMessageBadPak[i + 1] = gMenuText[i + 177];
-            gGhostMessagePakFull[i + 1] = gMenuText[i + 177];
-            gGhostMessageNoPak[i + 1] = gMenuText[i + 177];
-            gGhostMessageCorrupt[i + 1] = gMenuText[i + 177];
+            gGhostMessageBadPak[i + 1] = texts[i + 177];
+            gGhostMessagePakFull[i + 1] = texts[i + 177];
+            gGhostMessageNoPak[i + 1] = texts[i + 177];
+            gGhostMessageCorrupt[i + 1] = texts[i + 177];
         }
         i = 0;
         while (gGhostMessageCorrupt[i] != NULL) {
             i++;
         }
-        gGhostMessageCorrupt[i] = gMenuText[185];
-        gGhostMessageInsertPak[0] = gMenuText[159];
-        gGhostMessageInsertPak[1] = gMenuText[160];
-        gGhostMessageInsertPak[2] = gMenuText[162];
-        gGhostMessageInsertRumble[0] = gMenuText[159];
-        gGhostMessageInsertRumble[1] = gMenuText[161];
-        gGhostMessageInsertRumble[2] = gMenuText[162];
-        gCautionElements[0].content.text = gMenuText[152];
-        gCautionElements[1].content.text = gMenuText[152];
+        gGhostMessageCorrupt[i] = texts[185];
+        gGhostMessageInsertPak[0] = texts[159];
+        gGhostMessageInsertPak[1] = texts[160];
+        gGhostMessageInsertPak[2] = texts[162];
+        gGhostMessageInsertRumble[0] = texts[159];
+        gGhostMessageInsertRumble[1] = texts[161];
+        gGhostMessageInsertRumble[2] = texts[162];
+        gCautionElements[0].content.text = texts[152];
+        gCautionElements[1].content.text = texts[152];
         for (i = 0; i < 11; i++) {
-            gCautionElements[i + 2].content.text = gMenuText[i + 166];
+            gCautionElements[i + 2].content.text = texts[i + 166];
         }
     }
 }
 
-/* @draft 0x80081218 us menuInit
+/* @implements 0x80081218 us menuInit
    WHAT IT DOES: once at the start of the program, makes what the menus keep all the time
    HOW: four save states in one allocation, each followed by its level flags and balloon counts
    WAITS: for the ROM
@@ -242,24 +244,26 @@ void menuInit(void) {
     s32 worlds;
     s32 i;
     s32 flagsSize;
+    s32 j;
     s32 size;
+    s32 offset;
 
     levelGetCounts(&levels, &worlds);
     flagsSize = levels * sizeof(s32);
     size = (flagsSize + worlds * sizeof(s16) + sizeof(GameState) + 3) & ~3;
     gMenuSaves[0] = memAllocSafe(size * 4, 0xFFFFFFFF);
+    offset = 0;
     for (i = 0; i < 4; i++) {
-        gMenuSaves[i] = (GameState *) ((u8 *) gMenuSaves[0] + i * size);
+        gMenuSaves[i] = (GameState *) ((u8 *) gMenuSaves[0] + offset);
         gMenuSaves[i]->courseFlags = (s32 *) ((u8 *) gMenuSaves[i] + sizeof(GameState));
         gMenuSaves[i]->balloons = (s16 *) ((u8 *) gMenuSaves[i]->courseFlags + flagsSize);
+        offset += size;
     }
     gCodeTable = assetGet(65);
     gCodeCount = gCodeTable[0];
     gMenuText = memAllocSafe(TEXT_SPACE, 0xFFFFFFFF);
     menuLoadText(0);
-    for (i = 0; i < MENU_TEXTURES; i++) {
-        gMenuTextures[i] = NULL;
-    }
+    for (j = 0; j < MENU_TEXTURES; j++) { gMenuTextures[j] = NULL; }
 }
 
 /* @implements 0x800813C0 us menuSkipTitleFade
@@ -271,22 +275,21 @@ void menuSkipTitleFade(void) {
     gMenuSkipFade = TRUE;
 }
 
-/* @draft 0x800813D0 us menuOpen
+/* @implements 0x800813D0 us menuOpen
    WHAT IT DOES: opens a menu
    HOW: clears the state every menu uses, then calls the menu's own start
    WAITS: as the menu does
    entry: the menu's number; exit: gMenuId */
 void menuOpen(s32 menu) {
+    s32 i;
+
     gMenuId = menu;
     menuInputStart();
     gMenuIgnoreInput = TRUE;
     gMenuBlink = 0;
     gMenuUnused = 0;
     gMenuUnusedByte = 0;
-    gMenuVoices[0] = 0;
-    gMenuVoices[1] = 0;
-    gMenuVoicesLast[0] = 0;
-    gMenuVoicesLast[1] = 0;
+    for (i = 0; i < 4; i++) { gMenuVoices[i] = NULL; }
     musicStop();
     switch (gMenuId) {
         case MENU_LOGOS:

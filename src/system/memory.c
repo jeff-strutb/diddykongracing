@@ -2,6 +2,7 @@
  * inside it can be made for one user. Freed memory can wait a few frames before it is given back.
  */
 #include "game.h"
+#include "testprint.h"
 
 #define SLOT_FREE 0
 #define SLOT_USED 1
@@ -11,6 +12,7 @@
 #define MAIN_POOL_SLOTS 1600
 #define RAM_END 0x80400000
 #define COLOURS 64
+#define PENDING_FREES 256
 
 typedef struct {
     u8 *data;                   /* 0x00 */
@@ -36,7 +38,7 @@ typedef struct {
 
 extern MemoryPool gMemoryPools[4];
 extern s32 gMemoryPoolCount;            /* the last pool's index */
-extern PendingFree gPendingFrees[256];
+extern PendingFree gPendingFrees[PENDING_FREES];
 extern s32 gPendingFreeCount;
 extern s32 gFreeDelay;                  /* frames freed memory waits; 0 frees at once */
 extern u8 gBssEnd[];                 /* the end of the program's own data */
@@ -70,48 +72,49 @@ void memInit(void) {
     gPendingFreeCount = 0;
 }
 
-/* @draft 0x80070B78 us memNewSubPool
+/* @implements 0x80070B78 us memNewSubPool
    WHAT IT DOES: makes a region of its own inside the main one
    HOW: allocates the data size and the slot table together
    WAITS: no
    entry: bytes, slots; exit: the region's slot table */
 MemorySlot *memNewSubPool(s32 bytes, s32 slots) {
     s32 size;
-    s32 unused[2];
+    MemorySlot *data;
+    s32 unused;
     s32 mask;
     MemorySlot *pool;
 
     mask = interruptsOff();
     size = bytes + slots * sizeof(MemorySlot);
-    pool = memNewPool((MemorySlot *) memAllocSafe(size, 0xFFFFFFFF), size, slots);
+    data = memAllocSafe(size, 0xFFFFFFFF);
+    pool = memNewPool(data, size, slots);
     interruptsRestore(mask);
     return pool;
 }
 
-/* @draft 0x80070BE4 us memNewPool
+/* @implements 0x80070BE4 us memNewPool
    WHAT IT DOES: sets up a region: its slot table first, then one free slot over all the rest
    HOW: numbers every slot, then rounds the data's start up to 16 bytes
    WAITS: no
    entry: the memory, its size, how many slots; exit: the slot table */
 MemorySlot *memNewPool(MemorySlot *slots, s32 size, s32 count) {
-    MemoryPool *pool;
-    MemorySlot *slot;
     s32 i;
+    s32 pool;
+    MemorySlot *slot;
     s32 tableSize;
 
-    gMemoryPoolCount++;
-    pool = &gMemoryPools[gMemoryPoolCount];
-    pool->maxSlots = count;
-    pool->curSlots = 0;
-    pool->slots = slots;
-    pool->size = size;
+    tableSize = count * sizeof(MemorySlot);
+    pool = ++gMemoryPoolCount;
+    gMemoryPools[pool].maxSlots = count;
+    gMemoryPools[pool].curSlots = 0;
+    gMemoryPools[pool].slots = slots;
+    gMemoryPools[pool].size = size;
     slot = slots;
-    for (i = 0; i < pool->maxSlots; i++) {
+    for (i = 0; i < gMemoryPools[pool].maxSlots; i++) {
         slot->index = i;
         slot++;
     }
-    tableSize = count * sizeof(MemorySlot);
-    slot = pool->slots;
+    slot = gMemoryPools[pool].slots;
     slots = (MemorySlot *) ((u8 *) slots + tableSize);
     if ((s32) slots & 0xF) {
         slot->data = (u8 *) (((s32) slots & ~0xF) + 0x10);
@@ -122,8 +125,8 @@ MemorySlot *memNewPool(MemorySlot *slots, s32 size, s32 count) {
     slot->flags = SLOT_FREE;
     slot->prev = NO_SLOT;
     slot->next = NO_SLOT;
-    pool->curSlots++;
-    return pool->slots;
+    gMemoryPools[pool].curSlots++;
+    return gMemoryPools[pool].slots;
 }
 
 /* @implements 0x80070C9C us memAllocSafe
@@ -153,7 +156,7 @@ void *memAlloc(s32 size, u32 colour) {
     return memPoolAlloc(0, size, colour);
 }
 
-/* @draft 0x80070D3C us memPoolAlloc
+/* @implements 0x80070D3C us memPoolAlloc
    WHAT IT DOES: allocates from a region the smallest free slot that is large enough
    HOW: sizes round up to 16; walks the slots in address order with interrupts off
    WAITS: no
@@ -167,7 +170,11 @@ void *memPoolAlloc(s32 pool, s32 size, u32 colour) {
     s32 mask;
 
     mask = interruptsOff();
+    if (size == 0) {
+        testPrint("*** mmAlloc: size = 0 ***\n");
+    }
     if (gMemoryPools[pool].curSlots + 1 == gMemoryPools[pool].maxSlots) {
+        testPrint("*** mm Error *** ---> No more slots available.\n");
         interruptsRestore(mask);
         return NULL;
     }
@@ -194,6 +201,7 @@ void *memPoolAlloc(s32 pool, s32 size, u32 colour) {
         return (best + slots)->data;
     }
     interruptsRestore(mask);
+    testPrint("\n*** mm Error *** ---> No suitble block found for allocation.\n");
     return NULL;
 }
 
@@ -225,7 +233,11 @@ void *memAllocAt(s32 size, u8 *address, u32 colour) {
     s32 mask;
 
     mask = interruptsOff();
+    if (size == 0) {
+        testPrint("*** mmAllocAtAddr: size = 0 ***\n");
+    }
     if (gMemoryPools[0].curSlots + 1 == gMemoryPools[0].maxSlots) {
+        testPrint("\n*** mm Error *** ---> No more slots available.\n");
         interruptsRestore(mask);
         return NULL;
     }
@@ -253,6 +265,7 @@ void *memAllocAt(s32 size, u8 *address, u32 colour) {
         i = slot->next;
     } while (i != NO_SLOT);
     interruptsRestore(mask);
+    testPrint("\n*** mm Error *** ---> Can't allocate memory at desired address.\n");
     return NULL;
 }
 
@@ -332,11 +345,14 @@ void memFreeNow(void *data) {
         if (data == (next + slots)->data) {
             if ((next + slots)->flags == SLOT_USED || (next + slots)->flags == SLOT_SAFE) {
                 memReleaseSlot(pool, next);
+            } else {
+                testPrint("\n*** mm Error *** ---> Can't free ram at this location: %x\n", data);
             }
-            break;
+            return;
         }
         next = (next + slots)->next;
     } while (next != NO_SLOT);
+    testPrint("\n*** mm Error *** ---> No match found for mmFree.\n");
 }
 
 /* @implements 0x80071314 us memFreeAll
@@ -363,6 +379,7 @@ void memFreeAll(void) {
                 if (gMemoryPools[i].curSlots == 1) {
                     memReleaseSlot(i, next);
                 } else {
+                    testPrint("*** Slots still in use in region ***\n");
                     interruptsRestore(mask);
                     return;
                 }
@@ -382,6 +399,9 @@ void memFreeLater(void *data) {
     gPendingFrees[gPendingFreeCount].data = data;
     gPendingFrees[gPendingFreeCount].framesLeft = gFreeDelay;
     gPendingFreeCount++;
+    if (gPendingFreeCount >= PENDING_FREES) {
+        testPrint("\n*** mm Error *** ---> stbf stack too deep!\n");
+    }
 }
 
 /* @implements 0x80071478 us memLock
@@ -410,6 +430,7 @@ s32 memLock(void *data) {
         next = (next + slots)->next;
     } while (next != NO_SLOT);
     interruptsRestore(mask);
+    testPrint("\n*** mm Error *** ---> Can't fix the specified block.\n");
     return FALSE;
 }
 
@@ -439,6 +460,7 @@ s32 memUnlock(void *data) {
         next = (next + slots)->next;
     } while (next != NO_SLOT);
     interruptsRestore(mask);
+    testPrint("\n*** mm Error *** ---> Can't unfix the specified block.\n");
     return FALSE;
 }
 
@@ -460,7 +482,7 @@ s32 memPoolOf(u8 *address) {
     return i;
 }
 
-/* @draft 0x8007164C us memReleaseSlot
+/* @implements 0x8007164C us memReleaseSlot
    WHAT IT DOES: makes a slot free and joins it with free neighbours
    HOW: a slot joined into another goes back to the unused ones past curSlots
    WAITS: no
@@ -468,22 +490,20 @@ s32 memPoolOf(u8 *address) {
 void memReleaseSlot(s32 poolIndex, s32 slotIndex) {
     MemorySlot *slots;
     s32 next;
-    MemorySlot *slot;
     MemorySlot *other;
     s32 prev;
     s32 after;
 
     slots = gMemoryPools[poolIndex].slots;
-    slot = &slots[slotIndex];
-    next = slot->next;
-    prev = slot->prev;
-    slot->flags = SLOT_FREE;
+    next = (slotIndex + slots)->next;
+    prev = (slotIndex + slots)->prev;
+    (slotIndex + slots)->flags = SLOT_FREE;
     if (next != NO_SLOT) {
         other = &slots[next];
         if (other->flags == SLOT_FREE) {
-            slot->size += other->size;
+            (slotIndex + slots)->size += other->size;
             after = other->next;
-            slot->next = after;
+            (slotIndex + slots)->next = after;
             if (after != NO_SLOT) {
                 slots[after].prev = slotIndex;
             }
@@ -494,8 +514,8 @@ void memReleaseSlot(s32 poolIndex, s32 slotIndex) {
     if (prev != NO_SLOT) {
         other = &slots[prev];
         if (other->flags == SLOT_FREE) {
-            other->size += slot->size;
-            after = slot->next;
+            other->size += (slotIndex + slots)->size;
+            after = (slotIndex + slots)->next;
             other->next = after;
             if (after != NO_SLOT) {
                 slots[after].prev = prev;
@@ -601,37 +621,42 @@ void memCountColours(void) {
     s32 counts[COLOURS];
     s32 i;
     s32 j;
-    s32 k;
-    s32 n;                              /* slots that found no room, then the colours */
+    s32 n;
+    s32 lost;                           /* slots that found no room */
     s32 next;
+    u32 colour;
     MemorySlot *slot;
-    MemorySlot *slots;
 
-    n = 0;
-    for (k = 0; k < COLOURS; k++) {
-        colours[k] = 0;
-        counts[k] = 0;
+    lost = 0;
+    for (n = 0; n < COLOURS; n++) {
+        colours[n] = 0;
+        counts[n] = 0;
     }
     for (i = 0; i < gMemoryPoolCount; i++) {
-        slots = gMemoryPools[i].slots;
-        slot = slots;
+        slot = gMemoryPools[i].slots;
         do {
             if (slot->flags != SLOT_FREE && slot->colour != 0) {
-                for (j = 0; j < COLOURS && slot->colour != colours[j] && colours[j] != 0; j++) {}
+                colour = slot->colour;
+                for (j = 0; j < COLOURS && colour != colours[j] && colours[j] != 0; j++) {}
                 if (j < COLOURS) {
-                    colours[j] = slot->colour;
+                    colours[j] = colour;
                     counts[j]++;
                 } else {
-                    n++;
+                    lost++;
                 }
             }
             next = slot->next;
             if (next != NO_SLOT) {
-                slot = slots + next;
+                slot = &gMemoryPools[i].slots[slot->next];
             }
         } while (next != NO_SLOT);
     }
-    for (n = 0; colours[n] != 0 && n < COLOURS; n++) {}
+    for (n = 0; colours[n] != 0 && n < COLOURS; n++) {
+        testPrint("Colour %x >> %d\n", colours[n], counts[n]);
+    }
+    if (lost != 0) {
+        testPrint("Unable to record %d slots, colours overflowed table.\n", lost);
+    }
 }
 
 /* @implements 0x80071A24 us memCountColour
@@ -661,15 +686,15 @@ s32 memCountColour(u32 colour) {
    WAITS: no
    entry: nothing; exit: nothing (unreached) */
 void memCountNamedColours(void) {
-    memCountColour(0xFF0000FF);
-    memCountColour(0x00FF00FF);
-    memCountColour(0x0000FFFF);
-    memCountColour(0xFFFF00FF);
-    memCountColour(0xFF00FFFF);
-    memCountColour(0x00FFFFFF);
-    memCountColour(0xFFFFFFFF);
-    memCountColour(0x7F7F7FFF);
-    memCountColour(0xFF7F7FFF);
+    testPrint("RED %d\n", memCountColour(0xFF0000FF));
+    testPrint("GREEN %d\n", memCountColour(0x00FF00FF));
+    testPrint("BLUE %d\n", memCountColour(0x0000FFFF));
+    testPrint("YELLOW %d\n", memCountColour(0xFFFF00FF));
+    testPrint("MAGENTA %d\n", memCountColour(0xFF00FFFF));
+    testPrint("CYAN %d\n", memCountColour(0x00FFFFFF));
+    testPrint("WHITE %d\n", memCountColour(0xFFFFFFFF));
+    testPrint("GREY %d\n", memCountColour(0x7F7F7FFF));
+    testPrint("ORANGE %d\n\n", memCountColour(0xFF7F7FFF));
 }
 
 /* @implements 0x80071B54 us memPrintColours
@@ -690,7 +715,7 @@ void memPrintColours(void) {
     printText("ORANGE %d\n\n", memCountColour(0xFF7F7FFF));
 }
 
-/* @draft 0x80071C74 us memWalkSlots
+/* @implements 0x80071C74 us memWalkSlots
    WHAT IT DOES: walks every slot of every region, for a debug print that is compiled out
    HOW: in address order
    WAITS: no
@@ -698,23 +723,30 @@ void memPrintColours(void) {
 void memWalkSlots(void) {
     s32 i;
     s32 next;
-    s32 count;
     MemorySlot *slot;
-    MemorySlot *slots;
 
-    count = 0;
     for (i = 0; i <= gMemoryPoolCount; i++) {
-        slots = gMemoryPools[i].slots;
-        slot = slots;
+        slot = gMemoryPools[i].slots;
         do {
-            if (slot->flags != SLOT_FREE) {
-                count++;
+            testPrint("Region = %d\t loc = %x\t size = %x\t", i, slot->data, slot->size);
+            switch (slot->flags) {
+                case SLOT_FREE:
+                    testPrint("FREE");
+                    break;
+                case SLOT_USED:
+                    testPrint("ALLOCATED");
+                    break;
+                case SLOT_USED | SLOT_LOCKED:
+                    testPrint("ALLOCATED,FIXED");
+                    break;
             }
+            testPrint("\n");
             next = slot->next;
             if (next != NO_SLOT) {
-                slot = slots + next;
+                slot = &gMemoryPools[i].slots[slot->next];
             }
         } while (next != NO_SLOT);
+        testPrint("\n");
     }
 }
 
@@ -726,5 +758,12 @@ void memWalkSlots(void) {
 void memWalkPools(void) {
     s32 i;
 
-    for (i = gMemoryPoolCount; i != -1; i--) {}
+    for (i = gMemoryPoolCount; i != -1; i--) {
+        testPrint("Region number = %d\t", i);
+        testPrint("maxSlots = %d\t", gMemoryPools[i].maxSlots);
+        testPrint("slotsUsed = %d\t", gMemoryPools[i].curSlots);
+        testPrint("loc = %x\t", gMemoryPools[i].slots);
+        testPrint("size = %x\n", gMemoryPools[i].size);
+    }
+    testPrint("\n");
 }

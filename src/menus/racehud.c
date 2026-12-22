@@ -75,7 +75,7 @@ void hudInit(s32 layout) {
     }
 }
 
-/* @draft 0x8009F034 us hudReset
+/* @implements 0x8009F034 us hudReset
    WHAT IT DOES: puts every element of every set where it belongs in this kind of race
    HOW: a table for one player, then the changes for two or more, for the kind of race and for PAL
    WAITS: no
@@ -86,9 +86,11 @@ void hudReset(void) {
     s32 sets;
     s32 i;
     s32 shift;
+    s32 j;
+    HudPlaceTwo *two;
+    HudPlaceFour *four;
 
-    raceType = levelGetType();
-    if (raceType == 1 || raceType == RACE_HUB) {
+    if ((raceType = levelGetType()) == 1 || raceType == RACE_HUB) {
         gHudOffsetX = 0;
         gHudInPlace = 1;
     } else {
@@ -137,35 +139,35 @@ void hudReset(void) {
     }
     for (set = 0; set < sets; set++) {
         gHud = gHudViewSets[set];
-        for (i = 0; i < HUD_ELEMENTS; i++) {
-            gHud[i].x = gHudStart[i].x;
-            gHud[i].y = gHudStart[i].y;
-            gHud[i].z = gHudStart[i].z;
-            gHud[i].scale = gHudStart[i].scale;
-            gHud[i].roll = gHudStart[i].roll;
-            gHud[i].pitch = gHudStart[i].pitch;
-            gHud[i].yaw = gHudStart[i].yaw;
-            gHud[i].asset = gHudStart[i].asset;
-            gHud[i].frame = gHudStart[i].frame;
-            gHud[i].u.b[0] = gHudStart[i].u.b[0];
-            gHud[i].u.b[1] = gHudStart[i].u.b[1];
-            gHud[i].u.b[2] = gHudStart[i].u.b[2];
-            gHud[i].u.b[3] = gHudStart[i].u.b[3];
+        for (j = 0; j < HUD_ELEMENTS; j++) {
+            gHud[j].x = gHudStart[j].x;
+            gHud[j].y = gHudStart[j].y;
+            gHud[j].z = gHudStart[j].z;
+            gHud[j].scale = gHudStart[j].scale;
+            gHud[j].roll = gHudStart[j].roll;
+            gHud[j].pitch = gHudStart[j].pitch;
+            gHud[j].yaw = gHudStart[j].yaw;
+            gHud[j].asset = gHudStart[j].asset;
+            gHud[j].frame = gHudStart[j].frame;
+            gHud[j].u.b[0] = gHudStart[j].u.b[0];
+            gHud[j].u.b[1] = gHudStart[j].u.b[1];
+            gHud[j].u.b[2] = gHudStart[j].u.b[2];
+            gHud[j].u.b[3] = gHudStart[j].u.b[3];
         }
         gHud[HUD_COIN].u.step.count = 5;
         if (gHudLayout == 1) {
-            for (i = 0; gHudPlacesTwo[i].element != -1; i++) {
-                gHud[gHudPlacesTwo[i].element].x = gHudPlacesTwo[i].x;
-                if ((gHudAssetIds[gHud[gHudPlacesTwo[i].element].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
+            for (two = gHudPlacesTwo; two->element != -1; two++) {
+                gHud[two->element].x = two->x;
+                if ((gHudAssetIds[gHud[two->element].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
                     if (set == 0) {
-                        gHud[gHudPlacesTwo[i].element].y = gHudPlacesTwo[i].y;
+                        gHud[two->element].y = two->y;
                     } else {
-                        gHud[gHudPlacesTwo[i].element].y = gHudPlacesTwo[i].y + 108;
+                        gHud[two->element].y = two->y + 108;
                     }
                 } else if (set == 0) {
-                    gHud[gHudPlacesTwo[i].element].y = gHudPlacesTwo[i].y + 60;
+                    gHud[two->element].y = two->y + 60;
                 } else {
-                    gHud[gHudPlacesTwo[i].element].y = gHudPlacesTwo[i].y - 48;
+                    gHud[two->element].y = two->y - 48;
                 }
             }
             gHud[HUD_PORTRAIT].x = 263.0f;
@@ -185,28 +187,28 @@ void hudReset(void) {
             gHud[HUD_PORTRAIT].y = 17.0f;
             gHud[HUD_COIN].u.step.count = 3;
         } else if (gHudLayout == 2 || gHudLayout == 3) {
-            for (i = 0; gHudPlacesFour[i].element != -1; i++) {
-                if ((gHudAssetIds[gHud[gHudPlacesFour[i].element].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
+            for (four = gHudPlacesFour; four->element != -1; four++) {
+                if ((gHudAssetIds[gHud[four->element].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
                     if (set == 0 || set == 2) {
-                        gHud[gHudPlacesFour[i].element].x = gHudPlacesFour[i].x;
+                        gHud[four->element].x = four->x;
                     } else {
-                        gHud[gHudPlacesFour[i].element].x = gHudPlacesFour[i].xRight + 160;
+                        gHud[four->element].x = four->xRight + 160;
                     }
                     if (set == 0 || set == 1) {
-                        gHud[gHudPlacesFour[i].element].y = gHudPlacesFour[i].y;
+                        gHud[four->element].y = four->y;
                     } else {
-                        gHud[gHudPlacesFour[i].element].y = gHudPlacesFour[i].y + 108;
+                        gHud[four->element].y = four->y + 108;
                     }
                 } else {
                     if (set == 0 || set == 2) {
-                        gHud[gHudPlacesFour[i].element].x = gHudPlacesFour[i].x - 80;
+                        gHud[four->element].x = four->x - 80;
                     } else {
-                        gHud[gHudPlacesFour[i].element].x = gHudPlacesFour[i].xRight + 80;
+                        gHud[four->element].x = four->xRight + 80;
                     }
                     if (set == 0 || set == 1) {
-                        gHud[gHudPlacesFour[i].element].y = gHudPlacesFour[i].y + 60;
+                        gHud[four->element].y = four->y + 60;
                     } else {
-                        gHud[gHudPlacesFour[i].element].y = gHudPlacesFour[i].y - 48;
+                        gHud[four->element].y = four->y - 48;
                     }
                 }
             }
@@ -309,15 +311,15 @@ void hudReset(void) {
             gHud[HUD_FLAG].x += 28.0f;
         }
         if (osTvType == 0) {
-            for (i = 0; i < HUD_ELEMENTS; i++) {
-                gHud[i].y *= 1.2;
-                gHud[i].x -= 4.0f;
-                if ((gHudAssetIds[gHud[i].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
-                    gHud[i].y -= 10.0f;
+            for (j = 0; j < HUD_ELEMENTS; j++) {
+                gHud[j].y *= 1.2;
+                gHud[j].x -= 4.0f;
+                if ((gHudAssetIds[gHud[j].asset] & HUD_KIND) == HUD_IS_TEXTURE) {
+                    gHud[j].y -= 10.0f;
                 }
             }
-            for (i = HUD_SPEED_MARKS; i < HUD_COIN; i++) {
-                gHud[i].y += 10.0f;
+            for (j = HUD_SPEED_MARKS; j < HUD_COIN; j++) {
+                gHud[j].y += 10.0f;
             }
         }
         gHud[HUD_BALLOON].scale = 1.0f;
@@ -578,7 +580,7 @@ void hudStopSounds(void) {
     }
 }
 
-/* @draft 0x800A0BD4 us hudUpdateSounds
+/* @implements 0x800A0BD4 us hudUpdateSounds
    WHAT IT DOES: says what was put off with hudSayLater, turns the held sounds up and down, and after
                  the start gives the music its voices back
    HOW: a sound of volume 0 is stopped
@@ -586,6 +588,8 @@ void hudStopSounds(void) {
    entry: the ticks since the last frame; exit: nothing */
 void hudUpdateSounds(s32 updateRate) {
     s32 i;
+    s32 change;
+    s32 volume;
 
     if (gHudLaterTime > 0) {
         gHudLaterTime -= updateRate;
@@ -603,15 +607,19 @@ void hudUpdateSounds(s32 updateRate) {
             }
             soundSetVolumeOf(gHudSounds[i].sound, gHudSounds[i].handle, gHudSounds[i].volume);
             if (gHudSounds[i].fade > 0) {
-                if (VOLUME_FULL - gHudSounds[i].fade * updateRate >= gHudSounds[i].volume) {
-                    gHudSounds[i].volume += gHudSounds[i].fade * updateRate;
+                change = gHudSounds[i].fade * updateRate;
+                volume = gHudSounds[i].volume;
+                if (VOLUME_FULL - change >= volume) {
+                    gHudSounds[i].volume = volume + change;
                 } else {
                     gHudSounds[i].fade = 0;
                     gHudSounds[i].volume = VOLUME_FULL;
                 }
             } else if (gHudSounds[i].fade < 0) {
-                if (-(gHudSounds[i].fade * updateRate) < gHudSounds[i].volume) {
-                    gHudSounds[i].volume += gHudSounds[i].fade * updateRate;
+                change = gHudSounds[i].fade * updateRate;
+                volume = gHudSounds[i].volume;
+                if (-change < volume) {
+                    gHudSounds[i].volume = volume + change;
                 } else {
                     gHudSounds[i].fade = 0;
                     gHudSounds[i].volume = 0;

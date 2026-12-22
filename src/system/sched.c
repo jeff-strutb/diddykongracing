@@ -31,10 +31,10 @@ extern f32 gSchedSoundLast;
 extern s32 gSchedRetraces;
 extern s32 gSchedRspWait;               /* retraces the running list has taken */
 extern s32 gSchedRdpWait;
-extern u64 gSchedRetraceCount;
+u64 gSchedRetraceCount;
 extern s32 gSchedRspBusy;                  /* set when a retrace finds a list running; nothing reads them */
 extern s32 gSchedRdpBusy;
-extern OSTime gSchedYieldTime;
+OSTime gSchedYieldTime;
 extern u32 gSchedSoundStart;
 extern u32 gSchedSoundEnd;
 
@@ -247,7 +247,7 @@ void schedEmpty1(void) {
 void schedEmpty2(void) {
 }
 
-/* @draft 0x80079818 us schedRetrace
+/* @implements 0x80079818 us schedRetrace
    WHAT IT DOES: a retrace: ends hung lists, takes new tasks, tells the clients
    HOW: a list that ran ten retraces is given up and its processor reset; a finished frame's reply
    is held until its second retrace; sound clients hear of every second one
@@ -508,7 +508,7 @@ void schedRun(Scheduler *sched, SchedTask *rsp, SchedTask *rdp) {
     }
 }
 
-/* @draft 0x8007A080 us schedYield
+/* @implements 0x8007A080 us schedYield
    WHAT IT DOES: asks the running display list to stop so that sound can run
    HOW: a sound list is left alone
    WAITS: no

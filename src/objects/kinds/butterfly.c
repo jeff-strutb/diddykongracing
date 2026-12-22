@@ -32,16 +32,15 @@ s32 randomRange(s32 low, s32 high);
 void objectMoveAnywhere(void);
 s32 objectMove(Object *obj, f32 x, f32 y, f32 z);
 
-/* @draft 0x800409C8 us butterflyInit
+/* @implements 0x800409C8 us butterflyInit
    WHAT IT DOES: builds a butterfly's triangles and its two sets of corners
    HOW: copies the ones all have; the texture's size cuts the corners' places in it
    WAITS: no
    entry: the object, its entry, whether it was there before; exit: the state */
 void butterflyInit(Object *obj, ButterflyEntry *entry, s32 again) {
     Butterfly *fly;
-    Vec3s *corner;
     s32 i;
-    s32 maskU;
+    s32 maskU;                          /* also the place in the list of corners */
     s32 maskV;
 
     fly = obj->data.any;
@@ -59,22 +58,23 @@ void butterflyInit(Object *obj, ButterflyEntry *entry, s32 again) {
             fly->triangles[i].vi.v[2] = gButterflyTriangles[i].vi.v[2];
             fly->triangles[i].vi.v[3] = gButterflyTriangles[i].vi.v[3];
         }
-        corner = gButterflyCorners;
+        maskU = 0;
         for (i = 0; i < CORNERS; i++) {
-            fly->vertices[0][i].x = corner[i].x;
-            fly->vertices[0][i].y = corner[i].y;
-            fly->vertices[0][i].z = corner[i].z;
+            fly->vertices[0][i].x = ((s16 *) gButterflyCorners)[maskU];
+            fly->vertices[0][i].y = ((s16 *) gButterflyCorners)[maskU + 1];
+            fly->vertices[0][i].z = ((s16 *) gButterflyCorners)[maskU + 2];
             fly->vertices[0][i].r = 255;
             fly->vertices[0][i].g = 255;
             fly->vertices[0][i].b = 255;
             fly->vertices[0][i].a = 255;
-            fly->vertices[1][i].x = corner[i].x;
-            fly->vertices[1][i].y = corner[i].y;
-            fly->vertices[1][i].z = corner[i].z;
+            fly->vertices[1][i].x = ((s16 *) gButterflyCorners)[maskU];
+            fly->vertices[1][i].y = ((s16 *) gButterflyCorners)[maskU + 1];
+            fly->vertices[1][i].z = ((s16 *) gButterflyCorners)[maskU + 2];
             fly->vertices[1][i].r = 255;
             fly->vertices[1][i].g = 255;
             fly->vertices[1][i].b = 255;
             fly->vertices[1][i].a = 255;
+            maskU += 3;
         }
         fly->buffer = 1;
     }
@@ -119,10 +119,9 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
     f32 toZ;
     f32 lift;
     f32 maxSpeed;
-    s16 shift;
+    s16 count;
     s16 diff;
     s16 turn;
-    s16 found;
     s32 side;
     s32 up;
     s32 isLarge;
@@ -130,7 +129,6 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
     Vertex *corners;
     Butterfly *fly;
     ButterflyEntry *entry;
-    f32 rise;
 
     entry = (ButterflyEntry *) obj->entry;
     fly = obj->data.any;
@@ -152,8 +150,8 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
         case STATE_LOOKS:
             fly->speed = 0.0f;
             range = entry->range;
-            found = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
-            if (found > 0) {
+            count = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
+            if (count > 0) {
                 fly->target = seen[0];
                 fly->timer = 240;
                 fly->state = STATE_FOLLOWS;
@@ -179,7 +177,8 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
             }
             dx = obj->trans.x - entry->common.x;
             dz = obj->trans.z - entry->common.z;
-            diff = (s16) mathAtan2f(dx, dz) - obj->trans.yaw;
+            diff = mathAtan2f(dx, dz);
+            diff -= obj->trans.yaw;
             if (diff < 0) {
                 if (-turn < diff) {
                     obj->trans.yaw += diff;
@@ -193,24 +192,24 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
                     obj->trans.yaw += turn;
                 }
             }
-            rise = entry->common.y - obj->trans.y;
-            if (rise < 0.0f) {
+            range = entry->common.y - obj->trans.y;
+            if (range < 0.0f) {
                 obj->velY -= lift * updateRate;
-                if (obj->velY < rise) {
-                    obj->velY = rise;
+                if (obj->velY < range) {
+                    obj->velY = range;
                 }
-            } else if (rise > 0.0f) {
+            } else if (range > 0.0f) {
                 obj->velY += lift * updateRate;
-                if (obj->velY > rise) {
-                    obj->velY = rise;
+                if (obj->velY > range) {
+                    obj->velY = range;
                 }
             } else {
                 obj->velY = 0.0f;
             }
             if (fly->state == STATE_HOME_LOOKING) {
                 range = entry->range;
-                found = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
-                if (found > 0) {
+                count = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
+                if (count > 0) {
                     fly->target = seen[0];
                     fly->timer = 120;
                     fly->state = STATE_FOLLOWS;
@@ -248,8 +247,8 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
             if (toX * toX + toZ * toZ > range) {
                 fly->target = NULL;
                 range = entry->range;
-                found = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
-                if (found > 0) {
+                count = racersNear(entry->common.x, 0.0f, entry->common.z, range, 1, seen);
+                if (count > 0) {
                     fly->target = seen[0];
                     fly->timer = 240;
                 } else {
@@ -262,7 +261,8 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
             if (fly->target != NULL) {
                 dx = obj->trans.x - fly->target->trans.x;
                 dz = obj->trans.z - fly->target->trans.z;
-                diff = (s16) mathAtan2f(dx, dz) - obj->trans.yaw;
+                diff = mathAtan2f(dx, dz);
+            diff -= obj->trans.yaw;
                 if (diff < 0) {
                     if (-turn < diff) {
                         obj->trans.yaw += diff;
@@ -276,16 +276,16 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
                         obj->trans.yaw += turn;
                     }
                 }
-                rise = fly->target->trans.y + 16.0f - obj->trans.y;
-                if (rise < 0.0f) {
+                range = fly->target->trans.y + 16.0f - obj->trans.y;
+                if (range < 0.0f) {
                     obj->velY -= lift * updateRate;
-                    if (obj->velY < rise) {
-                        obj->velY = rise;
+                    if (obj->velY < range) {
+                        obj->velY = range;
                     }
-                } else if (rise > 0.0f) {
+                } else if (range > 0.0f) {
                     obj->velY += lift * updateRate;
-                    if (obj->velY > rise) {
-                        obj->velY = rise;
+                    if (obj->velY > range) {
+                        obj->velY = range;
                     }
                 }
                 if (dx * dx + dz * dz < 256.0f) {
@@ -314,16 +314,16 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
                     fly->timer -= updateRate;
                 } else {
                     fly->timer = 0;
-                    found = racersNear(obj->trans.x, 0.0f, obj->trans.z, 150.0f, 1, seen);
-                    if (found == 0) {
+                    count = racersNear(obj->trans.x, 0.0f, obj->trans.z, 150.0f, 1, seen);
+                    if (count == 0) {
                         fly->target = NULL;
                         fly->state = STATE_HOME_LOOKING;
                     } else {
-                        if (found >= 2) {
-                            found = randomRange(1, found);
+                        if (count >= 2) {
+                            count = randomRange(1, count);
                         }
-                        found--;
-                        fly->target = seen[found];
+                        count--;
+                        fly->target = seen[count];
                         fly->timer = 240;
                     }
                 }
@@ -362,18 +362,18 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
     }
     if (fly->speed != 0.0f) {
         if (fly->state != STATE_FLUTTERS) {
-            rise = 1.2f;
+            range = 1.2f;
         } else {
-            rise = 1.6f;
+            range = 1.6f;
         }
         if (isLarge) {
-            rise *= 1.6f;
+            range *= 1.6f;
         }
-        if (obj->velY < -rise) {
-            obj->velY = -rise;
+        if (obj->velY < -range) {
+            obj->velY = -range;
         }
-        if (obj->velY > rise) {
-            obj->velY = rise;
+        if (obj->velY > range) {
+            obj->velY = range;
         }
     }
     if (fly->speed != 0.0f) {
@@ -384,12 +384,12 @@ void butterflyUpdate(Object *obj, s32 updateRate) {
     fly->buffer = 1 - fly->buffer;
     corners = &fly->vertices[0][fly->buffer * CORNERS];
     if (!isLarge) {
-        shift = 7;
+        count = 7;
     } else {
-        shift = 8;
+        count = 8;
     }
-    side = mathSin(obj->animFrame << shift) >> 10;
-    up = mathCos(obj->animFrame << shift) >> 10;
+    side = mathSin(obj->animFrame << count) >> 10;
+    up = mathCos(obj->animFrame << count) >> 10;
     if (side < 0) {
         side = -side;
     }

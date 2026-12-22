@@ -12,6 +12,11 @@
 #define HEAD_SLOT 2
 #define MODEL_SLOT 1
 
+/* the address as the display list wants it, taken from the pointer and not from its number */
+
+/* one row of a model's table of batches; row i + 1 says where batch i ends */
+#define BATCH(model, i) (((TriangleBatch *) (model)->batches)[i])
+
 extern s32 gDrawsMagnet;
 extern Object **gObjects;
 extern s32 gObjectCount;
@@ -23,7 +28,7 @@ void textureSetFrame(Gfx **dlist, Texture *texture, s32 flags, s32 frame);
 Texture *textureFrame(Texture *texture, s32 frame);
 s32 objectSplitByPlane(s32 start, s32 end, f32 value, u32 order);
 
-/* @draft 0x80014090 us objectScrollTexture
+/* @implements 0x80014090 us objectScrollTexture
    WHAT IT DOES: moves one texture of an object's models by the steps in its header
    HOW: the triangles' first corner stays within the texture and the others keep their distance
    WAITS: no
@@ -39,12 +44,11 @@ void objectScrollTexture(Object *obj, s32 ticks) {
     s32 k;
     s32 i;
     s32 j;
-    s32 u;
-    s32 v;
-    s32 u1;
-    s32 v1;
-    s32 u2;
-    s32 v2;
+    s16 u1;
+    s16 v1;
+    s16 u2;
+    s16 v2;
+    ModelInstance *instance;
     ObjectModel *model;
     Triangle *triangle;
     Texture *texture;
@@ -61,7 +65,8 @@ void objectScrollTexture(Object *obj, s32 ticks) {
             last = index + 1;
         }
         for (k = index; k < last; k++) {
-            model = obj->models[k]->model;
+            instance = obj->models[k];
+            model = instance->model;
             if (textureIndex < model->numberOfTextures) {
                 texture = ((ModelTexture *) model->textures)[textureIndex].texture;
                 width = texture->width << 5;
@@ -71,20 +76,16 @@ void objectScrollTexture(Object *obj, s32 ticks) {
                         for (j = ((TriangleBatch *) model->batches)[i].triangleStart;
                              j < ((TriangleBatch *) model->batches)[i + 1].triangleStart; j++) {
                             triangle = &model->triangles[j];
-                            u = triangle->u0;
-                            v = triangle->v0;
-                            u1 = triangle->u1 - u;
-                            v1 = triangle->v1 - v;
-                            u2 = triangle->u2 - u;
-                            v2 = triangle->v2 - v;
-                            triangle->u0 = (u + stepU) & (s16) (width - 1);
-                            triangle->v0 = (v + stepV) & (s16) (height - 1);
-                            u = triangle->u0;
-                            v = triangle->v0;
-                            triangle->u1 = u + u1;
-                            triangle->v1 = v + v1;
-                            triangle->u2 = u + u2;
-                            triangle->v2 = v + v2;
+                            u1 = triangle->u1 - triangle->u0;
+                            v1 = triangle->v1 - triangle->v0;
+                            u2 = triangle->u2 - triangle->u0;
+                            v2 = triangle->v2 - triangle->v0;
+                            triangle->u0 = (triangle->u0 + stepU) & (s16) (width - 1);
+                            triangle->v0 = (triangle->v0 + stepV) & (s16) (height - 1);
+                            triangle->u1 = triangle->u0 + u1;
+                            triangle->v1 = triangle->v0 + v1;
+                            triangle->u2 = triangle->u0 + u2;
+                            triangle->v2 = triangle->v0 + v2;
                         }
                     }
                 }
@@ -119,7 +120,7 @@ void objectModelsAge(void) {
     }
 }
 
-/* @draft 0x800143A8 us objectDrawBatches
+/* @implements 0x800143A8 us objectDrawBatches
    WHAT IT DOES: writes the batches of an object's model into the display list
    HOW: up to the first one can see through, unless those are asked for. With the head turned, a
    batch's first vertices take the body's matrix and the rest the head's. For the magnet the texture's
@@ -135,44 +136,45 @@ s32 objectDrawBatches(ObjectModel *model, Object *obj, s32 first, s32 mode, s32 
     s32 stop;
     s32 textured;
     s32 frame;
+    s32 value;
     s32 flags;
     s32 vertexStart;
     s32 triangleStart;
     Texture *texture;
-    Vertex *vertices;
     Triangle *triangles;
-    TriangleBatch *batch;
+    Vertex *vertices;
     Gfx *dlist;
 
     dlist = gObjectDL;
-    stop = FALSE;
     i = first;
+    stop = FALSE;
     while (i < model->numberOfBatches && !stop) {
-        batch = &((TriangleBatch *) model->batches)[i];
-        if (!(batch->flags & 4) || (mode & MODE_SEE_THROUGH)) {
-            if (!(batch->flags & BATCH_HIDDEN)) {
-                vertexStart = batch->vertexStart;
-                triangleStart = batch->triangleStart;
-                vertexCount = batch[1].vertexStart - vertexStart;
+        if (!(BATCH(model, i).flags & 4) || (mode & MODE_SEE_THROUGH)) {
+            value = BATCH(model, i).flags & BATCH_HIDDEN;
+            if (!value) {
+                vertexStart = BATCH(model, i).vertexStart;
+                triangleStart = BATCH(model, i).triangleStart;
+                vertexCount = BATCH(model, i + 1).vertexStart - vertexStart;
                 if (headTurned) {
-                    bodyCount = batch->bodyVertexCount;
+                    bodyCount = BATCH(model, i).bodyVertexCount;
                 } else {
                     bodyCount = vertexCount;
                 }
-                triangleCount = batch[1].triangleStart - triangleStart;
+                triangleCount = BATCH(model, i + 1).triangleStart - triangleStart;
                 triangles = &model->triangles[triangleStart];
                 vertices = &obj->vertices[vertexStart];
-                if (batch->textureIndex == BATCH_NO_TEXTURE) {
+                value = BATCH(model, i).textureIndex;
+                if (value == BATCH_NO_TEXTURE) {
                     frame = 0;
                     texture = NULL;
                     textured = FALSE;
                 } else {
-                    frame = batch->frame << 14;
-                    texture = ((ModelTexture *) model->textures)[batch->textureIndex].texture;
+                    frame = BATCH(model, i).frame << 14;
+                    texture = ((ModelTexture *) model->textures)[value].texture;
                     textured = TRUE;
                 }
-                flags = batch->flags | TEXTURE_BIT_3;
-                if ((mode & MODE_SEE_THROUGH) && !(batch->flags & (mode & ~MODE_SEE_THROUGH))) {
+                flags = BATCH(model, i).flags | TEXTURE_BIT_3;
+                if ((mode & MODE_SEE_THROUGH) && !(BATCH(model, i).flags & (mode & ~MODE_SEE_THROUGH))) {
                     flags |= MODE_SEE_THROUGH;
                 }
                 if (gDrawsMagnet == 0) {
@@ -208,7 +210,7 @@ s32 objectDrawBatches(ObjectModel *model, Object *obj, s32 first, s32 mode, s32 
     return i;
 }
 
-/* @draft 0x80014814 us objectListSplit
+/* @implements 0x80014814 us objectListSplit
    WHAT IT DOES: brings the particles and the kinds with header flag 1 to the front of the list
    HOW: exchanges from both ends; the result stands until the list changes
    WAITS: no
@@ -219,7 +221,6 @@ s32 objectListSplit(s32 *count) {
     s32 first;
     s32 last;
     s32 found;
-    Object *obj;
     Object *temp;
 
     *count = gObjectCount;
@@ -233,9 +234,8 @@ s32 objectListSplit(s32 *count) {
     while (low <= high) {
         found = FALSE;
         while (low <= last && !found) {
-            obj = gObjects[low];
-            if (!(obj->trans.flags & OBJECT_IS_PARTICLE)) {
-                if (obj->header->flags & 1) {
+            if (!(gObjects[low]->trans.flags & OBJECT_IS_PARTICLE)) {
+                if (gObjects[low]->header->flags & 1) {
                     low++;
                 } else {
                     found = -1;
@@ -246,10 +246,9 @@ s32 objectListSplit(s32 *count) {
         }
         found = FALSE;
         while (high >= first && !found) {
-            obj = gObjects[high];
-            if (obj->trans.flags & OBJECT_IS_PARTICLE) {
+            if (gObjects[high]->trans.flags & OBJECT_IS_PARTICLE) {
                 found = -1;
-            } else if (!(obj->header->flags & 1)) {
+            } else if (!(gObjects[high]->header->flags & 1)) {
                 high--;
             } else {
                 found = -1;

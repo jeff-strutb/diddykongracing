@@ -3,6 +3,7 @@
  */
 #include "menuscreens.h"
 #include "objectparts.h"
+#include "testprint.h"
 
 /* the kind of a picture, in the top bits of its entry in the list */
 #define PICTURE_KIND 0xC000
@@ -20,6 +21,9 @@ extern s16 gPictureCount;
 extern s16 gPicturesLoaded;
 extern u8 gPictureLoaded[];             /* for each picture */
 extern MenuSprite gMenuSpritesStart[];  /* gMenuSprites as a screen gets them */
+/* gMenuTextures as numbers: a picture may be of any of the four kinds */
+#define PICTURES ((s32 *) gMenuTextures)
+
 extern s32 gMenuObjectsKeepFrame;                  /* the menus' objects keep their own frame */
 extern s32 gMenuSpriteDrawFlags;                  /* how sprites are drawn */
 
@@ -37,27 +41,24 @@ void menuTexturesFree(s16 *textures) {
     }
 }
 
-/* @draft 0x8009C508 us menuTextureFree
+/* @implements 0x8009C508 us menuTextureFree
    WHAT IT DOES: frees a picture, and with the last one the list and the sprites
    HOW: by its kind; a texture is freed at once, not some frames later
    WAITS: no
    entry: its number; exit: gMenuTextures */
 void menuTextureFree(s32 texture) {
-    Texture *picture;
-
     if (gPictureLoaded[texture]) {
-        picture = gMenuTextures[texture];
-        if (picture != NULL) {
-            if ((gPictureList[texture] & PICTURE_KIND) == PICTURE_TEXTURE && picture != NULL) {
+        if (PICTURES[texture]) {
+            if ((gPictureList[texture] & PICTURE_KIND) == PICTURE_TEXTURE && PICTURES[texture]) {
                 memSetFreeDelay(0);
                 textureFree(gMenuTextures[texture]);
                 memSetFreeDelay(2);
             } else if (gPictureList[texture] & PICTURE_SPRITE) {
-                spriteFree((Sprite *) picture);
+                spriteFree((Sprite *) PICTURES[texture]);
             } else if (gPictureList[texture] & PICTURE_OBJECT) {
-                objectFree((Object *) picture);
+                objectFree((Object *) PICTURES[texture]);
             } else {
-                modelFreeInstance((ModelInstance *) picture);
+                modelFreeInstance((ModelInstance *) PICTURES[texture]);
             }
         }
         gMenuTextures[texture] = NULL;
@@ -92,7 +93,7 @@ void menuTexturesLoad(s16 *textures) {
     }
 }
 
-/* @draft 0x8009C6D4 us menuTextureLoad
+/* @implements 0x8009C6D4 us menuTextureLoad
    WHAT IT DOES: loads a picture if it is not there, before the first one the list of them
    HOW: by its kind; an object is made from an entry at (0, 0, 0)
    WAITS: for the ROM
@@ -112,13 +113,16 @@ void menuTextureLoad(s32 texture) {
             gPictureLoaded[i] = 0;
         }
     }
+    if (texture < 0 || texture >= gPictureCount) {
+        testPrint("loadFrontEndItem() - Item no %d out of range 0-%d\n", texture, gPictureCount);
+    }
     if (!gPictureLoaded[texture]) {
         if ((gPictureList[texture] & PICTURE_KIND) == PICTURE_TEXTURE) {
             gMenuTextures[texture] = textureLoad(gPictureList[texture] & PICTURE_NUMBER);
         } else if (gPictureList[texture] & PICTURE_SPRITE) {
             gMenuTextures[texture] = (Texture *) spriteLoad(gPictureList[texture] & PICTURE_NUMBER, 0);
         } else if (gPictureList[texture] & PICTURE_OBJECT) {
-            entry.objectId = gPictureList[texture];
+            entry.objectId = gPictureList[texture] & PICTURE_NUMBER;
             entry.size = sizeof(ObjectEntry);
             entry.x = 0;
             entry.y = 0;
@@ -178,7 +182,7 @@ void menuSpriteReset(s32 sprite) {
 void menuAssetsNothing(void) {
 }
 
-/* @draft 0x8009CA60 us menuSpriteDraw
+/* @implements 0x8009CA60 us menuSpriteDraw
    WHAT IT DOES: draws a sprite, an object or a model at its place
    HOW: by the kind of its picture; a texture is not drawn; gMenuSpriteR, G, B and
         gMenuSpriteOpacity are its colour
@@ -186,13 +190,17 @@ void menuAssetsNothing(void) {
    entry: its number; exit: gMenuDlist, gMenuMtx, gMenuVertices */
 void menuSpriteDraw(s32 sprite) {
     Object *object;
+    Sprite *image;
+    ModelInstance *model;
     MenuSprite *place;
 
-    object = (Object *) gMenuTextures[gMenuSprites[sprite].trans.flags];
-    if (object != NULL) {
-        if ((gPictureList[gMenuSprites[sprite].trans.flags] & PICTURE_KIND) != PICTURE_TEXTURE) {
-            if (gPictureList[gMenuSprites[sprite].trans.flags] & PICTURE_OBJECT) {
+    if (gMenuTextures[gMenuSprites[sprite].trans.flags]) {
+        if ((gPictureList[gMenuSprites[sprite].trans.flags] & PICTURE_KIND) == PICTURE_TEXTURE) {
+            return;
+        }
+        if (gPictureList[gMenuSprites[sprite].trans.flags] & PICTURE_OBJECT) {
                 place = &gMenuSprites[sprite];
+                object = (Object *) gMenuTextures[gMenuSprites[sprite].trans.flags];
                 object->trans.yaw = place->trans.yaw;
                 object->trans.pitch = place->trans.pitch;
                 object->trans.roll = place->trans.roll;
@@ -207,9 +215,10 @@ void menuSpriteDraw(s32 sprite) {
                 object->opacity = gMenuSpriteOpacity;
                 objectDraw(&gMenuDlist, &gMenuMtx, &gMenuVertices, object);
             } else if (gPictureList[gMenuSprites[sprite].trans.flags] & PICTURE_SPRITE) {
+                image = (Sprite *) gMenuTextures[gMenuSprites[sprite].trans.flags];
                 gDPSetPrimColor(gMenuDlist++, 0, 0, gMenuSpriteR, gMenuSpriteG, gMenuSpriteB, gMenuSpriteOpacity);
                 gDPSetEnvColor(gMenuDlist++, 255, 255, 255, 0);
-                spriteDrawFlat(&gMenuDlist, &gMenuMtx, &gMenuVertices, &gMenuSprites[sprite].trans, (Sprite *) object, gMenuSpriteDrawFlags);
+                spriteDrawFlat(&gMenuDlist, &gMenuMtx, &gMenuVertices, &gMenuSprites[sprite].trans, image, gMenuSpriteDrawFlags);
                 gDPSetPrimColor(gMenuDlist++, 0, 0, 255, 255, 255, 255);
             } else {
                 if (gMenuSpriteOpacity < 255) {
@@ -219,13 +228,13 @@ void menuSpriteDraw(s32 sprite) {
                 }
                 gDPSetEnvColor(gMenuDlist++, 255, 255, 255, 0);
                 matrixPush(&gMenuDlist, &gMenuMtx, &gMenuSprites[sprite].trans, gMenuModelStretch, 0.0f);
-                menuModelDraw(((ModelInstance *) gMenuTextures[gMenuSprites[sprite].trans.flags])->model);
+                model = (ModelInstance *) gMenuTextures[gMenuSprites[sprite].trans.flags];
+                menuModelDraw(model->model);
                 matrixPop(&gMenuDlist);
                 if (gMenuSpriteOpacity < 255) {
                     gDPSetPrimColor(gMenuDlist++, 0, 0, 255, 255, 255, 255);
                 }
             }
-        }
     }
 }
 

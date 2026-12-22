@@ -792,10 +792,10 @@ addr,size,kind,file
 0x800659D4,172,game,audio/synth.c
 0x80065A80,160,game,audio/synth.c
 0x80065B20,176,game,audio/synth.c
-0x80065BD0,12,game,system/boot.c
-0x80065BDC,16,game,system/boot.c
-0x80065BEC,76,game,system/boot.c
-0x80065C38,264,game,system/boot.c
+0x80065BD0,12,game,audio/voicestart.c
+0x80065BDC,16,game,audio/voicestart.c
+0x80065BEC,76,game,audio/voicestart.c
+0x80065C38,264,game,audio/voicestart.c
 0x80065D40,88,game,system/boot.c
 0x80065D98,152,game,system/boot.c
 0x80065E30,112,game,system/boot.c
@@ -1591,7 +1591,7 @@ addr,size,kind,file
 0x800B76DC,248,game,system/crash.c
 0x800B77D4,60,game,system/crash.c
 0x800B7810,1280,game,system/crash.c
-0x800B7D10,16,game,system/crash.c
+0x800B7D10,16,asm,system/stackpointer.s
 0x800B7D20,404,game,tracks/waves.c
 0x800B7EB4,640,game,tracks/waves.c
 0x800B8134,384,game,tracks/waves.c

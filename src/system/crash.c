@@ -3,6 +3,7 @@
  * shows it page by page. Only with a cheat that turns it on.
  */
 #include "game.h"
+#include "testprint.h"
 
 #define CHEAT_CRASH_DUMP 0x08000000
 #define EVENT_BREAK 2
@@ -17,10 +18,12 @@
 #define NO_NOTE -1
 #define CAUSE_MEMORY -1                 /* not a fault: the allocator gave up */
 
-/* the file: the thread, its stack, the history of objects */
-#define DUMP_SIZE 2048
-#define DUMP_STACK 512
-#define DUMP_HISTORY 1024
+/* the file */
+typedef struct {
+    u8 thread[512];
+    u8 stack[STACK_BYTES];
+    s16 history[HISTORY];               /* of the objects */
+} CrashDump;
 
 typedef struct {
     char *name[NOTES];
@@ -94,6 +97,7 @@ void crashThreadMain(void *arg) {
             events |= msg;
             if ((events & EVENT_FAULT) || (events & EVENT_BREAK)) {
                 events &= ~EVENT_FAULT;
+                testPrint(">fault< ");
                 crashOpenInterrupts();
                 crashStopThreads();
                 crashSaveFault();
@@ -138,20 +142,21 @@ void crashStopThreads(void) {
     }
 }
 
-/* @draft 0x800B71B0 us crashSaveFault
+/* @implements 0x800B71B0 us crashSaveFault
    WHAT IT DOES: writes the thread that faulted to the pak
    HOW: its registers with the notes in place of three floats, 512 bytes of its stack, and the
    history of objects newest first; then stops for good
-   WAITS: never ends when a thread has faulted
+   WAITS: never ends, also when no thread has faulted
    entry: the list of threads; exit: the file CORE */
 void crashSaveFault(void) {
     OSThread *thread;
-    u8 dump[DUMP_SIZE];
+    CrashDump dump;
     s32 unused;
     s32 i;
     s32 index;
     s32 count;
     s16 *history;
+    s16 *noted;
 
     thread = __osGetActiveQueue();
     while (thread->priority != -1) {
@@ -166,19 +171,20 @@ void crashSaveFault(void) {
         thread->context.fp0.f.f_odd = gCrashNotes[0];
         thread->context.fp0.f.f_even = gCrashNotes[1];
         thread->context.fp2.f.f_odd = gCrashNotes[2];
-        bcopy(thread, dump, sizeof(OSThread));
-        bcopy((void *) (u32) thread->context.sp, dump + DUMP_STACK, STACK_BYTES);
+        bcopy(thread, dump.thread, sizeof(OSThread));
+        bcopy((void *) (u32) thread->context.sp, dump.stack, STACK_BYTES);
         history = objectLogGet(&index, &count);
+        noted = dump.history;
         for (i = 0; i < count; i++) {
-            ((s16 *) (dump + DUMP_HISTORY))[i] = history[index];
+            noted[i] = history[index];
             index--;
             if (index < 0) {
                 index += count;
             }
         }
-        pakWriteFile(0, -1, "CORE", "", dump, DUMP_SIZE);
-        while (TRUE) {}
+        pakWriteFile(0, -1, "CORE", "", &dump, sizeof(CrashDump));
     }
+    while (TRUE) {}
 }
 
 /* @draft 0x800B7460 us crashSaveMemory
@@ -188,10 +194,11 @@ void crashSaveFault(void) {
    entry: who asked, size, colour; exit: the file CORE */
 void crashSaveMemory(u32 address, s32 size, u32 colour) {
     OSThread thread;
-    u8 dump[DUMP_SIZE];
+    CrashDump dump;
     s32 i;
     s32 index;
     s16 *history;
+    s16 *noted;
 
     if (menuActiveCodes() & CHEAT_CRASH_DUMP) {
         bzero(&thread, sizeof(OSThread));
@@ -202,17 +209,18 @@ void crashSaveMemory(u32 address, s32 size, u32 colour) {
         thread.context.a0 = size;
         thread.context.a1 = colour;
         thread.context.cause = CAUSE_MEMORY;
-        bcopy(&thread, dump, sizeof(OSThread));
-        bzero(dump + DUMP_STACK, STACK_BYTES);
+        bcopy(&thread, dump.thread, sizeof(OSThread));
+        bzero(dump.stack, STACK_BYTES);
         history = objectLogGet(&index, &size);
+        noted = dump.history;
         for (i = 0; i < size; i++) {
-            ((s16 *) (dump + DUMP_HISTORY))[i] = history[index];
+            noted[i] = history[index];
             index--;
             if (index < 0) {
                 index += size;
             }
         }
-        pakWriteFile(0, -1, "CORE", "", dump, DUMP_SIZE);
+        pakWriteFile(0, -1, "CORE", "", &dump, sizeof(CrashDump));
         while (TRUE) {}
     }
 }
@@ -236,7 +244,7 @@ void crashNoteObject(s32 kind, s32 object) {
 s32 crashLoad(void) {
     s32 file;
     s32 unused;
-    u8 dump[DUMP_SIZE];
+    CrashDump dump;
 
     if (gCrashFound != -1) {
         return gCrashFound;
@@ -244,10 +252,10 @@ s32 crashLoad(void) {
     gCrashFound = FALSE;
     if (pakOpen(0) == 0) {
         if (pakFindFile(0, "CORE", "", &file) == 0) {
-            if (pakReadFile(0, file, dump, DUMP_SIZE) == 0) {
-                bcopy(dump, &gCrashSavedThread, sizeof(OSThread));
-                bcopy(dump + DUMP_STACK, gCrashSavedStack, STACK_BYTES);
-                bcopy(dump + DUMP_HISTORY, gCrashSavedHistory, sizeof(gCrashSavedHistory));
+            if (pakReadFile(0, file, &dump, sizeof(CrashDump)) == 0) {
+                bcopy(dump.thread, &gCrashSavedThread, sizeof(OSThread));
+                bcopy(dump.stack, gCrashSavedStack, STACK_BYTES);
+                bcopy(dump.history, gCrashSavedHistory, sizeof(gCrashSavedHistory));
                 gCrashFound = TRUE;
             }
         }
@@ -272,33 +280,33 @@ void crashTurnPage(s32 updateRate) {
     }
 }
 
-/* @draft 0x800B7810 us crashPrint
+/* @implements 0x800B7810 us crashPrint
    WHAT IT DOES: prints a page of the crash screen
    HOW: the registers, three pages of stack, the history, then from the start again. The third
    page of stack reads 64 bytes past its end, into the history
    WAITS: no
    entry: the dump, gCrashPage; exit: text on the debug print */
 void crashPrint(void) {
-    s32 unused;
+    OSThread *thread;
     CrashNames names;
     s32 i;
     s32 j;
     s32 named;
-    s32 *stack;
-    u16 *history;
+    s32 place;
 
     names = gCrashNoteNames;
     named = FALSE;
     printSetPosition(16, 32);
     switch ((u32) gCrashPage) {
         case 0:
+            thread = &gCrashSavedThread;
             gCrashNotes[0] = gCrashSavedThread.context.fp0.f.f_odd;
             gCrashNotes[1] = gCrashSavedThread.context.fp0.f.f_even;
             gCrashNotes[2] = gCrashSavedThread.context.fp2.f.f_odd;
             if (gCrashSavedThread.context.cause == CAUSE_MEMORY) {
-                printText(" epc\t\t0x%08x\n", gCrashSavedThread.context.pc);
-                printText(" cause\t\tmmAlloc(%d,0x%8x)\n", (u32) gCrashSavedThread.context.a0,
-                          (u32) gCrashSavedThread.context.a1);
+                printText(" epc\t\t0x%08x\n", thread->context.pc);
+                printText(" cause\t\tmmAlloc(%d,0x%8x)\n", (u32) thread->context.a0,
+                          (u32) thread->context.a1);
                 for (i = 0; i < NOTES; i++) {
                     if (gCrashNotes[i] != NO_NOTE) {
                         if (!named) {
@@ -312,10 +320,10 @@ void crashPrint(void) {
                 printText("\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
             } else {
                 printText(" Fault in thread %d\n", gCrashSavedThread.id);
-                printText(" epc\t\t0x%08x\n", gCrashSavedThread.context.pc);
-                printText(" cause\t\t0x%08x\n", gCrashSavedThread.context.cause);
-                printText(" sr\t\t0x%08x\n", gCrashSavedThread.context.sr);
-                printText(" badvaddr\t0x%08x\n", gCrashSavedThread.context.badvaddr);
+                printText(" epc\t\t0x%08x\n", thread->context.pc);
+                printText(" cause\t\t0x%08x\n", thread->context.cause);
+                printText(" sr\t\t0x%08x\n", thread->context.sr);
+                printText(" badvaddr\t0x%08x\n", thread->context.badvaddr);
                 for (i = 0; i < NOTES; i++) {
                     if (gCrashNotes[i] != NO_NOTE) {
                         if (!named) {
@@ -326,44 +334,45 @@ void crashPrint(void) {
                     }
                 }
                 printText("\n");
-                printText(" at 0x%08x v0 0x%08x v1 0x%08x\n", (u32) gCrashSavedThread.context.at,
-                          (u32) gCrashSavedThread.context.v0, (u32) gCrashSavedThread.context.v1);
-                printText(" a0 0x%08x a1 0x%08x a2 0x%08x\n", (u32) gCrashSavedThread.context.a0,
-                          (u32) gCrashSavedThread.context.a1, (u32) gCrashSavedThread.context.a2);
-                printText(" a3 0x%08x t0 0x%08x t1 0x%08x\n", (u32) gCrashSavedThread.context.a3,
-                          (u32) gCrashSavedThread.context.t0, (u32) gCrashSavedThread.context.t1);
-                printText(" t2 0x%08x t3 0x%08x t4 0x%08x\n", (u32) gCrashSavedThread.context.t2,
-                          (u32) gCrashSavedThread.context.t3, (u32) gCrashSavedThread.context.t4);
-                printText(" t5 0x%08x t6 0x%08x t7 0x%08x\n", (u32) gCrashSavedThread.context.t5,
-                          (u32) gCrashSavedThread.context.t6, (u32) gCrashSavedThread.context.t7);
-                printText(" s0 0x%08x s1 0x%08x s2 0x%08x\n", (u32) gCrashSavedThread.context.s0,
-                          (u32) gCrashSavedThread.context.s1, (u32) gCrashSavedThread.context.s2);
-                printText(" s3 0x%08x s4 0x%08x s5 0x%08x\n", (u32) gCrashSavedThread.context.s3,
-                          (u32) gCrashSavedThread.context.s4, (u32) gCrashSavedThread.context.s5);
-                printText(" s6 0x%08x s7 0x%08x t8 0x%08x\n", (u32) gCrashSavedThread.context.s6,
-                          (u32) gCrashSavedThread.context.s7, (u32) gCrashSavedThread.context.t8);
-                printText(" t9 0x%08x gp 0x%08x sp 0x%08x\n", (u32) gCrashSavedThread.context.t9,
-                          (u32) gCrashSavedThread.context.gp, (u32) gCrashSavedThread.context.sp);
-                printText(" s8 0x%08x ra 0x%08x\n\n", (u32) gCrashSavedThread.context.s8,
-                          (u32) gCrashSavedThread.context.ra);
+                printText(" at 0x%08x v0 0x%08x v1 0x%08x\n", (u32) thread->context.at,
+                          (u32) thread->context.v0, (u32) thread->context.v1);
+                printText(" a0 0x%08x a1 0x%08x a2 0x%08x\n", (u32) thread->context.a0,
+                          (u32) thread->context.a1, (u32) thread->context.a2);
+                printText(" a3 0x%08x t0 0x%08x t1 0x%08x\n", (u32) thread->context.a3,
+                          (u32) thread->context.t0, (u32) thread->context.t1);
+                printText(" t2 0x%08x t3 0x%08x t4 0x%08x\n", (u32) thread->context.t2,
+                          (u32) thread->context.t3, (u32) thread->context.t4);
+                printText(" t5 0x%08x t6 0x%08x t7 0x%08x\n", (u32) thread->context.t5,
+                          (u32) thread->context.t6, (u32) thread->context.t7);
+                printText(" s0 0x%08x s1 0x%08x s2 0x%08x\n", (u32) thread->context.s0,
+                          (u32) thread->context.s1, (u32) thread->context.s2);
+                printText(" s3 0x%08x s4 0x%08x s5 0x%08x\n", (u32) thread->context.s3,
+                          (u32) thread->context.s4, (u32) thread->context.s5);
+                printText(" s6 0x%08x s7 0x%08x t8 0x%08x\n", (u32) thread->context.s6,
+                          (u32) thread->context.s7, (u32) thread->context.t8);
+                printText(" t9 0x%08x gp 0x%08x sp 0x%08x\n", (u32) thread->context.t9,
+                          (u32) thread->context.gp, (u32) thread->context.sp);
+                printText(" s8 0x%08x ra 0x%08x\n\n", (u32) thread->context.s8,
+                          (u32) thread->context.ra);
             }
             break;
         case 1:
         case 2:
         case 3:
-            stack = &gCrashSavedStack[(gCrashPage - 1) * 48];
+            place = (gCrashPage - 1) * 48;
             for (i = 0; i < 16; i++) {
-                printText("   %08x %08x %08x\n", stack[0], stack[16], stack[32]);
-                stack++;
+                printText("   %08x %08x %08x\n", gCrashSavedStack[place],
+                          gCrashSavedStack[place + 16], gCrashSavedStack[place + 32]);
+                place++;
             }
             break;
         case 4:
-            history = &gCrashSavedHistory[(gCrashPage - 4) * 128];
+            place = (gCrashPage - 4) * 128;
             for (i = 0; i < 16; i++) {
                 printText("  ");
                 for (j = 0; j < 8; j++) {
-                    printText("%04x ", *history);
-                    history++;
+                    printText("%04x ", gCrashSavedHistory[place]);
+                    place++;
                 }
                 printText("\n");
             }

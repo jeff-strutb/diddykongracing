@@ -139,7 +139,7 @@ void selectInit(void) {
     fontLoad(2);
 }
 
-/* @draft 0x8008B20C us selectDraw
+/* @implements 0x8008B20C us selectDraw
    WHAT IT DOES: draws the title, and OK? when every player has taken a character
    HOW: the characters themselves are objects of the level behind the menu
    WAITS: no
@@ -154,7 +154,7 @@ void selectDraw(s32 updateRate) {
         fontDrawAt(&gMenuDlist, 161, 35, gMenuText[135], 12);
         fontSetColour(255, 255, 255, 0, 255);
         fontDrawAt(&gMenuDlist, 160, 32, gMenuText[135], 12);
-        if (gMenuControllers == gPlayersReady && gMenuControllers > 0) {
+        if (gPlayersReady == gMenuControllers && gMenuControllers > 0) {
             y = 208;
             if (osTvType == OS_TV_PAL) {
                 y = 234;
@@ -365,7 +365,7 @@ void selectComputerRacers(s32 count) {
     }
 }
 
-/* @draft 0x8008BD24 us selectLoop
+/* @implements 0x8008BD24 us selectLoop
    WHAT IT DOES: runs the character select screen
    HOW: goes on to the game select while the kind of game allows so many players, else to the track
         select; back to the title
@@ -376,20 +376,19 @@ s32 selectLoop(s32 updateRate) {
     s32 count;
     s32 players;
     s8 joined[PLAYERS];
+    s32 place;
 
     selectDraw(updateRate);
     selectFadeMusic(updateRate);
     menuReadControllers();
-    for (i = 0; i < PLAYERS; i++) {
-        if (gSelectTaken[i] == 1) {
-            gSelectTaken[i] = 2;
+    for (place = 0; place < PLAYERS; place++) {
+        if (gSelectTaken[place] == 1) {
+            gSelectTaken[place] = 2;
         }
     }
     gMenuIgnoreInput = 0;
     if (gMenuDelay == 0) {
-        for (i = 0; i < PLAYERS; i++) {
-            joined[i] = gSelectJoined[i];
-        }
+        for (place = 0; place < PLAYERS; place++) { joined[place] = gSelectJoined[place]; }
         selectJoin();
         if (gPlayersReady == gMenuControllers) {
             selectAllTaken();
@@ -401,7 +400,7 @@ s32 selectLoop(s32 updateRate) {
         if (gMenuDelay > 30) {
             players = 0;
             if (gGameKind == 0) {
-                players = 1;
+                players++;
                 if (gCodesOn & CODE_TWO_PLAYER_ADVENTURE) {
                     players++;
                 }
@@ -430,6 +429,7 @@ s32 selectLoop(s32 updateRate) {
                 menuJoinSaves();
                 gameStateSetRacers();
                 menuOpen(MENU_TRACK_SELECT);
+                return 0;
             }
         }
     } else if (gMenuDelay < 0) {

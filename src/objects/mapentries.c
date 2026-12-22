@@ -3,8 +3,10 @@
  * it the calls that give out the list of objects.
  */
 #include "objectparts.h"
+#include "testprint.h"
 
 #define ENTRY_BYTES 0x3F
+#define MOST_OBJECTS 512
 
 typedef struct {
     s32 size;                   /* 0x00 */
@@ -22,7 +24,7 @@ extern s32 gCurrentObjectMap;
 
 s32 objectLogAdd(s16 id);
 
-/* @draft 0x8000E4E8 us mapFinish
+/* @implements 0x8000E4E8 us mapFinish
    WHAT IT DOES: makes a map ready to be saved
    HOW: writes its size at its start and 16 zero bytes behind its last entry
    WAITS: no
@@ -33,10 +35,10 @@ void mapFinish(s32 slot) {
     u8 *end;
 
     map = gObjectMaps[slot];
+    map->size = gObjectMapSizes[slot];
     map->zeros[2] = 0;
     map->zeros[1] = 0;
     map->zeros[0] = 0;
-    map->size = gObjectMapSizes[slot];
     end = (u8 *) gObjectMapEntries[slot] + gObjectMapSizes[slot];
     for (i = 0; i < 16; i++) { end[i] = 0; }
 }
@@ -60,24 +62,26 @@ s32 mapOfObject(Object *obj) {
     if (entry >= (s32) gObjectMapEntries[1] && entry <= (s32) (gObjectMapEntries[1] + gObjectMapSizes[1])) {
         return 1;
     }
+    testPrint("objGetScope: Unknown scope for object %d\n", obj->objectId);
     return 1;
 }
 
-/* @draft 0x8000E5EC us mapRemoveEntry
+/* @implements 0x8000E5EC us mapRemoveEntry
    WHAT IT DOES: takes an entry out of its map
    HOW: moves all behind it down, and the entries the objects point to with them. An entry in
    neither map leaves the map's number unset
    WAITS: no
    entry: the entry; exit: the map and the objects (unreached) */
 void mapRemoveEntry(ObjectEntry *entry) {
-    Object *obj;
-    s32 i;
     s32 size;
+    s32 i;
+    Object *obj;
     s32 ends[2];
-    s32 end;
     u8 *from;
     u8 *to;
+    u8 *end;
     s32 slot;
+    s32 unused;
 
     size = entry->size & ENTRY_BYTES;
     ends[0] = (s32) gObjectMapEntries[0] + gObjectMapSizes[0];
@@ -87,16 +91,17 @@ void mapRemoveEntry(ObjectEntry *entry) {
     } else if ((s32) entry >= (s32) gObjectMapEntries[1] && (s32) entry < ends[1]) {
         slot = 1;
     }
-    end = ends[slot];
     to = (u8 *) entry;
-    for (from = (u8 *) entry + size; from < (u8 *) end; from++) {
-        *to++ = *from;
+    from = (u8 *) entry + size;
+    end = (u8 *) ends[slot];
+    while (from < end) {
+        *to++ = *from++;
     }
     gObjectMapSizes[slot] -= size;
     for (i = 0; i < gObjectCount; i++) {
         obj = gObjects[i];
         if (obj != NULL && obj->entry != NULL) {
-            if ((s32) entry < (s32) obj->entry && (s32) obj->entry < end) {
+            if ((s32) entry < (s32) obj->entry && (s32) obj->entry < (s32) end) {
                 obj->entry = (ObjectEntry *) ((s32) obj->entry - size);
             } else if ((s32) entry == (s32) obj->entry) {
                 obj->entry = NULL;
@@ -123,18 +128,21 @@ void mapReplaceEntry(u8 *entry, u8 *other) {
     oldSize = entry[1] & ENTRY_BYTES;
     newSize = other[1] & ENTRY_BYTES;
     slot = gCurrentObjectMap;
-    end = gObjectMapSizes[slot] + (u8 *) gObjectMaps[slot] + sizeof(ObjectMap);
+    end = (u8 *) gObjectMaps[slot] + gObjectMapSizes[slot] + sizeof(ObjectMap);
     if (newSize < oldSize) {
-        from = entry + oldSize;
         to = entry + newSize;
-        stop = end;
-        while (from < stop) {
-            *to++ = *from++;
+        from = entry + oldSize;
+        if (from < end) {
+            stop = end;
+            do {
+                *to++ = *from++;
+            } while (from < stop);
         }
     } else if (oldSize < newSize) {
         to = end + newSize - oldSize;
         from = end;
-        stop = entry + newSize;
+        stop = entry;
+        stop += newSize;
         while (to > stop) {
             *--to = *--from;
         }
@@ -147,21 +155,25 @@ void mapReplaceEntry(u8 *entry, u8 *other) {
     gObjectMapSizes[slot] = gObjectMapSizes[slot] + newSize - oldSize;
 }
 
-/* @draft 0x8000E898 us mapAddEntry
+/* @implements 0x8000E898 us mapAddEntry
    WHAT IT DOES: puts a copy of an entry behind a map's last
    HOW: byte by byte; does not look whether there is room
    WAITS: no
    entry: the entry, which map; exit: the copy (unreached) */
-u8 *mapAddEntry(u8 *entry, s32 slot) {
+ObjectEntry *mapAddEntry(ObjectEntry *entry, s32 slot) {
+    ObjectEntry *to;
     s32 i;
     s32 size;
-    u8 *to;
+    u8 *from;
+    u8 *dest;
 
-    size = entry[1] & ENTRY_BYTES;
-    to = (u8 *) gObjectMapEntries[slot] + gObjectMapSizes[slot];
+    size = entry->size & ENTRY_BYTES;
+    to = (ObjectEntry *) ((s32) gObjectMapEntries[slot] + gObjectMapSizes[slot]);
     gObjectMapSizes[slot] += size;
+    from = (u8 *) entry;
+    dest = (u8 *) to;
     for (i = 0; i < size; i++) {
-        to[i] = entry[i];
+        dest[i] = from[i];
     }
     return to;
 }
@@ -207,7 +219,7 @@ s32 objectParticleCount(void) {
     return gObjectParticleCount;
 }
 
-/* @draft 0x8000E9D0 us objectListAddParticle
+/* @implements 0x8000E9D0 us objectListAddParticle
    WHAT IT DOES: puts a particle into the list of objects
    HOW: marks it, so that all who walk the list know
    WAITS: no
@@ -217,5 +229,8 @@ void objectListAddParticle(Object *particle) {
     objectLogAdd(particle->kind | 0xC000);
     gObjects[gObjectCount] = particle;
     gObjectCount++;
+    if (gObjectCount >= MOST_OBJECTS) {
+        testPrint("ObjList (Part) Overflow %d!!!\n", gObjectCount);
+    }
     gObjectParticleCount++;
 }

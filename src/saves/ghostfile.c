@@ -5,6 +5,7 @@
 
 #define COLOUR_LOAD 0xFF
 #define NO_SLOT -1
+#define MOST_NODES 360                  /* the most nodes of a ghost */
 #define SLOT_IS_BETTER -2               /* the pak has a faster ghost already */
 
 void memFree(void *data);
@@ -19,7 +20,7 @@ s32 pakFileSize(s32 controller, s32 file, s32 *size);
 s32 osPfsInit(OSMesgQueue *queue, OSPfs *pfs, s32 channel);
 s32 osPfsReadWriteFile(OSPfs *pfs, s32 file, u8 write, s32 offset, s32 size, u8 *data);
 
-/* @draft 0x80074A4C us ghostChecksum
+/* @implements 0x80074A4C us ghostChecksum
    WHAT IT DOES: the checksum of a ghost
    HOW: the sum of its bytes after the checksum itself
    WAITS: no
@@ -30,7 +31,7 @@ s16 ghostChecksum(GhostHeader *ghost) {
     s16 sum;
 
     sum = 0;
-    size = ghost->nodeCount * sizeof(GhostNode) + sizeof(GhostHeader);
+    size = (s16) (ghost->nodeCount * sizeof(GhostNode)) + sizeof(GhostHeader);
     for (i = 2; i < size; i++) {
         sum += ((u8 *) ghost)[i];
     }
@@ -52,7 +53,7 @@ void ghostPack(GhostHeader *ghost, s16 character, s16 time, s16 nodeCount, u8 *n
     ghost->checksum = ghostChecksum(ghost);
 }
 
-/* @draft 0x80074B1C us ghostFileBytes
+/* @implements 0x80074B1C us ghostFileBytes
    WHAT IT DOES: the size of a new ghost file
    HOW: six ghosts and a page for the table
    WAITS: no
@@ -60,7 +61,10 @@ void ghostPack(GhostHeader *ghost, s16 character, s16 time, s16 nodeCount, u8 *n
 s32 ghostFileBytes(void) {
     s32 ghostBytes;
 
-    ghostBytes = GHOST_BYTES;
+    ghostBytes = MOST_NODES * sizeof(GhostNode) + sizeof(GhostHeader);
+    if (ghostBytes & 255) {
+        ghostBytes = (ghostBytes & ~255) + 256;
+    }
     return ghostBytes * GHOST_SLOTS + GHOST_DATA_START;
 }
 
@@ -156,7 +160,7 @@ s32 pakLoadGhost(s32 controller, s16 level, s16 vehicle, u16 *character, s16 *ti
     return result;
 }
 
-/* @draft 0x80074EB8 us pakNewGhostFile
+/* @implements 0x80074EB8 us pakNewGhostFile
    WHAT IT DOES: makes the ghost file with its first ghost
    HOW: the other entries are free and all begin where the first ghost's room ends
    WAITS: for the pak
@@ -170,7 +174,10 @@ s32 pakNewGhostFile(s32 controller, s16 level, s16 vehicle, s16 character, s16 t
     s32 unused;
     s32 result;
 
-    ghostBytes = GHOST_BYTES;
+    ghostBytes = MOST_NODES * sizeof(GhostNode) + sizeof(GhostHeader);
+    if (ghostBytes & 255) {
+        ghostBytes = (ghostBytes & ~255) + 256;
+    }
     data = memAllocSafe(ghostBytes * GHOST_SLOTS + GHOST_DATA_START + 256, COLOUR_LOAD);
     *data = FILE_GHOSTS;
     entries = (GhostEntry *) (data + 1);
@@ -189,7 +196,7 @@ s32 pakNewGhostFile(s32 controller, s16 level, s16 vehicle, s16 character, s16 t
     return result;
 }
 
-/* @draft 0x80075000 us pakSaveGhost
+/* @implements 0x80075000 us pakSaveGhost
    WHAT IT DOES: saves a ghost in the ghost file
    HOW: over the ghost of the same course and vehicle unless that is faster, else in a free entry; the
    ghosts after it are moved to make room; without a file makes one
@@ -214,7 +221,10 @@ s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time
         pakFinish(controller);
         return result;
     }
-    ghostBytes = GHOST_BYTES;
+    ghostBytes = MOST_NODES * sizeof(GhostNode) + sizeof(GhostHeader);
+    if (ghostBytes & 255) {
+        ghostBytes = (ghostBytes & ~255) + 256;
+    }
     result = pakFindFile(controller, "DKRACING-GHOSTS", "", &file);
     if (result == PAK_NOT_FOUND) {
         pakFinish(controller);
@@ -238,15 +248,16 @@ s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time
     }
     if (*data == FILE_GHOSTS) {
         entries = (GhostEntry *) (data + 1);
-        slot = NO_SLOT;
-        for (i = 0; i < GHOST_SLOTS; i++) {
+        for (i = 0, slot = NO_SLOT; i < GHOST_SLOTS; i++) {
             if (level == entries[i].level && vehicle == entries[i].vehicle) {
                 slot = i;
                 break;
             }
         }
         if (slot != NO_SLOT) {
-            if (((GhostHeader *) (entries[slot].offset + (u8 *) data))->time < time) {
+            i = entries[slot].offset + (s32) data; /* where the old ghost lies, then its time */
+            i = ((GhostHeader *) i)->time;
+            if (i < time) {
                 slot = SLOT_IS_BETTER;
             }
         }
@@ -263,7 +274,7 @@ s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time
         } else if (slot == NO_SLOT) {
             result = PAK_NO_GHOST_SLOT;
         } else {
-            shift = ghostBytes - entries[slot + 1].offset + entries[slot].offset;
+            shift = entries[slot].offset + (ghostBytes - entries[slot + 1].offset);
             newData = memAllocSafe(size + 256, COLOUR_LOAD);
             *newData = FILE_GHOSTS;
             newEntries = (GhostEntry *) (newData + 1);

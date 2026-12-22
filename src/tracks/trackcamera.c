@@ -37,37 +37,33 @@ s32 blockAt(f32 x, f32 y, f32 z);
 s32 trackCameraBehindWall(void) {
     LevelBlock *block;
     u16 *facet;
-    s32 hit;
+    f32 sideA;
     s32 i;
     s32 j;
     s32 turned;
     s32 plane;
     s32 k;
     s32 count;
-    Plane *planes;
-    Plane *face;
+    f32 *planes;
     f32 a;
     f32 b;
     f32 c;
     f32 d;
-    f32 cameraX;
-    f32 cameraY;
-    f32 cameraZ;
-    f32 racerX;
-    f32 racerY;
-    f32 racerZ;
-    f32 cameraDistance;
-    f32 racerDistance;
-    f32 distance;
-    f32 side;
-    f32 t;
     f32 x;
     f32 y;
     f32 z;
-    s32 viewport;
+    f32 t;
+    f32 cameraDistance;
+    f32 racerDistance;
+    f32 side;
+    f32 sideB;
+    f32 sideC;
     s32 behind;
+    Racer *player;
     Object **racers;
     Object *racer;
+    f32 sideD;
+    s32 unused;
 
     racers = racersGet(&count);
     if (count == 0) {
@@ -76,10 +72,11 @@ s32 trackCameraBehindWall(void) {
     if (cameraInCutscene() || gTrackCamera->mode >= 5 || gTrackCamera->mode == 3) {
         return 0;
     }
-    viewport = cameraGetActive();
+    j = cameraGetActive();
     racer = NULL;
     for (i = 0; i < count; i++) {
-        if (viewport == racers[i]->data.racer->playerIndex) {
+        player = racers[i]->data.racer;
+        if (j == player->playerIndex) {
             racer = racers[i];
             i = count;
         }
@@ -90,55 +87,48 @@ s32 trackCameraBehindWall(void) {
     hitListGather(1, &racer->trans.x, &gTrackCamera->trans.x, -1);
     behind = 0;
     for (k = 0; k < gHitCount && !behind; k++) {
-        hit = gHitList[k];
-        if (hit > 0) {
-            block = (LevelBlock *) (hit | 0x80000000);
+        if (gHitList[k] > 0) {
+            block = (LevelBlock *) (gHitList[k] | 0x80000000);
         } else {
-            facet = (u16 *) hit;
-            planes = block->planes;
-            face = &planes[facet[0]];
-            a = face->a;
-            b = face->b;
-            c = face->c;
-            d = face->d;
-            cameraX = gTrackCamera->trans.x;
-            cameraY = gTrackCamera->trans.y;
-            cameraZ = gTrackCamera->trans.z;
-            cameraDistance = (cameraX * a + b * cameraY + c * cameraZ + d) - 14.0;
+            planes = (f32 *) block->planes;
+            facet = (u16 *) gHitList[k];
+            plane = facet[0] << 2;          /* four numbers to a plane */
+            a = planes[plane + 0];
+            b = planes[plane + 1];
+            c = planes[plane + 2];
+            d = planes[plane + 3];
+            cameraDistance = (gTrackCamera->trans.x * a + b * gTrackCamera->trans.y + c * gTrackCamera->trans.z + d) - 14.0;
             if (cameraDistance < -0.1) {
-                racerX = racer->trans.x;
-                racerY = racer->trans.y;
-                racerZ = racer->trans.z;
-                racerDistance = racerX * a + b * racerY + c * racerZ + d;
+                j = 0;
+                racerDistance = racer->trans.x * a + b * racer->trans.y + c * racer->trans.z + d;
                 if (racerDistance >= -0.1) {
+                    x = gTrackCamera->trans.x - racer->trans.x;
                     behind = 1;
-                    x = cameraX - racerX;
-                    y = cameraY - racerY;
-                    z = cameraZ - racerZ;
+                    y = gTrackCamera->trans.y - racer->trans.y;
+                    z = gTrackCamera->trans.z - racer->trans.z;
                     if (racerDistance != cameraDistance) {
                         t = racerDistance / (racerDistance - cameraDistance);
                     } else {
                         t = 0.0f;
                     }
-                    x = racerX + x * t;
-                    y = racerY + y * t;
-                    z = racerZ + z * t;
-                    for (j = 0; j < 3 && behind == 1; j++) {
+                    x = racer->trans.x + x * t;
+                    y = racer->trans.y + y * t;
+                    z = racer->trans.z + z * t;
+                    for (; j < 3 && behind == 1; j++) {
                         plane = facet[j + 1];
                         turned = 0;
                         if (plane & 0x8000) {
                             plane &= 0x7FFF;
                             turned = 1;
                         }
-                        face = &planes[plane];
-                        a = face->a;
-                        b = face->b;
-                        c = face->c;
-                        d = face->d;
-                        distance = a * x + b * y + c * z + d;
-                        side = distance;
+                        plane <<= 2;
+                        sideA = planes[plane + 0];
+                        sideB = planes[plane + 1];
+                        sideC = planes[plane + 2];
+                        sideD = planes[plane + 3];
+                        side = sideA * x + sideB * y + sideC * z + sideD;
                         if (turned) {
-                            side = -distance;
+                            side = -side;
                         }
                         if (side > 4.0f) {
                             behind = 0;
@@ -151,7 +141,7 @@ s32 trackCameraBehindWall(void) {
     return behind;
 }
 
-/* @draft 0x800278E8 us ttCamUpdate
+/* @implements 0x800278E8 us ttCamUpdate
    WHAT IT DOES: moves the camera beside the track: to the camera object nearest the first racer
    HOW: follows the first of those still racing, or else the winner; when the racer changes and the
         camera object does not, it turns over 180 frames
@@ -224,10 +214,10 @@ void ttCamUpdate(s32 updateRate) {
         if (gTTCamTurnTime) {
             turn = -mathAtan2(xDiff, zDiff) - camera->trans.yaw + 0x8000;
             WRAP_ANGLE(turn)
-            camera->trans.yaw += (s32) (turn / (16.0f * (gTTCamTurnTime / 180.0f)));
+            camera->trans.yaw += (u16) (s32) (turn / (16.0f * (gTTCamTurnTime / 180.0f)));
             turn = mathAtan2(yDiff, length) - camera->trans.pitch;
             WRAP_ANGLE(turn)
-            camera->trans.pitch += (s32) (turn / (16.0f * (gTTCamTurnTime / 180.0f)));
+            camera->trans.pitch += (u16) (s32) (turn / (16.0f * (gTTCamTurnTime / 180.0f)));
             gTTCamTurnTime -= updateRate;
             if (gTTCamTurnTime < 0) {
                 gTTCamTurnTime = 0;

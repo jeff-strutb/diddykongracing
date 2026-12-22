@@ -37,7 +37,7 @@ void shotInit(Object *obj, ObjectEntry *entry) {
     obj->interaction->type = HIT_BALL;
 }
 
-/* @draft 0x80033F60 us shotLoop
+/* @implements 0x80033F60 us shotLoop
    WHAT IT DOES: flies a boss's shot at its target and hits the racers near it
    HOW: a tenth of the way on each axis, 10 at most, and an eighth of the change each frame. The
    first kind blows up on the player it meets or shrinks away when its time is up; the second slows
@@ -181,7 +181,7 @@ void laserGunInit(Object *obj, LaserGunEntry *entry) {
     obj->trans.pitch = (entry->pitch & 0xFF) << 8;
 }
 
-/* @draft 0x800345A0 us laserGunLoop
+/* @implements 0x800345A0 us laserGunLoop
    WHAT IT DOES: fires a bolt each time the delay is over and somebody is in range
    HOW: an aiming gun turns to the racer first; its bolts are slower (30 against 45)
    WAITS: no
@@ -196,7 +196,7 @@ void laserGunLoop(Object *obj, s32 updateRate) {
     f32 dy;
     f32 dz;
     f32 distance;
-    f32 speed;
+    f32 unused;                         /* the frame has room for it */
     ObjectEntry entry;
 
     gun = obj->data.any;
@@ -214,8 +214,8 @@ void laserGunLoop(Object *obj, s32 updateRate) {
                     dx /= distance;
                     dy /= distance;
                     dz /= distance;
-                    obj->trans.yaw = mathAtan2f(dx, dz) - 0x8000;
-                    obj->trans.pitch = mathAtan2f(dy, 1.0f);
+                    obj->trans.yaw = (mathAtan2f(dx, dz) - 0x8000) & 0xFFFF;
+                    obj->trans.pitch = mathAtan2f(dy, 1.0f) & 0xFFFF;
                 }
             }
         }
@@ -241,11 +241,11 @@ void laserGunLoop(Object *obj, s32 updateRate) {
             trans.pitch = obj->trans.pitch;
             trans.roll = 0;
             mtxFromTransform(mtx, &trans);
-            speed = 30.0f;
+            dx = 30.0f;
             if (gun->aims == 0) {
-                speed = 45.0f;
+                dx = 45.0f;
             }
-            guMtxXFMF(mtx, 0.0f, 0.0f, speed, &bolt->velX, &bolt->velY, &bolt->velZ);
+            guMtxXFMF(mtx, 0.0f, 0.0f, dx, &bolt->velX, &bolt->velY, &bolt->velZ);
         }
     }
 }
@@ -260,7 +260,7 @@ void laserBoltInit(Object *obj, ObjectEntry *entry) {
     obj->interaction->type = HIT_BALL;
 }
 
-/* @draft 0x80034860 us laserBoltLoop
+/* @implements 0x80034860 us laserBoltLoop
    WHAT IT DOES: flies a bolt until it meets the ground, a racer or the end of its time
    HOW: the way is tested against the level first and cut where it meets a face; a player that is
    hit spins, and the gun waits three seconds
@@ -277,11 +277,11 @@ void laserBoltLoop(Object *obj, s32 updateRate) {
     f32 radius;
     s32 hit;
 
+    gone = FALSE;
     rate = updateRate;
     if (osTvType == 0) {
         rate *= 1.2;
     }
-    gone = FALSE;
     pos[0] = obj->trans.x + obj->velX * rate;
     pos[1] = obj->trans.y + obj->velY * rate;
     pos[2] = obj->trans.z + obj->velZ * rate;
@@ -296,8 +296,8 @@ void laserBoltLoop(Object *obj, s32 updateRate) {
     }
     objectMove(obj, obj->velX * rate, obj->velY * rate, obj->velZ * rate);
     if (hit != 0) {
-        gone = TRUE;
         explosionMake(obj->trans.x, obj->trans.y - 36.0f, obj->trans.z, OBJECT_EXPLOSION, 0, 0.2f, 0);
+        gone = TRUE;
     }
     if (obj->prop0.i > 0) {
         obj->prop0.i -= updateRate;

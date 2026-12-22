@@ -2,6 +2,7 @@
  * cartridge's EEPROM and as files on a controller pak.
  */
 #include "save.h"
+#include "testprint.h"
 
 #define COLOUR_LOAD 0xFF
 #define COLOUR_SAVE 0xFFFFFFFF
@@ -102,7 +103,7 @@ void packWrite(s32 bits, u32 value) {
     }
 }
 
-/* @draft 0x8007306C us gameUnpack
+/* @implements 0x8007306C us gameUnpack
    WHAT IT DOES: reads an adventure out of its 40 bytes
    HOW: clears it first; stays a new game when the checksum is wrong
    WAITS: no
@@ -122,9 +123,7 @@ void gameUnpack(GameState *game, u8 *data) {
     gPackData = data;
     gPackByte = gPackBit = 0;
     sum = packRead(16) - CHECKSUM_START;
-    for (i = 2; i < GAME_BYTES; i++) {
-        sum -= data[i];
-    }
+    for (i = 2; i < GAME_BYTES; i++) { sum -= data[i]; }
     if (sum == 0) {
         for (i = 0, used = 0; i < levels; i++) {
             kind = levelGetRaceType(i);
@@ -163,7 +162,7 @@ void gameUnpack(GameState *game, u8 *data) {
     }
 }
 
-/* @draft 0x800732E8 us gamePack
+/* @implements 0x800732E8 us gamePack
    WHAT IT DOES: packs an adventure into 40 bytes
    HOW: the checksum goes in last, over the place left for it
    WAITS: no
@@ -174,8 +173,8 @@ void gamePack(GameState *game, u8 *data) {
     s32 worlds;
     s32 i;
     s32 used;
-    s16 sum;
     s32 kind;
+    s16 sum;
     u8 flags;
 
     levelGetCounts(&levels, &worlds);
@@ -397,7 +396,7 @@ s32 pakTimesBytes(void) {
     return 512;
 }
 
-/* @draft 0x80073C5C us pakFreeExtension
+/* @implements 0x80073C5C us pakFreeExtension
    WHAT IT DOES: finds a letter for a new file of adventures or times
    HOW: the one after the highest in use; when that is Z, the first that is free
    WAITS: for the pak
@@ -417,21 +416,20 @@ s32 pakFreeExtension(s32 controller, s32 type, char *extension) {
     result = pakListFiles(controller, PFS_FILES, names, extensions, sizes, types);
     if (result == PAK_OK) {
         for (i = 0; i < PFS_FILES; i++) {
-            if (names[i] != NULL) {
-                if (type == PAK_FILE_GAME) {
-                    if (bcmp(names[i], "DKRACING-ADV", strlen("DKRACING-ADV")) != 0) {
-                        continue;
-                    }
-                } else {
-                    if (bcmp(names[i], "DKRACING-TIMES", strlen("DKRACING-TIMES")) != 0) {
-                        continue;
-                    }
-                }
-                if (letter < (u8) extensions[i][0]) {
-                    letter = extensions[i][0];
-                }
-                usedLetters |= 1 << ((u8) extensions[i][0] - LETTER_FIRST);
+            if (names[i] == NULL) {
+                continue;
             }
+            if (type == PAK_FILE_GAME) {
+                if (bcmp(names[i], "DKRACING-ADV", strlen("DKRACING-ADV")) != 0) {
+                    continue;
+                }
+            } else if (bcmp(names[i], "DKRACING-TIMES", strlen("DKRACING-TIMES")) != 0) {
+                continue;
+            }
+            if (letter < (u8) extensions[i][0]) {
+                letter = extensions[i][0];
+            }
+            usedLetters |= 1 << ((u8) extensions[i][0] - LETTER_FIRST);
         }
         if (letter == ' ') {
             letter = LETTER_FIRST;
@@ -590,7 +588,7 @@ s32 pakSaveTimes(s32 controller, GameState *game) {
     return result;
 }
 
-/* @draft 0x80074204 us gameLoad
+/* @implements 0x80074204 us gameLoad
    WHAT IT DOES: loads one of the three adventures from the EEPROM
    HOW: one that is empty or spoiled is erased there too
    WAITS: for the EEPROM
@@ -602,9 +600,9 @@ s32 gameLoad(s32 slot, GameState *game) {
     s32 blocks;
 
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
-    blocks = GAME_BLOCKS;
     switch (slot) {
         case 0:
             start = 0;
@@ -613,10 +611,13 @@ s32 gameLoad(s32 slot, GameState *game) {
             start = GAME_BLOCKS;
             break;
         case 2:
+            start = GAME_BLOCKS * 2;
+            break;
         default:
             start = GAME_BLOCKS * 2;
             break;
     }
+    blocks = GAME_BLOCKS;
     data = memAllocSafe(blocks * EEPROM_BLOCK, COLOUR_SAVE);
     for (i = 0; i < blocks; i++) {
         osEepromRead(joypadGetQueue(), start + i, &data[EEPROM_OFFSET(i)]);
@@ -629,7 +630,7 @@ s32 gameLoad(s32 slot, GameState *game) {
     return game->newGame;
 }
 
-/* @draft 0x8007431C us gameErase
+/* @implements 0x8007431C us gameErase
    WHAT IT DOES: makes an adventure new, in memory and in the EEPROM
    HOW: writes 255 over its five blocks
    WAITS: for the EEPROM
@@ -641,6 +642,7 @@ void gameErase(s32 slot, GameState *game) {
     s32 blocks;
     s32 levels;
     s32 worlds;
+    s32 unused;
 
     if (osEepromProbe(joypadGetQueue()) != 0) {
         levelGetCounts(&levels, &worlds);
@@ -663,25 +665,27 @@ void gameErase(s32 slot, GameState *game) {
                 start = GAME_BLOCKS;
                 break;
             case 2:
+                start = GAME_BLOCKS * 2;
+                break;
             default:
                 start = GAME_BLOCKS * 2;
                 break;
         }
         blocks = GAME_BLOCKS;
         data = memAllocSafe(blocks * EEPROM_BLOCK, COLOUR_SAVE);
-        for (i = 0; i < blocks * EEPROM_BLOCK; i++) {
-            data[i] = 255;
-        }
+        for (i = 0; i < blocks * EEPROM_BLOCK; i++) { data[i] = 255; }
         if (gameResetPressed() == 0) {
             for (i = 0; i < blocks; i++) {
                 osEepromWrite(joypadGetQueue(), start + i, &data[EEPROM_OFFSET(i)]);
             }
         }
         memFree(data);
+    } else {
+        testPrint("WARNING : No Eprom\n");
     }
 }
 
-/* @draft 0x800744DC us gameSave
+/* @implements 0x800744DC us gameSave
    WHAT IT DOES: saves an adventure in the EEPROM
    HOW: packed into five blocks; nothing is written when the reset button was pressed
    WAITS: for the EEPROM
@@ -693,9 +697,9 @@ s32 gameSave(s32 slot, GameState *game) {
     s32 blocks;
 
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
-    blocks = GAME_BLOCKS;
     switch (slot) {
         case 0:
             start = 0;
@@ -704,10 +708,13 @@ s32 gameSave(s32 slot, GameState *game) {
             start = GAME_BLOCKS;
             break;
         case 2:
+            start = GAME_BLOCKS * 2;
+            break;
         default:
             start = GAME_BLOCKS * 2;
             break;
     }
+    blocks = GAME_BLOCKS;
     data = memAllocSafe(blocks * EEPROM_BLOCK, COLOUR_SAVE);
     gamePack(game, data);
     if (gameResetPressed() == 0) {
@@ -719,7 +726,7 @@ s32 gameSave(s32 slot, GameState *game) {
     return 0;
 }
 
-/* @draft 0x800745D0 us timesLoad
+/* @implements 0x800745D0 us timesLoad
    WHAT IT DOES: loads the record times from the EEPROM, laps, whole races or both
    HOW: 24 blocks each
    WAITS: for the EEPROM
@@ -727,9 +734,11 @@ s32 gameSave(s32 slot, GameState *game) {
 s32 timesLoad(GameState *game, u8 halves) {
     u8 *data;
     s32 i;
+    s32 unused;
     s32 blocks;
 
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
     data = memAllocSafe(BUFFER_EEPROM, COLOUR_SAVE);
@@ -743,7 +752,7 @@ s32 timesLoad(GameState *game, u8 halves) {
     if (halves & TIMES_RACES) {
         blocks = TIMES_BLOCKS;
         for (i = 0; i < blocks; i++) {
-            osEepromRead(joypadGetQueue(), i + RACES_FIRST_BLOCK, data + EEPROM_OFFSET(i) + TIMES_BYTES);
+            osEepromRead(joypadGetQueue(), i + RACES_FIRST_BLOCK, &data[TIMES_BYTES] + EEPROM_OFFSET(i));
         }
         timesUnpack(game, data, TIMES_RACES);
     }
@@ -751,7 +760,7 @@ s32 timesLoad(GameState *game, u8 halves) {
     return 0;
 }
 
-/* @draft 0x800746F0 us timesSave
+/* @implements 0x800746F0 us timesSave
    WHAT IT DOES: saves the record times in the EEPROM, laps, whole races or both
    HOW: 24 blocks each; nothing is written when the reset button was pressed
    WAITS: for the EEPROM
@@ -759,9 +768,11 @@ s32 timesLoad(GameState *game, u8 halves) {
 s32 timesSave(GameState *game, u8 halves) {
     u8 *data;
     s32 i;
+    s32 unused;
     s32 blocks;
 
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
     data = memAllocSafe(BUFFER_EEPROM, COLOUR_SAVE);
@@ -778,7 +789,7 @@ s32 timesSave(GameState *game, u8 halves) {
         blocks = TIMES_BLOCKS;
         if (gameResetPressed() == 0) {
             for (i = 0; i < blocks; i++) {
-                osEepromWrite(joypadGetQueue(), i + RACES_FIRST_BLOCK, data + EEPROM_OFFSET(i) + TIMES_BYTES);
+                osEepromWrite(joypadGetQueue(), i + RACES_FIRST_BLOCK, &data[TIMES_BYTES] + EEPROM_OFFSET(i));
             }
         }
     }
@@ -812,6 +823,7 @@ s32 settingsLoad(u64 *settings) {
     s32 sum;
 
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
     osEepromRead(joypadGetQueue(), SETTINGS_BLOCK, (u8 *) settings);
@@ -832,6 +844,7 @@ s32 settingsLoad(u64 *settings) {
    entry: the settings; exit: the same with the checksum; 1, or -1 without an EEPROM */
 s32 settingsSave(u64 *settings) {
     if (osEepromProbe(joypadGetQueue()) == 0) {
+        testPrint("WARNING : No Eprom\n");
         return -1;
     }
     *settings <<= 8;

@@ -63,7 +63,7 @@ void modelsLimitMotions(s32 frames);
 void cameraSetActive(s32 view);
 Camera *cameraGetPlayer(void);
 void levelStartMusic(f32 a);
-s32 levelGetType(void);
+u8 levelGetType(void);
 LevelHeader *levelGetHeader(void);
 GameState *gameStateGet(void);
 void saveRequestGameWrite(s32 a);
@@ -99,7 +99,7 @@ void challengePrepare(s32 path) {
     gameHoldPause(10);
 }
 
-/* @draft 0x80022948 us challengeStart
+/* @implements 0x80022948 us challengeStart
    WHAT IT DOES: when the delay is over, starts the race against the genie
    HOW: changes the level's header to a race of three laps, puts the player at the last checkpoint and
    makes the genie's racer on the other side of it
@@ -110,7 +110,7 @@ void challengeStart(void) {
     Object *obj;
     Racer *racer;
     s32 i;
-    f32 y;
+    s32 n;
     LevelHeader *header;
     RacerEntry entry;
     GameState *state;
@@ -149,8 +149,8 @@ void challengeStart(void) {
         for (i = 0; i < 5; i++) { (&racer->lapTimes)[i] = 0; }
         entry.common.x = checkpoint->x + checkpoint->dirZ * START_BESIDE;
         entry.common.z = checkpoint->z - checkpoint->dirX * START_BESIDE;
-        cell = blockAt(entry.common.x, checkpoint->y, entry.common.z);
-        if (blockHeightsAt(cell, entry.common.x, entry.common.z, heights)) {
+        i = blockAt(entry.common.x, checkpoint->y, entry.common.z);
+        if (blockHeightsAt(i, entry.common.x, entry.common.z, heights)) {
             entry.common.y = heights[0];
         } else {
             entry.common.y = checkpoint->y;
@@ -178,8 +178,8 @@ void challengeStart(void) {
         racer->opacity = 255;
         racer->vehicleSound = NULL;
         obj->interaction->weight = 2;
-        for (i = gFirstTickedObject; i < gObjectCount; i++) {
-            obj = gObjects[i];
+        for (n = gFirstTickedObject; n < gObjectCount; n++) {
+            obj = gObjects[n];
             if (!(obj->trans.flags & OBJECT_IS_PARTICLE) && obj->behaviorId == BEHAVIOR_TAJ) {
                 racer->carrier = obj;
             }
@@ -221,20 +221,19 @@ void challengeDropBalloon(s32 cell, f32 x, f32 y, f32 z) {
     }
 }
 
-/* @draft 0x80022E18 us challengeEnd
+/* @implements 0x80022E18 us challengeEnd
    WHAT IT DOES: ends the race against the genie and puts the level's header back
    HOW: frees his racer; when the player won for the first time with this vehicle, remembers it and
    says which reward is due
    WAITS: no
    entry: 0 the race was run, else it was broken off, 2 for good; exit: one racer, the genie's state */
 void challengeEnd(s32 result) {
-    s32 bit;
     s32 i;
+    Object *obj;
     Racer *racer;
     GameState *state;
     Object *taj;
     LevelHeader *header;
-    Object *obj;
 
     header = levelGetHeader();
     header->raceType = RACE_TYPE_ADVENTURE;
@@ -267,12 +266,12 @@ void challengeEnd(s32 result) {
     if (result == CHALLENGE_LEFT) {
         if (racer->finishPlace == 1) {
             state = gameStateGet();
-            bit = 1 << (racer->vehicle + FIRST_CHALLENGE_BIT);
-            if (state->challengeFlags & bit) {
+            i = 1 << (racer->vehicle + FIRST_CHALLENGE_BIT);
+            if (state->challengeFlags & i) {
                 dialogueSetResult(5);
             } else {
                 dialogueSetResult(racer->vehicle + 6);
-                state->challengeFlags |= bit;
+                state->challengeFlags |= i;
                 saveRequestGameWrite(menuSaveSlot());
             }
         } else {
@@ -298,7 +297,7 @@ void challengeEnd(s32 result) {
     gChallenge = 0;
 }
 
-/* @draft 0x800230D0 us racerPutAtLastCheckpoint
+/* @implements 0x800230D0 us racerPutAtLastCheckpoint
    WHAT IT DOES: puts a racer beside the last checkpoint, looking along the track, with all that hangs on
    its place
    HOW: without checkpoints it takes the first starting place; the height is the ground's
@@ -347,18 +346,11 @@ Checkpoint *racerPutAtLastCheckpoint(Object *obj, Racer *racer) {
     racer->nextCheckpoint = 0;
     racer->checkpointsPassed = racer->lap * gCheckpointCount;
     obj->trans.yaw = racer->heading;
-    racer->wheelPlaces = obj->trans.x;
-    racer->wheelY0 = obj->trans.y + 15.0f;
-    racer->wheelZ0 = obj->trans.z;
-    racer->wheelX1 = obj->trans.x;
-    racer->wheelY1 = obj->trans.y + 15.0f;
-    racer->wheelZ1 = obj->trans.z;
-    racer->wheelX2 = obj->trans.x;
-    racer->wheelY2 = obj->trans.y + 15.0f;
-    racer->wheelZ2 = obj->trans.z;
-    racer->wheelX3 = obj->trans.x;
-    racer->wheelY3 = obj->trans.y + 15.0f;
-    racer->wheelZ3 = obj->trans.z;
+    for (i = 0; i < 4; i++) {
+        ((Vec3f *) &racer->wheelPlaces)[i].x = obj->trans.x;
+        ((Vec3f *) &racer->wheelPlaces)[i].y = obj->trans.y + 15.0f;
+        ((Vec3f *) &racer->wheelPlaces)[i].z = obj->trans.z;
+    }
     obj->interaction->x = obj->trans.x;
     obj->interaction->y = obj->trans.y;
     obj->interaction->z = obj->trans.z;
@@ -386,7 +378,7 @@ s8 challengeGet(void) {
     return gChallenge;
 }
 
-/* @draft 0x8002342C us kind87FindFarthest
+/* @implements 0x8002342C us kind87FindFarthest
    WHAT IT DOES: the object of behaviour 87 that is the farthest from a place
    HOW: the distance on the ground
    WAITS: no
@@ -401,8 +393,9 @@ Object *kind87FindFarthest(f32 x, f32 z) {
     f32 dz;
 
     best = 0.0f;
+    i = 0;
     farthest = NULL;
-    for (i = 0; i < gObjectCount; i++) {
+    for (; i < gObjectCount; i++) {
         if (!(gObjects[i]->trans.flags & OBJECT_IS_PARTICLE) && gObjects[i]->behaviorId == BEHAVIOR_KIND87) {
             obj = gObjects[i];
             dx = obj->trans.x - x;

@@ -3,6 +3,7 @@
  * things are kept out of solid models.
  */
 #include "model.h"
+#include "testprint.h"
 
 #define MODEL_CACHE_SIZE 70
 #define FREE_SLOTS 100
@@ -97,7 +98,7 @@ void modelsInit(void) {
     }
 }
 
-/* @draft 0x8005F99C us modelNew
+/* @implements 0x8005F99C us modelNew
    WHAT IT DOES: gives a use of a model, which is loaded when nobody has it yet
    HOW: unpacks the file, turns its offsets into addresses, loads the textures, makes the normals and
    loads the animations. A number that does not exist gives model 0
@@ -111,10 +112,11 @@ ModelInstance *modelNew(s32 id, s32 wants) {
     ObjectModel *model;
     ModelInstance *instance;
     s8 failed;
-    s32 memorySize;
     u8 *packed;
+    s32 memorySize;
 
     if (id >= gModelIdCount) {
+        testPrint("Error: Model no. out of range on load. !!\n");
         id = 0;
     }
     for (i = 0; i < gModelSlotCount; i++) {
@@ -173,6 +175,7 @@ ModelInstance *modelNew(s32 id, s32 wants) {
     for (i = 0; i < model->numberOfBatches; i++) {
         if (((ModelBatch *) model->batches)[i].textureIndex != MODEL_NO_TEXTURE
             && ((ModelBatch *) model->batches)[i].textureIndex >= model->numberOfTextures) {
+            testPrint("TEXTURE ERROR!!\n%d,%d\n", ((ModelBatch *) model->batches)[i].textureIndex, model->numberOfTextures);
             goto fail;
         }
     }
@@ -185,6 +188,7 @@ ModelInstance *modelNew(s32 id, s32 wants) {
                 instance->modelType = 0;
                 return instance;
             }
+            testPrint("Error: Model table overflow!!\n");
         }
     }
 fail:
@@ -192,7 +196,7 @@ fail:
     return NULL;
 }
 
-/* @draft 0x8005FCD0 us modelNewInstance
+/* @implements 0x8005FCD0 us modelNewInstance
    WHAT IT DOES: makes one more use of a loaded model, with vertices of its own when they will change
    HOW: two sets of vertices for an animated model, with room behind them for the animation's sums; one
    set for a lit one; else the model's own are used
@@ -204,6 +208,9 @@ ModelInstance *modelNewInstance(ObjectModel *model, s32 wants) {
     Vertex *from;
     Vertex *to;
 
+    if (model == NULL) {
+        testPrint("WARNING :: createModelInstance called with NULL pointer\n");
+    }
     if (model->numberOfAnimations != 0 && (wants & MODEL_WANT_ANIMATION)) {
         count = model->numberOfVertices * 2 * sizeof(Vertex) + INSTANCE_SIZE;
         instance = memAlloc(model->animatedVertexCount * sizeof(Vec3s) + count, COLOUR_INSTANCES);
@@ -215,7 +222,8 @@ ModelInstance *modelNewInstance(ObjectModel *model, s32 wants) {
         instance->vertices[2] = (Vertex *) ((u8 *) instance + count);
         instance->animUpdateTimer = VERTICES_ANIMATED;
     } else if (model->normals != NULL && (wants & MODEL_WANT_LIGHT)) {
-        instance = memAlloc(model->numberOfVertices * sizeof(Vertex) + INSTANCE_SIZE, COLOUR_INSTANCES);
+        count = model->numberOfVertices * sizeof(Vertex) + INSTANCE_SIZE;
+        instance = memAlloc(count, COLOUR_INSTANCES);
         if (instance == NULL) {
             return NULL;
         }
@@ -305,8 +313,12 @@ void modelFreeInstance(ModelInstance *instance) {
                 SLOT_ID(slot) = -1;
                 SLOT_MODEL(slot) = -1;
                 memFree(instance);
+            } else {
+                testPrint("MOD Error: Tryed to deallocate non-existent model!!\n");
             }
         }
+    } else {
+        testPrint("ModFreeModel : NULL mod_inst!!\n");
     }
 }
 
@@ -359,8 +371,8 @@ void modelMakePlanes(ObjectModel *model) {
     s32 next;
     s32 facet;
     s32 vertexStart;
-    ModelBatch *batch;
-    Triangle *triangle;
+    s32 first;
+    s32 second;
     Vertex *vertex;
     f32 x1, y1, z1;
     f32 x2, y2, z2;
@@ -368,16 +380,18 @@ void modelMakePlanes(ObjectModel *model) {
     f32 a, b2, c;
     f32 sumA, sumB, sumC;
     f32 length;
+    s32 plane;
+    s32 unused1;
+    s32 unused2;
 
     if (model->facets != NULL) {
         return;
     }
     count = 0;
     for (b = 0; b < model->numberOfBatches; b++) {
-        batch = &((ModelBatch *) model->batches)[b];
-        start = batch->triangleStart;
-        end = batch[1].triangleStart;
-        if (!(batch->flags & MODEL_BATCH_NOT_SOLID)) {
+        start = ((ModelBatch *) model->batches)[b].triangleStart;
+        end = ((ModelBatch *) model->batches)[b + 1].triangleStart;
+        if (!(((ModelBatch *) model->batches)[b].flags & MODEL_BATCH_NOT_SOLID)) {
             count = count + end - start;
         }
     }
@@ -394,24 +408,22 @@ void modelMakePlanes(ObjectModel *model) {
 
     count = 0;
     for (b = 0; b < model->numberOfBatches; b++) {
-        batch = &((ModelBatch *) model->batches)[b];
-        end = batch[1].triangleStart;
-        start = batch->triangleStart;
-        vertexStart = batch->vertexStart;
-        if (batch->flags & MODEL_BATCH_NOT_SOLID) {
+        start = ((ModelBatch *) model->batches)[b].triangleStart;
+        vertexStart = ((ModelBatch *) model->batches)[b].vertexStart;
+        end = ((ModelBatch *) model->batches)[b + 1].triangleStart;
+        if (((ModelBatch *) model->batches)[b].flags & MODEL_BATCH_NOT_SOLID) {
             end = start - 1;
         }
         for (t = start; t < end; t++) {
-            triangle = &model->triangles[t];
-            vertex = &model->vertices[triangle->vi.v[1] + vertexStart];
+            vertex = &model->vertices[model->triangles[t].vi.v[1] + vertexStart];
             x1 = vertex->x;
             y1 = vertex->y;
             z1 = vertex->z;
-            vertex = &model->vertices[triangle->vi.v[2] + vertexStart];
+            vertex = &model->vertices[model->triangles[t].vi.v[2] + vertexStart];
             x2 = vertex->x;
             y2 = vertex->y;
             z2 = vertex->z;
-            vertex = &model->vertices[triangle->vi.v[3] + vertexStart];
+            vertex = &model->vertices[model->triangles[t].vi.v[3] + vertexStart];
             x3 = vertex->x;
             y3 = vertex->y;
             z3 = vertex->z;
@@ -440,32 +452,33 @@ void modelMakePlanes(ObjectModel *model) {
 
     facet = 0;
     for (b = 0; b < model->numberOfBatches; b++) {
-        batch = &((ModelBatch *) model->batches)[b];
-        start = batch->triangleStart;
-        vertexStart = batch->vertexStart;
-        end = batch[1].triangleStart;
-        if (batch->flags & MODEL_BATCH_NOT_SOLID) {
+        start = ((ModelBatch *) model->batches)[b].triangleStart;
+        vertexStart = ((ModelBatch *) model->batches)[b].vertexStart;
+        end = ((ModelBatch *) model->batches)[b + 1].triangleStart;
+        if (((ModelBatch *) model->batches)[b].flags & MODEL_BATCH_NOT_SOLID) {
             end = start - 1;
         }
         for (t = start; t < end; t++) {
-            a = PLANE(((ModelFacet *) model->facets)[facet].plane, 0);
-            b2 = PLANE(((ModelFacet *) model->facets)[facet].plane, 1);
-            c = PLANE(((ModelFacet *) model->facets)[facet].plane, 2);
-            k = 0;
-            do {
+            plane = ((ModelFacet *) model->facets)[facet].plane;
+            a = PLANE(plane, 0);
+            b2 = PLANE(plane, 1);
+            c = PLANE(plane, 2);
+            for (k = 0; k < 3; k++) {
                 next = k + 1;
                 if (next >= 3) {
                     next = 0;
                 }
-                sumA = PLANE(((ModelFacet *) model->facets)[facet].edges[k], 0) + a;
-                sumB = PLANE(((ModelFacet *) model->facets)[facet].edges[k], 1) + b2;
-                sumC = PLANE(((ModelFacet *) model->facets)[facet].edges[k], 2) + c;
-                triangle = &model->triangles[t];
-                vertex = &model->vertices[triangle->vi.v[k + 1] + vertexStart];
+                first = model->triangles[t].vi.v[k + 1] + vertexStart;
+                second = model->triangles[t].vi.v[next + 1] + vertexStart;
+                plane = ((ModelFacet *) model->facets)[facet].edges[k];
+                sumA = PLANE(plane, 0) + a;
+                sumB = PLANE(plane, 1) + b2;
+                sumC = PLANE(plane, 2) + c;
+                vertex = &model->vertices[first];
                 x1 = vertex->x;
                 y1 = vertex->y;
                 z1 = vertex->z;
-                vertex = &model->vertices[triangle->vi.v[next + 1] + vertexStart];
+                vertex = &model->vertices[second];
                 x2 = vertex->x;
                 y2 = vertex->y;
                 z2 = vertex->z;
@@ -487,14 +500,13 @@ void modelMakePlanes(ObjectModel *model) {
                 PLANE(count, 2) = sumC;
                 PLANE(count, 3) = -(x1 * sumA + y1 * sumB + z1 * sumC);
                 count++;
-                k++;
-            } while (k != 3);
+            }
             facet++;
         }
     }
 }
 
-/* @draft 0x80060910 us modelFindNeighbours
+/* @implements 0x80060910 us modelFindNeighbours
    WHAT IT DOES: finds for each edge of a model's solid triangles the triangle on its other side
    HOW: modelFindEdge; an edge with none gets the triangle itself
    WAITS: no
@@ -509,44 +521,42 @@ void modelFindNeighbours(ObjectModel *model) {
     s32 start;
     s32 vertexStart;
     s32 other;
+    s32 first;
     ModelBatch *batch;
-    Triangle *triangle;
     s32 edge;
     s32 otherBatch;
 
     count = 0;
     for (b = 0; b < model->numberOfBatches; b++) {
         batch = &((ModelBatch *) model->batches)[b];
-        end = batch[1].triangleStart;
         start = batch->triangleStart;
         vertexStart = batch->vertexStart;
+        end = batch[1].triangleStart;
         if (batch->flags & MODEL_BATCH_NOT_SOLID) {
             end = start - 1;
         }
         for (t = start; t < end; t++) {
             ((ModelFacet *) model->facets)[count].plane = count;
-            k = 0;
-            do {
+            for (k = 0; k < 3; k++) {
                 next = k + 1;
                 if (next >= 3) {
                     next = 0;
                 }
-                triangle = &model->triangles[t];
-                other = modelFindEdge(model, t, triangle->vi.v[k + 1] + vertexStart,
-                                      triangle->vi.v[next + 1] + vertexStart, &otherBatch, &edge);
+                first = model->triangles[t].vi.v[k + 1] + vertexStart;
+                other = modelFindEdge(model, t, first, model->triangles[t].vi.v[next + 1] + vertexStart,
+                                      &otherBatch, &edge);
                 if (other != -1) {
                     ((ModelFacet *) model->facets)[count].edges[k] = other;
                 } else {
                     ((ModelFacet *) model->facets)[count].edges[k] = count;
                 }
-                k++;
-            } while (k != 3);
+            }
             count++;
         }
     }
 }
 
-/* @draft 0x80060AC8 us modelFindEdge
+/* @implements 0x80060AC8 us modelFindEdge
    WHAT IT DOES: finds another solid triangle of a model with a given edge
    HOW: compares all edges with edgeIsSame
    WAITS: no
@@ -561,35 +571,32 @@ s32 modelFindEdge(ObjectModel *model, s32 skip, s32 from, s32 to, s32 *batchFoun
     s32 next;
     s32 vertexStart;
     s32 count;
-    ModelBatch *batch;
-    Triangle *triangle;
+    s32 first;
+    s32 second;
 
     count = 0;
     for (b = 0; b < model->numberOfBatches; b++) {
-        batch = &((ModelBatch *) model->batches)[b];
-        end = batch[1].triangleStart;
-        start = batch->triangleStart;
-        vertexStart = batch->vertexStart;
-        if (batch->flags & MODEL_BATCH_NOT_SOLID) {
+        start = ((ModelBatch *) model->batches)[b].triangleStart;
+        vertexStart = ((ModelBatch *) model->batches)[b].vertexStart;
+        end = ((ModelBatch *) model->batches)[b + 1].triangleStart;
+        if (((ModelBatch *) model->batches)[b].flags & MODEL_BATCH_NOT_SOLID) {
             end = start - 1;
         }
         for (t = start; t < end; t++) {
             if (t != skip) {
-                k = 0;
-                do {
+                for (k = 0; k < 3; k++) {
                     next = k + 1;
                     if (next >= 3) {
                         next = 0;
                     }
-                    triangle = &model->triangles[t];
-                    if (edgeIsSame(model->vertices, from, to, triangle->vi.v[k + 1] + vertexStart,
-                                   triangle->vi.v[next + 1] + vertexStart)) {
+                    first = model->triangles[t].vi.v[k + 1] + vertexStart;
+                    second = model->triangles[t].vi.v[next + 1] + vertexStart;
+                    if (edgeIsSame(model->vertices, from, to, first, second)) {
                         *edge = k;
                         *batchFound = b;
                         return count;
                     }
-                    k++;
-                } while (k != 3);
+                }
             }
             count++;
         }
@@ -602,22 +609,31 @@ s32 modelFindEdge(ObjectModel *model, s32 skip, s32 from, s32 to, s32 *batchFoun
     ((a)->x - NEAR < (b)->x && (b)->x < (a)->x + NEAR && (a)->y - NEAR < (b)->y                        \
      && (b)->y < (a)->y + NEAR && (a)->z - NEAR < (b)->z && (b)->z < (a)->z + NEAR)
 
-/* @draft 0x80060C58 us edgeIsSame
+/* @implements 0x80060C58 us edgeIsSame
    WHAT IT DOES: says if two edges are one, either way round
    HOW: by the vertices' numbers, then by their places
    WAITS: no
    entry: the vertices, the two of one edge, the two of the other
    exit: 1 the same vertices, 2 the same places, 0 not the same */
 s32 edgeIsSame(Vertex *vertices, s32 a, s32 b, s32 c, s32 d) {
+    Vertex *va;
+    Vertex *vb;
+    Vertex *vc;
+    Vertex *vd;
+
     if ((a == c && b == d) || (a == d && b == c)) {
         return 1;
     }
-    if (IS_NEAR(c + vertices, a + vertices)) {
-        if (IS_NEAR(d + vertices, b + vertices)) {
+    va = &vertices[a];
+    vb = &vertices[b];
+    vc = &vertices[c];
+    vd = &vertices[d];
+    if (IS_NEAR(vc, va)) {
+        if (IS_NEAR(vd, vb)) {
             return 2;
         }
-    } else if (IS_NEAR(d + vertices, a + vertices)) {
-        if (IS_NEAR(c + vertices, b + vertices)) {
+    } else if (IS_NEAR(vd, va)) {
+        if (IS_NEAR(vc, vb)) {
             return 2;
         }
     }
@@ -651,10 +667,10 @@ s32 modelMakeNormals(ObjectModel *model) {
     s16 py;
     s16 pz;
     u8 group;
+    f32 length;
     f32 x[3];
     f32 y[3];
     f32 z[3];
-    f32 length;
 
     batches = model->batches;
     model->normals = NULL;
@@ -665,8 +681,8 @@ s32 modelMakeNormals(ObjectModel *model) {
         }
     }
     if (i > 0) {
-        triangles = model->triangles;
         vertices = model->vertices;
+        triangles = model->triangles;
         faces = memAlloc(model->numberOfTriangles * sizeof(Vec3f), COLOUR_NORMALS);
         if (faces == NULL) {
             return 1;
@@ -824,7 +840,7 @@ void modelsLimitMotions(s32 count) {
     gMotionLimit = count;
 }
 
-/* @draft 0x80061A00 us modelLoadMotions
+/* @implements 0x80061A00 us modelLoadMotions
    WHAT IT DOES: loads a model's animations
    HOW: each is unpacked into memory of its own; the first word is the number of frames
    WAITS: for the ROM
@@ -868,7 +884,8 @@ s32 modelLoadMotions(ObjectModel *model, s32 id) {
             model->animations = NULL;
             return 1;
         }
-        packed = ((ModelMotion *) model->animations)[count].data + memorySize - size;
+        packed = ((ModelMotion *) model->animations)[count].data;
+        packed = packed + memorySize - size;
         romLoadPart(FILE_MOTIONS, packed, offset, size);
         inflate(packed, ((ModelMotion *) model->animations)[count].data);
         data = (s32 *) ((ModelMotion *) model->animations)[count].data;

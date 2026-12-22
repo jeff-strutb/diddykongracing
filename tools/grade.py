@@ -88,7 +88,10 @@ def grade(obj, addr, name, local):
                 continue
             ours[i] = (w & 0xFC000000) | ((t + add) >> 2 & 0x3FFFFFF)
         elif typ in (5, 6):
-            if sec and sec != '.text':
+            t = obj.static(si, add) if sec in ('.bss', '.data', '.sbss', '.sdata') else None
+            if t is not None:
+                pass
+            elif sec and sec != '.text':
                 # an unnamed literal: read where the ROM points, compare what is there
                 hi = lo_i = None
                 if typ == 5:
@@ -103,7 +106,7 @@ def grade(obj, addr, name, local):
                     continue
                 at = ((theirs[hi] & 0xffff) << 16) + rom.sx(theirs[lo_i] & 0xffff) & 0xffffffff
                 if sec in ('.bss', '.data', '.sbss', '.sdata'):
-                    notes.append(f'{sec} object: declare it extern under its address')
+                    notes.append(f'{sec} object: declare it extern under its address, or write `/* at 0xADDR */` behind the static')
                     ours[i] = None
                     continue
                 a2 = obj.reloc[start + 4 * lo_i][2] if start + 4 * lo_i in obj.reloc else add

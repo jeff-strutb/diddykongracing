@@ -104,19 +104,17 @@ void colourCycleInit(ColourCycle *cycle) {
     }
 }
 
-/* @draft 0x8007F24C us colourCycleUpdate
+/* @implements 0x8007F24C us colourCycleUpdate
    WHAT IT DOES: moves a colour cycle on
    HOW: goes evenly from each colour to the next, and from the last to the first
    WAITS: no
    entry: the cycle, time passed; exit: its colour now */
 void colourCycleUpdate(ColourCycle *cycle, s32 ticks) {
+    u32 r0, g0, b0, a0;
+    u32 r1, g1, b1, a1;
     s32 step;
     s32 next;
-    u32 part;
-    u32 r0;
-    u32 g0;
-    u32 b0;
-    u32 a0;
+    s32 part;                   /* first the step after this one */
 
     if (cycle->count >= 2) {
         cycle->time += ticks;
@@ -130,9 +128,10 @@ void colourCycleUpdate(ColourCycle *cycle, s32 ticks) {
                 cycle->index = 0;
             }
         }
+        part = cycle->index + 1;
         step = cycle->index;
-        next = step + 1;
-        if (step + 1 >= cycle->count) {
+        next = part;
+        if (part >= cycle->count) {
             next = 0;
         }
         part = (cycle->time << 16) / cycle->steps[step].time;
@@ -140,10 +139,14 @@ void colourCycleUpdate(ColourCycle *cycle, s32 ticks) {
         g0 = cycle->steps[step].g;
         b0 = cycle->steps[step].b;
         a0 = cycle->steps[step].a;
-        cycle->r = (((cycle->steps[next].r - r0) * part) >> 16) + r0;
-        cycle->g = (((cycle->steps[next].g - g0) * part) >> 16) + g0;
-        cycle->b = (((cycle->steps[next].b - b0) * part) >> 16) + b0;
-        cycle->a = (((cycle->steps[next].a - a0) * part) >> 16) + a0;
+        r1 = cycle->steps[next].r;
+        g1 = cycle->steps[next].g;
+        b1 = cycle->steps[next].b;
+        a1 = cycle->steps[next].a;
+        cycle->r = (((r1 - r0) * part) >> 16) + r0;
+        cycle->g = (((g1 - g0) * part) >> 16) + g0;
+        cycle->b = (((b1 - b0) * part) >> 16) + b0;
+        cycle->a = (((a1 - a0) * part) >> 16) + a0;
     }
 }
 
@@ -195,7 +198,7 @@ void lightCycleUpdate(LightCycle *cycle, s32 ticks) {
     }
 }
 
-/* @draft 0x8007F594 us drawColoured
+/* @implements 0x8007F594 us drawColoured
    WHAT IT DOES: sets one of three ways to draw in a plain colour
    HOW: a list for the state, two commands for the way, then the two colours
    WAITS: no
@@ -209,8 +212,8 @@ void drawColoured(Gfx **dlist, u32 mode, u32 primitive, u32 environment) {
     state = gColouredDL;
     way = mode;
     if (mode >= 2) {
-        state = gColouredZBufferDL;
         way = 2;
+        state = gColouredZBufferDL;
     }
     gfx = *dlist;
     gSPDisplayList(gfx++, state);

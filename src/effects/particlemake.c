@@ -2,6 +2,7 @@
  * (ParticleDesc), and gives it its place in a pool.
  */
 #include "particle.h"
+#include "testprint.h"
 
 #define UNITS 1.525878906e-05           /* a random 16.16 fixed number as a float */
 
@@ -656,6 +657,7 @@ Particle *particleAlloc(s32 kind) {
         if (gSpriteParticles != NULL) {
             if (gSpriteParticleCount >= gSpriteParticleMax - 1) {
                 if (gSpriteParticlesFull == FALSE) {
+                    testPrint("Sprite Particle buffer is full.\n");
                     gSpriteParticlesFull = TRUE;
                 }
             } else {
@@ -672,6 +674,7 @@ Particle *particleAlloc(s32 kind) {
         if (gTriParticles != NULL) {
             if (gTriParticleCount >= gTriParticleMax - 1) {
                 if (gTriParticlesFull == FALSE) {
+                    testPrint("Triangle Particle buffer is full.\n");
                     gTriParticlesFull = TRUE;
                 }
             } else {
@@ -688,6 +691,7 @@ Particle *particleAlloc(s32 kind) {
         if (gQuadParticles != NULL) {
             if (gQuadParticleCount >= gQuadParticleMax - 1) {
                 if (gQuadParticlesFull == FALSE) {
+                    testPrint("Rectangle Particle buffer is full.\n");
                     gQuadParticlesFull = TRUE;
                 }
             } else {
@@ -704,6 +708,7 @@ Particle *particleAlloc(s32 kind) {
         if (gLineParticles != NULL) {
             if (gLineParticleCount >= gLineParticleMax - 1) {
                 if (gLineParticlesFull == FALSE) {
+                    testPrint("Line Particle buffer is full.\n");
                     gLineParticlesFull = TRUE;
                 }
             } else {
@@ -720,6 +725,7 @@ Particle *particleAlloc(s32 kind) {
         if (gTrailParticles != NULL) {
             if (gTrailParticleCount >= gTrailParticleMax - 1) {
                 if (gTrailParticlesFull == FALSE) {
+                    testPrint("Point Particle buffer is full.\n");
                     gTrailParticlesFull = TRUE;
                 }
             } else {
@@ -731,6 +737,9 @@ Particle *particleAlloc(s32 kind) {
                 p = (Particle *) &gTrailParticles[i];
             }
         }
+        break;
+    default:
+        testPrint("\n\nCan't allocate space for unknown particle type.");
         break;
     }
     if (p != NULL) {
@@ -747,6 +756,7 @@ Particle *particleAlloc(s32 kind) {
 void particleFree(Particle *p) {
     switch (p->kind) {
     case 0:
+        testPrint("\n\nParticle has been freed twice, this is Super Safe, Honest!\n");
         break;
     case PARTICLE_SPRITE:
         if (gSpriteParticleCount > 0) {
@@ -755,6 +765,8 @@ void particleFree(Particle *p) {
             }
             gSpriteParticleCount--;
             p->kind = 0;
+        } else {
+            testPrint("\n\nSprite Particle Buffer is empty.\n\n");
         }
         break;
     case PARTICLE_TRIANGLE:
@@ -764,6 +776,8 @@ void particleFree(Particle *p) {
             }
             gTriParticleCount--;
             p->kind = 0;
+        } else {
+            testPrint("\n\nTriangle Particle Buffer is empty.\n\n");
         }
         break;
     case PARTICLE_QUAD:
@@ -773,6 +787,8 @@ void particleFree(Particle *p) {
             }
             gQuadParticleCount--;
             p->kind = 0;
+        } else {
+            testPrint("\n\nRectangle Particle Buffer is empty.\n\n");
         }
         break;
     case PARTICLE_LINE:
@@ -782,6 +798,8 @@ void particleFree(Particle *p) {
             }
             gLineParticleCount--;
             p->kind = 0;
+        } else {
+            testPrint("\n\nLine Particle buffer is empty.\n\n");
         }
         break;
     case PARTICLE_TRAIL:
@@ -792,7 +810,12 @@ void particleFree(Particle *p) {
             }
             gTrailParticleCount--;
             p->kind = 0;
+        } else {
+            testPrint("\n\nPoint Particle buffer is empty.\n\n");
         }
+        break;
+    default:
+        testPrint("\n\nCan't deallocate space for unknown particle type.\n\n");
         break;
     }
 }

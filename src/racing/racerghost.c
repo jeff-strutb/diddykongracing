@@ -98,12 +98,12 @@ s16 ghostLevel(void) {
     return gGhostLevel;
 }
 
-/* @draft 0x800599B8 us ghostLoadPak
+/* @implements 0x800599B8 us ghostLoadPak
    WHAT IT DOES: reads a ghost from a controller pak
    HOW: over the recording not in use; without a place for the character it only looks for one
    WAITS: for the pak
    entry: the pad, level, vehicle; exit: the character, the time; 0 when it was there */
-s32 ghostLoadPak(s32 pad, s16 level, s16 vehicle, s16 *character, s16 *time) {
+s32 ghostLoadPak(s32 pad, s32 level, s16 vehicle, s16 *character, s16 *time) {
     s32 result;
     s32 recording;
     s16 count;
@@ -160,12 +160,12 @@ void ghostFreeStaff(void) {
     gGhostNodes[GHOST_STAFF] = NULL;
 }
 
-/* @draft 0x80059B7C us ghostSavePak
+/* @implements 0x80059B7C us ghostSavePak
    WHAT IT DOES: writes the recording just made to a controller pak
    HOW: with its count of places
    WAITS: for the pak
    entry: the pad, level, vehicle, character, time; exit: how it went */
-s32 ghostSavePak(s32 pad, s16 level, s16 vehicle, s16 character, s16 time) {
+s32 ghostSavePak(s32 pad, s32 level, s16 vehicle, s16 character, s16 time) {
     return pakSaveGhost(pad, level, vehicle, character, time, gGhostNodeCounts[gGhostRecording],
                          gGhostNodes[gGhostRecording]);
 }
@@ -220,7 +220,7 @@ s16 ghostIsFull(void) {
     return gGhostFull[gGhostRecording];
 }
 
-/* @draft 0x80059E40 us ghostPlay
+/* @implements 0x80059E40 us ghostPlay
    WHAT IT DOES: puts a ghost where it was at this time of the race
    HOW: a curve through four places, one kept going straight on past the ends; the angles go in a
    line; it fades out over its last places
@@ -276,24 +276,25 @@ s32 ghostPlay(Object *obj) {
         }
         index++;
     }
-    t -= first;
     node = &gGhostNodes[recording][first];
+    t -= first;
+    next = node + 1;
     obj->trans.x = curveAt(x, 0, t);
     obj->trans.y = curveAt(y, 0, t);
     obj->trans.z = curveAt(z, 0, t);
-    next = node + 1;
     angle = next->yaw - (u16) node->yaw;
     WRAP_ANGLE(angle)
-    obj->trans.yaw = node->yaw + (s32) (angle * t);
+    obj->trans.yaw = node->yaw + (s16) (angle * t);
     angle = next->pitch - (u16) node->pitch;
     WRAP_ANGLE(angle)
-    obj->trans.pitch = node->pitch + (s32) (angle * t);
+    obj->trans.pitch = node->pitch + (s16) (angle * t);
     angle = next->roll - (u16) node->roll;
     WRAP_ANGLE(angle)
-    obj->trans.roll = node->roll + (s32) (angle * t);
+    obj->trans.roll = node->roll + (s16) (angle * t);
     obj->particleFlags = 0;
     obj->cell = blockAt(obj->trans.x, obj->trans.y, obj->trans.z);
-    if (count == first + 3) {
+    index = first + 3;
+    if (count == index) {
         racer = obj->data.racer;
         if (t >= 0.8) {
             racer->opacity = 0;

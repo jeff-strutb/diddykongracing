@@ -289,23 +289,24 @@ void trackDrawWorld(void) {
    entry: the block's number, 1 for the second pass; exit: commands added */
 void blockDraw(s32 blockId, s32 second) {
     LevelBlock *block;
+    s32 i;
     TriangleBatch *batch;
     Texture *texture;
     Vertex *vertices;
     Triangle *triangles;
-    ColourCycle *cycle;
+    s32 unused;
     s32 vertexCount;
     s32 triangleCount;
     s32 textureFlags;
     s32 flags;
     s32 draws;
+    s32 frame;
+    s32 hasWaves;
     s32 first;
     s32 end;
-    s32 i;
-    s32 frame;
     s32 colour;
-    s32 textured;
-    s32 hasWaves;
+    s32 brightness;
+    s32 hidden;
 
     block = &gLevelModel->blocks[blockId];
     if (second && gWaveBlockCount) {
@@ -314,8 +315,8 @@ void blockDraw(s32 blockId, s32 second) {
         hasWaves = 0;
     }
     if (second) {
-        end = block->batchCount;
         first = block->opaqueBatchCount;
+        end = block->batchCount;
     } else {
         first = 0;
         end = block->opaqueBatchCount;
@@ -323,8 +324,10 @@ void blockDraw(s32 blockId, s32 second) {
     for (i = first; i < end; i++) {
         textureFlags = 0;
         batch = &block->batches[i];
-        flags = batch->flags;
-        if (!(flags & BATCH_HIDDEN)) {
+        hidden = batch->flags & BATCH_HIDDEN;
+        if (!hidden) {
+            flags = batch->flags;
+            draws = 0;
             if (batch->textureIndex == BATCH_NO_TEXTURE) {
                 texture = NULL;
             } else {
@@ -335,7 +338,6 @@ void blockDraw(s32 blockId, s32 second) {
             if (!(flags & BATCH_BIT_4) && !(flags & BATCH_BIT_11)) {
                 flags |= gTrackBatchFlags;
             }
-            draws = 0;
             if ((!(textureFlags & 4) && !(flags & BATCH_WATER)) || (flags & BATCH_BIT_11)) {
                 draws = 1;
             }
@@ -353,26 +355,26 @@ void blockDraw(s32 blockId, s32 second) {
                 frame = batch->frame << 14;
                 colour = (flags >> BATCH_COLOUR_SHIFT) & 7;
                 if (colour) {
-                    cycle = gTrackHeader->colourCycles[colour - 1];
-                    gDPSetEnvColor(gTrackDL++, cycle->r, cycle->g, cycle->b, cycle->a);
+                    gDPSetEnvColor(gTrackDL++, gTrackHeader->colourCycles[colour - 1]->r, gTrackHeader->colourCycles[colour - 1]->g,
+                                   gTrackHeader->colourCycles[colour - 1]->b, gTrackHeader->colourCycles[colour - 1]->a);
                 } else {
                     gDPSetEnvColor(gTrackDL++, 255, 255, 255, 0);
                 }
                 if (flags & BATCH_LIGHT_CYCLE) {
-                    colour = gTrackHeader->lightCycle->brightness;
-                    gDPSetPrimColor(gTrackDL++, 0, 0, colour, colour, colour, colour);
+                    brightness = gTrackHeader->lightCycle->brightness;
+                    gDPSetPrimColor(gTrackDL++, 0, 0, brightness, brightness, brightness, brightness);
                     textureSetTwoLayers(&gTrackDL, texture, flags, frame);
                     gSPVertices(gTrackDL++, OS_K0_TO_PHYSICAL(vertices), vertexCount);
                     gSPTriangles(gTrackDL++, OS_K0_TO_PHYSICAL(triangles), triangleCount, 1);
                     gDPSetPrimColor(gTrackDL++, 0, 0, 255, 255, 255, 255);
                 } else {
                     textureSetFrame(&gTrackDL, texture, flags, frame);
-                    textured = 1;
+                    flags = 1;                  /* from here on: whether it has a texture */
                     if (texture == NULL) {
-                        textured = 0;
+                        flags = 0;
                     }
                     gSPVertices(gTrackDL++, OS_K0_TO_PHYSICAL(vertices), vertexCount);
-                    gSPTriangles(gTrackDL++, OS_K0_TO_PHYSICAL(triangles), triangleCount, textured);
+                    gSPTriangles(gTrackDL++, OS_K0_TO_PHYSICAL(triangles), triangleCount, flags);
                 }
             }
         }
@@ -468,7 +470,7 @@ s32 blockHoldsObject(Object *obj, s32 block) {
     return 0;
 }
 
-/* @draft 0x80029F18 us blockAt
+/* @implements 0x80029F18 us blockAt
    WHAT IT DOES: finds the block a place is in
    HOW: of the blocks over that x and z the one whose middle is nearest in height
    WAITS: no
@@ -478,24 +480,30 @@ s32 blockAt(f32 x, f32 y, f32 z) {
     s32 best;
     s32 found;
     s32 distance;
+    s32 xi;
+    s32 zi;
     BoundingBox *box;
 
     if (gLevelModel == NULL) {
         return -1;
     }
+    xi = x;
+    zi = z;
     best = 1000000;
     found = -1;
     for (i = 0; i < gLevelModel->blockCount; i++) {
         box = &gLevelModel->bounds[i];
-        if ((s32) x < box->x2 && box->x1 < (s32) x && (s32) z < box->z2 && box->z1 < (s32) z) {
-            distance = (box->y2 + box->y1) >> 1;
-            distance = (s32) y - distance;
-            if (distance < 0) {
-                distance = -distance;
-            }
-            if (distance < best) {
-                best = distance;
-                found = i;
+        if (xi < box->x2 && box->x1 < xi) {
+            if (zi < box->z2 && box->z1 < zi) {
+                distance = (box->y2 + box->y1) >> 1;
+                distance = (s32) y - distance;
+                if (distance < 0) {
+                    distance = -distance;
+                }
+                if (distance < best) {
+                    best = distance;
+                    found = i;
+                }
             }
         }
     }
@@ -631,13 +639,12 @@ void viewPlanesUpdate(void) {
     } while (i < VIEW_PLANES);
 }
 
-/* @draft 0x8002A5F8 us blockInView
+/* @implements 0x8002A5F8 us blockInView
    WHAT IT DOES: tells whether any of a block's box is in view, and whether the block is near
    HOW: out of view when all eight corners are behind one of the planes; sums in 64 bit whole numbers
    WAITS: no
    entry: the box; exit: 1 or 0; gBlockDistance and gBlockIsNear when 1 */
 s32 blockInView(BoundingBox *box) {
-    s64 sum;
     s32 inside;
     s32 corner;
     s32 i;
@@ -648,6 +655,7 @@ s32 blockInView(BoundingBox *box) {
     f32 b;
     f32 c;
     f32 d;
+    s64 sum;
 
     for (i = 0; i < VIEW_PLANES; i++) {
         a = gViewPlanes[i].a;
@@ -698,20 +706,15 @@ s32 blockInView(BoundingBox *box) {
    WAITS: no
    entry: the object; exit: 1 or 0; its opacity */
 s32 trackObjectInView(Object *obj) {
-    s32 distance;
-    s32 alpha;
-    s32 i;
     f32 toCamera;
-    f32 fadeStart;
-    f32 past;
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 radius;
     f32 a;
     f32 b;
     f32 c;
     f32 d;
+    s32 distance;                       /* later the number of the view's plane */
+    s32 alpha;
+    f32 fadeStart;
+    f32 past;
     f32 side;
     Racer *racer;
     u8 *data;
@@ -767,16 +770,12 @@ s32 trackObjectInView(Object *obj) {
                 obj->opacity = alpha;
                 break;
         }
-        x = obj->trans.x;
-        y = obj->trans.y;
-        z = obj->trans.z;
-        radius = obj->radius;
-        for (i = 0; i < VIEW_PLANES; i++) {
-            a = gViewPlanes[i].a;
-            b = gViewPlanes[i].b;
-            c = gViewPlanes[i].c;
-            d = gViewPlanes[i].d;
-            side = x * a + b * y + c * z + d + radius;
+        for (distance = 0; distance < VIEW_PLANES; distance++) {
+            a = gViewPlanes[distance].a;
+            b = gViewPlanes[distance].b;
+            c = gViewPlanes[distance].c;
+            d = gViewPlanes[distance].d;
+            side = obj->trans.x * a + b * obj->trans.y + c * obj->trans.z + d + obj->radius;
             if (side < 0.0f) {
                 return 0;
             }
@@ -785,7 +784,7 @@ s32 trackObjectInView(Object *obj) {
     return 1;
 }
 
-/* @draft 0x8002AC00 us blockSetVisible
+/* @implements 0x8002AC00 us blockSetVisible
    WHAT IT DOES: sets whether one block is seen from another (unreached)
    HOW: one bit in the first block's row
    WAITS: no
@@ -796,9 +795,9 @@ void blockSetVisible(s32 from, s32 block, s32 visible) {
     if (from < gLevelModel->blockCount && block < gLevelModel->blockCount) {
         offset = gLevelModel->blocks[from].visibleOffset;
         if (visible) {
-            (&gLevelModel->visible[offset])[block >> 3] |= 1 << (block & 7);
+            (&gLevelModel->visible[offset])[block >> 3] |= (u8) (1 << (block & 7));
         } else {
-            (&gLevelModel->visible[offset])[block >> 3] &= ~(1 << (block & 7));
+            (&gLevelModel->visible[offset])[block >> 3] &= ~(u8) (1 << (block & 7));
         }
     }
 }

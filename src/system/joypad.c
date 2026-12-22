@@ -27,7 +27,7 @@ extern OSContPad gJoypads[PADS];
 extern OSContPad gJoypadsBefore[PADS];
 extern u16 gJoypadPressed[PADS];
 extern u16 gJoypadReleased[PADS];
-extern u8 gJoypadMap[PADS];
+u8 gJoypadMap[PADS];                    /* defined here, so its addresses share one lui */
 extern s32 gJoypadNone;                 /* no controller in the first plug */
 extern u16 gJoypadMask;
 
@@ -131,7 +131,7 @@ s32 joypadRead(s32 saves, s32 updateRate) {
     return saves;
 }
 
-/* @draft 0x8006A434 us joypadResetMap
+/* @implements 0x8006A434 us joypadResetMap
    WHAT IT DOES: gives each player the plug of the same number
    HOW: fills the map
    WAITS: no

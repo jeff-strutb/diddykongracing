@@ -3,6 +3,8 @@
  * the screen does. Behind it the curve itself, through four numbers.
  */
 #include "actor.h"
+#include "racepath.h"
+#include "testprint.h"
 
 #define BEHAVIOR_RACE_SIGN 12           /* not made while gTimeTrialChosen is set */
 #define BEHAVIOR_CAMERA 51
@@ -33,9 +35,9 @@
 #define STOP_MUSIC -2
 
 typedef struct Fog {
-    s8 near;                    /* 0x00  from 900 */
-    s8 far;                     /* 0x01 */
-    s8 r, g, b;                 /* 0x02 */
+    u8 near;                    /* 0x00  from 900 */
+    u8 far;                     /* 0x01 */
+    u8 r, g, b;                 /* 0x02 */
 } Fog;
 
 /* What the screen fades with */
@@ -124,7 +126,7 @@ void actorsStart(void) {
     gActorsRestart = 0;
 }
 
-/* @draft 0x8001EFA4 us actorSetUp
+/* @implements 0x8001EFA4 us actorSetUp
    WHAT IT DOES: puts an actor at its first key with all that the key says
    HOW: writes the whole state anew; a sound that still plays is stopped
    WAITS: no
@@ -135,7 +137,7 @@ void actorSetUp(Object *key, Object *actor) {
     ActorState *state;
 
     entry = (ActorKey *) key->entry;
-    scale = (s32) entry->scale;
+    scale = entry->scale & 0xFF;
     state = actor->data.any;
     if (scale < 1.0f) {
         scale = 1.0f;
@@ -163,8 +165,8 @@ void actorSetUp(Object *key, Object *actor) {
     state->delay = ticksForTv(entry->delay);
     actor->animationId = entry->animationId;
     actor->animFrame = entry->animFrame;
-    state->animFrame = 0.0f;
     state->animSpeed = entry->animSpeed;
+    state->animFrame = 0.0f;
     state->loopMode = entry->loopMode;
     state->turnMode = entry->turnMode;
     state->target = entry->target;
@@ -172,10 +174,10 @@ void actorSetUp(Object *key, Object *actor) {
     state->spinYaw = entry->spinYaw;
     state->spinPitch = entry->spinPitch;
     state->spinRoll = entry->spinRoll;
+    state->buttons = entry->buttons;
     state->animBackwards = 0;
     state->step = 0.0f;
     state->along = 0.0f;
-    state->buttons = entry->buttons;
     key->particleEmitters = NULL;
     state->pause = ticksForTv(entry->pause);
     state->hideWhenDone = entry->hideWhenDone;
@@ -315,13 +317,13 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     ActorKey *entry;
     ObjectModel *model;
     ModelInstance *instance;
-    Object *key;
-    Object *previous;
-    Camera *camera;
-    s8 *colours;
-    s32 number;                 /* the buttons asked for, later where the fog starts */
-    s32 unused;
-    s32 far;
+    s8 *row;                    /* of a fog or a fade's colours */
+    Camera *camera;             /* or the key, or the target */
+    s32 track;
+    s32 index;
+    s32 number;                 /* the buttons asked for, how solid it is, where the fog starts, a key */
+    s32 i;                      /* also where the fog ends */
+    s32 count;                  /* the frames of the animation, then the keys of the track */
     s32 loopTo;
     f32 x[CURVE_POINTS];
     f32 y[CURVE_POINTS];
@@ -340,16 +342,10 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     f32 pitch[CURVE_POINTS];
     f32 roll[CURVE_POINTS];
     f32 keyScale;
-    s32 opacity;
-    s32 effect;
-    ScreenFade fade;
-    s32 i;
-    s32 j;
+    s32 last;                   /* not used, but has its word in the frame */
     s32 first;
-    s32 count;
-    s32 pressed;
-    s32 next;
-    s32 length;
+    ScreenFade fade;
+    s32 next;                   /* the buttons pressed, the effect, then the next key */
 
     if (gCutscene < 0) {
         return 1;
@@ -357,7 +353,6 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     if (ticks > MAX_TICKS) {
         ticks = MAX_TICKS;
     }
-    pressed = 0;
     time = ticks;
     state = actor->data.any;
     if (osTvType == 0) {
@@ -374,10 +369,9 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         if (state->buttons & 4) {
             number |= BUTTON_START;
         }
-        for (i = 0; i < 4; i++) {
-            pressed |= joypadNew(i);
-        }
-        if (pressed & number) {
+        next = 0;
+        for (i = 0; i < 4; i++) { next |= joypadNew(i); }
+        if (next & number) {
             state->delay = 1;
         }
     }
@@ -412,7 +406,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         state->music = -1;
     }
     if (state->nextSound != 0 && state->soundId == 0) {
-        if ((u8) state->nextSound == STOP_SOUND) {
+        if ((state->nextSound & 0xFF) == STOP_SOUND) {
             if (state->sound != NULL) {
                 soundStop(state->sound);
             }
@@ -420,7 +414,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
             if (state->sound != NULL) {
                 soundStop(state->sound);
             }
-            soundPlay((u8) state->nextSound, &state->sound);
+            soundPlay(state->nextSound & 0xFF, &state->sound);
         }
         state->nextSound = 0;
     }
@@ -429,60 +423,56 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         state->musicFade = 0;
     }
 
-    opacity = state->opacity;
+    number = state->opacity;
     if (state->fadeFlags & ACTOR_FADE_OUT) {
         if (state->fadeFlags & ACTOR_FADE_FROM_END) {
-            opacity = 0;
+            number = 0;
         }
-        if (opacity > ticks * 8) {
-            opacity -= ticks * 8;
+        if (number > ticks * 8) {
+            number -= ticks * 8;
         } else {
-            opacity = 0;
+            number = 0;
             actor->trans.flags |= ACTOR_HIDDEN;
         }
     } else {
         if (state->fadeFlags & ACTOR_FADE_FROM_END) {
-            opacity = 255;
+            number = 255;
         }
-        opacity += ticks * 8;
-        if (opacity > 255) {
-            opacity = 255;
+        number += ticks * 8;
+        if (number > 255) {
+            number = 255;
         }
         actor->trans.flags &= ~ACTOR_HIDDEN;
     }
-    state->opacity = opacity;
+    state->opacity = number;
 
-    effect = state->effect & 0x7F;
-    if (effect != EFFECT_NONE) {
-        if (effect >= EFFECT_FOG) {
-            colours = (s8 *) assetGet(ASSET_FOGS) + (effect * 5 - EFFECT_FOG * 5);
-            number = ((Fog *) colours)->near & 0xFF;
-            far = ((Fog *) colours)->far & 0xFF;
-            number += 900;
-            far += 900;
-            fogChange(0, ((Fog *) colours)->r, ((Fog *) colours)->g, ((Fog *) colours)->b, number, far,
+    next = state->effect & 0x7F;
+    if (next != EFFECT_NONE) {
+        if (next >= EFFECT_FOG) {
+            row = assetGet(ASSET_FOGS);
+            row += (next - EFFECT_FOG) * sizeof(Fog);
+            number = (s8) ((Fog *) row)->near;
+            i = (s8) ((Fog *) row)->far;
+            number = (number & 0xFF) + 900;
+            i = (i & 0xFF) + 900;
+            fogChange(0, (s8) ((Fog *) row)->r, (s8) ((Fog *) row)->g, (s8) ((Fog *) row)->b, number, i,
                           ticksForTv(6) * state->effectTime);
-        } else if (effect >= EFFECT_FLASH) {
+        } else if (next >= EFFECT_FLASH) {
             fade.kind = 64;
-            if (effect == EFFECT_FLASH_GREY) {
-                fade.r = 200;
-                fade.g = 200;
-                fade.b = 255;
+            if (next == EFFECT_FLASH_GREY) {
+                fade.r = 200; fade.g = 200; fade.b = 255;
             } else {
-                fade.r = 255;
-                fade.g = 255;
-                fade.b = 255;
+                fade.r = 255; fade.g = 255; fade.b = 255;
             }
             fade.time = 7;
             fade.hold = 3;
             transitionBegin(&fade);
         } else {
             fade.kind = state->effect;
-            colours = assetGet(ASSET_FADE_COLOURS);
-            colours += state->effectColour * 3;
-            fade.r = colours[0];
-            fade.g = colours[1];
-            fade.b = colours[2];
+            row = (s8 *) assetGet(ASSET_FADE_COLOURS) + state->effectColour * 3;
+            fade.r = row[0];
+            fade.g = row[1];
+            fade.b = row[2];
             if (state->effect & EFFECT_PASSES) {
                 fade.hold = 0;
             } else {
@@ -498,40 +488,41 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
 
     if (state->turnMode == TURN_SPIN) {
         t = time * 8.0;
-        actor->trans.yaw += (s32) (state->spinYaw * t);
-        actor->trans.pitch += (s32) (state->spinPitch * t);
-        actor->trans.roll += (s32) (state->spinRoll * t);
+        actor->trans.yaw += (s16) (state->spinYaw * t);
+        actor->trans.pitch += (s16) (state->spinPitch * t);
+        actor->trans.roll += (s16) (state->spinRoll * t);
     }
 
     if (animated != NULL && animated->header->modelType == MODEL_3D) {
         animated->animationId = actor->animationId;
-        if (animated->animFrame != (s16) state->animFrame) {
+        if ((s16) state->animFrame != animated->animFrame) {
             state->animFrame = animated->animFrame;
         }
         instance = animated->models[animated->modelIndex];
         if (instance != NULL) {
             model = instance->model;
             if (animated->animationId >= 0 && animated->animationId < model->numberOfAnimations) {
-                length = (((s32 *) model->animations)[animated->animationId * 2 + 1] - 1) << 4;
+                count = ((ModelAnimation *) model->animations)[animated->animationId].frames - 1;
+                count <<= 4;
                 switch (state->loopMode) {
                     case ACTOR_LOOP:
                         state->animFrame += state->animSpeed * time;
-                        if (state->animFrame >= length) {
-                            state->animFrame -= length;
+                        if (state->animFrame >= count) {
+                            state->animFrame -= count;
                         }
                         break;
                     case ACTOR_STOP:
                         state->animFrame += state->animSpeed * time;
-                        if (state->animFrame >= length) {
-                            state->animFrame = length - 1.0f;
+                        if (state->animFrame >= count) {
+                            state->animFrame = count - 1.0f;
                         }
                         break;
                     case ACTOR_LOOP_BACK:
                         if (state->animBackwards == 0) {
                             state->animFrame += state->animSpeed * time;
-                            if (state->animFrame >= length) {
+                            if (state->animFrame >= count) {
                                 state->animBackwards = 1;
-                                state->animFrame = length - 1.0f;
+                                state->animFrame = count - 1.0f;
                             }
                         } else {
                             state->animFrame -= state->animSpeed * time;
@@ -544,9 +535,9 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
                     case ACTOR_ONCE_BACK:
                         if (state->animBackwards == 0) {
                             state->animFrame += state->animSpeed * time;
-                            if (state->animFrame >= length) {
+                            if (state->animFrame >= count) {
                                 state->animBackwards = 1;
-                                state->animFrame = length - 1.0f;
+                                state->animFrame = count - 1.0f;
                             }
                         } else {
                             state->animFrame -= state->animSpeed * time;
@@ -564,13 +555,14 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     if (state->speed <= 0.0) {
         return actorFinish(actor, ticks);
     }
-    for (first = 0; first < gActorKeyCount && state->track != gActorKeys[first]->prop1.i; first++) {
+    track = state->track;
+    for (first = 0; first < gActorKeyCount && track != gActorKeys[first]->prop1.i; first++) {
     }
     if (first >= gActorKeyCount) {
         return actorFinish(actor, ticks);
     }
     count = 1;
-    while (first + count < gActorKeyCount && state->track == gActorKeys[first + count]->prop1.i) {
+    while (first + count < gActorKeyCount && track == gActorKeys[first + count]->prop1.i) {
         count++;
     }
     if (count < 2) {
@@ -596,81 +588,88 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
 
     /* the five keys around the actor, from the one before */
     i = state->keyIndex - 1;
-    for (j = 0; j < CURVE_POINTS; j++) {
+    for (number = 0; number < CURVE_POINTS; number++) {
         if (i == -1) {
             if (loopTo != 0) {
-                x[j] = (gActorKeys[first]->trans.x
-                       - gActorKeys[first + 1]->trans.x) + gActorKeys[first]->trans.x;
-                y[j] = (gActorKeys[first]->trans.y
-                       - gActorKeys[first + 1]->trans.y) + gActorKeys[first]->trans.y;
-                z[j] = (gActorKeys[first]->trans.z
-                       - gActorKeys[first + 1]->trans.z) + gActorKeys[first]->trans.z;
-                yaw[j] = gActorKeys[first]->trans.yaw;
-                pitch[j] = gActorKeys[first]->trans.pitch;
-                roll[j] = gActorKeys[first]->trans.roll;
-                scale[j] = gActorKeys[first]->trans.scale;
+                x[number] = gActorKeys[first]->trans.x
+                       + (gActorKeys[first]->trans.x - gActorKeys[first + 1]->trans.x);
+                y[number] = gActorKeys[first]->trans.y
+                       + (gActorKeys[first]->trans.y - gActorKeys[first + 1]->trans.y);
+                z[number] = gActorKeys[first]->trans.z
+                       + (gActorKeys[first]->trans.z - gActorKeys[first + 1]->trans.z);
+                yaw[number] = gActorKeys[first]->trans.yaw;
+                pitch[number] = gActorKeys[first]->trans.pitch;
+                roll[number] = gActorKeys[first]->trans.roll;
+                scale[number] = gActorKeys[first]->trans.scale;
             } else {
-                x[j] = gActorKeys[first + count - 1]->trans.x;
-                y[j] = gActorKeys[first + count - 1]->trans.y;
-                z[j] = gActorKeys[first + count - 1]->trans.z;
-                yaw[j] = gActorKeys[first + count - 1]->trans.yaw;
-                pitch[j] = gActorKeys[first + count - 1]->trans.pitch;
-                roll[j] = gActorKeys[first + count - 1]->trans.roll;
-                scale[j] = gActorKeys[first + count - 1]->trans.scale;
+                index = first + count - 1;
+                x[number] = gActorKeys[index]->trans.x;
+                y[number] = gActorKeys[index]->trans.y;
+                z[number] = gActorKeys[index]->trans.z;
+                yaw[number] = gActorKeys[index]->trans.yaw;
+                pitch[number] = gActorKeys[index]->trans.pitch;
+                roll[number] = gActorKeys[index]->trans.roll;
+                scale[number] = gActorKeys[index]->trans.scale;
             }
         } else if (i >= count) {
             if (loopTo == -1) {
-                entry = (ActorKey *) gActorKeys[first + count - 1]->entry;
                 i = count - 1;
+                index = first + i;
+                entry = (ActorKey *) gActorKeys[index]->entry;
                 if (entry->place == KEY_AT_CAMERA) {
                     cameraSetActive(state->view);
                     camera = cameraGetPlayer();
                 } else {
-                    camera = (Camera *) gActorKeys[first + count - 1];
+                    camera = (Camera *) gActorKeys[index];
                 }
-                x[j] = (camera->trans.x - gActorKeys[first + count - 2]->trans.x) + camera->trans.x;
-                y[j] = (camera->trans.y - gActorKeys[first + count - 2]->trans.y) + camera->trans.y;
-                z[j] = (camera->trans.z - gActorKeys[first + count - 2]->trans.z) + camera->trans.z;
-                pitch[j] = camera->trans.pitch;
-                roll[j] = camera->trans.roll;
-                yaw[j] = gActorKeys[first + count - 1]->trans.yaw;
-                scale[j] = gActorKeys[first + count - 1]->trans.scale;
+                x[number] = (camera->trans.x - gActorKeys[index - 1]->trans.x) + camera->trans.x;
+                y[number] = (camera->trans.y - gActorKeys[index - 1]->trans.y) + camera->trans.y;
+                z[number] = (camera->trans.z - gActorKeys[index - 1]->trans.z) + camera->trans.z;
+                pitch[number] = camera->trans.pitch;
+                roll[number] = camera->trans.roll;
+                camera = (Camera *) gActorKeys[index];
+                yaw[number] = camera->trans.yaw;
+                scale[number] = gActorKeys[index]->trans.scale;
             } else {
-                x[j] = gActorKeys[first + loopTo + i - count]->trans.x;
-                y[j] = gActorKeys[first + loopTo + i - count]->trans.y;
-                z[j] = gActorKeys[first + loopTo + i - count]->trans.z;
-                yaw[j] = gActorKeys[first + loopTo + i - count]->trans.yaw;
-                pitch[j] = gActorKeys[first + loopTo + i - count]->trans.pitch;
-                roll[j] = gActorKeys[first + loopTo + i - count]->trans.roll;
-                scale[j] = gActorKeys[first + loopTo + i - count]->trans.scale;
+                index = first + loopTo + i - count;
+                x[number] = gActorKeys[index]->trans.x;
+                y[number] = gActorKeys[index]->trans.y;
+                z[number] = gActorKeys[index]->trans.z;
+                yaw[number] = gActorKeys[index]->trans.yaw;
+                pitch[number] = gActorKeys[index]->trans.pitch;
+                roll[number] = gActorKeys[index]->trans.roll;
+                scale[number] = gActorKeys[index]->trans.scale;
             }
         } else {
-            camera = (Camera *) gActorKeys[i + first];
-            entry = (ActorKey *) gActorKeys[i + first]->entry;
+            index = i + first;
+            entry = (ActorKey *) gActorKeys[index]->entry;
             if (entry->place == KEY_AT_CAMERA) {
                 cameraSetActive(state->view);
                 camera = cameraGetPlayer();
+            } else {
+                camera = (Camera *) gActorKeys[index];
             }
-            x[j] = camera->trans.x;
-            y[j] = camera->trans.y;
-            z[j] = camera->trans.z;
-            pitch[j] = camera->trans.pitch;
-            roll[j] = camera->trans.roll;
-            yaw[j] = gActorKeys[i + first]->trans.yaw;
+            x[number] = camera->trans.x;
+            y[number] = camera->trans.y;
+            z[number] = camera->trans.z;
+            pitch[number] = camera->trans.pitch;
+            roll[number] = camera->trans.roll;
+            camera = (Camera *) gActorKeys[index];
+            yaw[number] = camera->trans.yaw;
             if (entry->place == KEY_AT_CAMERA) {
-                pitch[j] = -pitch[j];
+                pitch[number] = -pitch[number];
             }
-            scale[j] = gActorKeys[i + first]->trans.scale;
+            scale[number] = gActorKeys[index]->trans.scale;
         }
         i++;
     }
 
     /* twice: the first time only to correct the step */
+    if (state->step == 0.0f) {
+        state->step = 0.01f;
+    }
     next = 0;
     for (i = 0; i < 2; i++) {
-        if (state->step == 0.0f) {
-            state->step = 0.01f;
-        }
         t = state->along + state->step * time;
         if (t >= 1.0) {
             next = 1;
@@ -737,31 +736,31 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
             break;
         default:
             /* the short way round from one key to the next */
-            for (j = 1; j < CURVE_POINTS; j++) {
-                way = yaw[j] - yaw[j - 1];
+            for (number = 1; number < CURVE_POINTS; number++) {
+                way = yaw[number] - yaw[number - 1];
                 turn = 0.0f;
                 if (way > 32768.0) {
                     turn -= 65536.0;
                 } else if (way < -32768.0) {
                     turn += 65536.0;
                 }
-                for (i = j; i < CURVE_POINTS; i++) { yaw[i] += turn; }
-                way = pitch[j] - pitch[j - 1];
+                for (i = number; i < CURVE_POINTS; i++) { yaw[i] += turn; }
+                way = pitch[number] - pitch[number - 1];
                 turn = 0.0f;
                 if (way > 32768.0) {
                     turn -= 65536.0;
                 } else if (way < -32768.0) {
                     turn += 65536.0;
                 }
-                for (i = j; i < CURVE_POINTS; i++) { pitch[i] += turn; }
-                way = roll[j] - roll[j - 1];
+                for (i = number; i < CURVE_POINTS; i++) { pitch[i] += turn; }
+                way = roll[number] - roll[number - 1];
                 turn = 0.0f;
                 if (way > 32768.0) {
                     turn -= 65536.0;
                 } else if (way < -32768.0) {
                     turn += 65536.0;
                 }
-                for (i = j; i < CURVE_POINTS; i++) { roll[i] += turn; }
+                for (i = number; i < CURVE_POINTS; i++) { roll[i] += turn; }
             }
             if (state->straight == 0) {
                 actor->trans.yaw = curveAt(yaw, next, t);
@@ -777,11 +776,11 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     state->along = t;
 
     /* the speed goes over to the next key's; dx and dz hold the two */
-    j = state->keyIndex;
-    if (loopTo != -1 && j >= count) {
-        j = j - count + loopTo;
+    number = state->keyIndex;
+    if (loopTo != -1 && number >= count) {
+        number = number - count + loopTo;
     }
-    entry = (ActorKey *) gActorKeys[first + j]->entry;
+    entry = (ActorKey *) gActorKeys[first + number]->entry;
     dx = (f32) entry->speed * SPEED_UNIT;
     if (dx < 0.0f) {
         dx = state->baseSpeed;
@@ -789,7 +788,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         state->baseSpeed = dx;
     }
     if (dx >= 0.0f && next == 0) {
-        i = j + 1;
+        i = number + 1;
         if (loopTo != -1 && i >= count) {
             i = i - count + loopTo;
         }
@@ -809,7 +808,8 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
             if (state->keyIndex >= count) {
                 state->keyIndex = count - 1;
             } else {
-                actorReachKey(actor, (ActorKey *) gActorKeys[first + state->keyIndex]->entry, state, first);
+                entry = (ActorKey *) gActorKeys[first + state->keyIndex]->entry;
+                actorReachKey(actor, entry, state, first);
             }
         } else {
             if (state->keyIndex > count) {
@@ -825,14 +825,14 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     }
 
     if (state->turnMode == TURN_TO_TARGET) {
-        for (j = 0; j < gActorKeyCount && state->target != gActorKeys[j]->prop1.i; j++) {
+        for (number = 0; number < gActorKeyCount && state->target != gActorKeys[number]->prop1.i; number++) {
         }
-        if (j != gActorKeyCount) {
-            key = gActorKeys[j]->data.obj;
-            if (key != NULL) {
-                dx = key->trans.x - actor->trans.x;
-                dy = key->trans.y - actor->trans.y;
-                dz = key->trans.z - actor->trans.z;
+        if (number != gActorKeyCount) {
+            camera = (Camera *) gActorKeys[number]->data.obj;
+            if (camera != NULL) {
+                dx = camera->trans.x - actor->trans.x;
+                dy = camera->trans.y - actor->trans.y;
+                dz = camera->trans.z - actor->trans.z;
                 t = sqrtf(dx * dx + dy * dy + dz * dz);
                 if (t > 0.0f) {
                     actor->trans.yaw = mathAtan2f(dx, dz) - 0x8000;
@@ -970,14 +970,14 @@ s8 actorsGetSignals(void) {
     return gActorSignals[1 - gActorSignalSlot];
 }
 
-/* @draft 0x800214E4 us actorFinish
+/* @implements 0x800214E4 us actorFinish
    WHAT IT DOES: what an actor does at the end of its track: waits, hides and starts anew
    HOW: a pause of -1 holds it there for good
    WAITS: no
    entry: the actor, ticks; exit: 1 when it is gone or starts again */
 s32 actorFinish(Object *actor, s32 ticks) {
-    s32 i;
     ActorState *state;
+    s32 i;
 
     state = actor->data.any;
     if (state->hideWhenDone) {
@@ -996,6 +996,9 @@ s32 actorFinish(Object *actor, s32 ticks) {
         actor->trans.flags |= ACTOR_HIDDEN;
         for (i = 0; i < gActorKeyCount && state->track != gActorKeys[i]->prop1.i; i++) {
         }
+        if (i >= gActorKeyCount) {
+            testPrint("ARGHHHHHHHHH\n");
+        }
         actorSetUp(gActorKeys[i], actor);
         return 1;
     }
@@ -1009,11 +1012,11 @@ s32 actorFinish(Object *actor, s32 ticks) {
    entry: the track; exit: 1 when there is no such actor */
 s32 actorPlace(s32 track) {
     ActorState *state;
-    Camera *camera;
+    Camera *camera;             /* or the key, or the target */
     Object *actor;
     ActorKey *entry;
-    Object *key;
-    Object *other;
+    s32 index;
+    s32 j;
     s32 first;
     s32 count;
     s32 i;
@@ -1032,7 +1035,6 @@ s32 actorPlace(s32 track) {
     f32 pitch[CURVE_POINTS];
     f32 roll[CURVE_POINTS];
     f32 keyScale;
-    s32 j;
 
     if (gCutscene < 0) {
         return 1;
@@ -1067,68 +1069,75 @@ s32 actorPlace(s32 track) {
     for (j = 0; j < CURVE_POINTS; j++) {
         if (i == -1) {
             if (loopTo != 0) {
-                x[j] = (gActorKeys[first]->trans.x
-                       - gActorKeys[first + 1]->trans.x) + gActorKeys[first]->trans.x;
-                y[j] = (gActorKeys[first]->trans.y
-                       - gActorKeys[first + 1]->trans.y) + gActorKeys[first]->trans.y;
-                z[j] = (gActorKeys[first]->trans.z
-                       - gActorKeys[first + 1]->trans.z) + gActorKeys[first]->trans.z;
+                x[j] = gActorKeys[first]->trans.x
+                       + (gActorKeys[first]->trans.x - gActorKeys[first + 1]->trans.x);
+                y[j] = gActorKeys[first]->trans.y
+                       + (gActorKeys[first]->trans.y - gActorKeys[first + 1]->trans.y);
+                z[j] = gActorKeys[first]->trans.z
+                       + (gActorKeys[first]->trans.z - gActorKeys[first + 1]->trans.z);
                 yaw[j] = gActorKeys[first]->trans.yaw;
                 pitch[j] = gActorKeys[first]->trans.pitch;
                 roll[j] = gActorKeys[first]->trans.roll;
                 scale[j] = gActorKeys[first]->trans.scale;
             } else {
-                x[j] = gActorKeys[first + count - 1]->trans.x;
-                y[j] = gActorKeys[first + count - 1]->trans.y;
-                z[j] = gActorKeys[first + count - 1]->trans.z;
-                yaw[j] = gActorKeys[first + count - 1]->trans.yaw;
-                pitch[j] = gActorKeys[first + count - 1]->trans.pitch;
-                roll[j] = gActorKeys[first + count - 1]->trans.roll;
-                scale[j] = gActorKeys[first + count - 1]->trans.scale;
+                index = first + count - 1;
+                x[j] = gActorKeys[index]->trans.x;
+                y[j] = gActorKeys[index]->trans.y;
+                z[j] = gActorKeys[index]->trans.z;
+                yaw[j] = gActorKeys[index]->trans.yaw;
+                pitch[j] = gActorKeys[index]->trans.pitch;
+                roll[j] = gActorKeys[index]->trans.roll;
+                scale[j] = gActorKeys[index]->trans.scale;
             }
         } else if (i >= count) {
             if (loopTo == -1) {
-                entry = (ActorKey *) gActorKeys[first + count - 1]->entry;
                 i = count - 1;
+                index = i + first;
+                entry = (ActorKey *) gActorKeys[index]->entry;
                 if (entry->place == KEY_AT_CAMERA) {
                     cameraSetActive(state->view);
                     camera = cameraGetPlayer();
                 } else {
-                    camera = (Camera *) gActorKeys[first + count - 1];
+                    camera = (Camera *) gActorKeys[index];
                 }
-                x[j] = (camera->trans.x - gActorKeys[first + count - 2]->trans.x) + camera->trans.x;
-                y[j] = (camera->trans.y - gActorKeys[first + count - 2]->trans.y) + camera->trans.y;
-                z[j] = (camera->trans.z - gActorKeys[first + count - 2]->trans.z) + camera->trans.z;
+                x[j] = (camera->trans.x - gActorKeys[index - 1]->trans.x) + camera->trans.x;
+                y[j] = (camera->trans.y - gActorKeys[index - 1]->trans.y) + camera->trans.y;
+                z[j] = (camera->trans.z - gActorKeys[index - 1]->trans.z) + camera->trans.z;
                 pitch[j] = camera->trans.pitch;
                 roll[j] = camera->trans.roll;
-                yaw[j] = gActorKeys[first + count - 1]->trans.yaw;
-                scale[j] = gActorKeys[first + count - 1]->trans.scale;
+                camera = (Camera *) gActorKeys[index];
+                yaw[j] = camera->trans.yaw;
+                scale[j] = gActorKeys[index]->trans.scale;
             } else {
-                x[j] = gActorKeys[first + loopTo + i - count]->trans.x;
-                y[j] = gActorKeys[first + loopTo + i - count]->trans.y;
-                z[j] = gActorKeys[first + loopTo + i - count]->trans.z;
-                yaw[j] = gActorKeys[first + loopTo + i - count]->trans.yaw;
-                pitch[j] = gActorKeys[first + loopTo + i - count]->trans.pitch;
-                roll[j] = gActorKeys[first + loopTo + i - count]->trans.roll;
-                scale[j] = gActorKeys[first + loopTo + i - count]->trans.scale;
+                index = first + loopTo + i - count;
+                x[j] = gActorKeys[index]->trans.x;
+                y[j] = gActorKeys[index]->trans.y;
+                z[j] = gActorKeys[index]->trans.z;
+                yaw[j] = gActorKeys[index]->trans.yaw;
+                pitch[j] = gActorKeys[index]->trans.pitch;
+                roll[j] = gActorKeys[index]->trans.roll;
+                scale[j] = gActorKeys[index]->trans.scale;
             }
         } else {
-            camera = (Camera *) gActorKeys[i + first];
-            entry = (ActorKey *) gActorKeys[i + first]->entry;
+            index = i + first;
+            entry = (ActorKey *) gActorKeys[index]->entry;
             if (entry->place == KEY_AT_CAMERA) {
                 cameraSetActive(state->view);
                 camera = cameraGetPlayer();
+            } else {
+                camera = (Camera *) gActorKeys[index];
             }
             x[j] = camera->trans.x;
             y[j] = camera->trans.y;
             z[j] = camera->trans.z;
             pitch[j] = camera->trans.pitch;
             roll[j] = camera->trans.roll;
-            yaw[j] = gActorKeys[i + first]->trans.yaw;
+            camera = (Camera *) gActorKeys[index];
+            yaw[j] = camera->trans.yaw;
             if (entry->place == KEY_AT_CAMERA) {
                 pitch[j] = -pitch[j];
             }
-            scale[j] = gActorKeys[i + first]->trans.scale;
+            scale[j] = gActorKeys[index]->trans.scale;
         }
         i++;
     }
@@ -1176,11 +1185,11 @@ s32 actorPlace(s32 track) {
             for (j = 0; j < gActorKeyCount && state->target != gActorKeys[j]->prop1.i; j++) {
             }
             if (j != gActorKeyCount) {
-                key = gActorKeys[j]->data.obj;
-                if (key != NULL) {
-                    dx = key->trans.x - actor->trans.x;
-                    dy = key->trans.y - actor->trans.y;
-                    dz = key->trans.z - actor->trans.z;
+                camera = (Camera *) gActorKeys[j]->data.obj;
+                if (camera != NULL) {
+                    dx = camera->trans.x - actor->trans.x;
+                    dy = camera->trans.y - actor->trans.y;
+                    dz = camera->trans.z - actor->trans.z;
                     t = sqrtf(dx * dx + dy * dy + dz * dz);
                     if (t > 0.0f) {
                         actor->trans.yaw = mathAtan2f(dx, dz) - 0x8000;
@@ -1230,83 +1239,87 @@ s32 actorPlace(s32 track) {
     return 0;
 }
 
-/* @draft 0x80022540 us curveAt
+/* @implements 0x80022540 us curveAt
    WHAT IT DOES: a number on the smooth curve through points[index + 1] and points[index + 2]
    HOW: a cubic; the slope at a point is half the way from the one before to the one after
    WAITS: no
    entry: the points, the first of four, how far from the second to the third; exit: the number */
 f32 curveAt(f32 *points, s32 index, f32 t) {
     f32 value;
-    f32 c[3];
+    f32 c2;
+    f32 c1;
+    f32 c0;
 
-    c[0] = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
-    c[1] = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
-    c[2] = (0.5 * points[index + 2]) + (-0.5 * points[index]);
+    c0 = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
+    c1 = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
+    c2 = (-0.5 * points[index]) + (0.5 * points[index + 2]);
     value = 1.0 * points[index + 1];
-    value = ((c[0] * t + c[1]) * t + c[2]) * t + value;
+    value = ((c0 * t + c1) * t + c2) * t + value;
     return value;
 }
 
-/* @draft 0x8002263C us curveAtWithSlope
+/* @implements 0x8002263C us curveAtWithSlope
    WHAT IT DOES: as curveAt, and how steep the curve is there
    HOW: the cubic and what it changes by
    WAITS: no
    entry: the points, the first of four, how far, where the slope goes; exit: the number */
 f32 curveAtWithSlope(f32 *points, s32 index, f32 t, f32 *slope) {
     f32 value;
-    f32 c[3];
+    f32 c2;
+    f32 c1;
+    f32 c0;
 
-    c[0] = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
-    c[1] = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
-    c[2] = (0.5 * points[index + 2]) + (-0.5 * points[index]);
+    c0 = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
+    c1 = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
+    c2 = (-0.5 * points[index]) + (0.5 * points[index + 2]);
     value = 1.0 * points[index + 1];
-    *slope = (c[0] * 3 * t + 2 * c[1]) * t + c[2];
-    value = ((c[0] * t + c[1]) * t + c[2]) * t + value;
+    *slope = (c0 * 3 * t + 2 * c1) * t + c2;
+    value = ((c0 * t + c1) * t + c2) * t + value;
     return value;
 }
 
-/* @draft 0x8002277C us curveSlope
+/* @implements 0x8002277C us curveSlope
    WHAT IT DOES: how steep the curve of curveAt is
    HOW: what the cubic changes by
    WAITS: no
    entry: the points, the first of four, how far; exit: the slope */
 f32 curveSlope(f32 *points, s32 index, f32 t) {
     f32 value;
-    f32 c[3];
+    f32 c2;
+    f32 c1;
+    f32 c0;
 
-    c[0] = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
-    c[1] = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
-    c[2] = (0.5 * points[index + 2]) + (-0.5 * points[index]);
-    return (c[0] * 3 * t + 2 * c[1]) * t + c[2];
+    c0 = (-0.5 * points[index]) + (1.5 * points[index + 1]) + (-1.5 * points[index + 2]) + (0.5 * points[index + 3]);
+    c1 = (1.0 * points[index]) + (-2.5 * points[index + 1]) + (2.0 * points[index + 2]) + (-0.5 * points[index + 3]);
+    c2 = (-0.5 * points[index]) + (0.5 * points[index + 2]);
+    return (c0 * 3 * t + 2 * c1) * t + c2;
 }
 
-/* @draft 0x80022888 us lineAt
+/* @implements 0x80022888 us lineAt
    WHAT IT DOES: a number on the straight line between points[index + 1] and points[index + 2]
    HOW: takes the same points as curveAt
    WAITS: no
    entry: the points, the first of four, how far; exit: the number */
 f32 lineAt(f32 *points, s32 index, f32 t) {
-    f32 from;
     f32 value;
 
-    from = points[index + 1];
-    value = (points[index + 2] - from) * t + from;
+    value = points[index + 1] + (points[index + 2] - points[index + 1]) * t;
     return value;
 }
 
-/* @draft 0x800228B0 us lineAtWithSlope
+/* @implements 0x800228B0 us lineAtWithSlope
    WHAT IT DOES: as lineAt, and how steep the line is
    HOW: the difference of the two points
    WAITS: no
    entry: the points, the first of four, how far, where the slope goes; exit: the number */
 f32 lineAtWithSlope(f32 *points, s32 index, f32 t, f32 *slope) {
-    f32 from;
     f32 difference;
+    f32 value;
 
-    from = points[index + 1];
-    difference = points[index + 2] - from;
+    difference = points[index + 2] - points[index + 1];
+    value = points[index + 1] + difference * t;
     *slope = difference;
-    return from + difference * t;
+    return value;
 }
 
 /* @implements 0x800228DC us actorNothing

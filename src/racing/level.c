@@ -4,6 +4,7 @@
  */
 #include "game.h"
 #include "level.h"
+#include "testprint.h"
 #include "gamestate.h"
 
 #define COLOUR_LEVEL 0xFFFF00FF
@@ -121,15 +122,15 @@ void levelPush(s32 level, s32 entrance, s32 vehicle, s32 cutscene);
 void levelStackClear(void);
 s16 levelStackDepth(void);
 
-/* @draft 0x8006A6B0 us levelListInit
+/* @implements 0x8006A6B0 us levelListInit
    WHAT IT DOES: reads every level's header once and keeps the list of levels, hubs and names
    HOW: also adds up the code of cameraSetViewport; when the sum is wrong the joypads stop
    WAITS: for the cartridge
    entry: nothing; exit: gLevelInfos, gWorldHubs, gRaceTypeCounts, gLevelNames and the counts */
 void levelListInit(void) {
     s32 i;
-    s32 size;
-    s32 count;
+    s32 count;                  /* the bytes of all names; later the name that is worked on */
+    s32 unused;
     s32 sum;
     LevelHeader *header;
     s32 byte;
@@ -155,7 +156,7 @@ void levelListInit(void) {
         }
         gLevelInfos[i].world = gLevelHeader->world;
         gLevelInfos[i].raceType = gLevelHeader->raceType;
-        gLevelInfos[i].vehicles = gLevelHeader->vehicleChoices << 4;
+        gLevelInfos[i].vehicles = (gLevelHeader->vehicleChoices & 0xF) << 4;
         gLevelInfos[i].vehicles |= gLevelHeader->usualVehicle & 0xF;
         gLevelInfos[i].lin_3 = 1;
         gLevelInfos[i].infoNumber = gLevelHeader->infoNumber;
@@ -175,10 +176,10 @@ void levelListInit(void) {
     gLevelTable = romLoadFile(FILE_NAME_INDEX);
     for (i = 0; gLevelTable[i] != NONE; i++) {}
     i--;
-    size = gLevelTable[i] - gLevelTable[0];
+    count = gLevelTable[i] - gLevelTable[0];
     gLevelNames = memAllocSafe(i * sizeof(char *), COLOUR_LEVEL);
-    gLevelNameData = memAllocSafe(size, COLOUR_LEVEL);
-    romLoadPart(FILE_NAMES, gLevelNameData, 0, size);
+    gLevelNameData = memAllocSafe(count, COLOUR_LEVEL);
+    romLoadPart(FILE_NAMES, gLevelNameData, 0, count);
     for (count = 0; count < i; count++) {
         gLevelNames[count] = gLevelTable[count] + gLevelNameData;
     }
@@ -422,7 +423,7 @@ s32 levelIsRace(void) {
     return gLevelIsRace;
 }
 
-/* @draft 0x8006B250 us levelLoad
+/* @implements 0x8006B250 us levelLoad
    WHAT IT DOES: loads a level with all that belongs to it
    HOW: a boss level not yet won, and a hub with something new to show, give way to their cutscene:
    what was asked for is put on the stack. Then the sound, the fog, the weather, the sky and the
@@ -463,6 +464,7 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
     for (count = 0; gLevelTable[count] != NONE; count++) {}
     count--;
     if (level >= count) {
+        testPrint("LOADLEVEL Error: Level out of range\n");
         level = 0;
     }
     offset = gLevelTable[level];
@@ -498,14 +500,17 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
                 for (i = 0; level != table[i]; i += 2) {}
                 level = table[i + 1];
                 entrance = cutscene;
+                if (level < 0) {
+                    testPrint("BossLev problem\n");
+                }
             }
         }
         if (gLevelHeader->raceType == RACE_HUB) {
-            if (gLevelHeader->world > 0 && gLevelHeader->world < 5 && (state->keys & (1 << gLevelHeader->world))) {
+            if (gLevelHeader->world > 0 && gLevelHeader->world < 5) {
                 i = gLevelHeader->world;
-                if (!(state->cutsceneFlags & (0x4000 << (i + 31)))) {
+                if ((state->keys & (1 << i)) && !(state->cutsceneFlags & (0x4000 << (i - 1)))) {
                     levelPush(level, entrance, vehicle, cutscene);
-                    state->cutsceneFlags |= 0x4000 << (i + 31);
+                    state->cutsceneFlags |= 0x4000 << (i - 1);
                     table = assetGet(TABLE_HUB_CUTSCENES);
                     level = table[i - 1];
                     entrance = 0;
@@ -581,7 +586,7 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
     gameSetLoadedVehicle(vehicle);
     if (gLevelHeader->raceType == RACE_HUB) {
         if (state->world > 0) {
-            i = 8 << (state->world + 31);
+            i = 8 << (state->world - 1);
             if (state->world == 5) {
                 if (state->balloons[0] >= 47 && state->ttAmuletPieces >= 4 && !(state->cutsceneFlags & i)) {
                     state->cutsceneFlags |= i;
@@ -592,8 +597,9 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
                     state->cutsceneFlags |= i;
                     cutscene = 5;
                 }
-                if (state->balloons[state->world] >= 8 && !(state->cutsceneFlags & (i << 5))) {
-                    state->cutsceneFlags |= i << 5;
+                i <<= 5;
+                if (state->balloons[state->world] >= 8 && !(state->cutsceneFlags & i)) {
+                    state->cutsceneFlags |= i;
                     cutscene = 5;
                 }
             }
@@ -696,7 +702,7 @@ u8 levelGetLast(void) {
     return gLevelCount - 1;
 }
 
-/* @draft 0x8006BDDC us levelGetName
+/* @implements 0x8006BDDC us levelGetName
    WHAT IT DOES: a level's name in the language that is set
    HOW: the names stand one after the other, English first
    WAITS: no
@@ -712,25 +718,25 @@ char *levelGetName(s32 level) {
     name = gLevelNames[level];
     switch (menuLanguage()) {
         case 1:
-            do {
+            while (passed < 1) {
                 if (*(u8 *) name++ == 0) {
                     passed++;
                 }
-            } while (passed < 1);
+            }
             break;
         case 2:
-            do {
+            while (passed < 2) {
                 if (*(u8 *) name++ == 0) {
                     passed++;
                 }
-            } while (passed < 2);
+            }
             break;
         case 3:
-            do {
+            while (passed < 3) {
                 if (*(u8 *) name++ == 0) {
                     passed++;
                 }
-            } while (passed < 3);
+            }
             break;
     }
     return name;
@@ -761,13 +767,13 @@ void levelFree(void) {
     }
 }
 
-/* @draft 0x8006BFC8 us levelLoadAi
+/* @implements 0x8006BFC8 us levelLoadAi
    WHAT IT DOES: loads the table the computer's racers drive by
    HOW: which one is in the header, by what has been won here and how the game is played
    WAITS: for the cartridge
    entry: the header's ten numbers; exit: gAiTable */
 void levelLoadAi(s8 *indices) {
-    s32 size;
+    s32 size;                   /* first the flags of the course */
     s32 offset;
     s8 index;
     s16 count;
@@ -776,10 +782,11 @@ void levelLoadAi(s8 *indices) {
     index = 0;
     if (!menuIsTracksMode()) {
         state = gameStateGet();
-        if (state->courseFlags[state->level] & 2) {
+        size = state->courseFlags[state->level];
+        if (size & 2) {
             index = 1;
         }
-        if (state->courseFlags[state->level] & 4) {
+        if (size & 4) {
             index = 2;
         }
     } else {

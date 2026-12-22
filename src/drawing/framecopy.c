@@ -17,7 +17,7 @@ s32 cameraGetLayout(void);
 LevelHeader *levelGetHeader(void);
 s8 hudGetMapMode(void);
 
-/* @draft 0x80077050 us viewDrawBars
+/* @implements 0x80077050 us viewDrawBars
    WHAT IT DOES: draws the bars between the players' views
    HOW: filled rectangles; with three players the fourth quarter is blacked out when it holds no
    view
@@ -25,8 +25,8 @@ s8 hudGetMapMode(void);
    entry: display list; exit: the same, longer */
 void viewDrawBars(Gfx **dlist) {
     u32 size;
-    u32 height;
     u32 width;
+    u32 height;
     u32 x;
     u32 y;
     u32 barWidth;
@@ -34,8 +34,8 @@ void viewDrawBars(Gfx **dlist) {
     LevelHeader *level;
 
     size = videoGetSize();
-    width = size & 0xFFFF;
     height = size >> 16;
+    width = size & 0xFFFF;
     barWidth = width >> 8;
     barHeight = height >> 7;
     gDPSetCycleType((*dlist)++, G_CYC_FILL);

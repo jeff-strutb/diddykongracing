@@ -7,7 +7,7 @@
 #define FILE_MODELS 27
 #define NO_WATER -10000
 #define SHADOW_BUFFERS 4
-#define RELOCATE(pointer) *(s32 *) &(pointer) += base
+#define RELOCATE(pointer) *(s32 *) &(pointer) += offset
 
 extern Object *gSkyObject;
 extern LevelModel *gLevelModelMemory;
@@ -45,7 +45,7 @@ void voidFree(void);
 void blockFindWater(LevelBlock *block);
 void blockFindCells(LevelBlock *block, BoundingBox *box, s32 blockId);
 
-/* @draft 0x8002C0C4 us trackLoadLevel
+/* @implements 0x8002C0C4 us trackLoadLevel
    WHAT IT DOES: loads a level's model
    HOW: reads it packed to the end of the memory and unpacks it to the start; offsets become
         addresses, texture numbers textures; the cells, planes and water lists are put behind it, and
@@ -54,13 +54,13 @@ void blockFindCells(LevelBlock *block, BoundingBox *box, s32 blockId);
    entry: the model's number, 0 is taken when there is none such; exit: gLevelModel */
 void trackLoadLevel(s32 modelId) {
     s32 i;
-    s32 j;
+    s32 unused;
     s32 k;
     s32 size;
     s32 offset;
     s32 packed;
     s32 address;
-    s32 base;
+    s32 unused2;
     Vertex *vertex;
 
     textureSetColour(0xFF00FF);
@@ -77,12 +77,13 @@ void trackLoadLevel(s32 modelId) {
     }
     offset = gLevelModelOffsets[modelId];
     size = gLevelModelOffsets[modelId + 1] - offset;
-    packed = (s32) ((u8 *) gLevelModel + LEVEL_MEMORY - size);
+    packed = (s32) gLevelModel;
+    packed += LEVEL_MEMORY - size;
     packed -= packed % 16;
     romLoadPart(FILE_MODELS, packed, offset, size);
     inflate(packed, gLevelModel);
     memFree(gLevelModelOffsets);
-    base = (s32) gLevelModel;
+    offset = (s32) gLevelModel;         /* from here on: what the file's offsets count from */
     RELOCATE(gLevelModel->textures);
     RELOCATE(gLevelModel->blocks);
     RELOCATE(gLevelModel->bounds);
@@ -120,16 +121,16 @@ void trackLoadLevel(s32 modelId) {
     memSetFreeDelay(2);
     hudLoadMap(gLevelModel);
     for (i = 0; i < gLevelModel->blockCount; i++) {
-        for (j = 0; j < gLevelModel->blocks[i].batchCount; j++) {
-            for (k = gLevelModel->blocks[i].batches[j].vertexStart;
-                    k < gLevelModel->blocks[i].batches[j + 1].vertexStart; k++) {
+        for (size = 0; size < gLevelModel->blocks[i].batchCount; size++) {  /* the batch's number */
+            for (k = gLevelModel->blocks[i].batches[size].vertexStart;
+                    k < gLevelModel->blocks[i].batches[size + 1].vertexStart; k++) {
                 vertex = &gLevelModel->blocks[i].vertices[k];
                 if (vertex->r == 1 && vertex->g == 1) {
                     vertex->a = vertex->b;
                     gLevelModel->blocks[i].vertices[k].r = 128;
                     gLevelModel->blocks[i].vertices[k].g = 128;
                     gLevelModel->blocks[i].vertices[k].b = 128;
-                    gLevelModel->blocks[i].batches[j].flags |= BATCH_BIT_27;
+                    gLevelModel->blocks[i].batches[size].flags |= BATCH_BIT_27;
                 }
             }
         }
@@ -204,7 +205,7 @@ void trackFree(void) {
     gLevelModel = NULL;
 }
 
-/* @draft 0x8002C954 us blockFindCells
+/* @implements 0x8002C954 us blockFindCells
    WHAT IT DOES: marks for each triangle of a block which of its eighths in x and in z it touches
    HOW: from the triangle's own bounds; bits 0 to 7 for x, 8 to 15 for z
    WAITS: no
@@ -215,9 +216,8 @@ void blockFindCells(LevelBlock *block, BoundingBox *box, s32 blockId) {
     s32 tri;
     s32 end;
     s32 vertexStart;
-    s32 corner;
-    s32 x;
     s32 z;
+    s32 corner;
     s16 i;
     s16 xMax;
     s16 xMin;
@@ -239,19 +239,18 @@ void blockFindCells(LevelBlock *block, BoundingBox *box, s32 blockId) {
                 block->cells[tri] = 0;
             } else {
                 xMax = -32000;
-                xMin = 32000;
                 zMax = -32000;
                 zMin = 32000;
-                mask = 0;
-                for (corner = 0; corner < 3; corner++) {
+                xMin = 32000;
+                for (corner = 0, mask = 0; corner < 3; corner++) {
                     vertex = &block->vertices[block->triangles[tri].vi.v[corner + 1] + vertexStart];
-                    x = vertex->x;
+                    i = vertex->x;
                     z = vertex->z;
-                    if (xMax < x) {
-                        xMax = x;
+                    if (xMax < i) {
+                        xMax = i;
                     }
-                    if (x < xMin) {
-                        xMin = x;
+                    if (i < xMin) {
+                        xMin = i;
                     }
                     if (zMax < z) {
                         zMax = z;

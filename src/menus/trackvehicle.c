@@ -19,7 +19,7 @@ extern MenuTexture gVehicleSign[];
 extern MenuTexture gStaffTimeSign[];        /* the sign of a time trial against the staff */
 extern s16 gTrackVehicleTextures[];                /* the textures */
 
-/* @draft 0x80092E94 us trackVehicleDraw
+/* @implements 0x80092E94 us trackVehicleDraw
    WHAT IT DOES: draws the track's name, the vehicles it can be driven with and the best times
    HOW: the chosen line of gVehiclePictures lit; by gMenuStage the question OK?
    WAITS: no
@@ -36,15 +36,14 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
     s32 level;
     s32 name = 0;               /* three letters and the end */
     GameState *state;
-    LevelReturn *next;
+    s32 unused;
 
     state = gameStateGet();
     offsetY = 0;
     if (osTvType == 0) {
         offsetY = 12;
     }
-    next = state->levelReturn;
-    level = next->levels[gTrackLevel];
+    level = state->levelReturn->levels[gTrackLevel];
     gSPClearGeometryMode(gMenuDlist++, GEOMETRY_CULL_FRONT);
     menuSetCamera();
     cameraDrawFlat(&gMenuDlist, &gMenuMtx);

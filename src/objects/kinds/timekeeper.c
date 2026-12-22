@@ -74,7 +74,7 @@ void timekeeperInit(Object *obj, ObjectEntry *entry) {
     gTimekeeperVoice = NULL;
 }
 
-/* @draft 0x800361E0 us timekeeperLoop
+/* @implements 0x800361E0 us timekeeperLoop
    WHAT IT DOES: walks the stopwatch man about and runs his talk with the player
    HOW: by prop0. The player starts the talk within 300 in front of him; he comes to a place before
    the racer, turns to him, speaks while the menu is open, and gives music and fog back after it.
@@ -247,7 +247,8 @@ void timekeeperLoop(Object *obj, s32 updateRate) {
                     walker->nodes[0] = walker->nodes[1];
                 }
             } else {
-                walker->frame += nodePathMove(walker, obj, rate, 1.0f, 0) * 1.5;
+                speed = nodePathMove(walker, obj, rate, 1.0f, 0);
+                walker->frame += speed * 1.5;
             }
             break;
     }

@@ -2,6 +2,7 @@
  * object; while it is set the emitter works, and when it is cleared it ends in its own way.
  */
 #include "particle.h"
+#include "testprint.h"
 
 #define COLOUR_PARTICLES 0x80808080
 #define MAX_POINTS 255
@@ -39,9 +40,11 @@ void emitterChange(ParticleEmitter *emitter, s32 descId, s32 particleId, s16 x, 
     EmitterDesc *desc;
 
     if (particleId >= gParticleDescCount) {
+        testPrint("\n\nUnknown particle type in initParticleTrigger %d, Max %d.\n\n", particleId, gParticleDescCount);
         particleId = 0;
     }
     if (descId >= gEmitterDescCount) {
+        testPrint("\n\nUnknown trigger type in initParticleTrigger %d, Max %d.\n\n", descId, gEmitterDescCount);
         descId = 0;
     }
     desc = gEmitterDescs[descId];
@@ -62,6 +65,8 @@ void emitterSetDefault(ParticleEmitter *emitter, s32 descId, s32 particleId) {
     if (descId < gEmitterDescCount) {
         desc = gEmitterDescs[descId];
         emitterSet(emitter, descId, particleId, desc->x, desc->y, desc->z);
+    } else {
+        testPrint("\n\nUnknown trigger type in initParticleTrigger %d, Max %d.\n\n", descId, gEmitterDescCount);
     }
 }
 
@@ -110,7 +115,7 @@ void emitterSet(ParticleEmitter *emitter, s32 descId, s32 particleId, s16 x, s16
     }
 }
 
-/* @draft 0x800AF404 us emittersScrollTextures
+/* @implements 0x800AF404 us emittersScrollTextures
    WHAT IT DOES: slides the texture along all ribbons and trails
    HOW: writes the shared triangles again with the phase added
    WAITS: no
@@ -120,15 +125,17 @@ void emittersScrollTextures(s32 updateRate) {
     s32 j;
 
     gParticleTexPhase = (gParticleTexPhase + (updateRate << 6)) & 0x1FF;
-    for (i = 0, j = 0; i < 5; i++, j += 3) {
+    for (i = 0, j = 0; i < 5; i++) {
         gLineTriangles[i].v0 = gLineTexCoords[j] + gParticleTexPhase;
         gLineTriangles[i].v1 = gLineTexCoords[j + 1] + gParticleTexPhase;
         gLineTriangles[i].v2 = gLineTexCoords[j + 2] + gParticleTexPhase;
+        j += 3;
     }
-    for (i = 0, j = 0; i < 8; i++, j += 3) {
+    for (i = 0, j = 0; i < 8; i++) {
         gTrailTriangles[i].v0 = gTrailTexCoords[j] + gParticleTexPhase;
         gTrailTriangles[i].v1 = gTrailTexCoords[j + 1] + gParticleTexPhase;
         gTrailTriangles[i].v2 = gTrailTexCoords[j + 2] + gParticleTexPhase;
+        j += 3;
     }
 }
 
@@ -213,18 +220,18 @@ void emittersUpdateRacer(Object *obj, s32 updateRate) {
     s32 visible;
     s32 slide;
     s32 blend;
-    s32 blendOpacity;
     s32 scale;
-    ParticleColour *colour;
     ParticleDesc *particle;
-    ParticleEmitter *emitter;
+    u8 *alpha;
+    ParticleEmitter *line;
     ParticleEmitter *trail;
 
     racer = obj->data.racer;
     flags = obj->particleFlags;
     vehicle = racer->vehicle;
+    i = 0;
     racerPoseSet(obj);
-    for (i = 0; i < obj->header->particleCount; i++) {
+    for (; i < obj->header->particleCount; i++) {
         if (flags & 1) {
             visible = TRUE;
             switch (vehicle) {
@@ -237,19 +244,18 @@ void emittersUpdateRacer(Object *obj, s32 updateRate) {
                     slide -= 24;
                     if (slide > 0) {
                         particle = gParticleDescs[EMITTERS(obj)[i].particleId];
-                        colour = &gWheelParticleColours[i];
+                        alpha = &gWheelParticleColours[i].a;
                         if (slide > 32) {
                             slide = 32;
                         }
-                        blendOpacity = slide << 4;
-                        blend = blendOpacity - ((slide * slide) >> 2);
-                        gParticleColour = ((((colour->r - particle->r) * blend) >> 8) + particle->r) << 24;
-                        gParticleColour |= (particle->g + (((colour->g - particle->g) * blend) >> 8)) << 16;
-                        gParticleColour |= (particle->b + (((colour->b - particle->b) * blend) >> 8)) << 8;
+                        blend = (slide << 4) - ((slide * slide) >> 2);
+                        gParticleColour = ((((gWheelParticleColours[i].r - particle->r) * blend) >> 8) + particle->r) << 24;
+                        gParticleColour |= (particle->g + (((gWheelParticleColours[i].g - particle->g) * blend) >> 8)) << 16;
+                        gParticleColour |= (particle->b + (((gWheelParticleColours[i].b - particle->b) * blend) >> 8)) << 8;
                         if (slide > 16) {
-                            blendOpacity = 256;
+                            slide = 16;
                         }
-                        gParticleColour |= particle->a + (((colour->a - particle->a) * blendOpacity) >> 8);
+                        gParticleColour |= particle->a + (((*alpha - particle->a) * (slide << 4)) >> 8);
                     }
                 } else {
                     switch (i) {
@@ -289,7 +295,8 @@ void emittersUpdateRacer(Object *obj, s32 updateRate) {
                 break;
             case VEHICLE_HOVERCRAFT:
                 if (i == 2 || i == 3) {
-                    scale = gHoverSprayScale[racer->racerIndex & 7] + (updateRate << 2);
+                    scale = gHoverSprayScale[racer->racerIndex & 7];
+                    scale += updateRate << 2;
                     if (scale > 256) {
                         scale = 256;
                     }
@@ -315,8 +322,8 @@ void emittersUpdateRacer(Object *obj, s32 updateRate) {
             }
         } else if (EMITTERS(obj)[i].flags & EMITTER_ON) {
             if (EMITTERS(obj)[i].flags & EMITTER_LINE) {
-                emitter = &EMITTERS(obj)[i];
-                emitter->count = 0;
+                line = &EMITTERS(obj)[i];
+                line->count = 0;
                 emitterStop(obj, i);
             } else if (EMITTERS(obj)[i].flags & EMITTER_TRAIL) {
                 trail = &EMITTERS(obj)[i];

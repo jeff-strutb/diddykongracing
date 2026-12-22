@@ -31,7 +31,7 @@ typedef struct {
     s16 opacity;                /* 0x1A */
 } RainSplash;
 
-extern f32 gRainCorners[4][2];
+f32 gRainCorners[8];                    /* x and y of four */
 extern Vertex gRainVertices[RAIN_VERTICES];
 extern RainSplash gRainSplashes[RAIN_SPLASHES];
 extern RainLayer gRainLayers[RAIN_LAYERS];
@@ -205,7 +205,7 @@ void rainUpdate(s32 updateRate) {
     }
 }
 
-/* @draft 0x800AD658 us rainSplashes
+/* @implements 0x800AD658 us rainSplashes
    WHAT IT DOES: makes splashes on the ground about the first racer and draws them
    HOW: only in hard rain. A place 50 to 500 off, half a turn from the way he faces give or take an
         eighth; of the ground heights there the nearest to his own, if less than 200 from it
@@ -233,10 +233,13 @@ void rainSplashes(s32 updateRate) {
             racer = racerGetByPlayer(0);
             gRainSplashTimer -= updateRate;
             if (gRainSplashTimer <= 0 && racer != NULL) {
-                for (i = 0, index = -1; i < RAIN_SPLASHES && index < 0; i++) {
+                i = 0;
+                index = -1;
+                while (i < RAIN_SPLASHES && index < 0) {
                     if (gRainSplashes[i].trans.flags == 0) {
                         index = i;
                     }
+                    i++;
                 }
                 if (index >= 0) {
                     angle = randomRange(-0x2000, 0x2000) + racer->trans.yaw + 0x8000;
@@ -253,10 +256,10 @@ void rainSplashes(s32 updateRate) {
                             }
                             if (i > 0) {
                                 above = racer->trans.y - heights[i]->y;
-                                i--;
                                 if (above < 0.0f) {
                                     above = -above;
                                 }
+                                i--;
                             }
                         }
                         below = racer->trans.y - heights[i]->y;
@@ -379,21 +382,14 @@ void rainDrawLayer(RainLayer *layer, s32 updateRate) {
     s32 opacity;
     f32 cosine;
     f32 sine;
-    f32 x0;
-    f32 y0;
-    f32 x1;
-    f32 y1;
+    s32 i;
+    Texture *texture;
+    s32 unused[2];
     Gfx *gfx;
     Triangle *tri;
-    f32 x2;
-    f32 y2;
-    f32 x3;
-    f32 y3;
-    Texture *texture;
-    Vertex *vertex;
 
-    texture = layer->texture;
-    if (texture != NULL) {
+    if (layer->texture != NULL) {
+        texture = layer->texture;
         u1 = texture->width;
         v1 = texture->height;
         u1 <<= 5;
@@ -413,41 +409,27 @@ void rainDrawLayer(RainLayer *layer, s32 updateRate) {
             v1 += v0;
             sine = mathSinf(gWeatherCamera->trans.roll);
             cosine = mathCosf(gWeatherCamera->trans.roll);
-            x0 = gRainCorners[0][0];
-            y0 = gRainCorners[0][1];
-            x1 = gRainCorners[1][0];
-            y1 = gRainCorners[1][1];
-            x2 = gRainCorners[2][0];
-            y2 = gRainCorners[2][1];
-            x3 = gRainCorners[3][0];
-            y3 = gRainCorners[3][1];
-            vertex = &gRainVertices[gRainVertex];
-            vertex[0].x = x0 * cosine - y0 * sine;
-            vertex[0].y = x0 * sine + y0 * cosine;
-            vertex[1].x = x1 * cosine - y1 * sine;
-            vertex[1].y = x1 * sine + y1 * cosine;
-            vertex[2].x = x2 * cosine - y2 * sine;
-            vertex[2].y = x2 * sine + y2 * cosine;
-            vertex[3].x = x3 * cosine - y3 * sine;
-            vertex[3].y = x3 * sine + y3 * cosine;
+            for (i = 0; i < 4; i++) {
+                gRainVertices[gRainVertex + i].x = gRainCorners[i * 2] * cosine - gRainCorners[i * 2 + 1] * sine;
+                gRainVertices[gRainVertex + i].y = gRainCorners[i * 2 + 1] * cosine + gRainCorners[i * 2] * sine;
+            }
             gfx = gWeatherDL;
             tri = gWeatherTri;
-            tri->vi.word = 0x40000102;
-            tri->u0 = u0;
-            tri->v0 = v0;
-            tri->u1 = u1;
-            tri->v1 = v0;
-            tri->u2 = u1;
-            tri->v2 = v1;
-            tri++;
-            tri->vi.word = 0x40020300;
-            tri->u0 = u1;
-            tri->v0 = v1;
-            tri->u1 = u0;
-            tri->v1 = v1;
-            tri->u2 = u0;
-            tri->v2 = v0;
-            tri++;
+            tri[0].vi.word = 0x40000102;
+            tri[0].u0 = u0;
+            tri[0].v0 = v0;
+            tri[0].u1 = u1;
+            tri[0].v1 = v0;
+            tri[0].u2 = u1;
+            tri[0].v2 = v1;
+            tri[1].vi.word = 0x40020300;
+            tri[1].u0 = u1;
+            tri[1].v0 = v1;
+            tri[1].u1 = u0;
+            tri[1].v1 = v1;
+            tri[1].u2 = u0;
+            tri[1].v2 = v0;
+            tri += 2;
             drawColoured(&gfx, 0, (layer->r << 24) | (layer->g << 16) | (layer->b << 8) | opacity,
                           (layer->envR << 24) | (layer->envG << 16) | (layer->envB << 8));
             gSPShortDisplayList(gfx++, OS_K0_TO_PHYSICAL(texture->cmd), texture->cmdCount);

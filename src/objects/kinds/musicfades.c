@@ -8,7 +8,7 @@ f32 mathSinf(s16 angle);
 f32 mathCosf(s16 angle);
 f32 sqrtf(f32 x);
 
-/* @draft 0x80041A90 us musicFadeInit
+/* @implements 0x80041A90 us musicFadeInit
    WHAT IT DOES: sets up a zone that fades the music where a racer goes through it
    HOW: the plane it faces, and the box around its model turned and moved to its place; the model's
    first corner is left out
@@ -24,16 +24,16 @@ void musicFadeInit(Object *obj, MusicFadeEntry *entry) {
     s32 count;
     s32 i;
     MtxF mtx;
-    f32 minX;
-    f32 minY;
-    f32 minZ;
-    f32 maxX;
-    f32 maxY;
-    f32 maxZ;
-    f32 sine;
-    f32 cosine;
     f32 value;
     f32 oldX;
+    f32 minX;
+    f32 minZ;
+    f32 minY;
+    f32 maxY;
+    f32 maxX;
+    f32 maxZ;
+    f32 cosine;
+    f32 sine;
     ObjectModel *model;
     Vertex *vertices;
     ModelInstance *instance;
@@ -66,18 +66,16 @@ void musicFadeInit(Object *obj, MusicFadeEntry *entry) {
     }
     instance = obj->models[0];
     model = instance->model;
-    vertices = model->vertices;
-    count = model->numberOfVertices;
     i = 1;
-    vertex = &vertices[i];
-    minX = vertex->x;
-    minY = vertex->y;
-    minZ = vertex->z;
-    maxX = minX;
-    maxY = minY;
-    maxZ = minZ;
-    for (; i < count; i++) {
-        vertex = &vertices[i];
+    vertex = &model->vertices[i];
+    maxX = vertex->x;
+    maxY = vertex->y;
+    maxZ = vertex->z;
+    minX = maxX;
+    minY = maxY;
+    minZ = maxZ;
+    for (; i < model->numberOfVertices; i++) {
+        vertex = &model->vertices[i];
         value = vertex->x;
         if (value < minX) {
             minX = value;

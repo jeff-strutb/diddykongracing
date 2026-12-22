@@ -1,6 +1,8 @@
 /* optionsscreen.c: the options (language, subtitles, the three option screens) and the sound options. */
 #include "menucalls.h"
 
+s32 joypadNew(s32 player);
+
 /* the lines of the options */
 #define OPTION_LANGUAGE 0
 #define OPTION_SUBTITLES 1
@@ -95,7 +97,7 @@ void optionsDraw(s32 updateRate) {
     }
 }
 
-/* @draft 0x8008435C us optionsLoop
+/* @implements 0x8008435C us optionsLoop
    WHAT IT DOES: runs the options: moves the choice, changes the language and the subtitles, opens
         the other option screens
    HOW: all four controllers together; the language goes between English and the second
@@ -107,6 +109,7 @@ s32 optionsLoop(s32 updateRate) {
     s32 cursor;
     s32 stickX;
     s32 stickY;
+    s64 language;
 
     gMenuBlink = (gMenuBlink + updateRate) & 0x3F;
     if (gMenuDelay != 0) {
@@ -138,7 +141,8 @@ s32 optionsLoop(s32 updateRate) {
         gMenuDelay = 31;
         soundPlay(SOUND_SELECT, NULL);
     } else if (gMenuChoice == OPTION_LANGUAGE && stickX != 0) {
-        if ((s64) menuLanguage() == 0) {
+        language = menuLanguage();
+        if (language == 0) {
             menuSetLanguage(2);
         } else {
             menuSetLanguage(0);
@@ -178,15 +182,13 @@ s32 optionsLoop(s32 updateRate) {
         if (gMenuChoice == OPTION_AUDIO) {
             optionsFree();
             menuOpen(MENU_AUDIO_OPTIONS);
-            return 0;
-        }
-        if (gMenuChoice == OPTION_SAVES) {
+        } else if (gMenuChoice == OPTION_SAVES) {
             optionsFree();
             menuOpen(MENU_SAVE_OPTIONS);
-            return 0;
+        } else {
+            optionsFree();
+            menuOpen(MENU_MAGIC_CODES);
         }
-        optionsFree();
-        menuOpen(MENU_MAGIC_CODES);
         return 0;
     }
     if (gMenuDelay < -30) {
@@ -239,14 +241,13 @@ void audioOptionsInit(void) {
     fontLoad(2);
 }
 
-/* @draft 0x80084854 us audioOptionsDraw
+/* @implements 0x80084854 us audioOptionsDraw
    WHAT IT DOES: draws the sound options: two bars with a knob each, and the lines
    HOW: writes the tune's number over the two digits in the music test's text
    WAITS: no
    entry: frames passed (not used); exit: gMenuDlist */
 void audioOptionsDraw(s32 updateRate) {
     s32 i;
-    s32 tens;
     s32 chosen;                 /* first a place in the text, then the line that glows */
     s32 glow;                   /* first the tune's number */
     s32 y;
@@ -256,13 +257,11 @@ void audioOptionsDraw(s32 updateRate) {
     while (gMusicTestText[chosen] < '0' || gMusicTestText[chosen] > '9') {
         chosen++;
     }
-    tens = glow / 10;
-    gMusicTestText[chosen] = tens + '0';
+    gMusicTestText[chosen] = glow / 10 + '0';
     chosen++;
-    glow -= tens * 10;
+    glow -= glow / 10 * 10;
     gMusicTestText[chosen] = glow + '0';
-    glow = gMenuBlink;
-    glow <<= 3;
+    glow = gMenuBlink << 3;
     if (glow >= 256) {
         glow = 511 - glow;
     }
@@ -286,6 +285,7 @@ void audioOptionsDraw(s32 updateRate) {
     texturesDraw(&gMenuDlist, gArrowRight, (gMusicVolume >> 1) + 96, 160, 255, 255, 255, 255);
     drawReset(&gMenuDlist);
     fontSetBackColour(0, 0, 0, 0);
+    i = 0;
     if (gMenuStage < 5) {
         chosen = gMenuCursor;
     } else if (gMenuCursor < AUDIO_MUSIC_TEST) {
@@ -295,7 +295,7 @@ void audioOptionsDraw(s32 updateRate) {
     } else {
         chosen = AUDIO_LINE_RETURN;
     }
-    for (i = 0; gAudioLines[i].text != NULL; i++) {
+    while (gAudioLines[i].text != NULL) {
         fontSelect(gAudioLines[i].font);
         if (i == chosen) {
             fontSetColour(255, 255, 255, glow, 255);
@@ -303,6 +303,7 @@ void audioOptionsDraw(s32 updateRate) {
             fontSetColour(gAudioLines[i].r, gAudioLines[i].g, gAudioLines[i].b, gAudioLines[i].a, gAudioLines[i].opacity);
         }
         fontDrawAt(&gMenuDlist, gAudioLines[i].x, gAudioLines[i].y, gAudioLines[i].text, gAudioLines[i].align);
+        i++;
     }
 }
 

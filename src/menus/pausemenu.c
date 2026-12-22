@@ -1,6 +1,8 @@
 /* pausemenu.c: the menu shown while the game stands still, in the window of the player who stopped it. */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* what the loop tells the game */
 #define PAUSE_STAY 0
 #define PAUSE_CONTINUE 1
@@ -94,12 +96,11 @@ void pauseMenuDraw(s32 updateRate) {
     s32 lineWidth;
     s32 width;
     s32 height;
-    s32 centreY;
     s32 glow;
     u8 *colour;
+    s32 top;                    /* of the question */
 
-    width = 160;
-    for (i = 0; i < gPauseOptionCount; i++) {
+    for (i = 0, width = 160; i < gPauseOptionCount; i++) {
         lineWidth = fontTextWidth(gPauseOptions[i], 0, 0) + 8;
         if (width < lineWidth) {
             width = lineWidth;
@@ -107,13 +108,13 @@ void pauseMenuDraw(s32 updateRate) {
     }
     height = (gPauseOptionCount * 16) + 28;
     if (osTvType == 0) {
-        centreY = 132;
+        y = 132;
     } else {
-        centreY = 120;
+        y = 120;
     }
     textWindowHideSprites(WINDOW_MENU);
     textWindowClear(WINDOW_MENU);
-    textWindowSetBox(WINDOW_MENU, 160 - (width >> 1), centreY - (height >> 1), (width >> 1) + 160, (height >> 1) + centreY);
+    textWindowSetBox(WINDOW_MENU, 160 - (width >> 1), y - (height >> 1), (width >> 1) + 160, (height >> 1) + y);
     colour = gPauseColours[joypadPlug(gPausePlayer)];
     textWindowSetFill(WINDOW_MENU, colour[0], colour[1], colour[2], colour[3]);
     textWindowSetFont(WINDOW_MENU, 0);
@@ -125,28 +126,28 @@ void pauseMenuDraw(s32 updateRate) {
         glow = 511 - glow;
     }
     if (gMenuConfirm != CONFIRM_NONE) {
-        y = (height >> 1) - 26;
         if (gTrophyWorld != 0) {
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 8, gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
+            top = (height >> 1) - 26;
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
         } else {
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
+            top = (height >> 1) - 26;
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
         }
         if (gMenuConfirm == CONFIRM_OK) {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
-        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 28, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
+        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 28, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
         if (gMenuConfirm == CONFIRM_CANCEL) {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
-        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 44, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 44, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
     } else {
         textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_PAUSE_OPTIONS], gPausePlayer + 1, ALIGN_CENTRE);
-        y = 32;
-        for (i = 0; i < gPauseOptionCount; i++) {
+        for (i = 0, y = 32; i < gPauseOptionCount; i++) {
             if (i == gPakController) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
             } else {
@@ -159,7 +160,7 @@ void pauseMenuDraw(s32 updateRate) {
     textWindowShow(WINDOW_MENU);
 }
 
-/* @draft 0x80094170 us pauseMenuLoop
+/* @implements 0x80094170 us pauseMenuLoop
    WHAT IT DOES: runs the pause menu and answers what was chosen, a few frames later
    HOW: quitting asks first; only the player who stopped the game is listened to
    WAITS: no
@@ -168,6 +169,8 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
     s32 buttons;
     s8 old;
     char *option;
+    s32 player;
+    s32 stick;
 
     if (gPauseOptionCount == 0) {
         audioSetMuteMode(0);
@@ -178,7 +181,8 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
     menuInputUpdate();
     buttons = 0;
     if (!gMenuIgnoreInput) {
-        buttons = joypadNew(gPausePlayer);
+        player = gPausePlayer;
+        buttons = joypadNew(player);
     }
     if (gMenuDelay == 0) {
         if (gMenuConfirm != CONFIRM_NONE) {
@@ -194,7 +198,8 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
                 gMenuConfirm = CONFIRM_NONE;
             } else {
                 old = gMenuConfirm;
-                if (gMenuStickY[gPausePlayer] != 0) {
+                player = gPausePlayer;
+                if (gMenuStickY[player] != 0) {
                     gMenuConfirm = 3 - gMenuConfirm;
                 }
                 if (old != gMenuConfirm) {
@@ -211,10 +216,12 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
             }
         } else {
             old = gPakController;
-            if (gMenuStickY[gPausePlayer] < 0) {
+            player = gPausePlayer;
+            stick = gMenuStickY[player];
+            if (stick < 0) {
                 gPakController++;
             }
-            if (gMenuStickY[gPausePlayer] > 0) {
+            if (stick > 0) {
                 gPakController--;
             }
             if (gPakController < 0) {

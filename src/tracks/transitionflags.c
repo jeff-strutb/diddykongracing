@@ -30,8 +30,5 @@ void transitionsEnable(void) {
    WAITS: no
    entry: nothing; exit: 1 or 0 */
 s32 transitionActive(void) {
-    s32 active;
-
-    active = gTransitionTicks || (gTransitionHold && gTransitionCovers);
-    return active;
+    return (gTransitionTicks || (gTransitionHold && gTransitionCovers)) != 0;
 }

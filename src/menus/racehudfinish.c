@@ -126,7 +126,7 @@ void hudDrawWinner(Racer *racer, s32 updateRate) {
 void hudNothing(s32 a, s32 b, s32 c) {
 }
 
-/* @draft 0x800A4C44 us hudDrawPosition
+/* @implements 0x800A4C44 us hudDrawPosition
    WHAT IT DOES: draws the racer's position, turning the number over when it changes
    HOW: u.step of the number: the stage says it turns, the timer runs from -127 to 127 and is the angle;
         before the start the place on the grid is shown
@@ -136,6 +136,8 @@ void hudDrawPosition(Racer *racer, s32 updateRate) {
     s32 position;
     f32 x;
     f32 turn;
+    GameState *state;
+    s32 suffix;
 
     if (racer->finished != 0) {
         return;
@@ -145,7 +147,8 @@ void hudDrawPosition(Racer *racer, s32 updateRate) {
         if (levelGetType() == RACE_BOSS || challengeGet()) {
             position = 2;
         } else {
-            position = gameStateGet()->racers[gHudPlayer].startPosition;
+            state = gameStateGet();
+            position = state->racers[gHudPlayer].startPosition;
             gHud[HUD_POSITION].frame = position;
             position++;
         }

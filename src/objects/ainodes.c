@@ -52,7 +52,7 @@ f32 sqrtf(f32 x);
 s32 nodeNext(s32 number, s32 from, s32 user);
 Object *nodeGet(s32 number);
 
-/* @draft 0x8001BF20 us nodesInit
+/* @implements 0x8001BF20 us nodesInit
    WHAT IT DOES: makes the net of points from the objects of the level
    HOW: when gNodesChanged says so: puts each into the table by its number, joins the neighbours and
    measures the ways, then sorts all by height and puts the border of two zones half way between the
@@ -61,9 +61,11 @@ Object *nodeGet(s32 number);
    entry: the object list; exit: the table, each point's data, the heights of the zones */
 void nodesInit(void) {
     s32 i;
-    s32 j;
+    s32 j;                      /* then whether the list is in order */
     s16 count;
-    s32 last;
+    s8 zone;
+    s8 temp;
+    s16 *found;                 /* how many points there are */
     f32 dx;
     f32 dy;
     f32 dz;
@@ -73,9 +75,6 @@ void nodesInit(void) {
     NodeData *data;
     s8 numbers[NODES];
     s8 zones[NODES];
-    s8 zone;
-    s8 temp;
-    s32 sorted;
 
     if (gNodesChanged) {
         gNodesChanged = FALSE;
@@ -83,6 +82,7 @@ void nodesInit(void) {
             gNodes[i] = NULL;
         }
         count = 0;
+        found = &count;
         for (i = 0; i < gObjectCount; i++) {
             obj = gObjects[i];
             if (!(obj->trans.flags & 0x8000) && obj->behaviorId == BEHAVIOR_NODE) {
@@ -95,12 +95,12 @@ void nodesInit(void) {
                 }
             }
         }
-        if (count != 0) {
+        if (*found != 0) {
             for (i = 0; i < NODES; i++) {
                 obj = gNodes[i];
                 if (obj != NULL) {
-                    entry = (NodeEntry *) obj->entry;
                     data = (NodeData *) obj->data.any;
+                    entry = (NodeEntry *) obj->entry;
                     for (j = 0; j < NEIGHBOURS; j++) {
                         if (!(entry->next[j] & 0x80)) {
                             other = gNodes[entry->next[j]];
@@ -117,10 +117,9 @@ void nodesInit(void) {
                     }
                 }
             }
-            last = count - 1;
             do {
-                sorted = TRUE;
-                for (i = 0; i < last; i++) {
+                j = TRUE;
+                for (i = 0; i < count - 1; i++) {
                     if (gNodes[numbers[i]]->trans.y > gNodes[numbers[i + 1]]->trans.y) {
                         temp = numbers[i];
                         numbers[i] = numbers[i + 1];
@@ -128,17 +127,17 @@ void nodesInit(void) {
                         temp = zones[i];
                         zones[i] = zones[i + 1];
                         zones[i + 1] = temp;
-                        sorted = FALSE;
+                        j = FALSE;
                     }
                 }
-            } while (!sorted);
+            } while (!j);
             for (i = 0; i < 5; i++) {
                 gNodeZoneHeights[i] = -20000.0f;
             }
             zone = zones[0];
             i = 0;
-            while (i < last) {
-                while (i < last && zone >= zones[i]) {
+            while (i < count - 1) {
+                while (i < count - 1 && zone >= zones[i]) {
                     i++;
                 }
                 if (zone < zones[i]) {
@@ -155,7 +154,7 @@ void nodesInit(void) {
     }
 }
 
-/* @draft 0x8001C418 us nodeZoneAt
+/* @implements 0x8001C418 us nodeZoneAt
    WHAT IT DOES: which zone a height is in
    HOW: the last whose border is below it; -20000 marks one that is not used
    WAITS: no
@@ -164,10 +163,13 @@ s32 nodeZoneAt(f32 y) {
     s16 i;
     s16 zone;
 
-    for (i = 0, zone = 0; i < ZONES; i++) {
+    i = 0;
+    zone = 0;
+    while (i < ZONES) {
         if (gNodeZoneHeights[i] != -20000.0f && gNodeZoneHeights[i] < y) {
             zone = i;
         }
+        i++;
     }
     return zone;
 }
@@ -238,7 +240,7 @@ s32 nodeNearest(f32 x, f32 y, f32 z, s32 mode) {
     return nearest;
 }
 
-/* @draft 0x8001C6C4 us nodePathMove
+/* @implements 0x8001C6C4 us nodePathMove
    WHAT IT DOES: moves an object on along the smooth curve through its five points and turns it that way
    HOW: goes a step along the curve, sets the step so that the next one is as long as wanted, then
    steers for the place it found; its height is the curve's. When it is past a point the five move up
@@ -264,6 +266,7 @@ f32 nodePathMove(NodePath *path, Object *obj, f32 speed, f32 distance, s32 user)
     s32 i;
     s32 turn;
     Object *node;
+    f32 unused;
 
     if (osTvType == 0) {
         speed *= 1.2;
@@ -320,16 +323,16 @@ f32 nodePathMove(NodePath *path, Object *obj, f32 speed, f32 distance, s32 user)
     pz = z;
     length = sqrtf(x * x + y * y + z * z);
     if (length != 0.0f) {
-        t = 255.0 / length;
-        x *= t;
-        y *= t;
-        z *= t;
+        length = 255.0 / length;
+        x *= length;
+        y *= length;
+        z *= length;
     }
-    t = sqrtf(px * px + py * py + pz * pz) / 16;
-    if (distance < t) {
-        t = distance;
+    length = sqrtf(px * px + py * py + pz * pz) / 16;
+    if (distance < length) {
+        length = distance;
     }
-    if (t >= 1.0) {
+    if (length >= 1.0) {
         turn = mathAtan2f(x, z) - (u16) obj->trans.yaw - 0x8000;
         if (turn > 0x8000) {
             turn -= 0xFFFF;
@@ -348,11 +351,11 @@ f32 nodePathMove(NodePath *path, Object *obj, f32 speed, f32 distance, s32 user)
         obj->trans.pitch += (turn * (s32) speed) >> 4;
     }
     obj->trans.roll = 0;
-    x = mathSinf(obj->trans.yaw + 0x8000) * t;
-    z = mathCosf(obj->trans.yaw + 0x8000) * t;
+    x = mathSinf(obj->trans.yaw + 0x8000) * length;
+    z = mathCosf(obj->trans.yaw + 0x8000) * length;
     objectMove(obj, x * speed, 0.0f, z * speed);
     obj->trans.y = newY;
-    t = t * speed * 2;
+    length = length * speed * 2;
     if (next) {
         path->nodes[0] = path->nodes[1];
         path->nodes[1] = path->nodes[2];
@@ -360,10 +363,10 @@ f32 nodePathMove(NodePath *path, Object *obj, f32 speed, f32 distance, s32 user)
         path->nodes[3] = path->nodes[4];
         path->nodes[4] = nodeNext(path->nodes[3], path->nodes[2], user);
     }
-    return t;
+    return length;
 }
 
-/* @draft 0x8001CC48 us nodeNext
+/* @implements 0x8001CC48 us nodeNext
    WHAT IT DOES: chooses the next point after one, each time another neighbour
    HOW: goes round from the way taken last by this kind of user, but not back where it came from
    WAITS: no
@@ -372,7 +375,6 @@ s32 nodeNext(s32 number, s32 from, s32 user) {
     s32 i;
     s32 way;
     s32 found;
-    s32 kind;
     Object *obj;
     NodeData *data;
     NodeEntry *entry;
@@ -381,18 +383,18 @@ s32 nodeNext(s32 number, s32 from, s32 user) {
         return NO_NODE;
     }
     obj = gNodes[number];
-    kind = user & 3;
-    found = 0;
     if (obj == NULL) {
         return NO_NODE;
     }
-    data = (NodeData *) obj->data.any;
     entry = (NodeEntry *) obj->entry;
-    way = data->last[kind];
+    data = (NodeData *) obj->data.any;
+    user &= 3;
+    found = 0;
+    way = data->last[user];
     way = (way + 1) & 3;
     for (i = 0; i < NEIGHBOURS; i++) {
         if (entry->next[way] != NO_NODE && from != entry->next[way]) {
-            data->last[kind] = way;
+            data->last[user] = way;
             i = NEIGHBOURS;
             found++;
         }
@@ -401,10 +403,10 @@ s32 nodeNext(s32 number, s32 from, s32 user) {
     if (found == 0) {
         return NO_NODE;
     }
-    return entry->next[data->last[kind]];
+    return entry->next[data->last[user]];
 }
 
-/* @draft 0x8001CD28 us nodeFindWay
+/* @implements 0x8001CD28 us nodeFindWay
    WHAT IT DOES: finds the shortest way through the net and gives the first point on it
    HOW: keeps a list of points to look at, the farthest first, and takes the nearest from its end;
    each remembers by which neighbour of the start it was reached. The way back to where one came
@@ -413,7 +415,7 @@ s32 nodeNext(s32 number, s32 from, s32 user) {
    entry: the start, a point's number with FIND_BY_NUMBER or a kind, the point one came from, the kind of
    user; exit: the neighbour to go to, also kept in the start's data; 255: none */
 s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
-    s32 usable;
+    s32 other;
     s32 distance;
     s16 i;
     s16 k;
@@ -423,19 +425,22 @@ s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
     s8 first;
     s8 seen;
     s8 way;
-    s8 temp;
-    s32 other;
+    s8 usable;                  /* 2: not in the list yet; also what changes places */
+    Object *obj;
     NodeEntry *entry;
     NodeData *data;
     s32 costs[NODES];
     s8 queue[NODES];
     s8 via[NODES];
 
-    for (i = 0; i < NODES; i++) {
+    i = 0;
+    while (i < NODES) {
         costs[i] = 0;
+        i++;
     }
-    data = (NodeData *) gNodes[start]->data.any;
-    entry = (NodeEntry *) gNodes[start]->entry;
+    obj = gNodes[start];
+    data = (NodeData *) obj->data.any;
+    entry = (NodeEntry *) obj->entry;
     count = 0;
     base = 0;
     result = NO_NODE;
@@ -455,8 +460,9 @@ s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
                     seen++;
                 }
                 if (usable) {
+                    k = 0;
                     usable = 0;
-                    for (k = 0; k < count && other != queue[k]; k++) {
+                    for (; k < count && other != queue[k]; k++) {
                     }
                     distance = data->distance[i] + base;
                     if (k == count) {
@@ -482,12 +488,12 @@ s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
                     }
                     queue[k] = entry->next[i];
                     while (k > 0 && costs[queue[k - 1]] < costs[queue[k]]) {
-                        temp = queue[k];
-                        queue[k] = queue[k - 1];
-                        queue[k - 1] = temp;
-                        temp = via[k];
+                        usable = via[k];
                         via[k] = via[k - 1];
-                        via[k - 1] = temp;
+                        via[k - 1] = usable;
+                        usable = queue[k];
+                        queue[k] = queue[k - 1];
+                        queue[k - 1] = usable;
                         k--;
                     }
                 }
@@ -495,8 +501,9 @@ s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
         }
         if (count > 0) {
             count--;
-            entry = (NodeEntry *) gNodes[queue[count]]->entry;
-            data = (NodeData *) gNodes[queue[count]]->data.any;
+            obj = gNodes[queue[count]];
+            entry = (NodeEntry *) obj->entry;
+            data = (NodeData *) obj->data.any;
             way = via[count];
             base = costs[entry->number];
             first = FALSE;
@@ -513,8 +520,9 @@ s32 nodeFindWay(s32 start, s32 target, s32 from, s32 user) {
         }
     } while (result == NO_NODE && count > 0);
     if (result != NO_NODE) {
-        entry = (NodeEntry *) gNodes[start]->entry;
-        data = (NodeData *) gNodes[start]->data.any;
+        obj = gNodes[start];
+        entry = (NodeEntry *) obj->entry;
+        data = (NodeData *) obj->data.any;
         for (i = 0; i < NEIGHBOURS && result != entry->next[i]; i++) {
         }
         if (i < NEIGHBOURS) {

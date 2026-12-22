@@ -67,7 +67,6 @@ extern ALCSeq gJingleSeq;
 extern u8 gAudioVolumeMode;
 extern u8 gAudioMuteMode;
 extern s32 gMusicNextChannels;
-extern SoundState *gSoundUnowned;
 extern SoundState *gSoundUnownedAt;
 extern SoundState *gSoundUnownedRaw;
 extern ALCSPlayer *gMusicPlayer;
@@ -809,27 +808,33 @@ u8 jingleGetId(void) {
     return gJingleId;
 }
 
-/* @draft 0x80001990 us musicSetVolume
+/* @implements 0x80001990 us musicSetVolume
    WHAT IT DOES: sets the tune's volume
    HOW: times the option's volume, the fade and gAudioVolume
    WAITS: no
    entry: 0 to 127; exit: nothing */
 void musicSetVolume(u8 volume) {
+    f32 level;
+
     gMusicLevel = volume;
-    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * (gMusicLevel * gMusicMasterVolume * gMusicFade)) >> 8);
+    level = gMusicLevel * gMusicMasterVolume * gMusicFade;
+    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * level) >> 8);
 }
 
-/* @draft 0x80001A3C us musicSetMasterVolume
+/* @implements 0x80001A3C us musicSetMasterVolume
    WHAT IT DOES: sets the option's music volume
    HOW: at most 256; the tune's volume is worked out again
    WAITS: no
    entry: 0 to 256; exit: nothing */
 void musicSetMasterVolume(u32 volume) {
+    f32 level;
+
     if (volume > VOLUME_FULL) {
         volume = VOLUME_FULL;
     }
     gMusicMasterVolume = volume;
-    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * (gMusicLevel * gMusicMasterVolume * gMusicFade)) >> 8);
+    level = gMusicLevel * gMusicMasterVolume * gMusicFade;
+    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * level) >> 8);
 }
 
 /* @implements 0x80001AEC us musicGetVolume
@@ -897,17 +902,18 @@ u8 jingleGetLocked(void) {
     return 0;
 }
 
-/* @draft 0x80001C5C us soundSetAllGroupVolumes
+/* @implements 0x80001C5C us soundSetAllGroupVolumes
    WHAT IT DOES: sets the volume of every group of sounds (unreached)
    HOW: one after the other
    WAITS: no
    entry: 0 to 127; exit: nothing */
 void soundSetAllGroupVolumes(u16 volume) {
     s32 i;
+    u16 level;
 
-    volume <<= 8;
+    level = volume << 8;
     for (i = 0; i != GROUPS; i++) {
-        soundSetGroupVolume(i, volume);
+        soundSetGroupVolume(i, level);
     }
 }
 
@@ -923,14 +929,15 @@ u16 soundGetRange(u16 id) {
     return gSoundTable[id].range;
 }
 
-/* @draft 0x80001D04 us soundPlay
+/* @implements 0x80001D04 us soundPlay
    WHAT IT DOES: plays a sound of the table
    HOW: its bank sound with the row's priority, volume and pitch
    WAITS: no
    entry: the sound, the owner's pointer or NULL; exit: the pointer is set, NULL for no sound */
 void soundPlay(u16 id, SoundState **handle) {
+    static SoundState *unowned; /* at 0x80115F80 */
     f32 pitch;
-    u16 soundId;
+    s32 soundId;
 
     if (gSoundCount < id) {
         if (handle != NULL) {
@@ -953,10 +960,10 @@ void soundPlay(u16 id, SoundState **handle) {
             soundSend(*handle, SOUND_EVT_PITCH, *(u32 *) &pitch);
         }
     } else {
-        soundStartChain(gSoundBank->bankArray[0], soundId, gSoundTable[id].priority, &gSoundUnowned);
-        if (gSoundUnowned != NULL) {
-            soundSend(gSoundUnowned, SOUND_EVT_VOLUME, gSoundTable[id].volume << 8);
-            soundSend(gSoundUnowned, SOUND_EVT_PITCH, *(u32 *) &pitch);
+        soundStartChain(gSoundBank->bankArray[0], soundId, gSoundTable[id].priority, &unowned);
+        if (unowned != NULL) {
+            soundSend(unowned, SOUND_EVT_VOLUME, gSoundTable[id].volume << 8);
+            soundSend(unowned, SOUND_EVT_PITCH, *(u32 *) &pitch);
         }
     }
 }
@@ -993,7 +1000,7 @@ void soundPlayRaw(u16 id, SoundState **handle) {
     }
 }
 
-/* @draft 0x80001FB8 us soundSetVolumeOf
+/* @implements 0x80001FB8 us soundSetVolumeOf
    WHAT IT DOES: sets a sound's volume as a part of its row's volume
    HOW: 127 is the row's own
    WAITS: no
@@ -1001,9 +1008,9 @@ void soundPlayRaw(u16 id, SoundState **handle) {
 void soundSetVolumeOf(u16 id, SoundState *state, u8 volume) {
     s32 scaled;
 
-    scaled = gSoundTable[id].volume * (volume / 127.0f);
+    scaled = (s32) (gSoundTable[id].volume * (volume / 127.0f)) << 8;
     if (state != NULL) {
-        soundSend(state, SOUND_EVT_VOLUME, scaled << 8);
+        soundSend(state, SOUND_EVT_VOLUME, scaled);
     }
 }
 

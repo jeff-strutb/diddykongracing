@@ -89,7 +89,7 @@ void weaponUpdate(Object *obj, s32 updateRate) {
     }
 }
 
-/* @draft 0x8003E694 us rocketUpdate
+/* @implements 0x8003E694 us rocketUpdate
    WHAT IT DOES: flies a rocket, and bursts it on a wall, a racer or when its time is up
    HOW: turns its speed into its own direction; the time is set to 0 when it was stopped short
    WAITS: no
@@ -116,7 +116,6 @@ void rocketUpdate(Object *obj, s32 updateRate) {
     s8 surface;
     MtxF mtx;
     Transform trans;
-    s32 unused;                 /* the frame has room for it */
 
     obj->interaction->flags |= 0x100;
     weapon = obj->data.any;
@@ -181,13 +180,17 @@ void rocketUpdate(Object *obj, s32 updateRate) {
     if (obj->interaction->obj != NULL) {
         racerObj = obj->interaction->obj;
         if (racerObj != weapon->owner || (obj->prop0.i < ticksForTv(450) && obj->prop0.i != 0)) {
-            reach = 60;
-            if (weapon->type == WEAPON_ROCKET_HOMING) {
-                if (racerObj == weapon->target) {
-                    reach = 75;
-                } else {
-                    reach = 20;
-                }
+            switch (weapon->type) {
+                case WEAPON_ROCKET_HOMING:
+                    if (racerObj == weapon->target) {
+                        reach = 75;
+                    } else {
+                        reach = 20;
+                    }
+                    break;
+                default:
+                    reach = 60;
+                    break;
             }
             if (obj->interaction->distance < reach) {
                 if (racerObj->header->behaviorId == KIND_RACER) {
@@ -269,7 +272,7 @@ void rocketFlyStraight(Object *obj, s32 updateRate, WeaponState *weapon) {
     rocketUpdateSound(obj, weapon, SOUND_ROCKET);
 }
 
-/* @draft 0x8003EDD8 us rocketFlyHoming
+/* @implements 0x8003EDD8 us rocketFlyHoming
    WHAT IT DOES: steers a rocket along the track to its target
    HOW: far away it turns a little to the way between the checkpoints, near by it points at him; a
    target far above or below is given up
@@ -282,13 +285,12 @@ void rocketFlyHoming(Object *obj, s32 updateRate, WeaponState *weapon) {
     f32 dx;
     f32 dy;
     f32 dz;
+    f32 high;
     s32 onTrack;
     s32 yaw;
     s32 pitch;
-    s32 shift;
     s32 turn;
-    f32 flat;
-    f32 high;
+    s32 shift;
 
     if (weapon->target != NULL) {
         target = weapon->target;
@@ -298,13 +300,13 @@ void rocketFlyHoming(Object *obj, s32 updateRate, WeaponState *weapon) {
         dx = target->trans.x - obj->trans.x;
         dy = target->trans.y - obj->trans.y;
         dz = target->trans.z - obj->trans.z;
-        flat = dx * dx + dz * dz;
+        distance = dx * dx + dz * dz;
         high = dy * dy;
-        if (flat < 10000.0 && high > 10000.0) {
+        if (distance < 10000.0 && high > 10000.0) {
             weapon->target = NULL;
             return;
         }
-        distance = sqrtf(flat + high);
+        distance = sqrtf(distance + high);
         if (distance > 300.0f && weapon->checkpoint != -1 && weapon->homingOn == NULL) {
             onTrack = checkpointCurve(obj, weapon->checkpoint, racer->onBranch, weapon->offsetX, weapon->offsetY,
                                     weapon->across, &dx, &dy, &dz);
@@ -328,7 +330,7 @@ void rocketFlyHoming(Object *obj, s32 updateRate, WeaponState *weapon) {
                 obj->interaction->obj = target;
                 obj->interaction->distance = 1;
             }
-            obj->trans.pitch = mathAtan2f(dy, distance);
+            obj->trans.pitch = mathAtan2f(dy, distance) & 0xFFFF;
             obj->trans.yaw = yaw;
         }
     }
@@ -357,7 +359,7 @@ void rocketSoundsRemove(void) {
     gRocketSounds--;
 }
 
-/* @draft 0x8003F0F8 us rocketUpdateSound
+/* @implements 0x8003F0F8 us rocketUpdateSound
    WHAT IT DOES: a rocket's sound while a player other than its owner can hear it
    HOW: starts it, moves it along or stops it; eight sound at one time
    WAITS: no
@@ -377,7 +379,7 @@ void rocketUpdateSound(Object *obj, WeaponState *weapon, u16 soundId) {
     racers = racersGetByPlayer(&count);
     for (i = 0; i < count; i++) {
         racerObj = racers[i];
-        if (weapon->owner != racerObj && racerObj->data.racer->playerIndex != -1) {
+        if (weapon->owner != racers[i] && racerObj->data.racer->playerIndex != -1) {
             dx = racerObj->trans.x - obj->trans.x;
             dy = racerObj->trans.y - obj->trans.y;
             dz = racerObj->trans.z - obj->trans.z;
@@ -403,7 +405,7 @@ void rocketUpdateSound(Object *obj, WeaponState *weapon, u16 soundId) {
     }
 }
 
-/* @draft 0x8003F2E8 us trapUpdate
+/* @implements 0x8003F2E8 us trapUpdate
    WHAT IT DOES: a mine, a slick or a bubble: falls to the ground, lies and catches who comes near
    HOW: a slick grows, a bubble goes with the racer it caught for 120 ticks; the time runs out at
    -1320 frames
@@ -422,13 +424,13 @@ void trapUpdate(Object *obj, s32 updateRate) {
     WeaponState *weapon;
     TrapProps *props;
 
+    props = (TrapProps *) &obj->prop0;
     weapon = obj->data.any;
     owner = weapon->owner->data.racer;
     updateRateF = updateRate;
     if (osTvType == 0) {
         updateRateF *= 1.2;
     }
-    props = (TrapProps *) &obj->prop0;
     if (props->state == 0) {
         place[0] = obj->trans.x + obj->velX * updateRateF;
         place[1] = obj->trans.y + obj->velY * updateRateF;
@@ -457,7 +459,7 @@ void trapUpdate(Object *obj, s32 updateRate) {
         radius = NO_WATER;
         if (blockWaterHeight(obj, &radius, NULL, 1) && obj->trans.y < radius) {
             props->state = 1;
-            props->count = 1;
+            *(s8 *) &props->count = 1;
             props->size = 0;
             if (weapon->type == WEAPON_BUBBLE) {
                 obj->trans.y += 16.0f;
@@ -527,21 +529,21 @@ void trapUpdate(Object *obj, s32 updateRate) {
         obj->animFrame += updateRate * 16;
     }
     if (props->state < 2) {
+        reach = 60;
         if (owner->vehicle != 2) {
             reach = 34;
             obj->velY -= 2.0;
             obj->velX -= obj->velX / 8;
             obj->velZ -= obj->velZ / 8;
         } else {
-            reach = 60;
             obj->velY = 0.0f;
             obj->animFrame += updateRate * 8;
         }
         if (weapon->type == WEAPON_BUBBLE || weapon->type == WEAPON_OIL_SLICK) {
             reach += reach >> 1;
         }
-        if (obj->interaction->obj != NULL) {
-            if (obj->interaction->obj != weapon->owner || props->time < ticksForTv(450)) {
+        if ((racerObj = obj->interaction->obj) != NULL) {
+            if (weapon->owner != obj->interaction->obj || props->time < ticksForTv(450)) {
                 if (obj->interaction->distance < reach) {
                     racerObj = obj->interaction->obj;
                     if (racerObj->header->behaviorId == KIND_RACER) {

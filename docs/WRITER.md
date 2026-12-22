@@ -29,8 +29,13 @@ The ROM's own code is the only source. No other decompilation is read or fetched
    (`equiv.py -v FILE ADDR` names the addresses never reached). A difference only an impossible
    state can show (an index far outside its table writing over another variable) may stay, with a
    line in the handover saying why.
-7. Stop there. Not allowed: changing one thing and grading, over and over; generated variants;
-   permuters; sweeps of flags.
+7. Matching, for what is not byte exact after that. Write the corrections of **all** the open functions of
+   a set first, large ones too: read every diff, name the cause of each from the handbook, correct it in
+   the source. Then grade once with `lots.py diff FILE...`, make one correction pass over what is left,
+   grade a last time, and write down what stays open and why. A function that got worse goes back to its
+   better form. Not allowed: changing one thing and grading, over and over; generated variants;
+   permuters; sweeps of flags; code without a meaning (an empty test, a self-assignment). A test around
+   `testPrint` ([testprint.h](../include/testprint.h)) has one: the ROM still holds its text.
 
 Behaviour comes first. A function that behaves exactly but is not byte exact still counts for M1; one
 that is nearly the same bytes but does something else counts for nothing.
@@ -73,7 +78,8 @@ Write only in your own files otherwise. Never delete or move a file you did not 
 
 - C89 for IDO 5.3: declarations at the top of a block, `//` allowed. Compiled `-O2 -mips1 -G 0`.
 - Globals and functions are declared `extern` / by prototype in the file that uses them; nothing in
-  .data or .bss is defined. No `static` functions. Constant tables and strings in .rodata: strings
+  .data or .bss is defined. A variable the ROM shows to be `static` inside its function is
+  written so, with its address behind it: `static s32 sum; /* at 0x800E1E14 */`. No `static` functions. Constant tables and strings in .rodata: strings
   and float literals are written in the code; a table is declared `extern`.
 - `switch` where the ROM has a jump table (the listing prints its targets) or a compare tree.
 - Never `goto` for a loop, no inline assembly, no `int unused[...]` except where the frame proves it.

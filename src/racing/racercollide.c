@@ -33,7 +33,7 @@ f32 mathSinf(s16 angle);
 f32 mathCosf(s16 angle);
 void rumbleStartScaled(s16 player, u8 effect, f32 strength);
 
-/* @draft 0x80054FD0 us racerCollideWheels
+/* @implements 0x80054FD0 us racerCollideWheels
    WHAT IT DOES: collides a racer by its four wheels
    HOW: puts the wheels where the racer's angles say, moves them from their old places against
         objects and then the level, takes their middle as the racer's place and works its three
@@ -92,14 +92,14 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     }
     if (flags & HIT_MOVED) {
         for (i = 0; i < WHEELS; i++) {
-            gRacerPushX += wheels[i * 3];
-            gRacerPushZ += wheels[i * 3 + 2];
+            gRacerPushX = wheels[i * 3] + gRacerPushX;
+            gRacerPushZ = wheels[i * 3 + 2] + gRacerPushZ;
         }
-        pushed = TRUE;
         gRacerPushX /= 4;
         gRacerPushZ /= 4;
         gRacerPushX -= obj->trans.x;
         gRacerPushZ -= obj->trans.z;
+        pushed = TRUE;
         flags &= ~HIT_MOVED;
     }
     under = FALSE;
@@ -115,10 +115,10 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     }
     hitListGather(WHEELS, &racer->wheelPlaces, wheels, racer->vehicle);
     hits = 0;
-    racer->wheelBits = hitListMovePoints(&racer->wheelPlaces, wheels, radii, surfaces, WHEELS, &hits);
+    racer->wheelBits = (s8) hitListMovePoints(&racer->wheelPlaces, wheels, radii, surfaces, WHEELS, &hits);
     wall = hitGetNormal(&x, &speed, &z);
     if (wall) {
-        angle = mathAtan2f(x * 255.0f, z * 255.0f) - obj->trans.yaw;
+        angle = (s16) mathAtan2f(x * 255.0f, z * 255.0f) - obj->trans.yaw;
         if ((angle < 0x2000 && angle > -0x2000) || racer->vehicle == 1) {
             speed = racer->forwardSpeed * 1.075;
             if (speed < 0.0f) {
@@ -143,8 +143,8 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
                 }
                 racer->bouncePushX = x * speed;
                 racer->bouncePushZ = z * speed;
-                racer->sideSpeed = 0.0f;
                 racer->forwardSpeed *= 0.15;
+                racer->sideSpeed = 0.0f;
             }
         }
     }
@@ -161,10 +161,12 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     racer->objectWheelBits = flags;
     racer->wheelBits |= flags;
     racer->wheelsDown = 0;
-    for (i = 0, bit = 1; i < WHEELS; i++, bit <<= 1) {
-        if (racer->wheelBits & bit) {
+    flags = 1;
+    for (temp = 0; temp < WHEELS; temp++) {
+        if (racer->wheelBits & flags) {
             racer->wheelsDown++;
         }
+        flags <<= 1;
     }
     for (i = 0; i < WHEELS * 3; i++) {
         (&racer->wheelPlaces)[i] = wheels[i];
@@ -176,9 +178,9 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     obj->trans.y = 0.0f;
     obj->trans.z = 0.0f;
     for (i = 0; i < WHEELS * 3; i += 3) {
-        obj->trans.x += (&racer->wheelPlaces)[i];
-        obj->trans.y += (&racer->wheelPlaces)[i + 1];
-        obj->trans.z += (&racer->wheelPlaces)[i + 2];
+        obj->trans.x = (&racer->wheelPlaces)[i] + obj->trans.x;
+        obj->trans.y = (&racer->wheelPlaces)[i + 1] + obj->trans.y;
+        obj->trans.z = (&racer->wheelPlaces)[i + 2] + obj->trans.z;
     }
     obj->trans.x /= 4;
     obj->trans.y /= 4;
@@ -199,7 +201,8 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
         z = localZ[0] + localZ[1];
         rearX = localX[2] + localX[3];
         rearZ = localZ[2] + localZ[3];
-        angle = (mathAtan2f(x - rearX, z - rearZ) + 0x8000) & 0xFFFF;
+        yaw = mathAtan2f(x - rearX, z - rearZ);
+        angle = (yaw + 0x8000) & 0xFFFF;
         if (racer->bounceTime == 7) {
             if (angle > 0) {
                 racer->bounceTurn = 0x800;
@@ -226,15 +229,13 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     z = localY[2] - localY[0];
     yaw = mathAtan2f(x, z);
     if (!wall) {
-        yaw -= 0x4000;
-        obj->trans.pitch += yaw;
+        obj->trans.pitch += (u16) (yaw - 0x4000);
     }
     x = localX[1] - localX[0];
     z = localY[1] - localY[0];
     yaw = mathAtan2f(x, z);
     if (!wall) {
-        yaw = 0x4000 - yaw;
-        racer->groundRoll += yaw;
+        racer->groundRoll += (u16) (0x4000 - yaw);
     }
     if (racer->vehicle != 4 && racer->vehicle != 2 && racer->vehicle != 10 && racer->vehicle != 7) {
         if (racer->groundRoll > ROLL_LIMIT) {
@@ -252,15 +253,15 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x80055A84 us racerCollidePoint
+/* @implements 0x80055A84 us racerCollidePoint
    WHAT IT DOES: collides a racer by one point: cheaper, for racers the computer drives
    HOW: on the ground all four wheels count as standing, and roll and pitch come from the ground's
         normal turned into the racer's yaw
    WAITS: no
    entry: object, racer, ticks; exit: object, racer, gRacerPushX and gRacerPushZ */
 void racerCollidePoint(Object *obj, Racer *racer, s32 updateRate) {
-    s32 delta;
     s32 i;
+    s32 spare;
     s32 hits;
     s32 flags;
     s32 angle;
@@ -334,16 +335,16 @@ void racerCollidePoint(Object *obj, Racer *racer, s32 updateRate) {
         cosine = mathCosf(-obj->trans.yaw);
         across = normalX * cosine + normalZ * sine;
         normalZ = normalX * sine - normalZ * cosine;
-        delta = -(s16) mathAtan2f(across, normalY);
-        if (delta < 0x2000 && delta > -0x2000) {
-            racer->groundRoll = delta;
+        i = -(s16) mathAtan2f(across, normalY);
+        if (i < 0x2000 && i > -0x2000) {
+            racer->groundRoll = i;
         }
-        delta = -(s16) mathAtan2f(normalZ, normalY);
-        if (delta < 0x2000 && delta > -0x2000) {
-            obj->trans.pitch = delta;
+        i = -(s16) mathAtan2f(normalZ, normalY);
+        if (i < 0x2000 && i > -0x2000) {
+            obj->trans.pitch = i;
         }
         if (racer->vehicle == 4) {
-            angle = delta - (obj->trans.pitch & 0xFFFF);
+            angle = i - (obj->trans.pitch & 0xFFFF);
             WRAP_ANGLE(angle)
             obj->trans.pitch += angle >> 2;
         }

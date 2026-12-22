@@ -95,7 +95,8 @@ void timesUpdateRecords(void) {
         racer = gRacersByPlace[i]->data.racer;
         if (racer->racerIndex >= 0 && racer->racerIndex < menuPlayerCount()) {
             state->racers[racer->racerIndex].newRecords = 0;
-            if (racer->vehicleBefore >= 0 && racer->vehicleBefore < VEHICLES) {
+            vehicle = racer->vehicleBefore;
+            if (vehicle >= 0 && vehicle < VEHICLES) {
                 total = 0;
                 for (j = 0; j < header->laps && j != MAX_LAPS; j++) {
                     state->racers[racer->racerIndex].lapTimes[j] = (&racer->lapTimes)[j];
@@ -161,13 +162,19 @@ void timesUpdateRecords(void) {
     }
 }
 
-/* @draft 0x8001B288 us ghostFits
+/* @implements 0x8001B288 us ghostFits
    WHAT IT DOES: whether the player's ghost is one of this level and vehicle
    HOW: compares both
    WAITS: no
    entry: nothing; exit: TRUE when it is */
 s32 ghostFits(void) {
-    return ghostLevel() == levelGetId() && gGhostVehicle == gPlayerVehicle;
+    if (ghostLevel() != levelGetId()) {
+        return FALSE;
+    }
+    if (gGhostVehicle != gPlayerVehicle) {
+        return FALSE;
+    }
+    return TRUE;
 }
 
 /* @implements 0x8001B2E0 us ghostGetObject
@@ -217,7 +224,7 @@ s32 courseGhostIsBeaten(s32 level) {
     return level == gCourseGhostLevel;
 }
 
-/* @draft 0x8001B3C4 us courseGhostBeaten
+/* @implements 0x8001B3C4 us courseGhostBeaten
    WHAT IT DOES: the player was faster than the course's ghost: throws the ghost away, notes the
    course and says so; with the last course the prize is opened
    HOW: each course has a bit from 16 on, in the order of its list
@@ -226,7 +233,6 @@ s32 courseGhostIsBeaten(s32 level) {
 void courseGhostBeaten(s32 level, Racer *racer) {
     s32 i;
     s8 *courses;
-    s32 flags;
 
     gCourseGhostLevel = 0;
     ghostFreeStaff();
@@ -238,8 +244,7 @@ void courseGhostBeaten(s32 level, Racer *racer) {
     }
     if (gCourseGhostUnbeaten) {
         menuSettingsSet(16 << i);
-        flags = menuSettingsGet();
-        if ((flags & ALL_GHOSTS) == (s32) ALL_GHOSTS) {
+        if ((menuSettingsGet() & ALL_GHOSTS) == ALL_GHOSTS) {
             menuUnlockCodes(1);
             soundPlay(590, NULL);
             soundPlayDelayed(591, NULL, 1.5f);
@@ -300,17 +305,13 @@ s32 courseGhostGetLevel(void) {
     return gCourseGhostLevel;
 }
 
-/* @draft 0x8001B650 us courseGhostWasBeaten
+/* @implements 0x8001B650 us courseGhostWasBeaten
    WHAT IT DOES: whether the course's ghost was beaten before, or now
    HOW: the opposite of gCourseGhostUnbeaten
    WAITS: no
    entry: nothing; exit: TRUE when it was */
 s32 courseGhostWasBeaten(void) {
-    s32 beaten;
-
-    beaten = gCourseGhostUnbeaten;
-    beaten = beaten == 0;
-    return beaten;
+    return gCourseGhostUnbeaten == 0;
 }
 
 /* @implements 0x8001B668 us ghostLoad

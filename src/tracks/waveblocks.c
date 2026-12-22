@@ -2,6 +2,7 @@
  * grid, and how deep the water is at each corner of its tiles.
  */
 #include "waves.h"
+#include "testprint.h"
 
 #define POOL_COLOUR 0xFFFFFF
 #define WAVE_BATCH_MASK 0x01002100
@@ -12,12 +13,12 @@
 #define CURVE_POINTS 128
 #define NO_DEPTH 255
 #define NO_PATCH -1
-#define MAX_HEIGHTS 37
+#define MAX_HEIGHTS 32
 
 /* A cell of the grid the blocks lie on */
 typedef struct WaveCell {
     s32 patch;                  /* 0x00  -1: none */
-    s32 depth;                  /* 0x04  where its corners start in gWaveDepths */
+    u32 depth;                  /* 0x04  where its corners start in gWaveDepths */
 } WaveCell;
 
 typedef struct WaveCorners {
@@ -43,7 +44,7 @@ void wavesReadModel(LevelModel *model, LevelHeader *header) {
     wavesPlacePatches(model);
 }
 
-/* @draft 0x800BBE08 us wavesFindTexture
+/* @implements 0x800BBE08 us wavesFindTexture
    WHAT IT DOES: finds the water's texture and how large the blocks are
    HOW: takes the first batch of moving water, and the box of its block for all
    WAITS: no
@@ -54,6 +55,7 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
     TriangleBatch *batch;
     LevelBlock *block;
     BoundingBox *bounds;
+    s32 colour;
 
     batch = NULL;
     for (i = 0; batch == NULL && i < model->blockCount; i++) {
@@ -65,6 +67,8 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
         }
     }
     if (batch == NULL) {
+        testPrint("\nCouldn't find a block to pick wave details from.\nUsing block 0 as default.");
+        testPrint("\n\nBlock may be specified using 'P' on water group node.");
         i = 0;
     } else {
         i--;
@@ -76,15 +80,15 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
     gWaveBlockZ = bounds->z1;
     gWaterBatch = batch;
     gWaterTexture = model->textures[batch->textureIndex].texture;
-    i = (batch->flags & COLOUR_CYCLE_MASK) >> BATCH_COLOUR_SHIFT;
-    if (i > 0) {
-        gWaveColour = header->colourCycles[i - 1];
+    colour = (batch->flags & COLOUR_CYCLE_MASK) >> BATCH_COLOUR_SHIFT;
+    if (colour > 0) {
+        gWaveColour = header->colourCycles[colour - 1];
     } else {
         gWaveColour = NULL;
     }
 }
 
-/* @draft 0x800BBF78 us wavesPlacePatches
+/* @implements 0x800BBF78 us wavesPlacePatches
    WHAT IT DOES: makes a patch for every block, on a grid that covers the level
    HOW: the grid is laid so that the first block with water fits; the patches and all that belongs to
         the swells are one piece of memory
@@ -92,8 +96,8 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
    entry: the model; exit: the grid, gWavePatches, no swells */
 void wavesPlacePatches(LevelModel *model) {
     s32 i;
-    s32 y;
     s32 j;
+    s32 y;
     s32 x;
     s32 z;
     s32 grid;
@@ -147,7 +151,7 @@ void wavesPlacePatches(LevelModel *model) {
     gWavePatches = memAllocSafe(model->blockCount * sizeof(WavePatch) + gSwellColumns * SWELL_LIST +
                                      SWELLS_MAX * (sizeof(Swell) + sizeof(Object *)),
                                  POOL_COLOUR);
-    gSwells = (Swell *) &gWavePatches[model->blockCount];
+    gSwells = (Swell *) ((u8 *) gWavePatches + model->blockCount * sizeof(WavePatch));
     gSwellOwners = (Object **) &gSwells[SWELLS_MAX];
     gSwellLists = (u8 *) &gSwellOwners[SWELLS_MAX];
     for (i = 0; i < gSwellColumns * SWELL_LIST; i++) {
@@ -182,9 +186,9 @@ void wavesPlacePatches(LevelModel *model) {
         patch->z = z;
         patch->column = (x - gWaveOriginX) / gWaveBlockWidth;
         patch->row = (z - gWaveOriginZ) / gWaveBlockDepth;
+        patch->cell = patch->column + patch->row * gWaveColumns;
         patch->gridX = 0;
         patch->gridZ = 0;
-        patch->cell = patch->row * gWaveColumns + patch->column;
         if (blocks[i].hasWaves) {
             grid = patch->column * tiles;
             while (grid >= gWaves.gridSize) {
@@ -205,7 +209,7 @@ void wavesPlacePatches(LevelModel *model) {
     }
 }
 
-/* @draft 0x800BC6C8 us wavesMakeEdges
+/* @implements 0x800BC6C8 us wavesMakeEdges
    WHAT IT DOES: makes the nine tables by which waves flatten towards the edge of what is drawn
    HOW: a quarter of a sine from 0 at the edge to 1; the middle part is all 1, the sides take it along
         one way and the corners the smaller of both ways. 0 1 2 are the far row, 3 4 5, 6 7 8
@@ -221,45 +225,28 @@ void wavesMakeEdges(void) {
 
     step = 0x4000 / gWaves.tiles;
     angle = 0;
-    for (i = 0; i < gWaves.tiles; i++, angle += step) {
-        curve[i] = mathSinf(angle);
-    }
+    for (i = 0; i < gWaves.tiles; i++) { curve[i] = mathSinf(angle); angle += step; }
     curve[0] = 0.0f;
     curve[gWaves.tiles] = 1.0f;
     n = 0;
     for (i = 0; i <= gWaves.tiles; i++) {
-        for (j = 0; j <= gWaves.tiles; j++) {
-            gWaveEdges[4][n] = 1.0f;
-            n++;
-        }
+        for (j = 0; j <= gWaves.tiles; j++) { gWaveEdges[4][n++] = 1.0f; }
     }
     n = 0;
     for (i = 0; i <= gWaves.tiles; i++) {
-        for (j = 0; j <= gWaves.tiles; j++) {
-            gWaveEdges[1][n] = curve[i];
-            n++;
-        }
+        for (j = 0; j <= gWaves.tiles; j++) { gWaveEdges[1][n++] = curve[i]; }
     }
     n = 0;
     for (i = 0; i <= gWaves.tiles; i++) {
-        for (j = 0; j <= gWaves.tiles; j++) {
-            gWaveEdges[3][n] = curve[j];
-            n++;
-        }
+        for (j = 0; j <= gWaves.tiles; j++) { gWaveEdges[3][n++] = curve[j]; }
     }
     n = 0;
     for (i = 0; i <= gWaves.tiles; i++) {
-        for (j = 0; j <= gWaves.tiles; j++) {
-            gWaveEdges[5][n] = curve[gWaves.tiles - j];
-            n++;
-        }
+        for (j = 0; j <= gWaves.tiles; j++) { gWaveEdges[5][n++] = curve[gWaves.tiles - j]; }
     }
     n = 0;
     for (i = 0; i <= gWaves.tiles; i++) {
-        for (j = 0; j <= gWaves.tiles; j++) {
-            gWaveEdges[7][n] = curve[gWaves.tiles - i];
-            n++;
-        }
+        for (j = 0; j <= gWaves.tiles; j++) { gWaveEdges[7][n++] = curve[gWaves.tiles - i]; }
     }
     for (i = 0; i <= gWaves.tiles; i++) {
         for (j = i; j <= gWaves.tiles; j++) {
@@ -287,7 +274,7 @@ void wavesMakeEdges(void) {
     }
 }
 
-/* @draft 0x800BCC70 us wavesMeasureDepths
+/* @implements 0x800BCC70 us wavesMeasureDepths
    WHAT IT DOES: finds how deep the water is under each corner of its tiles
    HOW: the heights of the block there: 0 where ground is above the water, 255 where nothing is or
         the ground is as high. Then patches that touch share the mean along their sides, and at their
@@ -298,33 +285,31 @@ void wavesMeasureDepths(LevelModel *model) {
     s32 i;                              /* the patch */
     s32 column;
     s32 row;
-    s32 j;
-    s32 k;
+    s32 count;
     s32 m;
     s32 n;
+    s32 cell;
     s32 a;
-    s32 b;
-    s32 count;
+    s32 nextCell;
+    s32 k;
     s32 depth;
     s32 tiles;
     s32 near[8];                        /* the patches around it, -1: none */
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 tileX;
+    f32 tileZ;
     f32 heights[MAX_HEIGHTS];
     f32 *offsets;
     WaveCell *cells;
     WaveCorners *corners;
-    f32 x;
-    f32 y;
-    f32 z;
-    s32 perRow;
-    f32 tileX;
-    f32 tileZ;
 
     tiles = gWaves.tiles;
     if (gWaves.halved) {
         tiles *= 2;
     }
-    perRow = tiles + 1;
-    gWaveDepthsPerPatch = perRow * perRow;
+    gWaveDepthsPerPatch = (tiles + 1) * (tiles + 1);
     if (gWaveDepths != NULL) {
         memFree(gWaveDepths);
     }
@@ -332,32 +317,31 @@ void wavesMeasureDepths(LevelModel *model) {
     corners = memAllocSafe(model->blockCount * sizeof(WaveCorners), POOL_COLOUR);
     cells = memAllocSafe(gWaveColumns * gWaveRows * sizeof(WaveCell), POOL_COLOUR);
     offsets = memAllocSafe(tiles * sizeof(f32) + sizeof(f32), POOL_COLOUR);
-    for (i = 0; i < gWaveColumns * gWaveRows; i++) {
-        cells[i].patch = NO_PATCH;
-        cells[i].depth = NO_PATCH;
+    for (count = 0; count < gWaveColumns * gWaveRows; count++) {
+        cells[count].patch = NO_PATCH;
+        cells[count].depth = NO_PATCH;
     }
-    for (i = 0; i <= tiles; i++) {
-        offsets[i] = ((f32) (tiles - (i << 1)) / tiles) * 8.0f;
+    for (column = 0; column <= tiles; column++) {
+        offsets[column] = ((f32) (tiles - (column << 1)) / tiles) * 8.0f;
     }
     tileX = gWaveBlockSizeX / tiles;
     tileZ = gWaveBlockSizeZ / tiles;
-    n = 0;
+    cell = 0;
     for (i = 0; i < model->blockCount; i++) {
         if (gWaveRowMasks[gWavePatches[i].row] & (1 << gWavePatches[i].column)) {
             cells[gWavePatches[i].row * gWaveColumns + gWavePatches[i].column].patch = i;
-            cells[gWavePatches[i].row * gWaveColumns + gWavePatches[i].column].depth = n;
+            cells[gWavePatches[i].row * gWaveColumns + gWavePatches[i].column].depth = cell;
             y = gWavePatches[i].y;
             z = gWavePatches[i].z;
-            for (j = 0; j <= tiles; j++) {
+            for (row = 0; row <= tiles; row++) {
                 x = gWavePatches[i].x;
-                for (k = 0; k <= tiles; k++) {
-                    count = blockHeightsAt(i, offsets[k] + x, offsets[j] + z, heights);
+                for (column = 0; column <= tiles; column++) {
+                    count = blockHeightsAt(i, offsets[column] + x, offsets[row] + z, heights);
                     if (count == 0) {
                         depth = NO_DEPTH;
                     } else {
-                        count--;
                         m = 0;
-                        while (m < count && heights[m] >= y) {
+                        while (m < count - 1 && heights[m] >= y) {
                             m++;
                         }
                         if (y < heights[m]) {
@@ -372,85 +356,87 @@ void wavesMeasureDepths(LevelModel *model) {
                             depth >>= 1;
                         }
                     }
-                    gWaveDepths[n] = depth;
-                    n++;
+                    gWaveDepths[cell] = depth;
+                    cell++;
                     x += tileX;
                 }
                 z += tileZ;
             }
         } else {
-            for (j = 0; j < gWaveDepthsPerPatch; j++) {
-                gWaveDepths[n] = NO_DEPTH;
-                n++;
-            }
+            for (column = 0; column < gWaveDepthsPerPatch; column++, cell++) { gWaveDepths[cell] = NO_DEPTH; }
         }
     }
     for (row = 0; row < gWaveRows; row++) {
         for (column = 0; column < gWaveColumns; column++) {
             n = cells[row * gWaveColumns + column].depth;
             if (n != NO_PATCH) {
-                if (row < gWaveRows - 1 && cells[(row + 1) * gWaveColumns + column].depth != NO_PATCH) {
-                    a = perRow * tiles + n + 1;
-                    b = cells[(row + 1) * gWaveColumns + column].depth + 1;
-                    for (k = 0; k < tiles - 1; k++) {
-                        depth = (gWaveDepths[b] + gWaveDepths[a]) >> 1;
-                        gWaveDepths[a] = depth;
-                        gWaveDepths[b] = depth;
-                        a++;
-                        b++;
+                if (row < gWaveRows - 1) {
+                    k = cells[(row + 1) * gWaveColumns + column].depth;
+                    if (k != NO_PATCH) {
+                        a = (tiles + 1) * tiles + n + 1;
+                        nextCell = k + 1;
+                        for (count = 0; count < tiles - 1; count++) {
+                            depth = (gWaveDepths[a] + gWaveDepths[nextCell]) >> 1;
+                            gWaveDepths[a] = depth;
+                            gWaveDepths[nextCell] = depth;
+                            a++;
+                            nextCell++;
+                        }
                     }
                 }
-                if (column < gWaveColumns - 1 && cells[row * gWaveColumns + column + 1].depth != NO_PATCH) {
-                    a = tiles * 2 + n + 1;
-                    b = cells[row * gWaveColumns + column + 1].depth + tiles + 1;
-                    for (k = 0; k < tiles - 1; k++) {
-                        depth = (gWaveDepths[b] + gWaveDepths[a]) >> 1;
-                        gWaveDepths[a] = depth;
-                        gWaveDepths[b] = depth;
-                        a += tiles + 1;
-                        b += tiles + 1;
+                if (column < gWaveColumns - 1) {
+                    k = cells[row * gWaveColumns + column + 1].depth;
+                    if (k != NO_PATCH) {
+                        a = tiles * 2 + n + 1;
+                        nextCell = k + tiles + 1;
+                        for (count = 0; count < tiles - 1; count++) {
+                            depth = (gWaveDepths[a] + gWaveDepths[nextCell]) >> 1;
+                            gWaveDepths[a] = depth;
+                            gWaveDepths[nextCell] = depth;
+                            a += tiles + 1;
+                            nextCell += tiles + 1;
+                        }
                     }
                 }
             }
         }
     }
     n = 0;
-    for (i = 0; i < model->blockCount; i++) {
+    for (i = 0; i < model->blockCount; i++, n += gWaveDepthsPerPatch) {
         corners[i].depth[0] = gWaveDepths[n];
         corners[i].depth[1] = gWaveDepths[n + tiles];
-        corners[i].depth[2] = gWaveDepths[n + perRow * tiles];
-        corners[i].depth[3] = gWaveDepths[n + perRow * perRow - 1];
-        n += gWaveDepthsPerPatch;
+        corners[i].depth[2] = gWaveDepths[n + (tiles + 1) * tiles];
+        corners[i].depth[3] = gWaveDepths[n + (tiles + 1) * (tiles + 1) - 1];
     }
     n = 0;
-    for (i = 0; i < model->blockCount; i++) {
-        k = gWavePatches[i].row * gWaveColumns + gWavePatches[i].column;
-        if (cells[k].patch != NO_PATCH) {
-            for (j = 0; j < 8; j++) {
-                near[j] = NO_PATCH;
+    for (i = 0; i < model->blockCount; i++, n += gWaveDepthsPerPatch) {
+        cell = gWavePatches[i].row * gWaveColumns + gWavePatches[i].column;
+        if (cells[cell].patch != NO_PATCH) {
+            for (count = 0; count < 8; count++) {
+                near[count] = NO_PATCH;
             }
             if (gWavePatches[i].row > 0) {
                 if (gWavePatches[i].column > 0) {
-                    near[0] = cells[k - gWaveColumns - 1].patch;
+                    near[0] = cells[cell - gWaveColumns - 1].patch;
                 }
-                near[1] = cells[k - gWaveColumns].patch;
+                near[1] = cells[cell - gWaveColumns].patch;
                 if (gWavePatches[i].column < gWaveColumns - 1) {
-                    near[2] = cells[k - gWaveColumns + 1].patch;
+                    near[2] = cells[cell - gWaveColumns + 1].patch;
                 }
             }
             if (gWavePatches[i].column > 0) {
-                near[3] = cells[k - 1].patch;
+                near[3] = cells[cell - 1].patch;
             }
             if (gWavePatches[i].column < gWaveColumns - 1) {
-                near[4] = cells[k + 1].patch;
+                near[4] = cells[cell + 1].patch;
             }
             if (gWavePatches[i].row < gWaveRows - 1) {
                 if (gWavePatches[i].column > 0) {
-                    near[5] = cells[k + gWaveColumns - 1].patch;
+                    near[5] = cells[cell + gWaveColumns - 1].patch;
                 }
-                near[6] = cells[k + gWaveColumns].patch;
+                near[6] = cells[cell + gWaveColumns].patch;
                 if (gWavePatches[i].column < gWaveColumns - 1) {
-                    near[7] = cells[k + gWaveColumns + 1].patch;
+                    near[7] = cells[cell + gWaveColumns + 1].patch;
                 }
             }
             depth = corners[i].depth[0];
@@ -497,7 +483,7 @@ void wavesMeasureDepths(LevelModel *model) {
                 depth += corners[near[6]].depth[0];
                 count++;
             }
-            gWaveDepths[n + perRow * tiles] = depth / count;
+            gWaveDepths[n + (tiles + 1) * tiles] = depth / count;
             depth = corners[i].depth[3];
             count = 1;
             if (near[4] != NO_PATCH) {
@@ -512,11 +498,11 @@ void wavesMeasureDepths(LevelModel *model) {
                 depth += corners[near[7]].depth[0];
                 count++;
             }
-            gWaveDepths[n + perRow * perRow - 1] = depth / count;
+            gWaveDepths[n + (tiles + 1) * (tiles + 1) - 1] = depth / count;
         }
-        n += gWaveDepthsPerPatch;
     }
     memFree(offsets);
     memFree(cells);
     memFree(corners);
 }
+

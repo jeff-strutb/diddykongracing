@@ -46,7 +46,7 @@ void cameraUpdateFinish(f32 updateRateF, Object *obj, Racer *racer);
 void cameraUpdateTrackside(f32 updateRateF, Object *obj, Racer *racer);
 void cameraUpdateFixed(f32 updateRateF, Object *obj, Racer *racer);
 
-/* @draft 0x80057A40 us racerUpdateCamera
+/* @implements 0x80057A40 us racerUpdateCamera
    WHAT IT DOES: moves a racer's camera for this frame
    HOW: C up goes through the four zooms; the mode places it, then the flight in at the start pulls it
    toward a place before the racer, and shaking moves it up and down ever less
@@ -55,6 +55,7 @@ void cameraUpdateFixed(f32 updateRateF, Object *obj, Racer *racer);
 void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
     f32 flight;
     s32 speed;
+    s32 ticks;
 
     if ((gRacerButtonsPressed & BUTTON_C_UP) && hudIsInPlace()) {
         gRacerCamera->zoom++;
@@ -104,6 +105,8 @@ void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
     case CAMERA_TRACKSIDE:
         cameraUpdateTrackside(updateRateF, obj, racer);
         break;
+    default:
+        break;
     }
     flight = gCameraFlight / 10240.0f;
     gRacerCamera->glideX = (obj->trans.x + 91.75 * racer->backX + 90.0 * racer->sideX - gRacerCamera->trans.x) * flight;
@@ -118,6 +121,7 @@ void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
         gRacerCamera->glideY *= 0.95;
         gRacerCamera->glideZ *= 0.95;
     }
+    ticks = updateRateF;
     speed = gCameraFlight;
     if (gCameraFlight > FLIGHT_LENGTH / 2) {
         speed = FLIGHT_LENGTH - gCameraFlight;
@@ -127,18 +131,18 @@ void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
     }
     speed = (speed >> 4) + 4;
     if (gCameraFliesOut != 0) {
-        gCameraFlight += (s32) updateRateF * speed;
+        gCameraFlight += ticks * speed;
         if (gCameraFlight > FLIGHT_LENGTH) {
             gCameraFlight = FLIGHT_LENGTH;
         }
     } else {
-        gCameraFlight -= (s32) updateRateF * speed;
+        gCameraFlight -= ticks * speed;
         if (gCameraFlight < 0) {
             gCameraFlight = 0;
         }
     }
     gRacerCamera->trans.yaw -= gCameraFlight;
-    gRacerCamera->shakeTime -= (s32) updateRateF;
+    gRacerCamera->shakeTime -= ticks;
     while (gRacerCamera->shakeTime < 0) {
         gRacerCamera->shakeTime += 5;
         gRacerCamera->shake = -gRacerCamera->shake * 0.75;
@@ -170,7 +174,7 @@ void racerSetCameraMode(Object *obj, Racer *racer, s32 mode, f32 updateRateF) {
     }
 }
 
-/* @draft 0x800581E8 us cameraUpdateChase
+/* @implements 0x800581E8 us cameraUpdateChase
    WHAT IT DOES: keeps the camera behind and above a car or a hovercraft
    HOW: distance and height by the number of players, the zoom, the speed and the boost, each reached
    by eighths; it swings out in curves, leans with the racer and follows slowly in height
@@ -186,8 +190,8 @@ void cameraUpdateChase(f32 updateRateF, Object *obj, Racer *racer) {
     f32 brake;
     f32 xOffset;
     f32 zOffset;
-    f32 behind;
-    f32 swing;
+    f32 offset;                 /* how far back, then how far to the side */
+    f32 spare;
     f32 sine;
     f32 cosine;
     f32 x;
@@ -270,11 +274,15 @@ void cameraUpdateChase(f32 updateRateF, Object *obj, Racer *racer) {
         gRacerCamera->trans.pitch += (step * frames) >> 4;
     }
     if (racer->forwardSpeed < 0.0) {
-        swing = -(racer->forwardSpeed * brake) * (racer->slideSide != 0 ? 3.0f : 6.0f);
-        if (swing > 65.0) {
-            swing = 65.0f;
+        offset = 6.0f;
+        if (racer->slideSide != 0) {
+            offset = 3.0f;
         }
-        distance -= swing;
+        offset = -(racer->forwardSpeed * brake) * offset;
+        if (offset > 65.0) {
+            offset = 65.0f;
+        }
+        distance -= offset;
     }
     if (racer->slideSide == 0) {
         distance += speedZoom * 60.0f;
@@ -296,10 +304,10 @@ void cameraUpdateChase(f32 updateRateF, Object *obj, Racer *racer) {
     gRacerCamera->height += (height - gRacerCamera->height) * 0.125;
     sine = mathSinf(gRacerCamera->trans.pitch - pitch);
     cosine = mathCosf(gRacerCamera->trans.pitch - pitch);
-    behind = gRacerCamera->distance * cosine - gRacerCamera->height * sine;
+    offset = gRacerCamera->distance * cosine - gRacerCamera->height * sine;
     height = gRacerCamera->distance * sine + gRacerCamera->height * cosine;
-    xOffset = mathSinf(0x8000 - racer->cameraYaw) * behind;
-    zOffset = mathCosf(0x8000 - racer->cameraYaw) * behind;
+    xOffset = mathSinf(0x8000 - racer->cameraYaw) * offset;
+    zOffset = mathCosf(0x8000 - racer->cameraYaw) * offset;
     lag = 0.0f;
     if (gRacerButtons & BUTTON_A) {
         lag = racer->sideSpeed * 1.3;
@@ -327,19 +335,19 @@ void cameraUpdateChase(f32 updateRateF, Object *obj, Racer *racer) {
     x = obj->trans.x - racer->backX * racer->cameraAhead;
     y = obj->trans.y - racer->backY * racer->cameraAhead;
     z = obj->trans.z - racer->backZ * racer->cameraAhead;
-    swing = mathSinf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
-    gRacerCamera->trans.x = x + xOffset + swing;
+    offset = mathSinf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
+    gRacerCamera->trans.x = x + xOffset + offset;
     wantedY = y + height;
-    lag = (gRacerCamera->trans.y - wantedY) * 0.25;
-    if (lag < -2.0) {
-        gRacerCamera->trans.y = gRacerCamera->trans.y - (lag + 2.0);
+    distance = (gRacerCamera->trans.y - wantedY) * 0.25;
+    if (distance < -2.0) {
+        gRacerCamera->trans.y = gRacerCamera->trans.y - (distance + 2.0);
     }
-    gRacerCamera->trans.y = gRacerCamera->trans.y - lag * 0.25;
-    if (lag > 0.0f || gRacerCountdown != 0) {
+    gRacerCamera->trans.y = gRacerCamera->trans.y - distance * 0.25;
+    if (distance > 0.0f || gRacerCountdown != 0) {
         gRacerCamera->trans.y = wantedY;
     }
-    swing = -mathCosf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
-    gRacerCamera->trans.z = z + zOffset + swing;
+    offset = -mathCosf(racer->cameraYaw + 0x4000) * racer->cameraSwing;
+    gRacerCamera->trans.z = z + zOffset + offset;
     gRacerCamera->trans.yaw = racer->cameraYaw;
     view = obj->trans.roll;
     if ((racer->slideSide != 0 && racer->brake > 0.0) || gCameraFlight != 0) {
@@ -429,7 +437,7 @@ void cameraUpdateTrackside(f32 updateRateF, Object *obj, Racer *racer) {
     gRacerCamera->cell = blockAt(gRacerCamera->trans.x, racer->backY, gRacerCamera->trans.z);
 }
 
-/* @draft 0x80058F44 us cameraUpdateFixed
+/* @implements 0x80058F44 us cameraUpdateFixed
    WHAT IT DOES: turns a camera that stays where it is toward the racer
    HOW: a sixteenth of the way for each frame, and levels it as fast
    WAITS: no
@@ -444,8 +452,8 @@ void cameraUpdateFixed(f32 updateRateF, Object *obj, Racer *racer) {
     frames = updateRateF;
     dx = gRacerCamera->trans.x - obj->trans.x;
     dz = gRacerCamera->trans.z - obj->trans.z;
-    angle = -mathAtan2(dx, dz) - gRacerCamera->trans.yaw + 0x8000;
-    gRacerCamera->trans.yaw += (angle * frames) >> 4;
+    angle = mathAtan2(dx, dz);
+    gRacerCamera->trans.yaw += ((-angle - gRacerCamera->trans.yaw + 0x8000) * frames) >> 4;
     gRacerCamera->trans.roll -= (gRacerCamera->trans.roll * frames) >> 4;
     gRacerCamera->cell = blockAt(gRacerCamera->trans.x, racer->backY, gRacerCamera->trans.z);
 }

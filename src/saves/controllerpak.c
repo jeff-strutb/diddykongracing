@@ -44,7 +44,7 @@ char *pakToText(u8 *from, char *to, s32 length);
 u8 *pakFromText(char *from, u8 *to, s32 length);
 s32 pakFileType(s32 controller, s32 file);
 
-/* @draft 0x800758DC us pakOpen
+/* @implements 0x800758DC us pakOpen
    WHAT IT DOES: gets a controller's pak ready; goes before everything done with it
    HOW: a rumble pak is told apart by starting it; takes waiting messages off the queue, then tries up to
    five times
@@ -61,8 +61,10 @@ s32 pakOpen(s32 controller) {
             return PAK_IS_RUMBLE;
         }
     }
-    for (i = 0; gPakQueue->validCount != 0 && i < MESSAGES_MOST; i++) {
+    i = 0;
+    while (gPakQueue->validCount != 0 && i < MESSAGES_MOST) {
         osRecvMesg(gPakQueue, &message, OS_MESG_NOBLOCK);
+        i++;
     }
     for (i = 0; i < PAK_TRIES; i++) {
         result = osPfsFreeBlocks(&gPaks[controller], &bytesFree);
@@ -219,7 +221,7 @@ s32 pakFormat(s32 controller) {
     return result;
 }
 
-/* @draft 0x80075E60 us pakListFiles
+/* @implements 0x80075E60 us pakListFiles
    WHAT IT DOES: lists a pak's files
    HOW: the texts are in memory of its own, kept until pakFreeNames or the next list; this game's files
    are read to see what they are
@@ -260,8 +262,7 @@ s32 pakListFiles(s32 controller, s32 most, char **names, char **extensions, s32 
     bytes = files * (NAME_ROOM + EXT_ROOM);
     gPakNames = memAllocSafe(bytes, COLOUR_LOAD);
     bzero(gPakNames, bytes);
-    text = gPakNames;
-    for (i = 0; i < files; i++) {
+    for (i = 0, text = gPakNames; i < files; i++) {
         names[i] = (char *) text;
         text += NAME_ROOM;
         extensions[i] = (char *) text;
@@ -269,27 +270,28 @@ s32 pakListFiles(s32 controller, s32 most, char **names, char **extensions, s32 
         sizes[i] = 0;
         types[i] = 255;
     }
-    for (; i < most; i++) {
-        extensions[i] = NULL;
-        names[i] = NULL;
+    while (i < most) {
+        names[i] = extensions[i] = NULL;
         sizes[i] = 0;
         types[i] = 255;
+        i++;
     }
     for (i = 0; i < files; i++) {
         result = osPfsFileState(&gPaks[controller], i, &state);
         if (result == PFS_ERR_INVALID) {
             names[i] = NULL;
-        } else if (result != 0) {
+            continue;
+        }
+        if (result != 0) {
             pakFinish(controller);
             return PAK_ERROR;
-        } else {
-            pakToText(state.game_name, names[i], PFS_NAME_LENGTH);
-            pakToText(state.ext_name, extensions[i], PFS_EXT_LENGTH);
-            sizes[i] = state.file_size;
-            types[i] = PAK_FILE_OTHER;
-            if (state.game_code == gameCode && state.company_code == COMPANY_CODE) {
-                types[i] = pakFileType(controller, i);
-            }
+        }
+        pakToText(state.game_name, names[i], PFS_NAME_LENGTH);
+        pakToText(state.ext_name, extensions[i], PFS_EXT_LENGTH);
+        sizes[i] = state.file_size;
+        types[i] = PAK_FILE_OTHER;
+        if (state.game_code == gameCode && state.company_code == COMPANY_CODE) {
+            types[i] = pakFileType(controller, i);
         }
     }
     pakFinish(controller);
@@ -593,7 +595,7 @@ char *pakToText(u8 *from, char *to, s32 length) {
     return text;
 }
 
-/* @draft 0x80076A38 us pakFromText
+/* @implements 0x80076A38 us pakFromText
    WHAT IT DOES: makes a pak's letters of plain text
    HOW: looks each up in gPakLetters; one that is not there is left out; the rest is filled with 0
    WAITS: no
@@ -601,12 +603,13 @@ char *pakToText(u8 *from, char *to, s32 length) {
 u8 *pakFromText(char *from, u8 *to, s32 length) {
     u8 *letters;
     s32 i;
+    s32 letter;
 
     letters = to;
-    while (*(u8 *) from != 0 && length != 0) {
+    while (*from != 0 && length != 0) {
         *to = 0;
-        for (i = 0; i < PAK_LETTERS; i++) {
-            if (*(u8 *) from == gPakLetters[i]) {
+        for (i = 0, letter = *from; i < PAK_LETTERS; i++) {
+            if (letter == gPakLetters[i]) {
                 *to = i;
                 to++;
                 break;

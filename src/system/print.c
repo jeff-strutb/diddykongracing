@@ -3,6 +3,7 @@
  * width are bytes above 0x80 in the text.
  */
 #include "game.h"
+#include "testprint.h"
 
 #define FONTS 3
 #define BUFFER_SIZE 0x900
@@ -129,7 +130,7 @@ s32 printFormat(char *s, const char *format, ...) {
    WAITS: no
    entry: where to, format, list; exit: the length */
 s32 printFormatList(char *s, const char *format, va_list args) {
-    const char *f = format;
+    const char *f;
     char *w;
     s32 done = 0;
     char isShort;
@@ -155,13 +156,15 @@ s32 printFormatList(char *s, const char *format, va_list args) {
     f64 round;
     f64 tens;
     f64 place;
-    f64 fpnum;                          /* of %e */
+    union {
+        f64 value;
+        s8 sign;                        /* the first byte: below 0 for a negative value */
+    } fpnum;                            /* of %e */
     s32 negative;
     s32 exp;
-    s32 digits;
-    f64 fixed;                          /* of %f */
-    void *pointer;
+    s32 unused[2];
 
+    f = format;
     while (*f != '\0') {
         if (*f != '%') {
             while (*f != '%' && *f != '\0') {
@@ -372,30 +375,32 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     prec = 6;
                 }
                 if (isShort) {
-                    fpnum = va_word(args, f32);
+                    fpnum.value = va_word(args, f32);
                 } else {
-                    fpnum = va_double(args);
+                    fpnum.value = va_double(args);
                 }
-                if (*(s8 *) &fpnum < 0) {
+                if (fpnum.sign < 0) {
                     negative = 1;
-                    fpnum = -fpnum;
+                    fpnum.value = -fpnum.value;
                 }
-                if (fpnum == 0.0) {
+                if (fpnum.value == 0.0) {
                     exp = 0;
                     tens = 1.0;
-                } else if (fpnum < 1.0) {
+                } else if (fpnum.value < 1.0) {
                     exp = 0;
                     tens = 1.0;
-                    while (fpnum < tens) {
+                    while (fpnum.value < tens) {
                         tens /= 10.0;
                         exp--;
                     }
                 }
-                if (fpnum >= 1.0) {
+                if (fpnum.value >= 1.0) {
                     exp = 0;
                     tens = 1.0;
-                    while (fpnum >= tens * 10.0) {
-                        tens *= 10.0;
+                    place = 10.0;
+                    while (fpnum.value >= place) {
+                        tens = place;
+                        place *= 10.0;
                         exp++;
                     }
                 }
@@ -403,13 +408,12 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 for (i = prec; i > 0; i--) {
                     round /= 10.0;
                 }
-                fpnum += round;
-                place = tens * 10.0;
-                if (fpnum >= place) {
-                    tens = place;
+                fpnum.value += round;
+                if (fpnum.value >= tens * 10.0) {
+                    tens *= 10.0;
                     exp++;
                 }
-                length = (prec > 0 || alternative) + (negative || showSign || space) + prec + (exp >= 100) + 5;
+                length = (negative || showSign || space) + (prec > 0 || alternative) + prec + (exp >= 100) + 5;
                 if (!left && pad == ' ') {
                     while (width-- > length) {
                         OUT(pad);
@@ -428,8 +432,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     }
                 }
                 i = '0';
-                while (fpnum >= tens) {
-                    fpnum -= tens;
+                while (fpnum.value >= tens) {
+                    fpnum.value -= tens;
                     i++;
                 }
                 OUT(i);
@@ -439,8 +443,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 }
                 while (prec > 0) {
                     i = '0';
-                    while (fpnum >= tens) {
-                        fpnum -= tens;
+                    while (fpnum.value >= tens) {
+                        fpnum.value -= tens;
                         i++;
                     }
                     OUT(i);
@@ -455,7 +459,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     OUT('+');
                 }
                 if (exp >= 100) {
-                    OUT(exp / 100 + '0');
+                    i = exp / 100 + '0';
+                    OUT(i);
                 }
                 OUT((exp / 10) % 10 + '0');
                 OUT(exp % 10 + '0');
@@ -468,10 +473,18 @@ s32 printFormatList(char *s, const char *format, va_list args) {
             case 'g':
             case 'G':
                 break;
-            case 'f':
+            case 'f': {
+                f64 fixed;
+                f64 round;
+                f64 tens;
+                f64 place;
+                s32 negative;
+                s32 length;
+                s32 i;                      /* also counts the digits before the point */
+
                 round = 1.0;
-                tens = 10.0;
                 negative = 0;
+                tens = 10.0;
                 if (gPrintMarkNumbers) {
                     OUT(TEXT_NUMBER);
                 }
@@ -491,14 +504,14 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     fixed = -fixed;
                 }
                 fixed += round * 0.5;
-                digits = 1;
+                i = 1;
                 place = 1.0;
                 while (fixed >= tens) {
                     place = tens;
                     tens *= 10.0;
-                    digits++;
+                    i++;
                 }
-                length = (prec > 0 || alternative) + (negative || showSign || space) + digits + prec;
+                length = (negative || showSign || space) + (prec > 0 || alternative) + i + prec;
                 if (!left && pad == ' ') {
                     while (width-- > length) {
                         OUT(pad);
@@ -544,6 +557,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     }
                 }
                 break;
+            }
             case 'c':
                 num = va_word(args, s32);
                 if (!left) {
@@ -558,29 +572,31 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     }
                 }
                 break;
-            case 's':
+            case 's': {
+                s32 count;
+
                 string = va_word(args, char *);
                 if (string == NULL) {
                     if (prec == -1 || prec >= 6) {
                         string = "(null)";
-                        i = 6;
+                        count = 6;
                     } else {
                         string = "";
-                        i = 0;
+                        count = 0;
                     }
                 } else {
-                    i = strlen(string);
+                    count = strlen(string);
                 }
-                if (prec != -1 && prec < i) {
-                    i = prec;
+                if (prec != -1 && prec < count) {
+                    count = prec;
                 }
-                width -= i;
+                width -= count;
                 if (!left) {
                     while (width-- > 0) {
                         OUT(' ');
                     }
                 }
-                while (i-- > 0) {
+                while (count-- > 0) {
                     OUT(*string++);
                 }
                 if (left) {
@@ -589,13 +605,17 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     }
                 }
                 break;
-            case 'p':
+            }
+            case 'p': {
+                void *pointer;
+                char *nil;
+
                 pointer = va_word(args, void *);
                 if (pointer != NULL) {
+                    base = 16;
                     fc = 'x';
                     alternative = 1;
                     num = (u32) pointer;
-                    base = 16;
                     isNegative = 0;
                     goto number;
                 }
@@ -605,8 +625,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                         OUT(' ');
                     }
                 }
-                for (string = "(nil)"; *string != '\0';) {
-                    OUT(*string++);
+                for (nil = "(nil)"; *nil != '\0'; nil++) {
+                    OUT(*nil);
                 }
                 if (left) {
                     while (width-- > 0) {
@@ -614,16 +634,27 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     }
                 }
                 break;
+            }
             case 'n':
                 if (isLongLong) {
-                    *va_word(args, s64 *) = done;
+                    s64 *count = va_word(args, s64 *);
+
+                    *count = done;
                 } else if (isLong) {
-                    *va_word(args, long *) = done;
+                    long *count = va_word(args, long *);
+
+                    *count = done;
                 } else if (!isShort) {
-                    *va_word(args, s32 *) = done;
+                    s32 *count = va_word(args, s32 *);
+
+                    *count = done;
                 } else {
-                    *va_word(args, s16 *) = done;
+                    s16 *count = va_word(args, s16 *);
+
+                    *count = done;
                 }
+                break;
+            default:
                 break;
         }
         if (gPrintMarkNumbers) {
@@ -657,6 +688,7 @@ s32 printText(const char *format, ...) {
 
     va_start(args, format);
     if (gPrintCursor - gPrintBuffer > BUFFER_FULL) {
+        testPrint("*** diPrintf Error *** ---> Out of string space. (Print less text!)\n");
         return -1;
     }
     printMarkNumbers(TRUE);
@@ -777,7 +809,7 @@ void printSetPosition(u16 x, u16 y) {
     gPrintCursor++;
 }
 
-/* @draft 0x800B63F4 us printTextWidth
+/* @implements 0x800B63F4 us printTextWidth
    WHAT IT DOES: how wide formatted text would be
    HOW: adds up the characters' widths; new lines are not looked at. The marks round numbers are
    taken for characters of the last font
@@ -788,7 +820,7 @@ s32 printTextWidth(const char *format, ...) {
     va_list args;
     s32 width;
     char text[256];
-    s32 c;
+    s32 start;
 
     va_start(args, format);
     width = 0;
@@ -796,24 +828,27 @@ s32 printTextWidth(const char *format, ...) {
     printFormatList(text, format, args);
     printMarkNumbers(FALSE);
     for (s = text; *s != '\0'; s++) {
-        c = *s;
-        if (c != '\n') {
-            if (c == ' ') {
+        switch (*s) {
+            case '\n':
+                break;
+            case ' ':
                 width += SPACE_WIDTH;
-            } else {
-                if (c < 64) {
+                break;
+            default:
+                if (*s < 64) {
                     gPrintFontLoaded = 0;
                     *s -= 33;
-                } else if (c < 96) {
+                } else if (*s < 96) {
                     gPrintFontLoaded = 1;
                     *s -= 64;
-                } else if (c < 128) {
+                } else if (*s < 128) {
                     gPrintFontLoaded = 2;
                     *s -= 96;
                 }
-                width = width + gPrintGlyphs[gPrintFontLoaded].glyph[*s].end -
-                        gPrintGlyphs[gPrintFontLoaded].glyph[*s].start + 1;
-            }
+                start = gPrintGlyphs[gPrintFontLoaded].glyph[*s].start;
+                width += gPrintGlyphs[gPrintFontLoaded].glyph[*s].end - start;
+                width++;
+                break;
         }
     }
     return width;

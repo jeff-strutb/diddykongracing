@@ -51,7 +51,7 @@ void raceTallyInit(void) {
     musicFade(128);
 }
 
-/* @draft 0x80096978 us raceTallyDraw
+/* @implements 0x80096978 us raceTallyDraw
    WHAT IT DOES: draws the portraits, how often each came first to fourth, and the menu
    HOW: the portraits come from above and the table from the right; numbers of up to three digits
         are drawn with sprite 0, each 12 to the right; the winner's portrait glows
@@ -69,7 +69,6 @@ void raceTallyDraw(s32 updateRate, f32 away) {
     s32 tens;
     f32 shown;
     GameState *state;
-    s32 slide;
 
     state = gameStateGet();
     offsetY = 0;
@@ -83,7 +82,7 @@ void raceTallyDraw(s32 updateRate, f32 away) {
     if (away > 1.0f) {
         away = 1.0f;
     }
-    shown = 1.0f - away;
+    shown = 1 - away;
     gMenuSpriteOpacity = shown * 255.0f;
     fontSelect(2);
     fontSetBackColour(0, 0, 0, 0);
@@ -105,16 +104,15 @@ void raceTallyDraw(s32 updateRate, f32 away) {
         texturesDraw(&gMenuDlist, gPortraits[state->racers[i].character], columnX - 20, 54 - (s32) (240.0f * away), value, value, value, 255);
         columnX += 64;
     }
-    slide = 320.0f * away;
-    x += slide;
+    x = (s32) (320.0f * away) + x;
     fontSelect(0);
     y = 104;
     for (value = 0; value < TALLY_PLACES; value++) {
         columnX = x;
         fontSetColour(0, 0, 0, 255, 255);
-        fontDrawAt(&gMenuDlist, x - 32, offsetY + y + 4, gPlaceNames[value], ALIGN_CENTRE);
+        fontDrawAt(&gMenuDlist, columnX - 32, offsetY + y + 4, gPlaceNames[value], ALIGN_CENTRE);
         fontSetColour(255, 255, 192, 96, 255);
-        fontDrawAt(&gMenuDlist, x - 34, offsetY + y + 2, gPlaceNames[value], ALIGN_CENTRE);
+        fontDrawAt(&gMenuDlist, columnX - 34, offsetY + y + 2, gPlaceNames[value], ALIGN_CENTRE);
         drawReset(&gMenuDlist);
         spriteSetFrameDirect(1);
         spriteSetMode(0);
@@ -127,11 +125,11 @@ void raceTallyDraw(s32 updateRate, f32 away) {
             if (count > 999) {
                 count = 999;
             }
-            gMenuSprites[0].trans.y = 120 - y;
             hundreds = count / 100;
             count -= hundreds * 100;
             tens = count / 10;
             count -= tens * 10;
+            gMenuSprites[0].trans.y = 120 - y;
             if (hundreds > 0) {
                 gMenuSprites[0].trans.x = columnX - 172;
                 gMenuSprites[0].frame = hundreds;
@@ -201,7 +199,7 @@ void raceTallyDraw(s32 updateRate, f32 away) {
     }
 }
 
-/* @draft 0x800972A8 us raceTallyLoop
+/* @implements 0x800972A8 us raceTallyLoop
    WHAT IT DOES: brings the table in after a third of a second, then runs its menu
    HOW: gMenuCounter to 60; another track goes straight to that menu
    WAITS: no
@@ -211,7 +209,6 @@ s32 raceTallyLoop(s32 updateRate) {
     s32 accept;
     s32 moved;
     s32 old;
-    char *option;
 
     back = 0;
     accept = 0;
@@ -301,11 +298,10 @@ s32 raceTallyLoop(s32 updateRate) {
             raceTallyFree();
             textWindowHide(WINDOW_MENU);
             textWindowClear(WINDOW_MENU);
-            option = gPostRaceOptions[gPakController];
-            if (option == gMenuText[TEXT_TRY_AGAIN]) {
+            if (gPostRaceOptions[gPakController] == gMenuText[TEXT_TRY_AGAIN]) {
                 return RESULT_LEVEL_AGAIN;
             }
-            if (option == gMenuText[TEXT_SELECT_TRACK]) {
+            if (gPostRaceOptions[gPakController] == gMenuText[TEXT_SELECT_TRACK]) {
                 menuChangeScene(-1, -1, 0);
                 menuOpen(MENU_TRACK_SELECT);
                 return 0;

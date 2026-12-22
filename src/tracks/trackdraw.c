@@ -37,7 +37,7 @@ extern s32 gViewportLayout;
 extern s32 gWaveBlockCount;
 
 LevelHeader *levelGetHeader(void);
-s32 levelGetType(void);
+u8 levelGetType(void);
 s32 menuIsTwoPlayerAdventure(void);
 void wavesInit(LevelModel *model, LevelHeader *header, s32 viewports);
 s32 cameraSetLayout(s32 layout);
@@ -172,7 +172,7 @@ void trackInit(s32 modelId, s32 skyId, s32 layout, s32 vehicle, s32 entrance, s3
     }
 }
 
-/* @draft 0x80024D54 us trackDraw
+/* @implements 0x80024D54 us trackDraw
    WHAT IT DOES: draws a frame of the level: sky, blocks, objects, weather and the race's display
    HOW: once for each viewport; with three players the fourth is the camera beside the track
    WAITS: no
@@ -204,13 +204,11 @@ void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateR
         wavesUpdate(tickRate);
     }
     shadowsUpdate(2, 2, updateRate);
-    i = 0;
-    do {
+    for (i = 0; i < 7; i++) {
         if ((s32) gTrackHeader->colourCycles[i] != -1) {
             colourCycleUpdate(gTrackHeader->colourCycles[i], tickRate);
         }
-        i++;
-    } while (i < 7);
+    }
     if ((s32) gTrackHeader->lightCycle != -1) {
         lightCycleUpdate(gTrackHeader->lightCycle, tickRate);
     }
@@ -223,10 +221,10 @@ void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateR
         gTrackBatchFlags = 1;
     }
     if (gTrackHeader->skyDome == -1) {
-        mask = (gTrackHeader->skyTexture->width << 9) - 1;
-        gTrackHeader->skyU = (gTrackHeader->skyU + gTrackHeader->skyScrollU * tickRate) & mask;
-        mask = (gTrackHeader->skyTexture->height << 9) - 1;
-        gTrackHeader->skyV = (gTrackHeader->skyV + gTrackHeader->skyScrollV * tickRate) & mask;
+        i = (gTrackHeader->skyTexture->width << 9) - 1;
+        gTrackHeader->skyU = (gTrackHeader->skyU + gTrackHeader->skyScrollU * tickRate) & i;
+        i = (gTrackHeader->skyTexture->height << 9) - 1;
+        gTrackHeader->skyV = (gTrackHeader->skyV + gTrackHeader->skyScrollV * tickRate) & i;
         textureAnimate(gTrackHeader->skyTexture, &gSkyFrameFlags, &gSkyFrame, tickRate);
     }
     cullFront = 0;

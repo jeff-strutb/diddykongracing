@@ -38,7 +38,7 @@ extern s8 gCameraFliesOut;
 extern s8 gRacersBrake;
 extern s8 gPlayerStartBoost;
 extern s16 gCameraFlight;
-extern s8 gBattleHunters[4];
+s8 gBattleHunters[4];
 extern s8 gRacerSurfaceCount;
 extern SurfaceHeight **gRacerSurfaces;
 
@@ -145,7 +145,7 @@ void racerUpdateAsPlane(s32 updateRate, f32 updateRateF, Object *obj, Racer *rac
     }
 }
 
-/* @draft 0x8004DAB0 us racerInit
+/* @implements 0x8004DAB0 us racerInit
    WHAT IT DOES: sets up a racer's object from its place in the level's map
    HOW: angles and player from the entry, the four wheels 30 above the start; a player's camera is
         put behind it at once
@@ -156,7 +156,6 @@ void racerInit(Object *obj, RacerEntry *entry) {
     s32 player;
     s32 i;
     s32 j;
-    Vec3f *wheels;
 
     gHoverCameraRisesFast = 0;
     racer = obj->data.racer;
@@ -179,11 +178,10 @@ void racerInit(Object *obj, RacerEntry *entry) {
     racer->groundRoll = obj->trans.roll;
     racer->buoyancy = 0.5f;
     racer->cameraYaw = racer->heading;
-    wheels = (Vec3f *) &racer->wheelPlaces;
     for (j = 0; j < 4; j++) {
-        wheels[j].x = obj->trans.x;
-        wheels[j].y = obj->trans.y + 30.0f;
-        wheels[j].z = obj->trans.z;
+        ((Vec3f *) &racer->wheelPlaces)[j].x = obj->trans.x;
+        ((Vec3f *) &racer->wheelPlaces)[j].y = obj->trans.y + 30.0f;
+        ((Vec3f *) &racer->wheelPlaces)[j].z = obj->trans.z;
     }
     racer->prevX = obj->trans.x;
     racer->prevY = obj->trans.y;
@@ -235,8 +233,9 @@ void racerInit(Object *obj, RacerEntry *entry) {
     racer->aiWant = 6;
     racer->aiTime = 100;
     gRacerLastLapMusic = 0;
-    for (i = 0; i < 4; i++) {
-        gBattleHunters[i] = 0;
+    i = 0;
+    while (i < 4) {
+        gBattleHunters[i++] = 0;
     }
     racerAiLearn(0, NULL, 0);
     gCameraFliesOut = i;
@@ -244,7 +243,7 @@ void racerInit(Object *obj, RacerEntry *entry) {
     racer->lamps = 0;
 }
 
-/* @draft 0x8004DE38 us racerUpdate
+/* @implements 0x8004DE38 us racerUpdate
    WHAT IT DOES: a racer's frame: limits, timers, the pad, water, its vehicle, the checkpoints,
                  laps, sounds and the camera
    HOW: a racer without a player goes to racerUpdateComputer instead; one that has finished keeps its
@@ -263,7 +262,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
     f32 prevY;
     f32 prevZ;
     f32 across;
-    s32 pad;
+    f32 step;
     LevelHeader *level;
     Checkpoint *checkpoint;
     f32 limit;
@@ -590,7 +589,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
             if (racer->checkpointsPassed > 0 && racer->lap < 120) {
                 racer->lap++;
             }
-            if (racer->playerIndex != COMPUTER && level->laps == racer->lap + 1 && gRacerLastLapMusic == 0 && levelGetType() == 0) {
+            if (racer->playerIndex != COMPUTER && racer->lap + 1 == level->laps && gRacerLastLapMusic == 0 && levelGetType() == 0) {
                 musicScaleTempo(1.12f);
                 gRacerLastLapMusic = 1;
             }
@@ -656,12 +655,12 @@ void racerUpdate(Object *obj, s32 updateRate) {
         racer->sideSpeed = 0.0f;
     }
     if (racer->stretch <= racer->stretchWanted) {
-        limit = 0.02f;
+        step = 0.02f;
     } else {
-        limit = -0.02f;
+        step = -0.02f;
     }
-    racer->stretch += ((racer->stretchWanted - racer->stretch) * 0.125 + limit) * updateRateF;
-    if ((limit < 0.0f && racer->stretch <= racer->stretchWanted) || (limit > 0.0f && racer->stretch >= racer->stretchWanted)) {
+    racer->stretch += ((racer->stretchWanted - racer->stretch) * 0.125 + step) * updateRateF;
+    if ((step < 0.0f && racer->stretch <= racer->stretchWanted) || (step > 0.0f && racer->stretch >= racer->stretchWanted)) {
         racer->stretch = racer->stretchWanted;
         racer->stretchWanted = 1.0f;
     }

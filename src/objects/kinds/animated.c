@@ -21,7 +21,7 @@ extern u8 gCharacterShown[];            /* and whose number is shown */
 
 f32 musicBeat(void);
 void soundPointPlay(u16 soundId, f32 x, f32 y, f32 z, u8 kind, void **handle);
-void soundPointMove(void *handle, f32 x, f32 y, f32 z);
+void soundPointMove(s32 handle, f32 x, f32 y, f32 z);
 Object *objectSpawn(ObjectEntry *entry, s32 flags);
 void objectFree(Object *obj);
 void objectsSetNew(void);
@@ -49,7 +49,7 @@ s32 menuCodeBit1(void);
 void emittersUpdate(Object *obj, s32 updateRate);
 void guMtxXFMF(MtxF mtx, f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ);
 
-/* @draft 0x80037A18 us animationInit
+/* @implements 0x80037A18 us animationInit
    WHAT IT DOES: sets one step of an animation up and makes the object it moves
    HOW: fills in what the entry leaves open (channel, place in the order, cutscene) in the entry
    itself; the first step of the cutscene that runs makes the object. An object that no longer
@@ -113,7 +113,7 @@ void animationInit(Object *obj, AnimationEntry *entry, s32 again) {
     if (obj->data.obj != NULL) {
         animated = obj->data.obj;
         actorSetUp(obj, animated);
-        if (entry->order != 0 || entry->objectId != animated->objectId) {
+        if (entry->order != 0 || animated->objectId != entry->objectId) {
             objectFree(animated);
             obj->data.obj = NULL;
         }
@@ -322,7 +322,7 @@ void solidPlainNoisyInit(Object *obj, ObjectEntry *entry) {
     obj->interaction->weight = 0;
 }
 
-/* @draft 0x8003827C us solidNoisyLoop
+/* @implements 0x8003827C us solidNoisyLoop
    WHAT IT DOES: moves an object of an animation and lets its sound go with it
    HOW: starts the sound the animation gives and moves it while it plays
    WAITS: no
@@ -338,7 +338,7 @@ void solidNoisyLoop(Object *obj, s32 updateRate) {
         if (data->sound == NULL) {
             soundPointPlay(data->soundId, obj->trans.x, obj->trans.y, obj->trans.z, 1, &data->sound);
         } else {
-            soundPointMove(data->sound, obj->trans.x, obj->trans.y, obj->trans.z);
+            soundPointMove((s32) data->sound, obj->trans.x, obj->trans.y, obj->trans.z);
         }
     }
     actorUpdate(obj, updateRate, obj);
@@ -352,7 +352,7 @@ void solidNoisyLoop(Object *obj, s32 updateRate) {
 void animatedNothing2(Object *obj, ObjectEntry *entry) {
 }
 
-/* @draft 0x8003833C us characterSelectLoop
+/* @implements 0x8003833C us characterSelectLoop
    WHAT IT DOES: moves a character of the selection screen
    HOW: one that players stand on dances and shows their numbers in turn, 16 frames each, on the
    batches with the first four textures; one whose player has chosen makes particles. Animations
@@ -362,7 +362,7 @@ void animatedNothing2(Object *obj, ObjectEntry *entry) {
 void characterSelectLoop(Object *obj, s32 updateRate) {
     s32 i;
     s32 character;
-    s32 found;
+    s32 found;                  /* then the player's number */
     ModelInstance *instance;
     AnimatedData *data;
     s32 count;
@@ -372,8 +372,6 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     u8 players[4];
     u8 playerCount;
     f32 beat;
-    s32 player;
-    s32 textureIndex;
 
     found = FALSE;
     actorUpdate(obj, updateRate, NULL);
@@ -412,17 +410,15 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     if (found) {
         character--;
         obj->animationId = 1;
-        playerCount = 0;
-        for (player = 0; player < 4; player++) {
-            if (menuCharacterOf(player) == character) {
-                players[playerCount] = player;
-                playerCount++;
+        for (found = 0, playerCount = 0; found < 4; found++) {
+            if (menuCharacterOf(found) == character) {
+                players[playerCount++] = found;
             }
         }
         gCharacterFrames[character] += updateRate;
         if (gCharacterFrames[character] >= 16) {
-            gCharacterShown[character]++;
             gCharacterFrames[character] &= 0xF;
+            gCharacterShown[character]++;
         }
         if (gCharacterShown[character] >= playerCount) {
             gCharacterShown[character] = 0;
@@ -436,8 +432,8 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
                 }
             }
             for (i = 0; i < model->numberOfBatches; i++) {
-                textureIndex = ((TriangleBatch *) model->batches)[i].textureIndex;
-                if (textureIndex >= 0 && textureIndex < 4) {
+                if (((TriangleBatch *) model->batches)[i].textureIndex >= 0
+                    && ((TriangleBatch *) model->batches)[i].textureIndex < 4) {
                     ((TriangleBatch *) model->batches)[i].textureIndex = players[gCharacterShown[character]];
                 }
             }
@@ -446,8 +442,8 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     }
     if (obj->animationId >= 0 && obj->animationId < model->numberOfAnimations) {
         character = ((ModelAnimation *) model->animations)[obj->animationId].frames - 1;
+        character <<= 4;
         if (data->loopMode == 1) {
-            character <<= 4;
             beat = musicBeat();
             if (beat > 0.5) {
                 beat = beat - 0.5;

@@ -160,7 +160,7 @@ void modelShade(ObjectModel *model, Object *obj, s32 view, f32 brightness) {
     }
 }
 
-/* @draft 0x8001D80C us modelLight
+/* @implements 0x8001D80C us modelLight
    WHAT IT DOES: gives an object's vertices the light of two lamps
    HOW: turns both directions into the model; the one's light goes to red, green and blue, the
    other's, with the light everywhere, to alpha
@@ -186,13 +186,10 @@ void modelLight(Object *obj, ObjectModel *model, s16 view, Object *unused, f32 b
     Vec3f vec;
     Vertex *vertices;
     Vec3s *normals;
-    s16 nx;
-    s16 ny;
-    s16 nz;
 
     if (obj->shading != NULL) {
-        normals = (Vec3s *) model->normals;
         vertices = obj->vertices;
+        normals = (Vec3s *) model->normals;
         n = 0;
         vec.x = -(obj->shading->lightX << 3);
         vec.y = -(obj->shading->lightY << 3);
@@ -224,10 +221,7 @@ void modelLight(Object *obj, ObjectModel *model, s16 view, Object *unused, f32 b
             if (((TriangleBatch *) model->batches)[i].frameFraction != BATCH_NOT_LIT) {
                 for (j = ((TriangleBatch *) model->batches)[i].vertexStart;
                      j < ((TriangleBatch *) model->batches)[i + 1].vertexStart; j++) {
-                    nx = normals[n].x;
-                    ny = normals[n].y;
-                    nz = normals[n].z;
-                    colour = (nz * lightZ + nx * lightX + ny * lightY) >> 13;
+                    colour = (normals[n].x * lightX + normals[n].y * lightY + normals[n].z * lightZ) >> 13;
                     if (colour > 0) {
                         colour = (colour * strength) >> 16;
                         if (colour > 255) {
@@ -236,9 +230,10 @@ void modelLight(Object *obj, ObjectModel *model, s16 view, Object *unused, f32 b
                     } else {
                         colour = 0;
                     }
-                    alpha = (nz * shadeZ + nx * shadeX + ny * shadeY) >> 13;
+                    alpha = (normals[n].x * shadeX + normals[n].y * shadeY + normals[n].z * shadeZ) >> 13;
                     if (alpha > 0) {
-                        alpha = ((alpha * diffuse) >> 16) + ambient;
+                        alpha *= diffuse;
+                        alpha = (alpha >> 16) + ambient;
                         if (alpha > 255) {
                             alpha = 255;
                         }
@@ -259,7 +254,7 @@ void modelLight(Object *obj, ObjectModel *model, s16 view, Object *unused, f32 b
     }
 }
 
-/* @draft 0x8001DD54 us modelMirror
+/* @implements 0x8001DD54 us modelMirror
    WHAT IT DOES: moves the picture on a model's mirroring surfaces as the model turns
    HOW: turns each vertex' normal, reckons the mirrored light from it unless the batch goes by the
    camera, and takes x and y of that as the place in the picture, for its size
@@ -303,43 +298,35 @@ void modelMirror(ObjectModel *model, s16 roll, s16 pitch, s16 yaw) {
             texture = ((LitTexture *) model->textures)[((TriangleBatch *) model->batches)[i].textureIndex].texture;
             k = 0;
             switch (texture->width) {
-                default:
-                    maskU = 511;
-                    shiftU = 7;
-                    break;
                 case 128:
-                    maskU = 4095;
-                    shiftU = 4;
+                    shiftU = 4; maskU = 4095;
                     break;
                 case 64:
-                    maskU = 2047;
-                    shiftU = 5;
+                    shiftU = 5; maskU = 2047;
                     break;
                 case 32:
-                    maskU = 1023;
-                    shiftU = 6;
+                    shiftU = 6; maskU = 1023;
+                    break;
+                default:
+                    shiftU = 7; maskU = 511;
                     break;
             }
             switch (texture->height) {
-                default:
-                    maskV = 511;
-                    shiftV = 7;
-                    break;
                 case 128:
-                    maskV = 4095;
-                    shiftV = 4;
+                    shiftV = 4; maskV = 4095;
                     break;
                 case 64:
-                    maskV = 2047;
-                    shiftV = 5;
+                    shiftV = 5; maskV = 2047;
                     break;
                 case 32:
-                    maskV = 1023;
-                    shiftV = 6;
+                    shiftV = 6; maskV = 1023;
+                    break;
+                default:
+                    shiftV = 7; maskV = 511;
                     break;
             }
             for (j = ((TriangleBatch *) model->batches)[i].vertexStart;
-                 j < ((TriangleBatch *) model->batches)[i + 1].vertexStart; j++) {
+                 j < ((TriangleBatch *) model->batches)[i + 1].vertexStart; j++, k++) {
                 gMirrorNormals[1].x = normals[n].x;
                 gMirrorNormals[1].y = normals[n].y;
                 gMirrorNormals[1].z = normals[n].z;
@@ -360,7 +347,6 @@ void modelMirror(ObjectModel *model, s16 roll, s16 pitch, s16 yaw) {
                 v = v * 4 + 0x8000;
                 gMirrorCoords[k][0] = (u >> shiftU) & maskU;
                 gMirrorCoords[k][1] = (v >> shiftV) & maskV;
-                k++;
             }
             for (j = ((TriangleBatch *) model->batches)[i].triangleStart;
                  j < ((TriangleBatch *) model->batches)[i + 1].triangleStart; j++) {

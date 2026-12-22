@@ -70,7 +70,7 @@ void frogInit(Object *obj, FrogEntry *entry) {
     }
 }
 
-/* @draft 0x800422F0 us frogUpdate
+/* @implements 0x800422F0 us frogUpdate
    WHAT IT DOES: a frog's frame: sits, hops, or is run flat and gets up again
    HOW: tries four ways for a hop that stays in its range, else hops home; who is within 40 runs
    it over, or sets Drumstick free
@@ -85,9 +85,9 @@ void frogUpdate(Object *obj, s32 updateRate) {
     f32 dy;
     f32 dz;
     f32 arc;
-    f32 heights[33];
-    Object *found[10];
     FrogState *frog;
+    f32 heights[32];
+    Object *found[10];
 
     updateRateF = updateRate;
     if (osTvType == 0) {
@@ -147,7 +147,9 @@ void frogUpdate(Object *obj, s32 updateRate) {
                     tries++;
                 } while (tries < HOP_TRIES && !isInside);
                 if (!isInside) {
-                    frog->hopAngle = mathAtan2f(frog->homeX - obj->trans.x, frog->homeZ - obj->trans.z);
+                    dx = frog->homeX - obj->trans.x;
+                    dz = frog->homeZ - obj->trans.z;
+                    frog->hopAngle = mathAtan2f(dx, dz);
                 }
                 if (frog->isDrumstick) {
                     soundPointPlay(SOUND_DRUMSTICK_HOP, obj->trans.x, obj->trans.y, obj->trans.z, 4, NULL);

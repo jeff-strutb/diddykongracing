@@ -1,6 +1,8 @@
 /* menuelements.c: draws the things a menu screen is described by, and moves them in and out. */
 #include "menucalls.h"
 
+s32 joypadNew(s32 player);
+
 /* the states of a set of elements */
 #define ELEMENTS_IN 0
 #define ELEMENTS_SHOWN 1
@@ -106,37 +108,36 @@ void menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small) {
     gMenuSpriteB = 255;
 }
 
-/* @draft 0x80081C04 us menuDrawNumber
+/* @implements 0x80081C04 us menuDrawNumber
    WHAT IT DOES: draws a number with the digit sprite
    HOW: takes the digits off by falling powers of ten, then places the sprite for each. The font is
         not used
    WAITS: no
    entry: the number, its place, y upwards, colour, NUMBER_ flags; exit: gMenuDlist */
 void menuDrawNumber(s32 number, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity, s32 font, s32 flags) {
-    s32 i;
+    s32 i;                      /* first the power of ten */
     s32 count;
-    s32 divisor;
+    s32 unused;
     s32 started;
     s32 digit;
     u8 *next;
     u8 digits[16];
 
     count = 0;
-    divisor = 1000000000;
+    i = 1000000000;
     started = FALSE;
-    next = digits;
-    while (divisor >= 10) {
-        if (number >= divisor) {
+    for (next = digits; i >= 10; i /= 10) {
+        if (number >= i) {
             count++;
-            digit = number / divisor;
+            digit = number / i;
+            number -= digit * i;
             *next++ = digit;
             started = TRUE;
-            number -= digit * divisor;
         } else if (started) {
-            *next++ = 0;
+            *next = 0;
             count++;
+            next++;
         }
-        divisor /= 10;
     }
     *next = number;
     count++;
@@ -266,7 +267,7 @@ s32 menuElementsUpdate(s32 updateRate) {
     return done;
 }
 
-/* @draft 0x800821EC us menuElementsDraw
+/* @implements 0x800821EC us menuElementsDraw
    WHAT IT DOES: draws a list of elements, each where its way in or out has brought it
    HOW: textures leave the drawing mode changed; it is set right before the next other element
    WAITS: no
@@ -276,11 +277,12 @@ void menuElementsDraw(s32 state, MenuElement *elements, f32 progress) {
     s32 drewTexture;
     s32 x;
     s32 y;
+    void *content;
 
     drewTexture = FALSE;
     if (state != ELEMENTS_DONE) {
         cameraDrawFlat(&gMenuDlist, &gMenuMtx);
-        while (elements->content.any != NULL) {
+        for (content = elements->content.any; content != NULL; content = elements->content.any) {
             if (elements->content.any != &gElementHidden) {
                 if (state == ELEMENTS_IN) {
                     x = (s32) ((elements->x - elements->fromX) * progress) + elements->fromX;

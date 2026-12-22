@@ -4,6 +4,7 @@
 #include "waves.h"
 #include "racer.h"
 
+#define SWELL_LIST_SHIFT 3              /* a column has a list of SWELL_LIST numbers */
 #define SWELL_ALONG_X 1
 #define SWELL_ALONG_Z 2
 #define SWELL_PASSES 2
@@ -32,7 +33,7 @@ Object **racersGet(s32 *count);
 Swell *swellAdd(Object *obj, f32 x, f32 z, f32 radius, s32 angle, f32 speed, f32 length, f32 height,
                      s32 flags);
 
-/* @draft 0x800BEFC4 us swellHeightAt
+/* @implements 0x800BEFC4 us swellHeightAt
    WHAT IT DOES: adds up what all swells do to one corner of the water
    HOW: only those listed for the corner's column. Each is a sine of the way from its middle, less
         towards its radius. One that runs along z still takes its side from x
@@ -49,6 +50,8 @@ f32 swellHeightAt(s32 patch, s32 column, s32 row) {
     f32 tileZ;
     f32 fall;
     s32 tiles;
+    s32 gridX;
+    s32 gridZ;
     s32 i;
     s32 angle;
     u8 *list;
@@ -59,20 +62,21 @@ f32 swellHeightAt(s32 patch, s32 column, s32 row) {
         return 0.0f;
     }
     tileX = gWaveTileX;
-    tileZ = gWaveTileZ;
     tiles = gWaves.tiles;
+    tileZ = gWaveTileZ;
     if (gWaves.halved) {
         tileX *= 0.5f;
         tileZ *= 0.5f;
         tiles *= 2;
     }
-    column += gWavePatches[patch].column * tiles;
-    list = &gSwellLists[column * SWELL_LIST];
+    gridX = gWavePatches[patch].column * tiles + column;
+    list = &gSwellLists[gridX << SWELL_LIST_SHIFT];
     if (list[0] != NO_SWELL) {
-        row += gWavePatches[patch].row * tiles;
-        x = gWaveOriginX + column * tileX;
-        z = gWaveOriginZ + row * tileZ;
-        for (i = 0; i < SWELL_LIST && list[i] != NO_SWELL; i++) {
+        gridZ = gWavePatches[patch].row * tiles + row;
+        x = gWaveOriginX + gridX * tileX;
+        z = gWaveOriginZ + gridZ * tileZ;
+        i = 0;
+        do {
             swell = &gSwells[list[i]];
             if (swell->zMin <= z && z <= swell->zMax) {
                 dx = x - swell->x;
@@ -82,13 +86,13 @@ f32 swellHeightAt(s32 patch, s32 column, s32 row) {
                     distance = sqrtf(distance);
                     angle = swell->angle;
                     if (swell->alongX) {
-                        if (dx < 0.0f) {
+                        if (dx < 0) {
                             angle -= (s32) (dx * swell->turn);
                         } else {
                             angle += (s32) (dx * swell->turn);
                         }
                     } else if (swell->alongZ) {
-                        if (dx < 0.0f) {
+                        if (dx < 0) {
                             angle -= (s32) (dz * swell->turn);
                         } else {
                             angle += (s32) (dz * swell->turn);
@@ -100,12 +104,13 @@ f32 swellHeightAt(s32 patch, s32 column, s32 row) {
                     height += swell->height * mathSinf(angle) * fall;
                 }
             }
-        }
+            i++;
+        } while (i < SWELL_LIST && list[i] != NO_SWELL);
     }
     return height;
 }
 
-/* @draft 0x800BF3E4 us swellRemove
+/* @implements 0x800BF3E4 us swellRemove
    WHAT IT DOES: takes away the swell of an object that goes
    HOW: finds its number among as many as there are, and takes it from all lists. Then it clears the
         owner with the number of the last column and not the swell's, so the place stays taken
@@ -118,8 +123,7 @@ void swellRemove(Object *obj) {
     u8 *list;
 
     if (gSwells != NULL) {
-        found = 0;
-        for (i = 0; i < gSwellCount && !found; i++) {
+        for (i = 0, found = 0; i < gSwellCount && !found; i++) {
             if (gSwellOwners[i] == obj) {
                 found = -1;
             }
@@ -127,8 +131,7 @@ void swellRemove(Object *obj) {
         if (found) {
             i--;
             for (found = 0; found < gSwellColumns; found++) {
-                list = &gSwellLists[found * SWELL_LIST];
-                for (j = 0; j < SWELL_LIST && list[j] != NO_SWELL; j++) {
+                for (j = 0, list = &gSwellLists[found << SWELL_LIST_SHIFT]; j < SWELL_LIST && list[j] != NO_SWELL; j++) {
                     if (list[j] == i) {
                         while (j < SWELL_LIST - 1) {
                             list[j] = list[j + 1];
@@ -166,7 +169,7 @@ void swellAddObject(Object *obj) {
                   entry->length, (f32) entry->height * 0.0625, flags);
 }
 
-/* @draft 0x800BF634 us swellAdd
+/* @implements 0x800BF634 us swellAdd
    WHAT IT DOES: makes a swell
    HOW: takes a free place, puts its number in the lists of all columns it reaches, and works out how
         fast it turns. When it lies outside the level the place stays taken with nothing in it
@@ -179,15 +182,14 @@ Swell *swellAdd(Object *obj, f32 x, f32 z, f32 radius, s32 angle, f32 speed, f32
     s32 column;
     s32 last;
     s32 found;
+    s32 k;
     f32 tileX;
-    f32 originX;
     u8 *list;
     Swell *swell;
 
     swell = NULL;
     if (gSwells != NULL) {
-        found = 0;
-        for (i = 0; i < SWELLS_MAX && !found; i++) {
+        for (i = 0, found = 0; i < SWELLS_MAX && !found; i++) {
             if (gSwellOwners[i] == NULL) {
                 found = -1;
             }
@@ -200,12 +202,11 @@ Swell *swellAdd(Object *obj, f32 x, f32 z, f32 radius, s32 angle, f32 speed, f32
             if (gWaves.halved) {
                 tileX *= 0.5f;
             }
-            originX = gWaveOriginX;
-            column = (x - radius - originX) / tileX;
+            column = (x - radius - gWaveOriginX) / tileX;
             if (column >= gSwellColumns) {
                 return NULL;
             }
-            last = (x + radius - originX) / tileX;
+            last = (x + radius - gWaveOriginX) / tileX;
             if (last < 0) {
                 return NULL;
             }
@@ -215,8 +216,8 @@ Swell *swellAdd(Object *obj, f32 x, f32 z, f32 radius, s32 angle, f32 speed, f32
             if (last >= gSwellColumns) {
                 last = gSwellColumns - 1;
             }
-            for (; column <= last; column++) {
-                list = &gSwellLists[column * SWELL_LIST];
+            for (k = column; k <= last; k++) {
+                list = &gSwellLists[k << SWELL_LIST_SHIFT];
                 if (list[SWELL_LIST - 1] == NO_SWELL) {
                     j = 0;
                     while (list[j] != NO_SWELL) {
@@ -250,7 +251,7 @@ Swell *swellAdd(Object *obj, f32 x, f32 z, f32 radius, s32 angle, f32 speed, f32
     return swell;
 }
 
-/* @draft 0x800BF9F8 us swellMove
+/* @implements 0x800BF9F8 us swellMove
    WHAT IT DOES: moves a swell (unreached)
    HOW: takes its number out of the lists of its columns, moves it, and puts the number in the lists
         it reaches then
@@ -265,7 +266,6 @@ void swellMove(Swell *swell, f32 dx, f32 dz) {
     s32 j;
     s32 index;
     f32 tileX;
-    f32 originX;
     u8 *list;
 
     if (swell != NULL) {
@@ -273,18 +273,16 @@ void swellMove(Swell *swell, f32 dx, f32 dz) {
         if (gWaves.halved) {
             tileX *= 0.5f;
         }
-        index = swell->index;
-        for (pass = 0; pass < SWELL_PASSES; pass++) {
+        for (pass = 0, index = swell->index; pass < SWELL_PASSES; pass++) {
             inside = 1;
-            originX = gWaveOriginX;
-            first = (swell->x - swell->radius - originX) / tileX;
+            first = (swell->x - swell->radius - gWaveOriginX) / tileX;
             if (first >= gSwellColumns) {
                 inside = 0;
             } else if (first < 0) {
                 first = 0;
             }
             if (inside) {
-                last = (swell->x + swell->radius - originX) / tileX;
+                last = (swell->x + swell->radius - gWaveOriginX) / tileX;
                 if (last < 0) {
                     inside = 0;
                 } else if (last >= gSwellColumns) {
@@ -293,7 +291,7 @@ void swellMove(Swell *swell, f32 dx, f32 dz) {
             }
             if (inside) {
                 for (column = first; column <= last; column++) {
-                    list = &gSwellLists[column * SWELL_LIST];
+                    list = &gSwellLists[column << SWELL_LIST_SHIFT];
                     j = 0;
                     if (pass != 0) {
                         if (list[SWELL_LIST - 1] == NO_SWELL) {
@@ -355,35 +353,38 @@ void swellChange(Swell *swell, f32 radius, f32 speed, f32 length, f32 height) {
     }
 }
 
-/* @draft 0x800BFE98 us swellsUpdate
+/* @implements 0x800BFE98 us swellsUpdate
    WHAT IT DOES: turns all swells
    HOW: the angle's step is in sixteenths
    WAITS: no
    entry: frames passed; exit: nothing */
 void swellsUpdate(s32 updateRate) {
     s32 i;
+    u32 step;
 
     for (i = 0; i < SWELLS_MAX; i++) {
         if (gSwellOwners[i] != NULL) {
-            gSwells[i].angle += (gSwells[i].step * updateRate) >> 4;
+            step = gSwells[i].step * updateRate;
+            gSwells[i].angle += step >> 4;
         }
     }
 }
 
-/* @draft 0x800BFFDC us wavePowerUpdate
+/* @implements 0x800BFFDC us wavePowerUpdate
    WHAT IT DOES: an object that makes the waves higher or lower when the first player comes near
    HOW: sets the power to go to and how fast; the same object does not do it twice in a row
    WAITS: no
    entry: the object; exit: gWavePowerEnd, gWavePowerStep, gWavePowerTime */
 void wavePowerUpdate(Object *obj) {
-    s32 count;
     s32 i;
+    s32 count;
     f32 dx;
     f32 dy;
     f32 dz;
     f32 radius;
     Object **racers;
     Object *player;
+    Racer *racer;
     WavePowerEntry *entry;
 
     if (obj != gWavePowerObject) {
@@ -391,7 +392,8 @@ void wavePowerUpdate(Object *obj) {
         if (count > 0) {
             player = NULL;
             for (i = 0; i < count && player == NULL; i++) {
-                if (racers[i]->data.racer->playerIndex == 0) {
+                racer = racers[i]->data.racer;
+                if (racer->playerIndex == 0) {
                     player = racers[i];
                 }
             }

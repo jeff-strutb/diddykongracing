@@ -61,7 +61,7 @@ void guMtxXFMF(MtxF mtx, f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ);
 
 void viewDirectionUpdate(void);
 
-/* @draft 0x80030664 us fogSet
+/* @implements 0x80030664 us fogSet
    WHAT IT DOES: sets a viewport's fog at once
    HOW: near and far are put in order, far at most 1023 and near at least 5 before it
    WAITS: no
@@ -70,6 +70,7 @@ void fogSet(s32 view, s16 near, s16 far, u8 r, u8 g, u8 b) {
     s32 swap;
     Fog *fog;
 
+    fog = &gFogs[view];
     if (far < near) {
         swap = near;
         near = far;
@@ -81,7 +82,6 @@ void fogSet(s32 view, s16 near, s16 far, u8 r, u8 g, u8 b) {
     if (near >= far - FOG_GAP) {
         near = far - FOG_GAP;
     }
-    fog = &gFogs[view];
     fog->stepNear = 0;
     fog->stepFar = 0;
     fog->stepR = 0;
@@ -171,22 +171,17 @@ void fogUpdate(s32 views, s32 updateRate) {
     }
 }
 
-/* @draft 0x8003093C us fogDraw
+/* @implements 0x8003093C us fogDraw
    WHAT IT DOES: writes the commands that set the fog of a viewport
    HOW: the colour, then the factor and offset that near and far give
    WAITS: no
    entry: the viewport; exit: gTrackDL moved on by two */
 void fogDraw(s32 view) {
-    Fog *fog;
-    s32 near;
-
-    fog = &gFogs[view];
-    gDPSetFogColor(gTrackDL++, fog->r >> 16, fog->g >> 16, fog->b >> 16, 255);
-    near = fog->near >> 16;
-    gSPFogPosition(gTrackDL++, near, fog->far >> 16);
+    gDPSetFogColor(gTrackDL++, gFogs[view].r >> 16, gFogs[view].g >> 16, gFogs[view].b >> 16, 255);
+    gSPFogPosition(gTrackDL++, gFogs[view].near >> 16, gFogs[view].far >> 16);
 }
 
-/* @draft 0x80030A74 us fogChangerUpdate
+/* @implements 0x80030A74 us fogChangerUpdate
    WHAT IT DOES: an object that changes the fog of every player who comes near it
    HOW: tests the racers, or the cameras in a cutscene; the change runs over the entry's time and is
         not started again by the same object
@@ -206,9 +201,12 @@ void fogChangerUpdate(Object *obj) {
     s32 player;
     f32 x;
     f32 z;
+    f32 radius;
     FogChangerEntry *entry;
     Object **racers;
     Camera *cameras;
+    Racer *racer;
+    Object *racerObj;                   /* unused; the frame has room for it */
     Fog *fog;
 
     entry = (FogChangerEntry *) obj->entry;
@@ -223,7 +221,8 @@ void fogChangerUpdate(Object *obj) {
     for (i = 0; i < count; i++) {
         view = NO_VIEW;
         if (racers != NULL) {
-            player = racers[i]->data.racer->playerIndex;
+            racer = racers[i]->data.racer;
+            player = racer->playerIndex;
             if (player >= 0 && player < VIEWS && obj != gFogs[player].changer) {
                 x = racers[i]->trans.x;
                 z = racers[i]->trans.z;
@@ -237,7 +236,8 @@ void fogChangerUpdate(Object *obj) {
         if (view != NO_VIEW) {
             x -= obj->trans.x;
             z -= obj->trans.z;
-            if (x * x + z * z < obj->prop0.f) {
+            radius = obj->prop0.f;
+            if (x * x + z * z < radius) {
                 near = entry->near;
                 far = entry->far;
                 r = entry->r;
@@ -273,7 +273,7 @@ void fogChangerUpdate(Object *obj) {
     }
 }
 
-/* @draft 0x80030DE0 us fogChange
+/* @implements 0x80030DE0 us fogChange
    WHAT IT DOES: starts a change of a viewport's fog
    HOW: the steps are the way left through the time, which must not be 0
    WAITS: no
@@ -282,6 +282,7 @@ void fogChange(s32 view, s32 r, s32 g, s32 b, s32 near, s32 far, s32 time) {
     s32 swap;
     Fog *fog;
 
+    fog = &gFogs[view];
     if (far < near) {
         swap = near;
         near = far;
@@ -293,7 +294,6 @@ void fogChange(s32 view, s32 r, s32 g, s32 b, s32 near, s32 far, s32 time) {
     if (near >= far - FOG_GAP) {
         near = far - FOG_GAP;
     }
-    fog = &gFogs[view];
     fog->endR = r;
     fog->endG = g;
     fog->endB = b;

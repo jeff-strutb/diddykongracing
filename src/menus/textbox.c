@@ -154,7 +154,7 @@ void subtitlesSet(s32 on) {
     gSubtitlesOn = on;
 }
 
-/* @draft 0x800C2B00 us subtitlesDraw
+/* @implements 0x800C2B00 us subtitlesDraw
    WHAT IT DOES: writes the subtitles into their window
    HOW: each line twice, first the colour and then black one pixel to the right and below; a window's
    list is drawn last added first, so the black comes first
@@ -162,9 +162,9 @@ void subtitlesSet(s32 on) {
    entry: the lines and the opacity; exit: the window */
 void subtitlesDraw(void) {
     s32 i;
-    s32 align;
     s32 x;
     s32 y;
+    s32 align;
 
     textWindowClear(SUBTITLE_WINDOW);
     textWindowSetBox(SUBTITLE_WINDOW, gSubtitleX1, gSubtitleY1, gSubtitleX2, gSubtitleY2);
@@ -176,8 +176,7 @@ void subtitlesDraw(void) {
         textWindowSetFont(SUBTITLE_WINDOW, gSubtitleLines[i]->font);
         align = gSubtitleLines[i]->align;
         if (align == ALIGN_MIDDLE_X) {
-            x = gSubtitleX2 - gSubtitleX1;
-            x >>= 1;
+            x = (gSubtitleX2 - gSubtitleX1) >> 1;
         } else if (align == ALIGN_RIGHT) {
             x = gSubtitleX2 - gSubtitleX1 - 8;
         } else {
@@ -193,14 +192,14 @@ void subtitlesDraw(void) {
     textWindowShow(SUBTITLE_WINDOW);
 }
 
-/* @draft 0x800C2D6C us subtitlesNext
+/* @implements 0x800C2D6C us subtitlesNext
    WHAT IT DOES: takes the next one or two lines from the subtitle file
    HOW: a byte 10 after a line's end adds the next to it, 12 stops; characters from 128 are two bytes
    WAITS: no
    entry: gSubtitleNext; exit: the lines, their count and time; the count is 0 at the file's end */
 void subtitlesNext(void) {
     s32 stop;
-    u8 letter;
+    s32 letter;
 
     gSubtitleCount = 0;
     gSubtitleTime = 0;
@@ -225,7 +224,7 @@ void subtitlesNext(void) {
         }
         gSubtitleNext++;
         letter = *gSubtitleNext;
-        if (letter == '\n') {
+        if (*gSubtitleNext == '\n') {
             gSubtitleNext++;
         } else if (letter == '\f') {
             gSubtitleNext++;
@@ -338,7 +337,7 @@ void textboxShowLater(s32 textId, f32 seconds) {
     gTextboxDelayedText = textId;
 }
 
-/* @draft 0x800C31EC us textboxShow
+/* @implements 0x800C31EC us textboxShow
    WHAT IT DOES: loads a text and shows it, as a message or as subtitles
    HOW: the index says which it is; the other languages' texts come after the first's; a number that is
    not one goes on to the next page of the message there is
@@ -346,8 +345,10 @@ void textboxShowLater(s32 textId, f32 seconds) {
    entry: text; exit: the message or the subtitles started */
 void textboxShow(s32 textId) {
     s32 offset;
+    u32 *index;
     s32 size;
     u32 subtitle;
+    s32 end;
 
     if (gTextboxReady && textId >= 0 && textId < gTextboxCount) {
         switch (menuLanguage()) {
@@ -364,15 +365,16 @@ void textboxShow(s32 textId) {
         offset = textId & ~1;
         offset <<= 2;
         romLoadPart(FILE_TEXT_INDEX, gTextboxIndex, offset, 4 * sizeof(u32));
-        subtitle = gTextboxIndex[textId & 1] & TEXT_IS_SUBTITLE;
-        size = (gTextboxIndex[(textId & 1) + 1] & 0xFFFFFF) - (gTextboxIndex[textId & 1] & 0xFFFFFF);
+        index = gTextboxIndex;
+        subtitle = index[textId & 1] & TEXT_IS_SUBTITLE;
+        size = (index[(textId & 1) + 1] & 0xFFFFFF) - (index[textId & 1] & 0xFFFFFF);
         if (subtitle) {
-            romLoadPart(FILE_TEXTS, gSubtitleBuffers[gSubtitleBuffer], gTextboxIndex[textId & 1] ^ subtitle, size);
+            romLoadPart(FILE_TEXTS, gSubtitleBuffers[gSubtitleBuffer], index[textId & 1] ^ subtitle, size);
             gSubtitleNext = gSubtitleBuffers[gSubtitleBuffer];
             subtitlesNext();
             gSubtitleBuffer = (gSubtitleBuffer + 1) & 1;
         } else {
-            romLoadPart(FILE_TEXTS, gTextboxBuffers[gTextboxBuffer], gTextboxIndex[textId & 1] ^ subtitle, size);
+            romLoadPart(FILE_TEXTS, gTextboxBuffers[gTextboxBuffer], index[textId & 1] ^ subtitle, size);
             gTextboxText = gTextboxBuffers[gTextboxBuffer];
             gTextboxBuffer = (gTextboxBuffer + 1) & 1;
             gTextboxCommand12 = 0;
@@ -442,7 +444,7 @@ void textboxUpdate(s32 ticks) {
     }
 }
 
-/* @draft 0x800C3564 us textboxDraw
+/* @implements 0x800C3564 us textboxDraw
    WHAT IT DOES: writes the message's page into its window and goes on when a button is pressed
    HOW: runs the commands of the pages before, so that the style is right, then writes line after line up
    to the page's end
@@ -458,8 +460,8 @@ s32 textboxDraw(void) {
 
     style.font = 0;
     style.x1 = 10; style.y1 = 15; style.x2 = 180; style.y2 = 125;
-    style.r = 0; style.g = 0; style.b = 0; style.a = 0;
     style.align = 4;
+    style.r = 0; style.g = 0; style.b = 0; style.a = 0;
     style.x = 5; style.y = 10; style.lineHeight = 15;
     textWindowSetBox(TEXTBOX_WINDOW, style.x1, style.y1, style.x2, style.y2);
     textWindowSetFont(TEXTBOX_WINDOW, style.font);
@@ -520,7 +522,7 @@ s32 textboxDraw(void) {
     return TRUE;
 }
 
-/* @draft 0x800C38B4 us textboxCommand
+/* @implements 0x800C38B4 us textboxCommand
    WHAT IT DOES: runs a message's commands up to the next text
    HOW: each is a byte with its values after it; on PAL a window's top is moved down in proportion and
    its bottom by as much
@@ -528,7 +530,6 @@ s32 textboxDraw(void) {
    entry: where in the message, the style; exit: where the text goes on */
 s32 textboxCommand(s32 at, TextboxStyle *style) {
     s32 down;
-    s32 y;
 
     while (IS_COMMAND(gTextboxText[at])) {
         switch (gTextboxText[at]) {
@@ -538,17 +539,17 @@ s32 textboxCommand(s32 at, TextboxStyle *style) {
                 textWindowSetFont(TEXTBOX_WINDOW, style->font);
                 break;
             case COMMAND_BOX:
-                style->x1 = gTextboxText[at + 1];
-                style->y1 = gTextboxText[at + 2];
+                style->x1 = gTextboxText[at + 1] & 0xFF;
+                style->y1 = gTextboxText[at + 2] & 0xFF;
                 if (osTvType == OS_TV_PAL) {
-                    y = style->y1 * 264 / 240;
-                    down = y - style->y1;
-                    style->y1 = y;
+                    down = style->y1;
+                    style->y1 = style->y1 * 264 / 240;
+                    down = style->y1 - down;
                 } else {
                     down = 0;
                 }
-                style->x2 = gTextboxText[at + 3] + 65;
-                style->y2 = gTextboxText[at + 4] + down;
+                style->x2 = (gTextboxText[at + 3] & 0xFF) + 65;
+                style->y2 = (gTextboxText[at + 4] & 0xFF) + down;
                 at += 5;
                 textWindowSetBox(TEXTBOX_WINDOW, style->x1, style->y1, style->x2, style->y2);
                 break;
@@ -582,7 +583,7 @@ s32 textboxCommand(s32 at, TextboxStyle *style) {
                 break;
             case COMMAND_TIME:
                 if (gTextboxSeconds == 0) {
-                    gTextboxSeconds = gTextboxText[at + 1];
+                    gTextboxSeconds = gTextboxText[at + 1] & 0xFF;
                     gTextboxTicks = ticksForTv(60);
                 }
                 at += 2;

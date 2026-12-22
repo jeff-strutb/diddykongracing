@@ -15,6 +15,8 @@
 #define ELEMENT_ID (gHudAssetIds[element->asset])
 #define NO_TEXTURE 255
 
+/* taken from a byte address, which is how the ROM adds it up */
+
 /* @draft 0x800A8474 us hudDrawAll
    WHAT IT DOES: gives back pictures not used for long, draws what stands over all views in the
                  challenges, and then the map with a mark for each racer
@@ -83,9 +85,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
 
             fourth = NULL;
             for (j = 0; j < count; j++) {
-                racer = racers[j]->data.racer;
-                if (racer->playerIndex == -1) {
-                    fourth = racer;
+                if (racers[j]->data.racer->playerIndex == -1) {
+                    fourth = racers[j]->data.racer;
                 }
             }
             if (fourth != NULL) {
@@ -131,9 +132,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
 
             fourth = NULL;
             for (j = 0; j < count; j++) {
-                racer = racers[j]->data.racer;
-                if (racer->playerIndex == -1) {
-                    fourth = racer;
+                if (racers[j]->data.racer->playerIndex == -1) {
+                    fourth = racers[j]->data.racer;
                 }
             }
             if (fourth != NULL) {
@@ -220,7 +220,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
             bananaY = gHud[HUD_CHALLENGE_BANANA].y;
             others = racersGet(&number);
             for (j = 0; j < number; j++) {
-                hudDrawChallengeBananas(others[j]->data.racer);
+                racer = others[j]->data.racer;
+                hudDrawChallengeBananas(racer);
                 if (osTvType == 0) {
                     gHud[HUD_PORTRAIT].y += PAL_STEP;
                     gHud[HUD_CHALLENGE_BANANA].y += PAL_STEP;
@@ -239,9 +240,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
 
             fourth = NULL;
             for (j = 0; j < count; j++) {
-                racer = racers[j]->data.racer;
-                if (racer->playerIndex == -1) {
-                    fourth = racer;
+                if (racers[j]->data.racer->playerIndex == -1) {
+                    fourth = racers[j]->data.racer;
                 }
             }
             if (fourth != NULL) {
@@ -297,14 +297,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
     if (cameraInCutscene()) {
         return;
     }
-    if (allFinished) {
+    if (allFinished || gHudShowsMap[gHudLayout] != 1) {
         return;
-    }
-    switch (gHudShowsMap[gHudLayout]) {
-        case 1:
-            break;
-        default:
-            return;
     }
     drawReset(&gHudDlist);
     cameraDrawFlat(&gHudDlist, &gHudMtx);
@@ -409,13 +403,18 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
         }
     }
     for (i = count - 1; i >= 0; i--) {
+        s32 red;
+        s32 green;
+        s32 blue;
+        s32 shade;
+
         racer = racers[i]->data.racer;
         if (racer != NULL) {
             hudPlaceMapMark(racers[i]->trans.x, racers[i]->trans.z, sine, cosine, ratio);
             if (racer->playerIndex != -1) {
                 gHud[HUD_MAP_MARK].y -= 1.0f;
                 gHud[HUD_MAP_MARK].asset = ASSET_MAP_ARROW;
-                gHud[HUD_MAP_MARK].roll = racers[i]->trans.yaw - ANGLE(level->minimapAngle);
+                gHud[HUD_MAP_MARK].roll = racers[i]->trans.yaw - (u16) ANGLE(level->minimapAngle);
                 if (menuActiveCodes() & FLAG_FLIPPED) {
                     gHud[HUD_MAP_MARK].roll = 0xFFFF - gHud[HUD_MAP_MARK].roll;
                 }
@@ -491,7 +490,7 @@ void hudPlaceMapMark(f32 x, f32 z, f32 sine, f32 cosine, f32 ratio) {
     }
 }
 
-/* @draft 0x800AA600 us hudDrawElement
+/* @implements 0x800AA600 us hudDrawElement
    WHAT IT DOES: draws one element, loading its picture first when it is not there
    HOW: by the kind of picture: a texture, a sprite, an object or a model. All but the map's marks and
         the magnet move with the start and the leaving. Textures at their own size wait in gHudTextures
@@ -517,7 +516,7 @@ void hudDrawElement(Gfx **dlist, Mtx **mtx, Vertex **vertices, HudElement *eleme
         } else if (ELEMENT_ID & HUD_IS_SPRITE) {
             gHudAssets[element->asset] = spriteLoad(ELEMENT_ID & HUD_NUMBER, 1);
         } else if (ELEMENT_ID & HUD_IS_OBJECT) {
-            entry.objectId = ELEMENT_ID;
+            entry.objectId = ELEMENT_ID & HUD_NUMBER;
             entry.size = ((ELEMENT_ID & 0x100) >> 1) | sizeof(ObjectEntry);
             entry.x = 0;
             entry.y = 0;
@@ -583,8 +582,8 @@ void hudDrawElement(Gfx **dlist, Mtx **mtx, Vertex **vertices, HudElement *eleme
                 element->y += 8.0f;
             }
         } else if (gHudStretch && osTvType == 0) {
-            Texture *texture;
             MenuTexture taller[2];
+            Texture *texture;
 
             texture = gHudAssets[element->asset];
             texture = (Texture *) ((u8 *) texture + element->frame * texture->textureSize);
@@ -665,33 +664,39 @@ void hudDrawElement(Gfx **dlist, Mtx **mtx, Vertex **vertices, HudElement *eleme
     *vertices = gHudVertices;
 }
 
-/* @draft 0x800AAFD0 us hudDrawModel
+/* @implements 0x800AAFD0 us hudDrawModel
    WHAT IT DOES: draws a model's batches
    HOW: hidden ones are left out; the next batch's starts say how much each has
    WAITS: no
    entry: the model; exit: gHudDlist is moved on */
 void hudDrawModel(ObjectModel *model) {
     s32 i;
-    s32 textured;
     s32 vertexCount;
     s32 triangleCount;
+    s32 vertexStart;
+    s32 triangleStart;
+    TriangleBatch *batch;
     Vertex *vertices;
+    s32 textured;
     Triangle *triangles;
     Texture *texture;
     u32 flags;
 
     for (i = 0; i < model->numberOfBatches; i++) {
-        textured = 1;
-        flags = BATCHES(model)[i].flags;
+        batch = &BATCHES(model)[i];
+        flags = batch->flags;
         if (!(flags & BATCH_HIDDEN)) {
-            vertexCount = BATCHES(model)[i + 1].vertexStart - BATCHES(model)[i].vertexStart;
-            triangleCount = BATCHES(model)[i + 1].triangleStart - BATCHES(model)[i].triangleStart;
-            vertices = model->vertices + BATCHES(model)[i].vertexStart;
-            triangles = model->triangles + BATCHES(model)[i].triangleStart;
-            if (BATCHES(model)[i].textureIndex == NO_TEXTURE) {
+            vertexStart = batch[0].vertexStart;
+            triangleStart = batch[0].triangleStart;
+            vertexCount = batch[1].vertexStart - vertexStart;
+            triangleCount = batch[1].triangleStart - triangleStart;
+            vertices = &model->vertices[vertexStart];
+            triangles = &model->triangles[triangleStart];
+            textured = 1;
+            if (batch->textureIndex == NO_TEXTURE) {
                 texture = NULL;
             } else {
-                texture = ((ModelTexture *) model->textures)[BATCHES(model)[i].textureIndex].texture;
+                texture = ((ModelTexture *) model->textures)[batch->textureIndex].texture;
             }
             textureSet(&gHudDlist, texture, flags & ~2);
             gSPVertices(gHudDlist++, OS_K0_TO_PHYSICAL(vertices), vertexCount);

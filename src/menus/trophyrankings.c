@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* gMenuStage */
 #define STAGE_ORDER 0                   /* the order of the round */
 #define STAGE_TURN 1                    /* the rankings come in */
@@ -27,13 +29,13 @@ extern s32 gTrophyLastRound;            /* the round just raced */
 extern s32 gTrophyToAdd[8];             /* points each racer still gets */
 extern u8 gTrophyOrder[8];              /* the racer at each place of the round */
 extern u8 gTrophyOrderHuman[8];         /* whether a player is there */
-extern u8 gTrophyRanking[8];            /* the racer at each place by points */
+u8 gTrophyRanking[8];            /* the racer at each place by points */
 extern u8 gTrophyRankingHuman[8];
 extern s8 gTrophyWinners[8];            /* the characters of the players who take the trophy, -1 */
 extern s16 gTrophyRankingsTextures[];                /* textures */
 extern s16 gTrophyRankingsSprites[];                /* sprites */
 
-/* @draft 0x80098774 us trophyRankingsSetUp
+/* @implements 0x80098774 us trophyRankingsSetUp
    WHAT IT DOES: fills the elements with the order of the round or with the rankings
    HOW: from five racers on there are two columns, the second comes from above and leaves below
    WAITS: no
@@ -47,7 +49,6 @@ void trophyRankingsSetUp(s32 rankings) {
     s32 height;
     s32 i;
     s32 j;
-    s32 row;
 
     state = gameStateGet();
     if (rankings) {
@@ -84,14 +85,14 @@ void trophyRankingsSetUp(s32 rankings) {
                 }
             }
             if (gTrophyRacers & 3) {
-                row = i;
+                j = i;
                 if (i >= 3) {
-                    row = i - 3;
+                    j = i - 3;
                 }
             } else {
-                row = i & 3;
+                j = i & 3;
             }
-            gTrophyElements[element + 2].g = 255 - (row * 64);
+            gTrophyElements[element + 2].g = 255 - (j * 64);
             if (rankings) {
                 gTrophyElements[element].content.texture = gPortraits[state->racers[gTrophyRanking[i]].character];
                 gTrophyElements[element + 2].content.number = &state->racers[gTrophyRanking[i]].points;
@@ -105,7 +106,7 @@ void trophyRankingsSetUp(s32 rankings) {
     gTrophyElements[element].content.any = NULL;
 }
 
-/* @draft 0x80098A24 us trophyRankingsInit
+/* @implements 0x80098A24 us trophyRankingsInit
    WHAT IT DOES: ends a round: goes on to the next that has a track, sorts the racers by their points
         with those of the round and shows the order of the round
    HOW: a bubble sort; the points are only added on the screen, so the sums are made here
@@ -201,7 +202,7 @@ void trophyRankingsInit(void) {
     menuElementsStart(gTrophyElements, 0.5f, 20.0f, 0.5f, 0, 0);
 }
 
-/* @draft 0x80098EBC us trophyRankingsDraw
+/* @implements 0x80098EBC us trophyRankingsDraw
    WHAT IT DOES: makes the players' portraits glow, and draws the elements while they stand
    HOW: not from three players on, then all are players
    WAITS: no
@@ -210,6 +211,7 @@ void trophyRankingsDraw(s32 updateRate) {
     s32 i;
     s32 glow;
     s32 shade;
+    s32 stage;
     s32 element;
 
     gMenuBlink = (gMenuBlink + updateRate) & 0x3F;
@@ -217,25 +219,24 @@ void trophyRankingsDraw(s32 updateRate) {
     if (glow >= 256) {
         glow = 511 - glow;
     }
-    element = 2;
-    for (i = 0; i < gTrophyRacers; i++) {
+    for (i = 0, element = 2; i < gTrophyRacers; i++, element += 3) {
         shade = 255;
         if (gMenuControllers < 3) {
-            if ((gMenuStage == STAGE_ORDER && gTrophyOrderHuman[i]) || (gMenuStage != STAGE_ORDER && gTrophyRankingHuman[i])) {
+            stage = gMenuStage;
+            if ((stage == STAGE_ORDER && gTrophyOrderHuman[i]) || (stage != STAGE_ORDER && gTrophyRankingHuman[i])) {
                 shade = (glow >> 1) + 128;
             }
         }
         gTrophyElements[element].r = shade;
         gTrophyElements[element].g = shade;
         gTrophyElements[element].b = shade;
-        element += 3;
     }
     if (gMenuStage == STAGE_POINTS || gMenuStage == STAGE_LEAVE) {
         menuElementsDraw(1, gTrophyElements, 1.0f);
     }
 }
 
-/* @draft 0x80098FD4 us trophyRankingsLoop
+/* @implements 0x80098FD4 us trophyRankingsLoop
    WHAT IT DOES: runs the rankings: order, points, then the next round, or after the last one the
         trophy of the best player and its cutscene
    HOW: a point goes over every ten frames, or all at once with A or START; the trophy is kept only
@@ -362,7 +363,8 @@ s32 trophyRankingsLoop(s32 updateRate) {
                             if (place < 3) {
                                 i = (state->world - 1) << 1;
                                 trophy = (3 - place) & 3;
-                                if (((state->trophies >> i) & 3) < trophy) {
+                                count = (state->trophies >> i) & 3;
+                                if (count < trophy) {
                                     state->trophies &= ~(3 << i);
                                     state->trophies |= trophy << i;
                                     saveRequestGameWrite(menuSaveSlot());

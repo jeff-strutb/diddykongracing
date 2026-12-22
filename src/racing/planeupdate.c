@@ -79,16 +79,18 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     f32 brake;
     f32 amount;
     f32 lift;
-    s32 steer;
+    s32 steer;                  /* also a counter, and an angle as it was before */
     s32 value;
-    s32 old;
     BoostFlame *flame;
     Object *attached;
+    s32 topSurface;
+    f32 speed;
     s8 tooHigh;
     s8 landing;
     s8 heldR;
     MtxF mtx;
     s8 bumped;
+    s32 unusedB;                /* the frame has room for this */
 
     if (racersAreMixed()) {
         updateRateF *= 1.09;
@@ -113,7 +115,8 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (i == gRacerSurfaceCount - 1) {
             i--;
         }
-        amount = obj->trans.y - gRacerSurfaces[i + 1]->y - 10.0f;
+        amount = gRacerSurfaces[i + 1]->y;
+        amount = obj->trans.y - amount - 10.0f;
         if (amount > 100.0f) {
             racer->slideSide = 0;
         }
@@ -136,11 +139,12 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             if (part < 8.0 || gRacerStickY < -10) {
                 racer->slideSide = 0;
             }
-            part -= 8.0f;
+            part -= 8;
             if (part > 4.0) {
                 part = 4.0f;
             }
-            obj->trans.y += (38.0f - amount) * updateRateF * (part / 4) / 8;
+            part /= 4;
+            obj->trans.y += (38.0f - amount) * updateRateF * part / 8;
             if (gRacerStickY > 0) {
                 gRacerStickY >>= 1;
             }
@@ -157,7 +161,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     if (racer->airState != TRICK_NONE) {
         amount = 4.0f;
     } else {
-        amount = 8.0f;
+        amount = 8;
     }
     angle = gRacerStickX - racer->steering;
     value = angle * updateRateF / amount;
@@ -214,14 +218,13 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (racer->forwardSpeed < -2.0 && racer->wheelsDown >= 2) {
             rumbleStart(racer->playerIndex, 3);
         }
-        brake = racer->brake;
     } else {
         racer->brake -= updateRateF * 0.016;
         if (racer->brake < 0.0f) {
             racer->brake = 0.0f;
         }
-        brake = racer->brake;
     }
+    brake = racer->brake;
 
     /* The plane's own directions */
     gRacerTransform.yaw = obj->trans.yaw;
@@ -238,12 +241,14 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     if (racer->holder == NULL) {
         planeUpdateLean(updateRate, obj, racer);
     }
-    if (racer->playerIndex == -1 && gRacerPlayer != -1) {
+    angle = racer->playerIndex;
+    if (angle == -1 && gRacerPlayer != -1) {
         gRacerHandling = 1.4f;
     }
 
     /* How much it sinks: less the faster it flies, more above the level's ceiling */
-    part = sqrtf(obj->velX * obj->velX + obj->velZ * obj->velZ + obj->velY * obj->velY);
+    lift = obj->velX * obj->velX + obj->velZ * obj->velZ + obj->velY * obj->velY;
+    part = sqrtf(lift);
     amount = part - 2.0;
     lift = amount;
     if (racer->vehicle >= 5) {
@@ -270,24 +275,23 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 
     /* How well it accelerates at this speed: a table with one value for each unit */
-    amount = racer->forwardSpeed;
-    accel = amount;
-    if (amount < 0.0f) {
+    accel = racer->forwardSpeed;
+    if (accel < 0) {
         accel = -accel;
     }
-    part = amount;
-    if (amount < 0.0f) {
-        part = -amount;
+    speed = racer->forwardSpeed;
+    if (speed < 0.0f) {
+        speed = -speed;
     }
-    if (part + 4.0f < accel) {
-        accel = part + 3.0f;
+    if (speed + 4.0f < accel) {
+        accel = speed + 3.0f;
     }
     if (accel > 12.0f) {
         accel = 12.0f;
     }
-    value = accel;
-    part = accel - value;
-    accel = gRacerStats[value] * (1.0 - part) + gRacerStats[value + 1] * part;
+    i = accel;
+    part = accel - i;
+    accel = gRacerStats[i + 1] * part + gRacerStats[i] * (1.0 - part);
     dragSide = 0.01f;
     dragUp = 0.02f;
     dragBack = 0.004f;
@@ -296,23 +300,22 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     if (racer->wheelsDown != 0) {
         dragSide = 0.02f;
         dragUp = 0.01f;
-        angle = 0;
-        for (i = 0; i < 4; i++) {
-            value = (&racer->wheelSurfaces)[i];
-            if (value != NO_SURFACE && angle < value) {
-                angle = value;
+        topSurface = 0;
+        for (steer = 0; steer < 4; steer++) {
+            if ((&racer->wheelSurfaces)[steer] != NO_SURFACE && topSurface < (&racer->wheelSurfaces)[steer]) {
+                topSurface = (&racer->wheelSurfaces)[steer];
             }
         }
-        if (angle == SURFACE_SLOW) {
+        if (topSurface == SURFACE_SLOW) {
             racer->magnetTime = 0;
         }
-        if (racer->playerIndex == 0 && angle == SURFACE_TALK && (gRacerButtonsPressed & BUTTON_Z)) {
+        if (racer->playerIndex == 0 && topSurface == SURFACE_TALK && (gRacerButtonsPressed & BUTTON_Z)) {
             gRacerTalkState = 2;
         }
         if ((gRacerButtons & BUTTON_B) && gRacerStickY >= -40 && racer->forwardSpeed >= -0.5) {
             dragBack *= 8.0f;
         }
-        if (racer->boostTime == 0 && angle == SURFACE_BOOST) {
+        if (racer->boostTime == 0 && topSurface == SURFACE_BOOST) {
             racer->boostTime = ticksForTv(45);
             racer->boostKind = 2;
             if (racer->aNotHeld != 0) {
@@ -343,24 +346,25 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         steer = 0;
     }
     if (racer->vehicle == VEHICLE_10) {
-        lift = 0.0f;
+        lift = 0;
         steer = 0;
     }
     racerEaseAngles(racer, updateRate, 0, steer, 0);
     if (racer->boxEffect == 0) {
-        obj->particleFlags |= 0x100;
         lift = 5.5f;
+        obj->particleFlags |= 0x100;
     }
     if (racer->boxEffect == 1) {
         lift = 2.0f;
     }
     if (racer->waterDepth != 0.0) {
         gRacerStickY = -60;
+        lift = -1.0f;
         amount = racer->waterDepth - 20.0f;
         if (amount < 0.0) {
-            amount = 0.0f;
+            amount = 0;
         }
-        lift = -1.0f - amount / 10.0f;
+        lift -= amount / 10.0f;
         if (lift < -4.0) {
             lift = -4.0f;
         }
@@ -372,7 +376,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (obj->animationId < 3) {
             lift = 4.0f;
         } else {
-            lift = 0.0f;
+            lift = 0;
         }
     }
     lift *= gRacerGravity;
@@ -407,18 +411,19 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
 
     if (racer->spins != 0) {
         /* Hit: it tumbles nose down, and rolls over the ground */
-        old = racer->drawPitch;
+        i = racer->drawPitch;
         if (racer->tumbling == 0) {
             racer->tumbling = 1;
         }
         if (racer->wheelsDown != 0 || racer->tumbling == 2) {
             racer->tumbling = 2;
-            value = updateRate << 11;
-            racer->drawPitch -= value;
-            if (value + racer->drawRoll > 0 && racer->drawRoll <= 0) {
+            angle = updateRate << 11;
+            racer->drawPitch -= angle;
+            steer = racer->drawRoll;
+            if (angle + steer > 0 && steer <= 0) {
                 racer->drawRoll = 0;
             } else {
-                racer->drawRoll += value;
+                racer->drawRoll += angle;
             }
             if (racer->forwardSpeed > -2.0 && racer->wheelsDown >= 3) {
                 racer->spins = 0;
@@ -427,8 +432,8 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             racer->drawRoll += updateRate << 11;
         }
         if (racer->wheelsDown != 0
-            && ((old > 0x6000 && racer->drawPitch <= 0x6000) || (old > -0x6000 && racer->drawPitch <= -0x6000)
-                || (old > 0 && racer->drawPitch <= 0))) {
+            && ((i > 0x6000 && racer->drawPitch <= 0x6000) || (i > -0x6000 && racer->drawPitch <= -0x6000)
+                || (i > 0 && racer->drawPitch <= 0))) {
             racerPlaySound(obj, 12);
             if (racer->playerIndex != -1) {
                 gRacerCamera->shake = 6.0f;
@@ -447,29 +452,29 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         obj->trans.pitch += angle * updateRate >> 4;
     } else if (racer->airState == TRICK_ROLL_LEFT || racer->airState == TRICK_ROLL_RIGHT) {
         /* A roll, until it is level again. trickState: it has been past the top */
-        old = racer->groundRoll;
-        racer->groundRoll += ((racer->airState * 3) << 9) * updateRate;
+        steer = racer->groundRoll;
+        racer->groundRoll += racer->airState * 1536 * updateRate;
         throttle = 1.2f;
         if (racer->airState == TRICK_ROLL_LEFT) {
-            if (old > 0) {
+            if (steer > 0) {
                 racer->trickState = 1;
             }
-            if (old < 0 && racer->groundRoll >= 0 && racer->trickState != 0) {
+            if (steer < 0 && racer->groundRoll >= 0 && racer->trickState != 0) {
                 racer->airState = TRICK_NONE;
                 racer->groundRoll = 0;
             }
         } else {
-            if (old < 0) {
+            if (steer < 0) {
                 racer->trickState = 1;
             }
-            if (old > 0 && racer->groundRoll <= 0 && racer->trickState != 0) {
+            if (steer > 0 && racer->groundRoll <= 0 && racer->trickState != 0) {
                 racer->airState = TRICK_NONE;
                 racer->groundRoll = 0;
             }
         }
     } else if (racer->airState == TRICK_LOOP || racer->airState == TRICK_DIVE) {
         /* A loop, up or down, with a short boost at its end; R holds it on its back for a while */
-        old = obj->trans.pitch;
+        steer = obj->trans.pitch;
         if (racer->trickRest == 0) {
             obj->trans.pitch += racer->airState * 384 * updateRate;
         }
@@ -486,10 +491,10 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         obj->velY = racer->forwardSpeed * racer->backY;
         obj->velZ = racer->forwardSpeed * racer->backZ;
         if (racer->airState == TRICK_LOOP) {
-            if (old > 0) {
+            if (steer > 0) {
                 racer->trickState = 1;
             }
-            if (old < 0 && obj->trans.pitch >= 0 && racer->trickState != 0) {
+            if (steer < 0 && obj->trans.pitch >= 0 && racer->trickState != 0) {
                 racer->airState = TRICK_NONE;
                 obj->trans.pitch = 0;
                 racer->boostTime = ticksForTv(10);
@@ -498,14 +503,14 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
                     racer->boostKind |= 4;
                 }
             }
-            if (old > 0x4000 && obj->trans.pitch < -0x4000 && (gRacerButtons & BUTTON_R)) {
+            if (steer > 0x4000 && obj->trans.pitch < -0x4000 && (gRacerButtons & BUTTON_R)) {
                 racer->trickRest = 60;
             }
         } else {
-            if (old < 0) {
+            if (steer < 0) {
                 racer->trickState = 1;
             }
-            if (old > 0 && obj->trans.pitch <= 0 && racer->trickState != 0) {
+            if (steer > 0 && obj->trans.pitch <= 0 && racer->trickState != 0) {
                 racer->airState = TRICK_NONE;
                 obj->trans.pitch = 0;
                 racer->boostTime = ticksForTv(10);
@@ -514,13 +519,13 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
                     racer->boostKind |= 4;
                 }
             }
-            if (old < -0x4000 && obj->trans.pitch > 0x4000 && (gRacerButtons & BUTTON_R)) {
+            if (steer < -0x4000 && obj->trans.pitch > 0x4000 && (gRacerButtons & BUTTON_R)) {
                 racer->trickRest = 60;
             }
         }
     } else {
         /* It flies or drives by the stick */
-        value = racer->steering;
+        i = racer->steering;
         heldR = FALSE;
         if (racer->wheelsDown != 0) {
             if (gRacerButtons & BUTTON_R) {
@@ -529,23 +534,21 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             gRacerButtons &= ~BUTTON_R;
         }
         if (racer->wheelsDown < 2) {
-            steer = value;
+            steer = i;
+            i = 0;
             if (obj->trans.pitch > 0x3000) {
-                value = obj->trans.pitch - 0x3000;
-                if (value > 0x1000) {
-                    value = 0x1000;
+                i = obj->trans.pitch - 0x3000;
+                if (i > 0x1000) {
+                    i = 0x1000;
                 }
-            } else {
-                value = 0;
-                if (obj->trans.pitch < -0x3000) {
-                    value = obj->trans.pitch + 0x3000;
-                    if (value < -0x1000) {
-                        value = -0x1000;
-                    }
-                    value = -value;
+            } else if (obj->trans.pitch < -0x3000) {
+                i = obj->trans.pitch + 0x3000;
+                if (i < -0x1000) {
+                    i = -0x1000;
                 }
+                i = -i;
             }
-            part = 1.0 - (f32) value / 4096;
+            part = 1.0 - (f32) i / 4096;
             steer = steer * part;
             if (gRacerButtons & BUTTON_R) {
                 obj->particleFlags |= 0xC0;
@@ -560,21 +563,22 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
                         steer <<= 1;
                     }
                     steer *= gRacerHandling;
-                    racer->heading -= steer * updateRate;
+                    racer->heading -= (steer * updateRate) & 0xFFFF;
                 } else {
                     steer = gRacerStickX << 2;
-                    racer->heading -= steer * updateRate;
+                    racer->heading -= (steer * updateRate) & 0xFFFF;
                 }
             }
         } else {
             angle = -(racer->groundRoll & 0xFFFF);
             WRAP_ANGLE(angle);
             racer->groundRoll += angle * updateRate >> 4;
-            steer = value << 2;
             if (gRacerButtons & BUTTON_R) {
-                steer = value * 6;
+                steer = i * 6;
+            } else {
+                steer = i << 2;
             }
-            racer->heading -= steer * updateRate;
+            racer->heading -= (steer * updateRate) & 0xFFFF;
         }
         if (!(gRacerButtons & BUTTON_R) || racer->wheelsDown == 0 || racer->airZipperHit != 0) {
             lift = racer->forwardSpeed * steer * 0.00015;
@@ -586,21 +590,23 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (gRacerPlayer != -1 && racer->finished == 0) {
             steer = racer->steeringY;
         }
-        part = -racer->forwardSpeed;
-        if (part < 4.0) {
-            part = 4.0f;
+        amount = -racer->forwardSpeed;
+        if (amount < 4.0) {
+            amount = 4.0f;
         }
-        if (part > 14.0) {
-            part = 14.0f;
+        if (amount > 14.0) {
+            amount = 14.0f;
         }
-        part /= 7.0;
-        steer *= part;
+        amount /= 7.0;
+        steer *= amount;
         if (!(gRacerButtons & BUTTON_R)) {
+            steer >>= 1;
             obj->trans.pitch -= obj->trans.pitch * updateRate >> 4;
-            obj->trans.pitch -= (steer >> 1) * 19 * updateRate >> 1;
+            obj->trans.pitch -= steer * 19 * updateRate >> 1;
         } else {
+            steer >>= 1;
             obj->trans.pitch -= obj->trans.pitch * updateRate >> 4;
-            obj->trans.pitch -= (steer >> 1) * 30 * updateRate >> 1;
+            obj->trans.pitch -= steer * 30 * updateRate >> 1;
         }
         if (racer->trickWanted != 0) {
             racer->trickWanted = 0;
@@ -626,7 +632,8 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     if (gRacerPlayer != -1 && racer->forwardSpeed < -4.0f && (obj->particleFlags & 0xC0) != 0xC0) {
         obj->particleFlags |= 0xC;
     }
-    accel = accel * racerStartBoost(obj, racer) * 1.8;
+    accel *= racerStartBoost(obj, racer);
+    accel *= 1.8;
     if (racer->boostTime > 0) {
         if (gRacerCountdown == 0) {
             racer->throttle = 1.0f;
@@ -641,38 +648,36 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         if (racer->wheelsDown == 0 && throttle < 0.4 && racer->vehicle != VEHICLE_10) {
             throttle = 0.4f;
         }
-        part = throttle * accel;
-        obj->velX -= racer->backX * part;
-        obj->velY -= racer->backY * part;
-        obj->velZ -= racer->backZ * part;
+        throttle *= accel;
+        obj->velX -= racer->backX * throttle;
+        obj->velY -= racer->backY * throttle;
+        obj->velZ -= racer->backZ * throttle;
         if (racer->wheelsDown >= 3 || racer->forwardSpeed < 1.0 || racer->vehicle == VEHICLE_10) {
             if (racer->wheelsDown == 0) {
                 brake /= 2;
             }
-            part = brake * (accel / 2);
-            obj->velX += racer->backX * part;
-            obj->velY += racer->backY * part;
-            obj->velZ += racer->backZ * part;
+            brake *= accel / 2;
+            obj->velX += racer->backX * brake;
+            obj->velY += racer->backY * brake;
+            obj->velZ += racer->backZ * brake;
         }
-        amount = racer->forwardSpeed;
-        across = amount * amount;
-        if (amount < 0.0f) {
+        across = racer->forwardSpeed * racer->forwardSpeed;
+        if (racer->forwardSpeed < 0) {
             across = -across;
         }
         if (across < 1.0f && !(gRacerButtons & BUTTON_A)) {
-            lift = amount * dragBack * 8.0f;
+            lift = racer->forwardSpeed * dragBack * 8;
         } else {
             lift = across * dragBack;
         }
         obj->velX -= racer->backX * lift;
         obj->velY -= racer->backY * lift;
         obj->velZ -= racer->backZ * lift;
-        part = racer->sideSpeed;
-        lift = part * part * dragSide;
-        if (part < 0.0f) {
+        lift = racer->sideSpeed * racer->sideSpeed * dragSide;
+        if (racer->sideSpeed < 0.0f) {
             lift = -lift;
         }
-        lift += part * dragSide * 4.0f;
+        lift += racer->sideSpeed * dragSide * 4.0f;
         obj->velX -= racer->sideX * lift;
         obj->velY -= racer->sideY * lift;
         obj->velZ -= racer->sideZ * lift;
@@ -691,12 +696,11 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             obj->velY -= racer->upY * lift;
             obj->velZ -= racer->upZ * lift;
         }
-        amount = racer->upSpeed;
-        lift = amount * amount * dragUp;
-        if (amount < 0.0f) {
+        lift = racer->upSpeed * racer->upSpeed * dragUp;
+        if (racer->upSpeed < 0) {
             lift = -lift;
         }
-        lift += amount * dragUp * 4.0f;
+        lift += racer->upSpeed * dragUp * 4.0f;
         obj->velX -= racer->upX * lift;
         obj->velY -= racer->upY * lift;
         obj->velZ -= racer->upZ * lift;
@@ -724,12 +728,12 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             if (lift > 0.5 || lift < -0.5) {
                 lift *= 0.65;
             } else {
-                lift = 0.0f;
+                lift = 0;
             }
             if (across > 0.5 || across < -0.5) {
                 across *= 0.65;
             } else {
-                across = 0.0f;
+                across = 0;
             }
         } else {
             lift += racer->boxPushX;
@@ -790,8 +794,8 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     /* The propeller, and the two wheels, which come out near the ground */
     if (obj->attach != NULL && obj->attach->count >= 3) {
         attached = obj->attach->objects[2];
-        attached->modelIndex++;
         attached->trans.yaw = 0x4000;
+        attached->modelIndex++;
         if (attached->modelIndex == attached->header->numberOfModelIds) {
             attached->modelIndex = 0;
         }
@@ -804,7 +808,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             } else {
                 attached->trans.y = 0.0f;
             }
-            attached->trans.flags &= 0xBFFF;
+            attached->trans.flags &= ~0x4000;
             attached = obj->attach->objects[1];
             if (attached->trans.y > 0.0f) {
                 attached->trans.y -= 2.0;
@@ -831,7 +835,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     /* Flames */
     if (gRacerPlayer != -1 && racer->boostTime == 0 && gRacerViews < 2) {
         flame = (BoostFlame *) assetGet(20);
-        flame += racer->racerIndex;
+        flame = &flame[racer->racerIndex];
         steer = ((racer->boostKind & 4) >> 2) + 9;
         if (steer > 9) {
             if (flame->state > 0 || flame->strength > 0.0) {

@@ -25,7 +25,7 @@ void trophyRaceStart(void) {
     timeTrialSet(0);
 }
 
-/* @draft 0x8009826C us trophyRoundInit
+/* @implements 0x8009826C us trophyRoundInit
    WHAT IT DOES: loads the round's track to show it, with the vehicle it is driven with
    HOW: in the first round all points are cleared; a missing entry becomes level 0
    WAITS: for the ROM
@@ -39,8 +39,8 @@ void trophyRoundInit(void) {
     state = gameStateGet();
     table = assetGet(TROPHY_TABLE);
     if (gTrophyRound == 0) {
-        for (i = 0; i < MAX_RACERS; i++) {
-            state->racers[i].points = 0;
+        for (level = 0; level < MAX_RACERS; level++) {
+            state->racers[level].points = 0;
         }
     }
     do {

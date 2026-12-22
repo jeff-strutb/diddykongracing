@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+s32 joypadNew(s32 player);
+
 /* a word of the script gCreditsScript: a number of a text, or a command in the top four bits */
 #define CREDITS_COMMAND 0xF000
 #define CREDITS_RESTART 0x1000
@@ -137,7 +139,7 @@ void creditsDrawShade(s32 x, s32 y, s32 width, s32 height, s32 opacity) {
     drawReset(&gMenuDlist);
 }
 
-/* @draft 0x8009B32C us creditsLoop
+/* @implements 0x8009B32C us creditsLoop
    WHAT IT DOES: runs the credits: the script, the ring of racers and the levels behind
    HOW: gMenuCounter is 40 when the picture is dark and the ring closed, 0 when it is light; a
         command of the script that brings texts ends the frame's reading
@@ -145,22 +147,17 @@ void creditsDrawShade(s32 x, s32 y, s32 width, s32 height, s32 opacity) {
    entry: frames passed; exit: 0, to stay in the menus */
 s32 creditsLoop(s32 updateRate) {
     s32 i;
-    s32 first;
+    s32 next;
     s32 count;
     s32 y;
-    s32 radius;
-    s32 angle;
+    s32 font;
+    s32 step;
     s32 found;
     s32 done;
     s32 type;
     s8 *scenes;
     s8 *order;
     s8 isLevels;
-    s32 command;
-    s32 step;
-    s32 font;
-    s32 sine;
-    s32 cosine;
     s32 buttons;
 
     done = 0;
@@ -180,18 +177,17 @@ s32 creditsLoop(s32 updateRate) {
     if (gMenuCounter > 0) {
         gMenuChoice += updateRate << 8;
         if (gMenuCounter >= 40) {
-            radius = 0;
+            next = 0;
         } else {
-            radius = 40 - gMenuCounter;
+            next = 40 - gMenuCounter;
         }
-        angle = gMenuChoice;
-        radius = (radius * 5) + 72;
+        next = (next * 5) + 72;
+        font = gMenuChoice;
         y = (videoGetSize() >> 17) & 0x7FFF;
         for (i = 0; i < 10; i++) {
-            sine = mathSin((s16) angle);
-            cosine = mathCos((s16) angle);
-            texturesDraw(&gMenuDlist, gPortraits[i], ((sine * radius) >> 16) + 140, ((cosine * radius) >> 16) + y - 20, 255, 255, 255, 255);
-            angle += 0x1999;
+            texturesDraw(&gMenuDlist, gPortraits[i], ((mathSin((s16) font) * next) >> 16) + 140,
+                         ((mathCos((s16) font) * next) >> 16) + y - 20, 255, 255, 255, 255);
+            font += 0x1999;
         }
         drawReset(&gMenuDlist);
     }
@@ -201,9 +197,8 @@ s32 creditsLoop(s32 updateRate) {
     if (!gCreditsHold && !gCreditsTexts) {
         found = 0;
         do {
-            command = gCreditsScript[gCreditsPosition];
-            type = command & CREDITS_COMMAND;
-            isLevels = type == CREDITS_LEVELS;
+            type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
+            isLevels = (gCreditsScript[gCreditsPosition] & CREDITS_COMMAND) == CREDITS_LEVELS;
             switch (type) {
                 case CREDITS_RESTART:
                     done = 1;
@@ -212,9 +207,9 @@ s32 creditsLoop(s32 updateRate) {
                     break;
                 case CREDITS_TEXTS:
                 case CREDITS_LEVELS:
-                    gCreditsTime = command & ~CREDITS_COMMAND;
+                    gCreditsTime = gCreditsScript[gCreditsPosition] & ~CREDITS_COMMAND;
                     gCreditsPosition++;
-                    first = gCreditsPosition;
+                    i = gCreditsPosition;
                     type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
                     found = 1;
                     font = 0;
@@ -229,15 +224,15 @@ s32 creditsLoop(s32 updateRate) {
                     } else {
                         y = 120;
                     }
-                    if (gCreditsPosition - first == 1) {
+                    if (gCreditsPosition - i == 1) {
                         y -= 14;
                         font = 2;
                     } else if (isLevels) {
-                        y -= (gCreditsPosition - first) * 16;
+                        y -= (gCreditsPosition - i) * 16;
                         y += 3;
                         step = 32;
                     } else {
-                        y -= (gCreditsPosition - first) * 16;
+                        y -= (gCreditsPosition - i) * 16;
                         y += 8;
                     }
                     gCreditsElements[0].fromX = 480;
@@ -246,7 +241,7 @@ s32 creditsLoop(s32 updateRate) {
                     } else {
                         gCreditsElements[0].toX = -160;
                     }
-                    for (i = first; i < gCreditsPosition; i++) {
+                    for (next = i, count = 0; next < gCreditsPosition; next++) {
                         gCreditsElements[count].fromY = y;
                         gCreditsElements[count].y = y;
                         gCreditsElements[count].toY = y;
@@ -254,20 +249,21 @@ s32 creditsLoop(s32 updateRate) {
                             gCreditsElements[count].font = 0;
                             gCreditsElements[count].g = 0;
                             gCreditsElements[count].a = 48;
-                            gCreditsElements[count].content.text = levelGetName(order[gCreditsScript[i]]);
-                            gCreditsElements[count + 1].fromY = y + 14;
-                            gCreditsElements[count + 1].y = y + 14;
-                            gCreditsElements[count + 1].toY = y + 14;
-                            gCreditsElements[count + 1].font = 0;
-                            gCreditsElements[count + 1].content.text = gCreditsMakers[gCreditsScript[i]];
-                            count += 2;
+                            gCreditsElements[count].content.text = levelGetName(order[gCreditsScript[next]]);
+                            count++;
+                            gCreditsElements[count].fromY = y + 14;
+                            gCreditsElements[count].y = y + 14;
+                            gCreditsElements[count].toY = y + 14;
+                            gCreditsElements[count].font = 0;
+                            gCreditsElements[count].content.text = gCreditsMakers[gCreditsScript[next]];
+                            count++;
                         } else {
                             if (count & 1) {
                                 gCreditsElements[count].g = 255;
                                 gCreditsElements[count].a = 0;
                             }
                             gCreditsElements[count].font = font;
-                            gCreditsElements[count].content.text = gCreditsNames[gCreditsScript[i]];
+                            gCreditsElements[count].content.text = gCreditsNames[gCreditsScript[next]];
                             count++;
                         }
                         font = 2;
@@ -279,9 +275,9 @@ s32 creditsLoop(s32 updateRate) {
                     gCreditsTexts = menuElementsUpdate(0) == 0;
                     break;
                 case CREDITS_REPLACE:
-                    gCreditsTime = command & ~CREDITS_COMMAND;
+                    gCreditsTime = gCreditsScript[gCreditsPosition] & ~CREDITS_COMMAND;
                     gCreditsPosition++;
-                    first = gCreditsPosition;
+                    i = gCreditsPosition;
                     type = gCreditsScript[gCreditsPosition] & CREDITS_COMMAND;
                     found = 1;
                     while (type == 0) {
@@ -294,10 +290,10 @@ s32 creditsLoop(s32 updateRate) {
                     } else {
                         gCreditsElements[0].toX = -160;
                     }
-                    for (i = first; i < gCreditsPosition; i++) {
-                        gCreditsElements[i - first + 1].content.text = gCreditsNames[gCreditsScript[i]];
+                    for (next = i; next < gCreditsPosition; next++) {
+                        gCreditsElements[next - i + 1].content.text = gCreditsNames[gCreditsScript[next]];
                     }
-                    gCreditsElements[i - first + 1].content.text = NULL;
+                    gCreditsElements[next - i + 1].content.text = NULL;
                     menuElementsStart(gCreditsElements, 0.5f, gCreditsTime / 60.0f, 0.5f, 0, 0);
                     gCreditsTexts = menuElementsUpdate(0) == 0;
                     break;

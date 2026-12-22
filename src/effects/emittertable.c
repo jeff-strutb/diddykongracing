@@ -88,7 +88,7 @@ EmitterDesc *emitterDescPrevious(s32 *index) {
     return gEmitterDescs[*index];
 }
 
-/* @draft 0x800B4668 us emitterRaiseOpacity
+/* @implements 0x800B4668 us emitterRaiseOpacity
    WHAT IT DOES: makes what an emitter gives off more solid
    HOW: keeps the opacity in the emitter's timer and marks it as its own
    WAITS: no
@@ -96,16 +96,17 @@ EmitterDesc *emitterDescPrevious(s32 *index) {
 void emitterRaiseOpacity(Object *obj, s32 index, s32 step, s32 limit) {
     s32 opacity;
 
+    limit <<= 8;
     opacity = (EMITTERS(obj)[index].timer & 0xFFFF) + step;
-    if (opacity > limit << 8) {
-        EMITTERS(obj)[index].timer = limit << 8;
+    if (opacity > limit) {
+        EMITTERS(obj)[index].timer = limit;
     } else {
         EMITTERS(obj)[index].timer = opacity;
     }
     EMITTERS(obj)[index].flags |= EMITTER_OWN_OPACITY;
 }
 
-/* @draft 0x800B46BC us emitterLowerOpacity
+/* @implements 0x800B46BC us emitterLowerOpacity
    WHAT IT DOES: makes what an emitter gives off more see-through
    HOW: as emitterRaiseOpacity, downward
    WAITS: no
@@ -113,9 +114,10 @@ void emitterRaiseOpacity(Object *obj, s32 index, s32 step, s32 limit) {
 void emitterLowerOpacity(Object *obj, s32 index, s32 step, s32 limit) {
     s32 opacity;
 
+    limit <<= 8;
     opacity = (EMITTERS(obj)[index].timer & 0xFFFF) - step;
-    if (opacity < limit << 8) {
-        EMITTERS(obj)[index].timer = limit << 8;
+    if (opacity < limit) {
+        EMITTERS(obj)[index].timer = limit;
     } else {
         EMITTERS(obj)[index].timer = opacity;
     }

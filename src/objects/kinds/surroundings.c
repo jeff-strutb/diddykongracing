@@ -48,7 +48,7 @@ void texScrollInit(Object *obj, TexScrollEntry *entry, s32 again) {
     }
 }
 
-/* @draft 0x80040148 us texScrollUpdate
+/* @implements 0x80040148 us texScrollUpdate
    WHAT IT DOES: moves a texture over all the triangles of the level that have it
    HOW: adds to their corners; what goes past the texture's size comes back in
    WAITS: no
@@ -75,10 +75,12 @@ void texScrollUpdate(Object *obj, s32 updateRate) {
     texture = level->textures[scroll->texture].texture;
     width = texture->width << 8;
     height = texture->height << 8;
-    scroll->restU += u * updateRate;
+    u *= updateRate;
+    scroll->restU += u;
+    v *= updateRate;
+    scroll->restV += v;
     u = scroll->restU >> 2;
     scroll->restU &= 3;
-    scroll->restV += v * updateRate;
     v = scroll->restV >> 2;
     scroll->restV &= 3;
     blocks = level->blocks;
@@ -253,7 +255,7 @@ void weatherZoneInit(Object *obj, WeatherEntry *entry) {
     obj->prop0.f = radius;
 }
 
-/* @draft 0x80040820 us weatherZoneUpdate
+/* @implements 0x80040820 us weatherZoneUpdate
    WHAT IT DOES: changes the weather when the player of the running viewport is near
    HOW: looks him up among the racers; the last one is taken when none is he
    WAITS: no
@@ -272,13 +274,13 @@ void weatherZoneUpdate(Object *obj, s32 updateRate) {
 
     player = cameraGetActive();
     racers = racersGet(&count);
+    i = -1;
     if (count != 0) {
-        i = -1;
         do {
             i++;
-            racerObj = racers[i];
-            racer = racerObj->data.racer;
+            racer = racers[i]->data.racer;
         } while (i < count - 1 && player != racer->playerIndex);
+        racerObj = racers[i];
         dx = obj->trans.x - racerObj->trans.x;
         dz = obj->trans.z - racerObj->trans.z;
         radius = obj->prop0.f;

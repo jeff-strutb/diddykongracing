@@ -56,7 +56,7 @@ extern u16 gTransitionHold;             /* left to stay after that */
 extern u16 gTransitionDuration;
 extern s8 gTransitionCovers;
 extern Vertex *gTransitionVertices[2];
-extern Triangle *gTransitionTriangles[2];
+Triangle *gTransitionTriangles[2];
 extern s32 gTransitionBuffer;
 extern Gfx gTransitionFlatMode[];
 extern Gfx gTransitionShapeMode[];
@@ -132,7 +132,7 @@ void transitionColourBegin(Transition *transition);
 void transitionColourUpdate(s32 ticks);
 void transitionColourDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices);
 
-/* @draft 0x800C01D8 us transitionBegin
+/* @implements 0x800C01D8 us transitionBegin
    WHAT IT DOES: starts a transition in place of the one that runs
    HOW: keeps the last colour for the colour change, then lets the kind set itself up; one that
    uncovers the screen waits two frames first
@@ -149,12 +149,12 @@ s32 transitionBegin(Transition *transition) {
     gTransitionTicks = transition->duration;
     gTransitionDuration = transition->duration;
     gTransitionHold = transition->hold;
-    gTransitionCovers = (transition->type & TRANSITION_OUT) == 0;
+    gTransitionCovers = !(transition->type & TRANSITION_OUT);
     gTransitionKind = transition->type & TRANSITION_KIND;
     gTransitionReturns = transition->type & TRANSITION_RETURN;
     gTransitionDelay = 0;
     if (!gTransitionCovers) {
-        gTransitionDelay = 2;
+        gTransitionDelay += 2;
     }
     if (gTransitionTicks > 0) {
         gTransitionFixedR = gTransitionR;
@@ -312,7 +312,7 @@ void transitionFadeBegin(Transition *transition) {
     gTransitionState = STATE_ON;
 }
 
-/* @draft 0x800C0834 us transitionFadeUpdate
+/* @implements 0x800C0834 us transitionFadeUpdate
    WHAT IT DOES: moves a fade on, holds it, and turns it back when it is one that returns
    HOW: ticks left over from one part go into the next
    WAITS: no
@@ -327,14 +327,14 @@ void transitionFadeUpdate(s32 ticks) {
                 gTransitionAlpha += gTransitionAlphaStep * ticks;
                 gTransitionTicks -= ticks;
             } else {
-                done = FALSE;
-                ticks -= gTransitionTicks;
                 if (gTransitionAlphaStep < 0.0f) {
                     gTransitionAlpha = 0.0f;
                 } else {
                     gTransitionAlpha = 255.0f;
                 }
+                ticks -= gTransitionTicks;
                 gTransitionTicks = 0;
+                done = FALSE;
             }
             if (gTransitionAlpha < 0.0f) {
                 gTransitionAlpha = 0.0f;
@@ -349,9 +349,9 @@ void transitionFadeUpdate(s32 ticks) {
                 ticks -= gTransitionHold;
                 gTransitionHold = 0;
                 if (gTransitionReturns) {
-                    gTransitionAlphaStep = -gTransitionAlphaStep;
                     gTransitionReturns = FALSE;
                     gTransitionTicks = gTransitionDuration;
+                    gTransitionAlphaStep = -gTransitionAlphaStep;
                     done = FALSE;
                 }
             }
@@ -375,7 +375,7 @@ void transitionFadeDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices) {
     drawReset(dlist);
 }
 
-/* @draft 0x800C0B00 us transitionShapeBegin
+/* @implements 0x800C0B00 us transitionShapeBegin
    WHAT IT DOES: sets up a shape whose vertices move
    HOW: one piece of memory for two vertex buffers, two triangle buffers and the first places, steps and
    last places; one that uncovers goes from last to first
@@ -512,7 +512,7 @@ void transitionEndsDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices) {
     drawReset(dlist);
 }
 
-/* @draft 0x800C15D4 us transitionIrisBegin
+/* @implements 0x800C15D4 us transitionIrisBegin
    WHAT IT DOES: sets up the iris: an ellipse with a soft edge, opaque outside
    HOW: four rows of 18 vertices, two for each half: from the fixed outer ellipse to the moving one, all
    opaque, then the soft edge from there inwards to clear
@@ -521,7 +521,7 @@ void transitionEndsDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices) {
 void transitionIrisBegin(Transition *transition) {
     s32 i;
     s32 j;
-    s32 k;
+    s32 turn;
     s16 angle;
     s16 x;
     s16 y;
@@ -548,24 +548,24 @@ void transitionIrisBegin(Transition *transition) {
             gTransitionVertices[i][(j << 1) + IRIS_ROW * 3 + 1].a = 0;
         }
     }
-    for (i = 0; i < IRIS_STEPS; i++) {
-        k = i << 1;
-        angle = i * IRIS_ANGLE;
+    turn = 0;
+    for (i = 0; i < IRIS_STEPS; i++, turn += IRIS_ANGLE) {
+        angle = turn;
         x = mathSinf(angle) * width;
         y = mathCosf(angle) * height;
         for (j = 0; j < 2; j++) {
-            gTransitionVertices[j][k].x = x;
-            gTransitionVertices[j][k].y = y;
-            gTransitionVertices[j][k].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + 1].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW + 1].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW * 2].x = -x;
-            gTransitionVertices[j][k + IRIS_ROW * 2].y = y;
-            gTransitionVertices[j][k + IRIS_ROW * 2].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW * 2 + 1].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW * 3].z = SHAPE_DEPTH;
-            gTransitionVertices[j][k + IRIS_ROW * 3 + 1].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1)].x = x;
+            gTransitionVertices[j][(i << 1)].y = y;
+            gTransitionVertices[j][(i << 1)].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + 1].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW + 1].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 2].x = -x;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 2].y = y;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 2].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 2 + 1].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 3].z = SHAPE_DEPTH;
+            gTransitionVertices[j][(i << 1) + IRIS_ROW * 3 + 1].z = SHAPE_DEPTH;
         }
     }
     if (transition->type & TRANSITION_OUT) {
@@ -595,50 +595,49 @@ void transitionIrisBegin(Transition *transition) {
         }
     }
     for (i = 0; i < IRIS_STEPS - 1; i++) {
-        k = i << 1;
         for (j = 0; j < 2; j++) {
-            gTransitionTriangles[j][k].vi.s.vi0 = k;
-            gTransitionTriangles[j][k].vi.s.vi1 = k + 1;
-            gTransitionTriangles[j][k].vi.s.vi2 = k + 3;
-            gTransitionTriangles[j][k + 1].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 1].vi.s.vi1 = k + 3;
-            gTransitionTriangles[j][k + 1].vi.s.vi2 = k + 2;
-            gTransitionTriangles[j][k + 16].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 16].vi.s.vi1 = k + 1;
-            gTransitionTriangles[j][k + 16].vi.s.vi2 = k + 3;
-            gTransitionTriangles[j][k + 17].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 17].vi.s.vi1 = k + 3;
-            gTransitionTriangles[j][k + 17].vi.s.vi2 = k + 2;
-            gTransitionTriangles[j][k + 32].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 32].vi.s.vi1 = k + 1;
-            gTransitionTriangles[j][k + 32].vi.s.vi2 = k + 3;
-            gTransitionTriangles[j][k + 33].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 33].vi.s.vi1 = k + 3;
-            gTransitionTriangles[j][k + 33].vi.s.vi2 = k + 2;
-            gTransitionTriangles[j][k + 48].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 48].vi.s.vi1 = k + 1;
-            gTransitionTriangles[j][k + 48].vi.s.vi2 = k + 3;
-            gTransitionTriangles[j][k + 49].vi.s.vi0 = k;
-            gTransitionTriangles[j][k + 49].vi.s.vi1 = k + 3;
-            gTransitionTriangles[j][k + 49].vi.s.vi2 = k + 2;
+            gTransitionTriangles[j][(i << 1)].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1)].vi.s.vi1 = (i << 1) + 1;
+            gTransitionTriangles[j][(i << 1)].vi.s.vi2 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 1].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 1].vi.s.vi1 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 1].vi.s.vi2 = (i << 1) + 2;
+            gTransitionTriangles[j][(i << 1) + 16].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 16].vi.s.vi1 = (i << 1) + 1;
+            gTransitionTriangles[j][(i << 1) + 16].vi.s.vi2 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 17].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 17].vi.s.vi1 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 17].vi.s.vi2 = (i << 1) + 2;
+            gTransitionTriangles[j][(i << 1) + 32].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 32].vi.s.vi1 = (i << 1) + 1;
+            gTransitionTriangles[j][(i << 1) + 32].vi.s.vi2 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 33].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 33].vi.s.vi1 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 33].vi.s.vi2 = (i << 1) + 2;
+            gTransitionTriangles[j][(i << 1) + 48].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 48].vi.s.vi1 = (i << 1) + 1;
+            gTransitionTriangles[j][(i << 1) + 48].vi.s.vi2 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 49].vi.s.vi0 = (i << 1);
+            gTransitionTriangles[j][(i << 1) + 49].vi.s.vi1 = (i << 1) + 3;
+            gTransitionTriangles[j][(i << 1) + 49].vi.s.vi2 = (i << 1) + 2;
         }
     }
     gTransitionState = STATE_ON;
 }
 
-/* @draft 0x800C1EE8 us transitionIrisUpdate
+/* @implements 0x800C1EE8 us transitionIrisUpdate
    WHAT IT DOES: makes the ellipse larger or smaller and writes this frame's vertices
    HOW: the soft edge runs from the ellipse to one 1.2 times its size
    WAITS: no
    entry: ticks; exit: the vertices of gTransitionBuffer */
 void transitionIrisUpdate(s32 ticks) {
     s32 i;
-    s32 k;
     s32 outerX;
     s32 outerY;
     s32 innerX;
     s32 innerY;
     s16 angle;
+    s32 turn;
     f32 x;
     f32 y;
     f32 scale;
@@ -654,27 +653,26 @@ void transitionIrisUpdate(s32 ticks) {
             gIrisHeight = gIrisHeightEnd;
             gTransitionTicks = 0;
         }
-        for (i = 0; i < IRIS_STEPS; i++) {
-            k = i << 1;
-            angle = i * IRIS_ANGLE;
+        for (turn = 0, i = 0; i < IRIS_STEPS; i++, turn += IRIS_ANGLE) {
+            angle = turn;
             x = mathSinf(angle) * gIrisWidth;
             y = mathCosf(angle) * gIrisHeight;
             outerX = x * IRIS_EDGE;
             outerY = y * IRIS_EDGE;
             innerX = x;
             innerY = y;
-            gTransitionVertices[gTransitionBuffer][k + 1].x = outerX;
-            gTransitionVertices[gTransitionBuffer][k + 1].y = outerY;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 2 + 1].x = -outerX;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 2 + 1].y = outerY;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW].x = outerX;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW].y = outerY;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 3].x = -outerX;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 3].y = outerY;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW + 1].x = innerX;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW + 1].y = innerY;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 3 + 1].x = -innerX;
-            gTransitionVertices[gTransitionBuffer][k + IRIS_ROW * 3 + 1].y = innerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + 1].x = outerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + 1].y = outerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 2 + 1].x = -(s16) outerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 2 + 1].y = outerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW].x = outerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW].y = outerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 3].x = -(s16) outerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 3].y = outerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW + 1].x = innerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW + 1].y = innerY;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 3 + 1].x = -(s16) innerX;
+            gTransitionVertices[gTransitionBuffer][(i << 1) + IRIS_ROW * 3 + 1].y = innerY;
         }
     } else if (gTransitionHold != HOLD_FOREVER) {
         if (ticks < gTransitionHold) {

@@ -34,7 +34,7 @@ numbers and the calls between these files. The compiler flags are the game's usu
   on bus 0; synthSetVoiceBus moves it. The effects' memory comes from func_80070C9C, not from the
   audio heap.
 - synthNew never sets PVoice.auxBus: it relies on the audio heap being cleared.
-- 0x80065BEC and 0x80065C38 (system/boot.c) belong to this code by subject: the pan for the kind of
+- 0x80065BEC and 0x80065C38 (audio/voicestart.c) belong to this code by subject: the pan for the kind of
   output, and the start of a voice with all its parameters (an ALStartParamAlt).
 - config/us/symbols.d/synth.csv also names the audio library calls these files make, with the names of
   audio.h.

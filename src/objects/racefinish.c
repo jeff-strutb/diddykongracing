@@ -3,6 +3,7 @@
 #include "game.h"
 #include "gamestate.h"
 #include "level.h"
+#include "testprint.h"
 
 #define RACE_NORMAL 0
 #define RACE_KIND_3 3
@@ -50,7 +51,7 @@ void soundPlay(u16 soundId, void **handle);
 void soundStop(void *sound);
 void soundStopLooped(void);
 void vehicleSoundFree(Object *obj);
-void soundPointStop(s32 sound);
+void soundPointStop(void *sound);
 void objectFree(Object *obj);
 s32 actorsGetSignals(void);
 void challengeEnd(s32 kind);
@@ -101,15 +102,14 @@ void finishStart(s32 won);
    note: an unexpected word in the boot code takes the win away */
 void raceUpdatePlaces(s32 updateRate) {
     s32 i;
-    s32 k;
+    s32 place;                  /* also counts the racers at the end of a battle */
     s32 j;                      /* also the tune, a place, all buttons */
-    s32 place;
     s32 oldPlace;
+    u32 status;
     s16 players;
     s16 playersDone;
     s16 finished;
     s16 best;
-    s16 bestScore;
     Racer *racer;
     Racer *other;
     Racer *racers[4];
@@ -120,7 +120,7 @@ void raceUpdatePlaces(s32 updateRate) {
     s8 trophyWon;
     s8 tampered;
     s8 found;
-    u32 status;
+    s16 bestScore;
 
     header = levelGetHeader();
     state = gameStateGet();
@@ -215,21 +215,19 @@ void raceUpdatePlaces(s32 updateRate) {
                             state->ttAmuletPieces = i;
                         }
                     }
-                    for (k = 0; k < MAX_RACERS; k++) {
-                        state->racers[k].startPosition = -1;
-                    }
+                    for (place = 0; place < MAX_RACERS; place++) { state->racers[place].startPosition = -1; }
                     j = 62;
-                    for (k = 0; k < gRacerCount; k++) {
-                        if (racers[k]->playerIndex != -1 && racers[k]->finishPlace == 1) {
+                    for (place = 0; place < gRacerCount; place++) {
+                        if (racers[place]->playerIndex != -1 && racers[place]->finishPlace == 1) {
                             j = 61;
                         }
-                        state->racers[k].startPosition = racers[k]->finishPlace - 1;
+                        state->racers[place].startPosition = racers[place]->finishPlace - 1;
                     }
                     musicPlay(j);
                     j = 4;
-                    for (k = 0; k < MAX_RACERS; k++) {
-                        if (state->racers[k].startPosition == -1) {
-                            state->racers[k].startPosition = j;
+                    for (place = 0; place < MAX_RACERS; place++) {
+                        if (state->racers[place].startPosition == -1) {
+                            state->racers[place].startPosition = j;
                             j++;
                         }
                     }
@@ -274,11 +272,11 @@ void raceUpdatePlaces(s32 updateRate) {
                     place++;
                 } else if (racer->checkpointsPassed < other->checkpointsPassed) {
                     place++;
-                } else if (other->checkpointsPassed == racer->checkpointsPassed) {
+                } else if (racer->checkpointsPassed == other->checkpointsPassed) {
                     if (other->checkpointDistance < racer->checkpointDistance) {
                         place++;
                     }
-                    if (other->checkpointDistance == racer->checkpointDistance && i < j) {
+                    if (racer->checkpointDistance == other->checkpointDistance && i < j) {
                         place++;
                     }
                 }
@@ -292,7 +290,7 @@ void raceUpdatePlaces(s32 updateRate) {
                     if (racer->vehicle != 4) {
                         racer->placeSteadyCount++;
                     }
-                } else if (racer->place != racer->racePlace) {
+                } else if (racer->racePlace != racer->place) {
                     racer->placeChangeTime = 10;
                     racer->place = racer->racePlace;
                 }
@@ -318,8 +316,7 @@ void raceUpdatePlaces(s32 updateRate) {
         if (racer->playerIndex != -1) {
             players++;
             if (racer->finished != 0) {
-                playersDone++;
-                finished++;
+                playersDone++; finished++;
             }
         } else if (racer->finished != 0) {
             finished++;
@@ -353,6 +350,7 @@ void raceUpdatePlaces(s32 updateRate) {
             }
         }
         if (!found) {
+            testPrint("RO error %d!!\n", i);
             for (j = 0; j < gRacerCount; j++) {
                 if (gRacersByPlace[j] == NULL) {
                     gRacersByPlace[j] = gRacers[i];
@@ -409,7 +407,8 @@ void raceUpdatePlaces(s32 updateRate) {
                 i = 0;
                 do {
                     racer = gRacersByPlace[i]->data.racer;
-                    state->racers[racer->racerIndex].startPosition = i;
+                    place = racer->racerIndex;
+                    state->racers[place].startPosition = i;
                     i++;
                 } while (i < gRacerCount);
             }
@@ -500,7 +499,7 @@ void finishStart(s32 won) {
     gFinishWon = won;
 }
 
-/* @draft 0x8001A8F4 us finishUpdate
+/* @implements 0x8001A8F4 us finishUpdate
    WHAT IT DOES: runs the scene after a won race step by step
    HOW: state 0 waits, then stops all sounds and puts the winner first; 1 takes the other racers away,
    one each frame; 2 makes the winner ready and starts cutscene 10; 3 opens the screen; 4 shows the
@@ -508,13 +507,12 @@ void finishStart(s32 won) {
    WAITS: no
    entry: frames; exit: the state, the racers, the screen */
 void finishUpdate(s32 updateRate) {
-    s32 i;
+    s32 i;                      /* in the end whether A was pressed */
     Racer *racer;
     Object *obj;
     s32 winner;
     s32 oldTimer;
     s32 limit;
-    s32 pressed;
     GameState *state;
 
     gameHoldPause(1);
@@ -537,7 +535,7 @@ void finishUpdate(s32 updateRate) {
             if (racer->magnetSound != NULL) {
                 soundStop(racer->magnetSound);
             }
-            if (racer->shieldSound != 0) {
+            if (racer->shieldSound != NULL) {
                 soundPointStop(racer->shieldSound);
             }
         }
@@ -615,13 +613,13 @@ void finishUpdate(s32 updateRate) {
                 hudSetOn(1);
             }
         }
-        pressed = joypadNew(0) & BUTTON_A;
+        i = joypadNew(0) & BUTTON_A;
         state = gameStateGet();
         if (!(state->cutsceneFlags & FINISH_SEEN)) {
-            pressed = 0;
+            i = 0;
         }
-        if (actorsGetSignals() != 0 || (pressed && transitionActive() == 0)) {
-            if (pressed) {
+        if (actorsGetSignals() != 0 || (i && transitionActive() == 0)) {
+            if (i) {
                 transitionBegin(gFadeFinishSkipped);
             }
             exitStart(2);

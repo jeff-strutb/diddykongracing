@@ -1,11 +1,14 @@
 /* waves.c: moves the waves, makes the vertices of the water near a camera, and draws it. */
 #include "waves.h"
 
+
 #define PIECE_MASK 0xFF
 #define HALF_COLUMNS 9
 #define TEXEL_SYNC_TILE 7
 #define G_ZBUFFER 0x00000001
 #define G_FOG 0x00010000
+#define PLAIN_DARKEST 255               /* the plain water has one shade */
+#define PLAIN_BRIGHTEST 255
 #define FRAME_SHIFT 14                  /* a batch keeps its frame in quarters of a step */
 #define COMBINE_TWO_0 0xFC2266AC        /* the still texture shows through the moving one */
 #define COMBINE_TWO_1 0x1010923F
@@ -44,7 +47,7 @@ void wavesClearView(void) {
     }
 }
 
-/* @draft 0x800B8C04 us wavesFindView
+/* @implements 0x800B8C04 us wavesFindView
    WHAT IT DOES: finds the parts of the water around the camera, which get waves
    HOW: 3 by 3 or 5 by 5 parts; each cell in there gets the part's number, and each part a place in
         gWaveView. When patches are halved the parts are quarters, and a cell has a byte for each
@@ -65,10 +68,7 @@ void wavesFindView(s32 x, s32 y, s32 z, s32 view, s32 updateRate) {
 
     column = (x - gWaveOriginX) / gWaveBlockWidth;
     row = (z - gWaveOriginZ) / gWaveBlockDepth;
-    for (i = 0; i < WAVE_VIEW_MAX; i++) {
-        gWaveView[i].patch = -1;
-    }
-    count = 0;
+    for (i = 0; i < WAVE_VIEW_MAX; i++) { gWaveView[i].patch = -1; }
     if (gWaves.halved) {
         x = x - column * gWaveBlockWidth - gWaveOriginX;
         z = z - row * gWaveBlockDepth - gWaveOriginZ;
@@ -92,7 +92,7 @@ void wavesFindView(s32 x, s32 y, s32 z, s32 view, s32 updateRate) {
             halfZ += 32;
             row--;
         }
-        for (down = 0; down < gWaves.viewSize; down++) {
+        for (count = 0, down = 0; down < gWaves.viewSize; down++) {
             if (row >= 0 && row < gWaveRows) {
                 c = column;
                 halfX = startX;
@@ -143,7 +143,7 @@ void wavesFindView(s32 x, s32 y, s32 z, s32 view, s32 updateRate) {
     } else {
         column -= gWaves.viewSize >> 1;
         row -= gWaves.viewSize >> 1;
-        for (down = 0; down < gWaves.viewSize; down++) {
+        for (down = 0, count = 0; down < gWaves.viewSize; down++) {
             if (row >= 0 && row < gWaveRows) {
                 c = column;
                 cell = row * gWaveColumns + c;
@@ -194,7 +194,7 @@ s32 wavesAddBlock(LevelBlock *block) {
     return result;
 }
 
-/* @draft 0x800B92F4 us wavePatchShade
+/* @implements 0x800B92F4 us wavePatchShade
    WHAT IT DOES: makes the vertices of one patch's parts, shaded by height and depth
    HOW: two heights of the table and the swells, less at the edge of the view and near the shore.
         The shade grows with depth and height; its top quarter darkens the colour and its lowest
@@ -220,13 +220,11 @@ void wavePatchShade(s32 patch, s32 view) {
     Vertex *vertices;
     WavePatch *water;
 
-    perPart = (gWaves.tiles + 1) * (gWaves.tiles + 1);
-    water = &gWavePatches[patch];
     depthStep = (1.0f - gWaves.shorePower) / 255.0f;
+    water = &gWavePatches[patch];
+    perPart = (gWaves.tiles + 1) * (gWaves.tiles + 1);
     for (part = 0; gWaveView[part].patch != -1; part++) {
         if (gWaveView[part].patch == patch) {
-            vertices = gWaveVertices[gWaveBuffer + view];
-            n = 0;
             if (gWaves.halved) {
                 piece = ((gWaveCells[water->cell] >> (gWaveView[part].quarter << 3)) & PIECE_MASK) - 1;
                 tileX = (gWaveView[part].quarter & 1) * gWaves.tiles;
@@ -236,20 +234,19 @@ void wavePatchShade(s32 patch, s32 view) {
                 tileX = 0;
                 tileZ = 0;
             }
-            vertices += perPart * piece;
+            vertices = &gWaveVertices[gWaveBuffer + view][perPart * piece];
             piece = gWaveViewEdges[piece];
             gridZ = gWaveView[part].gridZ;
-            for (i = 0; i <= gWaves.tiles; i++) {
+            for (i = 0, n = 0; i <= gWaves.tiles; i++) {
                 gridX = gWaveView[part].gridX;
                 phase = gridZ * gWaves.gridSize + gridX;
                 for (j = 0; j <= gWaves.tiles; j++) {
-                    height = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+                    height = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
                     if (gSwellCount > 0) {
                         height += swellHeightAt(patch, j + tileX, i + tileZ);
                     }
                     height *= gWaveEdges[piece][n];
-                    shade = gWaveDepths[gWaveView[part].depth] * 2;
-                    gWaveView[part].depth++;
+                    shade = gWaveDepths[gWaveView[part].depth++] * 2;
                     if (shade < 255) {
                         height *= gWaves.shorePower + shade * depthStep;
                     }
@@ -295,7 +292,7 @@ void wavePatchShade(s32 patch, s32 view) {
     }
 }
 
-/* @draft 0x800B97A8 us wavePatchPlain
+/* @implements 0x800B97A8 us wavePatchPlain
    WHAT IT DOES: makes the vertices of one patch's parts for the plain water
    HOW: heights as the shaded water has them, but depth does not matter. The colour would follow the
         height, but its darkest and brightest are both white
@@ -312,33 +309,25 @@ void wavePatchPlain(s32 patch, s32 view) {
     s32 tileZ;
     s32 gridZ;
     f32 height;
-    f32 least;
-    f32 range;
+    f32 least;                          /* first the range, then the lowest height */
     f32 scale;
-    s32 darkest;
-    s32 brightest;
     s32 gridX;
+    s32 phase;
     Vertex *vertices;
     WavePatch *water;
-    s32 phase;
-    s32 grey;
 
     part = 0;
-    darkest = 255;
-    brightest = 255;
     perPart = (gWaves.tiles + 1) * (gWaves.tiles + 1);
     water = &gWavePatches[patch];
-    least = gWaveHeightMin * 2.0f;
-    range = gWaveHeightMax * 2.0f - least;
-    if (range <= 0.0f) {
-        scale = 0.0f;
+    least = gWaveHeightMax * 2.0f - gWaveHeightMin * 2.0f;
+    if (least <= 0) {
+        scale = 0;
     } else {
-        scale = 1.0f / range;
+        scale = 1.0f / least;
     }
+    least = gWaveHeightMin * 2.0f;
     while (gWaveView[part].patch != -1) {
         if (gWaveView[part].patch == patch) {
-            vertices = gWaveVertices[gWaveBuffer + view];
-            n = 0;
             if (gWaves.halved) {
                 piece = ((gWaveCells[water->cell] >> (gWaveView[part].quarter << 3)) & PIECE_MASK) - 1;
                 tileX = (gWaveView[part].quarter & 1) * gWaves.tiles;
@@ -348,14 +337,14 @@ void wavePatchPlain(s32 patch, s32 view) {
                 tileX = 0;
                 tileZ = 0;
             }
-            vertices += perPart * piece;
+            vertices = &gWaveVertices[gWaveBuffer + view][perPart * piece];
             piece = gWaveViewEdges[piece];
             gridZ = gWaveView[part].gridZ;
-            for (i = 0; i <= gWaves.tiles; i++) {
+            for (i = 0, n = 0; i <= gWaves.tiles; i++) {
                 gridX = gWaveView[part].gridX;
                 phase = gridZ * gWaves.gridSize + gridX;
                 for (j = 0; j <= gWaves.tiles; j++) {
-                    height = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+                    height = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
                     if (gSwellCount > 0) {
                         height += swellHeightAt(patch, j + tileX, i + tileZ);
                     }
@@ -364,13 +353,12 @@ void wavePatchPlain(s32 patch, s32 view) {
                     height = (height - least) * scale;
                     if (height > 1.0f) {
                         height = 1.0f;
-                    } else if (height < 0.0f) {
-                        height = 0.0f;
+                    } else if (height < 0) {
+                        height = 0;
                     }
-                    grey = (s32) ((brightest - darkest) * height) + darkest;
-                    vertices[n].r = grey;
-                    vertices[n].g = grey;
-                    vertices[n].b = grey;
+                    vertices[n].r = (s32) ((PLAIN_BRIGHTEST - PLAIN_DARKEST) * height) + PLAIN_DARKEST;
+                    vertices[n].g = (s32) ((PLAIN_BRIGHTEST - PLAIN_DARKEST) * height) + PLAIN_DARKEST;
+                    vertices[n].b = (s32) ((PLAIN_BRIGHTEST - PLAIN_DARKEST) * height) + PLAIN_DARKEST;
                     vertices[n].a = 255;
                     n++;
                     gridX++;
@@ -393,7 +381,7 @@ void wavePatchPlain(s32 patch, s32 view) {
     }
 }
 
-/* @draft 0x800B9C18 us wavesUpdate
+/* @implements 0x800B9C18 us wavesUpdate
    WHAT IT DOES: moves the waves on
    HOW: takes the other buffer; all phases step through the table of heights, the textures move and
         their places are written into the triangles, the swells turn, and the power goes to its end
@@ -409,22 +397,22 @@ void wavesUpdate(s32 updateRate) {
     s32 u;
     s32 v;
     s32 views;
-    Triangle *flat;
-    WaveTexCoord *coords;
+    s32 row;
+    s32 column;
+    s32 phase;
 
     gWaveBuffer = 1 - gWaveBuffer;
-    n = 0;
-    for (i = 0; i < gWaves.gridSize; i++) {
-        for (j = 0; j < gWaves.gridSize; j++) {
-            gWavePhases[n].a += updateRate;
-            while (gWavePhases[n].a >= gWaves.steps) {
-                gWavePhases[n].a -= gWaves.steps;
+    for (row = 0, phase = 0; row < gWaves.gridSize; row++) {
+        for (column = 0; column < gWaves.gridSize; column++) {
+            gWavePhases[phase].a += updateRate;
+            while (gWavePhases[phase].a >= gWaves.steps) {
+                gWavePhases[phase].a -= gWaves.steps;
             }
-            gWavePhases[n].b += updateRate;
-            while (gWavePhases[n].b >= gWaves.steps) {
-                gWavePhases[n].b -= gWaves.steps;
+            gWavePhases[phase].b += updateRate;
+            while (gWavePhases[phase].b >= gWaves.steps) {
+                gWavePhases[phase].b -= gWaves.steps;
             }
-            n++;
+            phase++;
         }
     }
     gWaveTextureTime += gWaveTexture->frameStep * updateRate;
@@ -437,9 +425,8 @@ void wavesUpdate(s32 updateRate) {
     }
     gWaveScrollU = (gWaveScrollU + gWaves.scrollU * updateRate) & gWaveMaskU;
     gWaveScrollV = (gWaveScrollV + gWaves.scrollV * updateRate) & gWaveMaskV;
-    n = 0;
     v = gWaveScrollV;
-    for (i = 0; i <= gWaves.tiles; i++) {
+    for (i = 0, n = 0; i <= gWaves.tiles; i++) {
         u = gWaveScrollU;
         for (j = 0; j <= gWaves.tiles; j++) {
             gWaveTexCoords[n].u = u;
@@ -454,10 +441,9 @@ void wavesUpdate(s32 updateRate) {
     } else {
         views = 2;
     }
-    n = 0;
     near = 0;
     far = gWaves.tiles + 1;
-    for (i = 0; i < gWaves.tiles; i++) {
+    for (i = 0, n = 0; i < gWaves.tiles; i++) {
         for (j = 0; j < gWaves.tiles; j++) {
             for (k = 0; k < views; k++) {
                 gWaveTriangles[gWaveBuffer + (k << 1)][n].u0 = gWaveTexCoords[near].u;
@@ -480,21 +466,18 @@ void wavesUpdate(s32 updateRate) {
         near++;
         far++;
     }
-    flat = gWaveFlatTriangles[gWaveBuffer];
-    coords = gWaveTexCoords;
-    n = (gWaves.tiles + 1) * gWaves.tiles;
-    flat[0].u0 = coords[0].u;
-    flat[0].v0 = coords[0].v;
-    flat[0].u1 = coords[n].u;
-    flat[0].v1 = coords[n].v;
-    flat[0].u2 = coords[gWaves.tiles].u;
-    flat[0].v2 = coords[gWaves.tiles].v;
-    flat[1].u0 = coords[gWaves.tiles].u;
-    flat[1].v0 = coords[gWaves.tiles].v;
-    flat[1].u1 = coords[n].u;
-    flat[1].v1 = coords[n].v;
-    flat[1].u2 = coords[n + gWaves.tiles].u;
-    flat[1].v2 = coords[n + gWaves.tiles].v;
+    gWaveFlatTriangles[gWaveBuffer * 2].u0 = gWaveTexCoords[0].u;
+    gWaveFlatTriangles[gWaveBuffer * 2].v0 = gWaveTexCoords[0].v;
+    gWaveFlatTriangles[gWaveBuffer * 2].u1 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles].u;
+    gWaveFlatTriangles[gWaveBuffer * 2].v1 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles].v;
+    gWaveFlatTriangles[gWaveBuffer * 2].u2 = gWaveTexCoords[gWaves.tiles].u;
+    gWaveFlatTriangles[gWaveBuffer * 2].v2 = gWaveTexCoords[gWaves.tiles].v;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].u0 = gWaveTexCoords[gWaves.tiles].u;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].v0 = gWaveTexCoords[gWaves.tiles].v;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].u1 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles].u;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].v1 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles].v;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].u2 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles + gWaves.tiles].u;
+    gWaveFlatTriangles[gWaveBuffer * 2 + 1].v2 = gWaveTexCoords[(gWaves.tiles + 1) * gWaves.tiles + gWaves.tiles].v;
     if (gSwellCount > 0) {
         swellsUpdate(updateRate);
     }
@@ -503,8 +486,8 @@ void wavesUpdate(s32 updateRate) {
             gWaves.power += updateRate * gWavePowerStep;
             gWavePowerTime -= updateRate;
         } else {
-            gWavePowerTime = 0;
             gWaves.power = gWavePowerEnd;
+            gWavePowerTime = 0;
         }
     }
 }
@@ -607,7 +590,7 @@ void waveTextureLoad(Texture *texture, s32 tile) {
     }
 }
 
-/* @draft 0x800BA8E4 us wavesDraw
+/* @implements 0x800BA8E4 us wavesDraw
    WHAT IT DOES: draws the water of the blocks the view sees
    HOW: sets the textures and the blending up once; each patch gets its vertices made and is drawn
         row by row. Of a halved patch the quarters far from the camera are one flat square
@@ -629,10 +612,10 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
     Texture *still;
     Texture *moving;
 
-    if (view == 1 && gWaveViewports == 2) {
-        view = 2;
-    } else {
+    if (view != 1 || gWaveViewports != 2) {
         view = 0;
+    } else {
+        view = 2;
     }
     if (gWaveVisibleCount > 0) {
         gWaveDL = *dList;
@@ -696,34 +679,34 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
                     for (j = 0; j < 2; j++) {
                         matrixPush(&gWaveDL, &gWaveMtx, &trans, 1.0f, 0.0f);
                         if (pieces & PIECE_MASK) {
+                            vertexCount = (gWaves.tiles + 1) << 1;
                             n = ((pieces & PIECE_MASK) - 1) * (gWaves.tiles + 1) * (gWaves.tiles + 1);
-                            vertexCount = (gWaves.tiles + 1) * 2;
-                            triangleCount = gWaves.tiles * 2;
+                            triangleCount = gWaves.tiles << 1;
                             for (k = 0; k < gWaves.tiles; k++) {
                                 vertices = &gWaveVertices[gWaveBuffer + view][n];
-                                triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles * 2)];
+                                triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles << 1)];
                                 gSPVertices(gWaveDL++, OS_K0_TO_PHYSICAL(vertices), vertexCount);
                                 gSPTriangles(gWaveDL++, OS_K0_TO_PHYSICAL(triangles), triangleCount, 1);
                                 n += gWaves.tiles + 1;
                             }
                         } else {
                             gSPVertices(gWaveDL++, OS_K0_TO_PHYSICAL(gWaveFlatVertices[gWaveBuffer]), 4);
-                            gSPTriangles(gWaveDL++, OS_K0_TO_PHYSICAL(gWaveFlatTriangles[gWaveBuffer]), 2, 1);
+                            gSPTriangles(gWaveDL++, OS_K0_TO_PHYSICAL(gWaveFlatTriangles + gWaveBuffer * 2), 2, 1);
                         }
                         matrixPop(&gWaveDL);
-                        trans.x += gWaveBlockSizeX * 0.5f;
                         pieces >>= 8;
+                        trans.x += gWaveBlockSizeX * 0.5f;
                     }
                     trans.z += gWaveBlockSizeZ * 0.5f;
                 }
             } else {
                 matrixPush(&gWaveDL, &gWaveMtx, &trans, 1.0f, 0.0f);
+                vertexCount = (gWaves.tiles + 1) << 1;
                 n = ((pieces & PIECE_MASK) - 1) * (gWaves.tiles + 1) * (gWaves.tiles + 1);
-                vertexCount = (gWaves.tiles + 1) * 2;
-                triangleCount = gWaves.tiles * 2;
+                triangleCount = gWaves.tiles << 1;
                 for (k = 0; k < gWaves.tiles; k++) {
                     vertices = &gWaveVertices[gWaveBuffer + view][n];
-                    triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles * 2)];
+                    triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles << 1)];
                     gSPVertices(gWaveDL++, OS_K0_TO_PHYSICAL(vertices), vertexCount);
                     gSPTriangles(gWaveDL++, OS_K0_TO_PHYSICAL(triangles), triangleCount, 1);
                     n += gWaves.tiles + 1;
@@ -767,20 +750,18 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
     s32 gridX;
     s32 gridZ;
     s32 perRow;
-    s32 phase;
+    s32 phase;                          /* the place in a table, of waves or depths */
     s32 firstDepth;
     s32 depth;
-    WavePatch *water;
 
     if (patch < 0 || patch >= gWavePatchCount) {
         patch = 0;
     }
-    water = &gWavePatches[patch];
-    y = water->y;
+    y = gWavePatches[patch].y;
     firstDepth = patch * gWaveDepthsPerPatch;
     tileZ = gWaveTileZ;
     tileX = gWaveTileX;
-    depthStep = (1.0f - gWaves.shorePower) / 127.0f;
+    depthStep = (1 - gWaves.shorePower) / 127.0f;
     if (gWaves.halved) {
         tileZ *= 0.5f;
         tileX *= 0.5f;
@@ -788,13 +769,13 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
     } else {
         perRow = gWaves.tiles + 1;
     }
-    x -= water->x;
+    x -= gWavePatches[patch].x;
     if (x < 0.0f) {
         x = 0.0f;
     } else if (x >= gWaveBlockSizeX) {
         x = gWaveBlockSizeX - 1.0f;
     }
-    z -= water->z;
+    z -= gWavePatches[patch].z;
     if (z < 0.0f) {
         z = 0.0f;
     } else if (z >= gWaveBlockSizeZ) {
@@ -804,11 +785,11 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
     row = z / tileZ;
     x -= column * tileX;
     z -= row * tileZ;
-    gridX = water->gridX + column;
+    gridX = gWavePatches[patch].gridX + column;
     while (gridX >= gWaves.gridSize) {
         gridX -= gWaves.gridSize;
     }
-    gridZ = water->gridZ + row;
+    gridZ = gWavePatches[patch].gridZ + row;
     while (gridZ >= gWaves.gridSize) {
         gridZ -= gWaves.gridSize;
     }
@@ -818,11 +799,12 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
     }
     if (nearCorner) {
         phase = gridZ * gWaves.gridSize + gridX;
-        height0 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height0 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height0 += swellHeightAt(patch, column, row);
         }
-        depth = gWaveDepths[firstDepth + column + row * perRow];
+        phase = firstDepth + column + row * perRow;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height0 *= gWaves.shorePower + depth * depthStep;
         }
@@ -831,24 +813,26 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
         } else {
             phase = (gridZ + 1) * gWaves.gridSize + gridX;
         }
-        height1 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height1 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height1 += swellHeightAt(patch, column, row + 1);
         }
-        depth = gWaveDepths[firstDepth + column + (row + 1) * perRow];
+        phase = firstDepth + column + (row + 1) * perRow;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height1 *= gWaves.shorePower + depth * depthStep;
         }
         if (gridX + 1 >= gWaves.gridSize) {
             phase = gridZ * gWaves.gridSize;
         } else {
-            phase = gridZ * gWaves.gridSize + gridX + 1;
+            phase = gridX + 1 + gridZ * gWaves.gridSize;
         }
-        height2 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height2 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height2 += swellHeightAt(patch, column + 1, row);
         }
-        depth = gWaveDepths[firstDepth + column + row * perRow + 1];
+        phase = firstDepth + column + row * perRow + 1;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height2 *= gWaves.shorePower + depth * depthStep;
         }
@@ -865,13 +849,14 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
         if (gridX + 1 >= gWaves.gridSize) {
             phase = gridZ * gWaves.gridSize;
         } else {
-            phase = gridZ * gWaves.gridSize + gridX + 1;
+            phase = gridX + 1 + gridZ * gWaves.gridSize;
         }
-        height0 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height0 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height0 += swellHeightAt(patch, column + 1, row);
         }
-        depth = gWaveDepths[firstDepth + column + row * perRow + 1];
+        phase = firstDepth + column + row * perRow + 1;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height0 *= gWaves.shorePower + depth * depthStep;
         }
@@ -880,11 +865,12 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
         } else {
             phase = (gridZ + 1) * gWaves.gridSize + gridX;
         }
-        height1 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height1 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height1 += swellHeightAt(patch, column, row + 1);
         }
-        depth = gWaveDepths[firstDepth + column + (row + 1) * perRow];
+        phase = firstDepth + column + (row + 1) * perRow;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height1 *= gWaves.shorePower + depth * depthStep;
         }
@@ -896,11 +882,12 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
         if (gridZ + 1 < gWaves.gridSize) {
             phase += (gridZ + 1) * gWaves.gridSize;
         }
-        height2 = (gWaveHeights[gWavePhases[phase].b] + gWaveHeights[gWavePhases[phase].a]) * gWaves.power;
+        height2 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
         if (gSwellCount > 0) {
             height2 += swellHeightAt(patch, column + 1, row + 1);
         }
-        depth = gWaveDepths[firstDepth + column + (row + 1) * perRow + 1];
+        phase = firstDepth + column + (row + 1) * perRow + 1;
+        depth = gWaveDepths[phase];
         if (depth < 127) {
             height2 *= gWaves.shorePower + depth * depthStep;
         }

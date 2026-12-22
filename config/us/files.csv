@@ -26,7 +26,8 @@ start,file,kind,evidence
 0x80063C30,audio/sndplayer.c,game,.data 0x800DCEB0; padded start
 0x80064950,audio/reverb.c,game,padded start; altered effects unit linked among the game's objects
 0x80065130,audio/synth.c,game,padded start; altered synthesizer linked among the game's objects
-0x80065BD0,system/boot.c,game,.bss 0x8011D750-0x8011F760; padded start
+0x80065BD0,audio/voicestart.c,game,the idle loop's padding shows that the next file starts at 0x80065D40
+0x80065D40,system/boot.c,game,.bss 0x8011D750-0x8011F760; padded start
 0x80065EA0,drawing/camera.c,game,.bss 0x80120AC0-0x801210A0; padded start
 0x8006A10C,system/joypad.c,game,.bss 0x801210E0-0x80121153
 0x8006A6B0,racing/level.c,game,.bss 0x80121160-0x801211C8; padded start
@@ -48,6 +49,7 @@ start,file,kind,evidence
 0x800AE270,effects/particles.c,game,.bss 0x80127C80-0x80127C88; padded start
 0x800B4940,system/print.c,game,.bss 0x80127CA0-0x801285D8
 0x800B6F50,system/crash.c,game,.bss 0x801295E0-0x80129FBC
+0x800B7D10,system/stackpointer.s,asm,two instructions without a frame; starts on 16 bytes
 0x800B7D20,tracks/waves.c,game,.bss 0x80129FC0-0x8012A728; padded start
 0x800C01D8,drawing/transition.c,game,.bss 0x8012A730-0x8012A77C
 0x800C29F0,menus/textbox.c,game,.bss 0x8012A780-0x8012A7D4; padded start

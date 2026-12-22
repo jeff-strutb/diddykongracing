@@ -105,7 +105,7 @@ typedef struct SixPointMesh {
     Vertex vertices[12];        /* 0x80  six and six */
     Texture *texture;           /* 0xF8 */
     u8 buffer;                  /* 0xFC  which vertices are drawn */
-    s8 ownerGone;               /* 0xFD */
+    u8 ownerGone;               /* 0xFD */
     s16 smp_FE;                 /* 0xFE */
     struct Object *owner;       /* 0x100 */
 } SixPointMesh;

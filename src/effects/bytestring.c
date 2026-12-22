@@ -40,7 +40,7 @@ u8 *bytesAppend(u8 *to, u8 *from) {
     return start;
 }
 
-/* @draft 0x800B4794 us bytesCompare
+/* @implements 0x800B4794 us bytesCompare
    WHAT IT DOES: compares two strings, small letters and capitals alike (unreached)
    HOW: a byte at a time as capitals
    WAITS: no
@@ -51,10 +51,10 @@ s32 bytesCompare(u8 *a, u8 *b) {
 
     while (*a != 0 || *b != 0) {
         x = *a;
-        y = *b;
         if (x >= 'a' && x <= 'z') {
             x -= TO_UPPER;
         }
+        y = *b;
         if (y >= 'a' && y <= 'z') {
             y -= TO_UPPER;
         }
@@ -70,7 +70,7 @@ s32 bytesCompare(u8 *a, u8 *b) {
     return 0;
 }
 
-/* @draft 0x800B4848 us bytesCompareCount
+/* @implements 0x800B4848 us bytesCompareCount
    WHAT IT DOES: as bytesCompare, but no more than so many bytes (unreached)
    HOW: the same, counting down
    WAITS: no
@@ -81,10 +81,10 @@ s32 bytesCompareCount(u8 *a, u8 *b, s32 count) {
 
     while ((*a != 0 || *b != 0) && count != 0) {
         x = *a;
-        y = *b;
         if (x >= 'a' && x <= 'z') {
             x -= TO_UPPER;
         }
+        y = *b;
         if (y >= 'a' && y <= 'z') {
             y -= TO_UPPER;
         }

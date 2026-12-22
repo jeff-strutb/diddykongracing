@@ -223,7 +223,7 @@ void videoSetHardware(void) {
     osViSetSpecialFeatures(0x02);
 }
 
-/* @draft 0x8007A7E8 us videoMakeBuffer
+/* @implements 0x8007A7E8 us videoMakeBuffer
    WHAT IT DOES: gives a frame buffer its size and memory, and makes the depth buffer once
    HOW: frees the old one; both are rounded up to 64 bytes
    WAITS: no
@@ -236,14 +236,15 @@ void videoMakeBuffer(s32 index) {
     gVideoWidths[index] = gVideoSizes[gVideoMode & 7].width;
     gVideoHeights[index] = gVideoSizes[gVideoMode & 7].height;
     if (gVideoMode >= MODE_HIGH) {
-        gVideoBuffers[index] = (u16 *) ALIGN64(memAllocSafe(HIGH_BUFFER_SIZE, COLOUR_WHITE));
+        gVideoBuffers[index] = memAllocSafe(HIGH_BUFFER_SIZE, COLOUR_WHITE);
+        gVideoBuffers[index] = (u16 *) ALIGN64(gVideoBuffers[index]);
         if (gVideoDepthBuffer == NULL) {
             gVideoDepthBuffer = memAllocSafe(HIGH_BUFFER_SIZE, COLOUR_WHITE);
             gVideoDepthBuffer = (u16 *) ALIGN64(gVideoDepthBuffer);
         }
     } else {
-        gVideoBuffers[index] =
-            (u16 *) ALIGN64(memAllocSafe(gVideoWidths[index] * gVideoHeights[index] * 2 + 48, COLOUR_WHITE));
+        gVideoBuffers[index] = memAllocSafe(gVideoWidths[index] * gVideoHeights[index] * 2 + 48, COLOUR_WHITE);
+        gVideoBuffers[index] = (u16 *) ALIGN64(gVideoBuffers[index]);
         if (gVideoDepthBuffer == NULL) {
             gVideoDepthBuffer = memAllocSafe(gVideoWidths[index] * gVideoHeights[index] * 2 + 48, COLOUR_WHITE);
             gVideoDepthBuffer = (u16 *) ALIGN64(gVideoDepthBuffer);

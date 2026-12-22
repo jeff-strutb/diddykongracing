@@ -23,7 +23,7 @@ void ghostInit(Object *obj, ObjectEntry *entry) {
     obj->prop1.p = obj->header;
 }
 
-/* @draft 0x80035E34 us ghostLoop
+/* @implements 0x80035E34 us ghostLoop
    WHAT IT DOES: moves the ghost along the way it recorded
    HOW: the time runs once the countdown is over; the propeller or fan of a hovercraft or plane
    shows its two models in turn
@@ -42,15 +42,20 @@ void ghostLoop(Object *obj, s32 updateRate) {
     emittersUpdate(obj, updateRate);
     racerObj = racerGet(0);
     racer = racerObj->data.racer;
-    if (obj->attach->count == 1 && (racer->vehicle == 1 || racer->vehicle == 2)) {
-        racerObj = obj->attach->objects[0];
-        racerObj->trans.yaw = 0x4000;
-        racerObj->modelIndex++;
-        racerObj->modelIndex &= 1;
+    if (obj->attach->count == 1) {
+        switch (racer->vehicle) {
+        case 1:
+        case 2:
+            racerObj = obj->attach->objects[0];
+            racerObj->trans.yaw = 0x4000;
+            racerObj->modelIndex++;
+            racerObj->modelIndex &= 1;
+            break;
+        }
     }
 }
 
-/* @draft 0x80035EF8 us characterFlagInit
+/* @implements 0x80035EF8 us characterFlagInit
    WHAT IT DOES: sets a flag with a character's face up
    HOW: 64 is the full size, 10 the least; the face is not known yet
    WAITS: no
@@ -60,7 +65,7 @@ void characterFlagInit(Object *obj, FlagEntry *entry) {
 
     obj->prop0.i = entry->racerIndex;
     obj->prop1.i = -1;
-    obj->trans.yaw = entry->yaw << 10;
+    obj->trans.yaw = (entry->yaw & 0x3F) << 10;
     scale = entry->scale & 0xFF;
     if (scale < 10) {
         scale = 10;
@@ -69,7 +74,7 @@ void characterFlagInit(Object *obj, FlagEntry *entry) {
     obj->trans.scale = obj->header->scale * scale;
 }
 
-/* @draft 0x80035F6C us characterFlagLoop
+/* @implements 0x80035F6C us characterFlagLoop
    WHAT IT DOES: puts the racer's face on the flag as soon as the racer is there
    HOW: two triangles over the whole texture, written once
    WAITS: no
@@ -92,10 +97,8 @@ void characterFlagLoop(Object *obj, s32 updateRate) {
             }
             flag->vertices = gFlagCorners;
             flag->texture = ((Texture **) obj->models)[obj->prop1.i];
-            u = flag->texture->width - 1;
-            v = flag->texture->height - 1;
-            u <<= 21;
-            v <<= 5;
+            u = (flag->texture->width - 1) << 21;
+            v = (flag->texture->height - 1) << 5;
             flag->triangles[0].corners = 0x40000103;
             flag->triangles[0].uv[0] = 0;
             flag->triangles[0].uv[1] = u;
