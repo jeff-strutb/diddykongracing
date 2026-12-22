@@ -90,10 +90,10 @@ OSINC="-I$P/host -I$P/render"           # the system's side: the system's header
 LIBS=
 LD=$CC
 case $TOS in
-  Windows) OSSRC=$P/host/win32/host_win32.c; LD=${LD_WINDOWS:-x86_64-w64-mingw32-gcc}; OSLIBS="-static -lws2_32";;
-  Linux)   OSSRC=$P/host/posix/host_posix.c; OSLIBS="-static-libgcc -lpthread -ldl -lm -lrt";;
-  Android) OSSRC=$P/host/posix/host_posix.c; OSLIBS="-ldl -lm";;
-  Darwin|iOS) OSSRC=$P/host/posix/host_posix.c; OSLIBS=;;
+  Windows) OSSRC="$P/host/win32/*.c"; LD=${LD_WINDOWS:-x86_64-w64-mingw32-gcc}; OSLIBS="-static -lws2_32 -liphlpapi -lwinmm";;
+  Linux)   OSSRC="$P/host/posix/*.c"; OSLIBS="-static-libgcc -lpthread -ldl -lm -lrt";;
+  Android) OSSRC="$P/host/posix/*.c"; OSLIBS="-ldl -lm";;
+  Darwin|iOS) OSSRC="$P/host/posix/*.c"; OSLIBS=;;
 esac
 MAC="-framework Foundation -framework Metal -framework QuartzCore"
 case $HOST in

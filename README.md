@@ -82,6 +82,11 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
   the pause menu.
+- **Network games** for two to four players on one local network, on any mix of the five systems, each with the whole
+  screen. One hosts and picks the track, the others find the game in a list, everybody picks a character in the lobby,
+  and after the race all are back there. Your own kart answers at once, whatever the network does: only the players'
+  inputs are sent, every machine runs the same race, and a wrong guess about another player is corrected before the
+  next picture. [How it works](native/PORT.md#the-network-game).
 - **Touch controls on phones and tablets.** In a race there are a steering wheel that is also the gas, a brake,
   slide and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
   typed on the system's keyboard. [How it works](#touch-controls).
@@ -94,6 +99,9 @@ The window's shape sets how much of the game is seen. This is 21:9:
   races, the silver coins and the ghost menu have not been tried in play.
 - **Controllers and rumble** are written but have not been tried with a real controller.
 - **Sound** has been checked in recordings, not yet through speakers.
+- **Network games** have been run between programs on one computer, the iPhone Simulator and the Android emulator
+  included, with lag and losses made up. They have not been tried over real Wi-Fi or between real devices. Their texts are
+  in English only, and nobody can join while a race runs.
 - **Platforms:** in a window it has run on macOS. Windows has been run under Wine and Linux in a virtual machine, not
   yet on a real PC or a Linux graphics driver. iOS has been run in the Simulator and Android in the
   emulator. On an iPhone the game starts and runs; it has not been played through there, and not yet run on an Android
@@ -162,6 +170,10 @@ The controls go away when a game controller or a keyboard is used, and come back
     (below 1e-36).
 - **Between systems.** The macOS, Windows and Linux builds gave the same drawing data and the same sound, tick for tick,
   in a run through the menus and in a four-player race. The Android build gave the Mac's in a scripted race.
+- **Network games.** Whole races of two to four players with up to 130 ms of delay each way and up to 8% of all packets
+  lost: the same state on every machine at every tick. The Windows build was compared with the Mac's in the same way on
+  32 course and vehicle pairs, 2,500 ticks each. About 380,000 damaged or made-up packets did no harm to a host or a
+  player.
 - **For bad memory use.** Every course was run in a build that checks each memory access and undefined operation.
 
 How the port is made, and its switches for testing: [native/PORT.md](native/PORT.md).

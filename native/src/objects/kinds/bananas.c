@@ -313,7 +313,7 @@ void bananaUpdate(Object *obj, s32 updateRate) {
                 if (banana->spawner != NULL) {
                     banana->spawner->prop1.i = 1;
                 }
-                if (menuPlayerCount() >= 2) {
+                if (menuViewerCount() >= 2) {
                     objectFree(obj);
                 } else {
                     obj->prop0.i = BANANA_TAKEN;

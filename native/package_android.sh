@@ -85,6 +85,8 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application android:label="Diddy Kong Racing" android:hasCode="false" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:theme="@style/Game" $ICONKEY>
         <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"

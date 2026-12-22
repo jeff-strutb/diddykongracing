@@ -6,6 +6,7 @@
 #include "racercar.h"
 #include "racerinput.h"
 #include "assets.h"
+#include "netrace.h"
 
 #define LONGEST_LAP 36000               /* ten minutes, in sixtieths */
 #define CHEAT_MIRROR_STICK 0x4
@@ -502,7 +503,9 @@ void racerUpdate(Object *obj, s32 updateRate) {
                 racer->lap++;
             }
             if (racer->playerIndex != COMPUTER && racer->lap + 1 == level->laps && gRacerLastLapMusic == 0 && levelGetType() == 0) {
-                musicScaleTempo(1.12f);
+                if (!netRaceIsOn() || racer->playerIndex == netRaceLocal()) {
+                    musicScaleTempo(1.12f);
+                }
                 gRacerLastLapMusic = 1;
             }
         }

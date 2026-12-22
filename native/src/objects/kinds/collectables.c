@@ -3,6 +3,7 @@
  */
 #include "gamestate.h"
 #include "kinds.h"
+#include "netrace.h"
 
 #define COIN_WAITS 0                    /* prop0 of a silver coin; else a bit for each who has it */
 #define COIN_ABSENT 3
@@ -271,9 +272,10 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
                 value = racer->balloonUses;
                 racer->balloonUses = weapons[racer->balloonKind * 10 + racer->balloonLevel * 2 + 1];
                 racer->aiFlags |= 1;
-                if (menuPlayerCount() < 2) {
+                if (menuViewerCount() < 2) {
                     obj->prop1.i = 16;
                 }
+                netSoundOwner(racer->racerIndex);
                 if (racer->playerIndex == -1) {
                     soundPointPlay(SOUND_BALLOON, obj->trans.x, obj->trans.y, obj->trans.z, 4, NULL);
                 } else if (fullLevel == racer->balloonLevel) {
@@ -295,6 +297,7 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
                     }
                     soundPlay(racer->balloonLevel + SOUND_BALLOON_LEVEL, NULL);
                 }
+                netSoundOwner(-1);
                 obj->particleFlags = 1;
                 emittersUpdate(obj, updateRate);
                 balloon->growTime = BALLOON_GROW_TIME;

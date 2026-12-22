@@ -2,6 +2,7 @@
  * them: who plays, with what character and vehicle, which level is next, which codes are on.
  */
 #include "menuscreens.h"
+#include "netrace.h"
 
 #define STICK_PUSHED 35                 /* further than this moves the cursor */
 #define STICK_REPEAT tickCount(16)      /* ticks after which a held stick moves it again */
@@ -313,6 +314,12 @@ s32 menuActiveCodes(void) {
    entry: nothing; exit: the number */
 s32 menuPlayerCount(void) {
     return gMenuControllers;
+}
+
+/* How many share this machine's picture: what is left out of a race for the sake of many views goes by it
+   entry: nothing; exit: the players here; 1 in a race over the network */
+s32 menuViewerCount(void) {
+    return netRaceIsOn() ? 1 : gMenuControllers;
 }
 
 /* @implements 0x8009C3D8 us menuRacingPlayerCount

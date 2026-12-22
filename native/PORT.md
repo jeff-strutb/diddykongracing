@@ -122,6 +122,61 @@ compile; it takes seconds.
 - Comments stay as good as they were: plain statements of what the code does; correct what no longer holds.
   Text is plain: no names of tools, vendors or models, no long dashes.
 
+## The network game
+
+Two to four players on a local network, each with the whole screen. All of it is the game's own C over nine
+calls of the platform (`machine.h`: `MachineNet...`; `host_udp_...`, `host_net_ifs` in `host.h`; one file for
+Windows, one for all others).
+
+| | |
+|---|---|
+| `src/menus/netmenu.c` | the menu: host or find a game, the lobby |
+| `src/net/netsearch.c` | finds games: by broadcast, and by asking each address of the network, for a phone may not broadcast |
+| `src/net/netgame.c` | who plays, what is sent and when, leaving and silence, the race's start and end, the clock |
+| `src/net/netpacket.c` | the packets' bytes |
+| `src/net/netrace.c` | the race: inputs, guesses, going back, the hashes, the smoothing of the others |
+| `src/net/racestate.c`, `platform/os/sections.c` | the copy of the race's state |
+| `src/net/netsound.c` | each sound once, however often its tick is run |
+| `src/net/netoverlay.c` | the menu over a race that goes on, and who is waited for |
+| `src/net/nettest.c` | the tests' player |
+
+**Only inputs are sent.** The same inputs from the same start give the same race on every machine (the random numbers
+are the race's own, the C has `-fwrapv`, and floats are computed the same way everywhere), so nothing about a kart's
+place ever crosses the network. Everybody sends his inputs to the host, who passes them on. A packet holds all inputs the other
+side has not yet confirmed, so a lost one costs nothing.
+
+**One's own input counts at once.** The others' are guessed to stay as they were. When one comes that is different, the
+state is put back to the last tick for which all were right and the ticks since then are run again, unseen and
+unheard, before the picture is drawn (`netRaceTick`). A machine goes at most `WINDOW` ticks ahead of what it knows
+and then waits. What a correction moves another player's kart by is taken out of the picture over the next ticks: it is only
+drawn so, never computed. Clients set their clock by the host's, by fractions of a millisecond a tick
+(`MachineClockShift`), so that nobody runs ahead and is corrected more than the others.
+
+**What goes back.** All of the game's variables and its memory, unless they are named in `tools/outside.txt` or marked
+`OUTSIDE_RACE`: the picture's buffers, the menus, the sound, the files, the network itself. A new variable is therefore right by itself if
+the race computes with it. Mark it if it belongs to the picture or to the machine: what one player sees or hears
+differs from the others, and nothing the race computes may read it (`netRaceLocal`, not player 1, is who sits here).
+
+**Different all the same.** Every 30 ticks the machines compare a hash of the random numbers and of all objects' places. If two machines differ the race ends for all and the lobby
+says so. Two programs play together only if they are made from the same source and lay the pack's records out the same way
+(`MachineNetBuild`: `tools/globals.py` writes both hashes).
+
+**Somebody is gone.** Who leaves, or is silent for four seconds, is driven by the computer from a tick on that the
+host names. When the host is gone the game is over. The race ends when all players are through, or all racers but one.
+
+Switches for tests, none of them needed to play:
+
+| | |
+|---|---|
+| `DKR_NETPLAY=host:PLAYERS[:LEVEL[:RACES]]`, `join`, `menu` | goes into a network game by itself, or to its menu |
+| `DKR_NETAUTO=1` | the player here is driven, towards the next checkpoint |
+| `DKR_NETLAG=MS[,JITTER[,LOSS]]` | what arrives comes so much later, up to JITTER more, and LOSS in a hundred never |
+| `DKR_NETGROUP=N` | several test games on one machine that do not see each other |
+| `DKR_REALTIME=N` | a headless run by the clock, N times as fast |
+| `DKR_NETHASH=FILE` | the hash of every tick that is certain, to compare two players' |
+| `DKR_NETTEST=...`, `DKR_NETCHECK=1` | a race with made-up players in one program that goes back all the time (`nettest.c`) |
+| `DKR_NETWORK=1` | the line on the title in a scripted run too |
+
 ## The run
 
 `platform/os` starts the game (`gameThread`) on a thread of its own. The display's thread draws the
@@ -161,5 +216,5 @@ the app's files may hold `NAME=VALUE` lines and `args ...` for the switches here
 is in the background, and the window it draws into may go and come back.
 
 Extras, on top of the original: "Keys and Pad" in the options and "Exit Game" in the pause menu and
-the title's; a scripted run (`--script`) has neither,
+the title's, "Network Game" on the title; a scripted run (`--script`) has none of them,
 nor the controllers' names.

@@ -73,6 +73,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>LSMinimumSystemVersion</key><string>12.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSLocalNetworkUsageDescription</key><string>To find and play games with others on your network.</string>
     <key>GCSupportsControllerUserInteraction</key><true/>
     $ICONKEY
 </dict>

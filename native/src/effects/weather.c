@@ -158,7 +158,7 @@ static void snowMakeSway(void) {
     s32 step;
     s16 angle;
 
-    sSway = memAllocSafe(sSnow->swayCount * sizeof(SnowSway), COLOUR_WEATHER);
+    sSway = memAllocOutside(sSnow->swayCount * sizeof(SnowSway), COLOUR_WEATHER);
     step = 0x10000 / sSnow->swayCount;
     for (i = 0; i < sSnow->swayCount; i++) {
         angle = i * step;
@@ -221,7 +221,7 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
     snowMakeSway();
     sFlakeTexture = textureLoad(gWeatherAssets[0]);
     gSnowCount = count;
-    gSnowFlakes = memAllocSafe(count * sizeof(SnowFlake), COLOUR_WEATHER);
+    gSnowFlakes = memAllocOutside(count * sizeof(SnowFlake), COLOUR_WEATHER);
     for (i = 0; i < gSnowCount; i++) {
         gSnowFlakes[i].x = randomRange(0, sSnow->maskX);
         gSnowFlakes[i].y = randomRange(0, sSnow->maskY);
@@ -312,8 +312,8 @@ static SnowSeen *seenAdd(void) {
 
     if (sSeenCount == sSeenRoom) {
         room = sSeenRoom == 0 ? 1024 : sSeenRoom * 2;
-        vertices = memAllocSafe(room * FLAKE_VERTICES * sizeof(Vertex), COLOUR_WEATHER);
-        seen = memAllocSafe(room * sizeof(SnowSeen), COLOUR_WEATHER);
+        vertices = memAllocOutside(room * FLAKE_VERTICES * sizeof(Vertex), COLOUR_WEATHER);
+        seen = memAllocOutside(room * sizeof(SnowSeen), COLOUR_WEATHER);
         if (sSeenCount != 0) {
             memcpy(vertices, sSeenVertices, sSeenCount * FLAKE_VERTICES * sizeof(Vertex));
             memcpy(seen, sSeen, sSeenCount * sizeof(SnowSeen));

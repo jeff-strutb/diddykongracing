@@ -2,6 +2,7 @@
  * them: who starts where, the ghosts, the count down.
  */
 #include "objectparts.h"
+#include "netrace.h"
 
 #define COUNTDOWN 80
 
@@ -193,7 +194,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     }
     challenge = raceType & RACE_CHALLENGE;
     if (raceType == RACE_TIME_TRIAL || players >= 3) {
-        gRacerCount = players;
+        gRacerCount = netRaceIsOn() && raceType != RACE_TIME_TRIAL ? netRaceRacers() : players;
         if (levelStackDepth() == 0 && gStartTurn != 0) {
             startAngle[0] += gStartTurn;
             gStartTurn = 0;
@@ -310,7 +311,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         }
         if (entry->player == NO_PLAYER) {
             flags |= SPAWN_NO_MODEL_0;
-            if (players >= 2) {
+            if (players >= 2 && !netRaceIsOn()) {
                 flags |= SPAWN_NO_MODEL_1;
             }
         }
@@ -391,7 +392,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             i = obj->header->flags;
             if ((i & 0x20) && gTimeTrial) {
                 objectFree(obj);
-            } else if ((i & 0x40) && players >= 2) {
+            } else if ((i & 0x40) && players >= 2 && !netRaceIsOn()) {
                 objectFree(obj);
             }
         }

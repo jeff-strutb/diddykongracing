@@ -80,4 +80,32 @@ void MachineSoundUnlock(void);
  * time that passes */
 void MachineSoundStart(void);
 
+/* The local network (platform/os/net.c): packets to other machines, which may be lost, come twice or in
+ * another order. Addresses are numbers, 192.168.0.1 is 0xC0A80001 */
+typedef struct NetAddress {
+    u32 ip;
+    u16 port;
+} NetAddress;
+#define NET_PORT 26797                      /* a host takes this port or one of the next */
+#define NET_PORTS 4
+#define NET_PACKET 1200                     /* the most bytes in one */
+s32 MachineNetOpen(u16 port);               /* 0: any free port. FALSE when it is taken */
+void MachineNetClose(void);
+void MachineNetSend(NetAddress to, const u8 *data, s32 size);
+s32 MachineNetReceive(NetAddress *from, u8 *data);      /* its size; 0 when none has come */
+/* the i-th of this machine's networks: its own address there, and the bits that are the network's */
+s32 MachineNetNetwork(s32 i, u32 *ip, u32 *mask);
+u32 MachineNetRandom(void);                 /* a number nobody foresees */
+/* what two machines must have alike to run the same race: the layout of the game's data */
+u32 MachineNetBuild(void);
+u64 MachineTime(void);                      /* microseconds, from anywhere; it never stands still */
+/* While a game over the network runs, time does not stand still in the background */
+void MachineKeepRunning(s32 on);
+/* moves the ticks to come by that many microseconds, later when above 0: so machines keep in step */
+void MachineClockShift(s32 microseconds);
+
+/* The variables of the game that are a race's state: two pieces of the program, their starts and sizes
+ * (platform/os/sections.c) */
+void MachineRaceVariables(u8 *start[2], size_t size[2]);
+
 #endif

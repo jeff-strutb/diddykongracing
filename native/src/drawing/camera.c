@@ -10,6 +10,7 @@
  */
 #include "game.h"
 #include "testprint.h"
+#include "netrace.h"
 
 #define CAMERAS 4
 #define SCREENS 4
@@ -128,14 +129,15 @@ extern u8 gCameraZooms[CAMERAS];
 static Screen sScreens[SCREENS] = { WHOLE_SCREEN, WHOLE_SCREEN, WHOLE_SCREEN, WHOLE_SCREEN };
 static f32 sStretchX = 1.0f;            /* of what is being drawn: 1 for flat drawing */
 static f32 sStretchY = 1.0f;
-static Vp sViewports[VIEWPORTS];        /* the display list's own until the tick's end */
-static s32 sViewportCount;
-static s32 sTick = 2;                   /* 0: a view that was never drawn */
-static u8 sCutMarks[CAMERAS * 2];       /* 1: this camera jumps; 2: and that has been drawn */
-static ViewPast sPasts[CAMERAS][VIEW_DRAWS];
-static s32 sPastCounts[CAMERAS];        /* how many of them were drawn this tick */
-static s32 sPastTicks[CAMERAS];
-static s32 sCutOn;                      /* the display list is told not to blend */
+/* what has been drawn stays drawn when a network race goes back (netrace.h) */
+OUTSIDE_RACE static Vp sViewports[VIEWPORTS] = { 0 };   /* the display list's own until the tick's end */
+OUTSIDE_RACE static s32 sViewportCount = 0;
+OUTSIDE_RACE static s32 sTick = 2;      /* 0: a view that was never drawn */
+OUTSIDE_RACE static u8 sCutMarks[CAMERAS * 2] = { 0 };  /* 1: this camera jumps; 2: and that has been drawn */
+OUTSIDE_RACE static ViewPast sPasts[CAMERAS][VIEW_DRAWS] = { 0 };
+OUTSIDE_RACE static s32 sPastCounts[CAMERAS] = { 0 };   /* how many of them were drawn this tick */
+OUTSIDE_RACE static s32 sPastTicks[CAMERAS] = { 0 };
+OUTSIDE_RACE static s32 sCutOn = 0;     /* the display list is told not to blend */
 
 /* perspectiveMake: the perspective of an angle
    What is shown grows with the stretch of the view, so that a thing keeps its size and shape
@@ -363,6 +365,17 @@ void cameraSetActive(s32 camera) {
    another layout and the change to a cutscene's camera and back are noticed without it
    Entry: 0 to 3 a player's camera, 4 to 7 a cutscene's, -1 all; exit: the mark */
 void cameraMarkCut(s32 camera) {
+    if (netRaceIsTicking()) {           /* only the player's here is drawn, and as the first one's */
+        if (camera >= 0) {
+            if ((camera & (CAMERAS - 1)) != netRaceLocal()) {
+                return;
+            }
+            camera &= ~(CAMERAS - 1);
+        }
+        if (!netRaceTells(TELLS_CUT, camera)) {
+            return;
+        }
+    }
     if (camera < 0) {
         memset(sCutMarks, 1, sizeof(sCutMarks));
     } else if (camera < CAMERAS * 2) {

@@ -20,6 +20,8 @@
 #define MENU_PAK_CHECK 26
 #define MENU_KEYS 29                    /* the port's own: keys and pad (keysandpad.c) */
 
+#define MENU_NETWORK 30                 /* the port's own: the network game (netmenu.c) */
+
 #define MENU_TEXTURES 128
 #define TEXT_CENTRE -32768              /* as an x or y: in the middle of the window */
 

@@ -2,6 +2,7 @@
  * ends is made by switching the motor on in some of the console's frames only.
  */
 #include "save.h"
+#include "netrace.h"
 
 #define RUMBLE_KINDS 19
 #define RUMBLE_NONE -1
@@ -64,6 +65,12 @@ s32 rumbleHasPak(s16 player) {
 void rumbleStart(s16 player, u8 kind) {
     u16 controller;
 
+    if (netRaceIsTicking()) {
+        if (player != netRaceLocal() || !netRaceTells(TELLS_RUMBLE, kind)) {
+            return;
+        }
+        player = 0;
+    }
     if (kind < RUMBLE_KINDS && player >= 0 && player < CONTROLLERS) {
         controller = rumbleController(player);
         if (kind == gRumbles[controller].kind) {
@@ -88,6 +95,12 @@ void rumbleStart(s16 player, u8 kind) {
 void rumbleStartScaled(s16 player, u8 kind, f32 part) {
     u16 controller;
 
+    if (netRaceIsTicking()) {
+        if (player != netRaceLocal() || !netRaceTells(TELLS_RUMBLE, kind)) {
+            return;
+        }
+        player = 0;
+    }
     if (kind < RUMBLE_KINDS && player >= 0 && player < CONTROLLERS) {
         controller = rumbleController(player);
         if (kind == gRumbles[controller].kind) {

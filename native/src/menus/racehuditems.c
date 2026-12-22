@@ -4,6 +4,7 @@
 #include "racehud.h"
 #include "dkr_touch.h"
 #include "objectparts.h"
+#include "netrace.h"
 
 #define HUD_SEE_THROUGH 160
 #define SOUND_SLIDE 22
@@ -179,6 +180,9 @@ void hudSay(u16 sound) {
    WAITS: no
    entry: the sound, the seconds and who asks, for hudSayNot; exit: nothing */
 void hudSayLater(u16 sound, f32 seconds, s32 owner) {
+    if (netRaceIsTicking() && (owner != netRaceLocal() || !netRaceTells(TELLS_WORDS, sound))) {
+        return;
+    }
     if (gHudLaterTime == 0) {
         gHudLaterSound = sound;
         gHudLaterTime = seconds * 60.0f;

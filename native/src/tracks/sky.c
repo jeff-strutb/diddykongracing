@@ -22,8 +22,8 @@ extern Object *gSkyObject;
 extern s32 gSkyObjectOn;
 extern s32 gSkyFrame;
 
-static s16 sSkyU[VIEWS];                /* where each view's texture stood when it was drawn last */
-static s16 sSkyV[VIEWS];
+OUTSIDE_RACE static s16 sSkyU[VIEWS] = { 0 };       /* where each view's texture stood when it was drawn last */
+OUTSIDE_RACE static s16 sSkyV[VIEWS] = { 0 };
 
 /* trackAnimateTextures
    WHAT IT DOES: moves the frames of all the level's animated textures on

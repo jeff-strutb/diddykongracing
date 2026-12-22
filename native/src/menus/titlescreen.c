@@ -7,7 +7,8 @@
 
 #define CAST_TRAIL 4                    /* pictures behind a moving name, one of the console's frames apart */
 #define CAST_TRAIL_TICKS (CAST_TRAIL * 2)
-#define TITLE_EXIT 2
+#define TITLE_EXIT 2                    /* the port's own two: not in a scripted run */
+#define TITLE_NETWORK -1                /* no line comes to it by itself (titleChoice) */
 #define DEMO_END -1
 #define DEMO_NO_OBJECT -2               /* as the players of a demo: show the level for a time */
 
@@ -297,9 +298,22 @@ void titleInit(void) {
     gTracksMode = 0;
 }
 
+/* titleChoice: what a line stands for: with the network game there it is the second
+   entry: the line; exit: 0 start, 1 options, or the port's own */
+static s32 titleChoice(s32 line) {
+    if (networkText() == NULL || line == 0) {
+        return line;
+    }
+    return line == 1 ? TITLE_NETWORK : line - 1;
+}
+
 /* titleLine: the text of a line under the name, NULL past the last. The way out of the program is not
    there in a scripted run */
 static char *titleLine(s32 line) {
+    line = titleChoice(line);
+    if (line == TITLE_NETWORK) {
+        return networkText();
+    }
     if (line == TITLE_EXIT) {
         return exitGameText();
     }
@@ -331,7 +345,7 @@ void titleDraw(s32 updateRate, f32 seconds) {
         }
         if (gameNoJoypads() == 0) {
             i = 0;
-            y = 192;
+            y = titleLine(3) != NULL ? 184 : 192;
             fontSelect(0);
             fontSetBackColour(0, 0, 0, 0);
             while (titleLine(i) != NULL) {
@@ -348,7 +362,7 @@ void titleDraw(s32 updateRate, f32 seconds) {
                 fontSetColour(255, 255, 255, glow, gMenuSpriteOpacity);
                 dkr_touch_line(i, gTitleCursor);
                 fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, titleLine(i), 12);
-                y += 16;
+                y += titleLine(3) != NULL ? 14 : 16;
                 i++;
             }
         }
@@ -477,7 +491,7 @@ s32 titleLoop(s32 updateRate) {
             soundPlay(SOUND_SELECT, NULL);
         }
     }
-    if (gMenuDelay >= 31 && gTitleCursor == TITLE_EXIT) {
+    if (gMenuDelay >= 31 && titleChoice(gTitleCursor) == TITLE_EXIT) {
         exitGame();
     } else if (gMenuDelay >= 31) {
         titleFree();
@@ -497,6 +511,10 @@ s32 titleLoop(s32 updateRate) {
         }
         gMenuChoice = 0;
         menuChangeScene(39, -1, 0);
+        if (titleChoice(gTitleCursor) == TITLE_NETWORK) {
+            menuOpen(MENU_NETWORK);
+            return 0;
+        }
         menuOpen(MENU_OPTIONS);
         return 0;
     }

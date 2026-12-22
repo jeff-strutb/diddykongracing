@@ -3,6 +3,7 @@
 #include "game.h"
 #include "gamestate.h"
 #include "level.h"
+#include "netrace.h"
 
 #define RACE_NORMAL 0
 #define RACE_KIND_3 3
@@ -166,7 +167,8 @@ void raceUpdatePlaces(s32 updateRate) {
                     for (place = 0; place < MAX_RACERS; place++) { state->racers[place].startPosition = -1; }
                     j = 62;
                     for (place = 0; place < gRacerCount; place++) {
-                        if (racers[place]->playerIndex != -1 && racers[place]->finishPlace == 1) {
+                        if (racers[place]->playerIndex != -1 && racers[place]->finishPlace == 1
+                            && (!netRaceIsOn() || racers[place]->playerIndex == netRaceLocal())) {
                             j = 61;
                         }
                         state->racers[place].startPosition = racers[place]->finishPlace - 1;

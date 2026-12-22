@@ -4,6 +4,7 @@
  * those of a window of 4:3; the net is stretched with the window, so that it covers all of it.
  */
 #include "game.h"
+#include "netrace.h"
 
 #define TRANSITION_COLOUR 0xFFFF00FF
 #define TRANSITION_OUT 0x80             /* uncovers the screen; else covers it */
@@ -108,6 +109,9 @@ static u32 gTransitionSerial;           /* one more for each: a new one is not b
    WAITS: no
    entry: the transition, or NULL to end only; exit: the state, 0 when none was started */
 s32 transitionBegin(const Transition *transition) {
+    if (transition != NULL && !netRaceTells(TELLS_FADE, transition->type | transition->duration << 8)) {
+        return 0;
+    }
     if (gTransitionsOff) {
         return 0;
     }
@@ -356,9 +360,9 @@ void transitionShapeBegin(s32 vertexCount, s32 triangleCount, s16 *places, u8 *f
     s32 i;
     u8 *swap;
 
-    gTransitionNet = memAllocSafe(vertexCount * sizeof(Vertex), TRANSITION_COLOUR);
-    gTransitionNetTriangles = memAllocSafe(triangleCount * sizeof(Triangle), TRANSITION_COLOUR);
-    gTransitionPlaces = memAllocSafe(vertexCount * 3 * sizeof(Vec3f), TRANSITION_COLOUR);
+    gTransitionNet = memAllocOutside(vertexCount * sizeof(Vertex), TRANSITION_COLOUR);
+    gTransitionNetTriangles = memAllocOutside(triangleCount * sizeof(Triangle), TRANSITION_COLOUR);
+    gTransitionPlaces = memAllocOutside(vertexCount * 3 * sizeof(Vec3f), TRANSITION_COLOUR);
     gTransitionSteps = gTransitionPlaces + vertexCount;
     gTransitionPlacesEnd = gTransitionSteps + vertexCount;
     if (!gTransitionCovers) {
@@ -474,8 +478,8 @@ void transitionIrisBegin(void) {
     s16 y;
     Triangle *triangle;
 
-    gTransitionNet = memAllocSafe(IRIS_VERTICES * sizeof(Vertex), TRANSITION_COLOUR);
-    gTransitionNetTriangles = memAllocSafe(IRIS_TRIANGLES * sizeof(Triangle), TRANSITION_COLOUR);
+    gTransitionNet = memAllocOutside(IRIS_VERTICES * sizeof(Vertex), TRANSITION_COLOUR);
+    gTransitionNetTriangles = memAllocOutside(IRIS_TRIANGLES * sizeof(Triangle), TRANSITION_COLOUR);
     for (i = 0; i < IRIS_VERTICES; i++) {
         gTransitionNet[i].z = SHAPE_DEPTH;
         gTransitionNet[i].r = gTransitionR;

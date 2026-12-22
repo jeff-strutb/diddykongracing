@@ -302,7 +302,7 @@ void rocketFlyHoming(Object *obj, s32 updateRate, WeaponState *weapon) {
         }
     }
     rocketUpdateSound(obj, weapon, SOUND_ROCKET_HOMING);
-    if (menuPlayerCount() < 3) {
+    if (menuViewerCount() < 3) {
         obj->particleFlags |= 1;
         emittersUpdate(obj, updateRate);
     }

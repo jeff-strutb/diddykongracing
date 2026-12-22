@@ -300,7 +300,7 @@ void textboxShowLater(s32 textId, f32 seconds) {
 void textboxShow(s32 textId) {
     const TextboxFile *file;
 
-    if (gTextboxReady && textId >= 0 && textId < gTextboxCount) {
+    if (gTextboxReady && !netRaceIsOn() && textId >= 0 && textId < gTextboxCount) {
         switch (menuLanguage()) {
             case 1:
                 textId += TEXTS_A_LANGUAGE;

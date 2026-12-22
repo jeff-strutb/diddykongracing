@@ -4,6 +4,7 @@
  */
 #include "game.h"
 #include "alibrary.h"
+#include "netrace.h"
 
 #define AUDIO_COLOUR 0xFFFFFF
 #define CHANNELS AL_CHANNELS
@@ -98,8 +99,8 @@ void musicInit(void) {
     gMusicPlayer = musicNewPlayer(24);
     seqPlayerSetVoiceLimit(gMusicPlayer, 18);
     gJinglePlayer = musicNewPlayer(16);
-    gMusicBuffer = memAllocSafe(longest, AUDIO_COLOUR);
-    gJingleBuffer = memAllocSafe(longest, AUDIO_COLOUR);
+    gMusicBuffer = memAllocOutside(longest, AUDIO_COLOUR);
+    gJingleBuffer = memAllocOutside(longest, AUDIO_COLOUR);
     soundPlayerInit(16);
     audioSetMuteMode(0);
     soundSetVoiceLimit(10);
@@ -195,6 +196,9 @@ void musicUnlock(void) {
    WAITS: no
    entry: the tune; exit: nothing */
 void musicPlay(u8 id) {
+    if (!netRaceTells(TELLS_MUSIC, id)) {
+        return;
+    }
     if (!gMusicLocked && gMusicMasterVolume != 0) {
         gMusicId = id;
         gMusicLevel = 127;
@@ -343,6 +347,9 @@ void musicUpdate(u8 ticks) {
    WAITS: no
    entry: the sound, its owner's pointer, seconds; exit: nothing */
 void soundPlayDelayed(u16 id, SoundState **handle, f32 seconds) {
+    if (netRaceIsTicking()) {
+        return;
+    }
     if (gDelayedSoundCount < DELAYED_SOUNDS) {
         gDelayedSounds[gDelayedSoundCount].soundId = id;
         gDelayedSounds[gDelayedSoundCount].delay = seconds * TICKS_A_SECOND;
@@ -563,6 +570,9 @@ void musicGetEffectMixes(u8 *mixes) {
    WAITS: no
    entry: the scale; exit: nothing */
 void musicScaleTempo(f32 scale) {
+    if (!netRaceTells(TELLS_MUSIC, -1)) {
+        return;
+    }
     musicSetTempo((u8) musicGetTempo() * scale);
 }
 
@@ -604,6 +614,9 @@ u8 musicIsPlaying(void) {
 f32 musicBeat(void) {
     f32 period;
 
+    if (netRaceIsTicking()) {
+        return (f32) (netRaceTick() % 40) / 40.0f;      /* what is run must not depend on what is heard */
+    }
     gMusicBeatTime += (gMusicTicks - gMusicBeatCount) * TICK_MS;
     if (!gMusicStarted) {
         gMusicTempo = NO_TEMPO;
@@ -633,6 +646,9 @@ void musicGetDef(u8 id, u8 *tempo, u8 *volume, u8 *reverb) {
    WAITS: no
    entry: the jingle; exit: nothing */
 void jinglePlay(u8 id) {
+    if (!netRaceTells(TELLS_MUSIC, 256 + id)) {
+        return;
+    }
     if (jingleGetLocked() == 0) {
         gJingleId = id;
         musicQueue(gJingleId, gJinglePlayer);
@@ -817,6 +833,9 @@ void jinglePlayLocked(u8 id) {
    WAITS: no
    entry: nothing; exit: the jingle, 0 for none */
 u8 jingleGetLocked(void) {
+    if (netRaceIsTicking()) {
+        return 0;
+    }
     if (gJingleId != 0 && gJingleLocked && gJinglePlayer->state == AL_PLAYING) {
         return gJingleId;
     }
@@ -867,6 +886,10 @@ void soundPlay(u16 id, SoundState **handle) {
         }
         return;
     }
+    if (netRaceIsTicking()) {
+        netSoundPlay(id, FALSE, FALSE, 0.0f, 0.0f, 0.0f, handle);
+        return;
+    }
     soundId = gSoundTable[id].soundId;
     if (soundId == 0) {
         if (handle != NULL) {
@@ -893,6 +916,10 @@ void soundPlay(u16 id, SoundState **handle) {
    WAITS: no
    entry: the sound, the place, the owner's pointer or NULL; exit: as soundPlay */
 void soundPlayAt(u16 id, f32 x, f32 y, f32 z, SoundState **handle) {
+    if (netRaceIsTicking() && id <= gSoundCount) {
+        netSoundPlay(id, FALSE, TRUE, x, y, z, handle);
+        return;
+    }
     if (handle == NULL) {
         handle = &gSoundUnownedAt;
     }
@@ -912,6 +939,8 @@ void soundPlayRaw(u16 id, SoundState **handle) {
         if (handle != NULL) {
             *handle = NULL;
         }
+    } else if (netRaceIsTicking()) {
+        netSoundPlay(id, TRUE, FALSE, 0.0f, 0.0f, 0.0f, handle);
     } else if (handle != NULL) {
         soundStart(gSoundBank, id, handle);
     } else {
@@ -1027,8 +1056,8 @@ u8 soundIsLooped(u16 id) {
 ALCSPlayer *musicNewPlayer(s32 voices) {
     ALCSPlayer *seqp;
 
-    seqp = memAllocSafe(sizeof(ALCSPlayer), AUDIO_COLOUR);
-    seqpNew(seqp, memAllocSafe(voices * sizeof(ALVoiceState), AUDIO_COLOUR), voices);
+    seqp = memAllocOutside(sizeof(ALCSPlayer), AUDIO_COLOUR);
+    seqpNew(seqp, memAllocOutside(voices * sizeof(ALVoiceState), AUDIO_COLOUR), voices);
     alCSPSetBank(seqp, gMusicBank);
     seqp->leastFxMix = 127;
     return seqp;

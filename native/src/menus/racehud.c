@@ -3,6 +3,7 @@
  * display is shown are looked after here too.
  */
 #include "racehud.h"
+#include "netrace.h"
 
 #define VOLUME_FULL 127
 
@@ -25,7 +26,7 @@ void hudInit(s32 layout) {
     while (gHudAssetIds[gHudAssetCount] != -1) {
         gHudAssetCount++;
     }
-    gHudAssets = memAllocSafe(gHudAssetCount * (sizeof(*gHudAssets) + sizeof(*gHudAssetAges)), HUD_COLOUR);
+    gHudAssets = memAllocOutside(gHudAssetCount * (sizeof(*gHudAssets) + sizeof(*gHudAssetAges)), HUD_COLOUR);
     gHudAssetAges = (u8 *) &gHudAssets[gHudAssetCount];
     for (i = 0; i < gHudAssetCount; i++) {
         gHudAssetAges[i] = 0;
@@ -40,7 +41,7 @@ void hudInit(s32 layout) {
     } else {
         sets = 4;
     }
-    gHudViewSets[0] = memAllocSafe(sets * (HUD_ELEMENTS * sizeof(HudElement)), HUD_COLOUR);
+    gHudViewSets[0] = memAllocOutside(sets * (HUD_ELEMENTS * sizeof(HudElement)), HUD_COLOUR);
     gHudViewSets[1] = gHudViewSets[0] + HUD_ELEMENTS;
     gHudViewSets[2] = gHudViewSets[1] + HUD_ELEMENTS;
     gHudViewSets[3] = gHudViewSets[2] + HUD_ELEMENTS;
@@ -323,6 +324,9 @@ void hudFree(void) {
    WAITS: no
    entry: nothing; exit: 1 when they have */
 u8 hudIsInPlace(void) {
+    if (netRaceIsTicking()) {
+        return netRaceHudIsInPlace();
+    }
     return gHudInPlace;
 }
 

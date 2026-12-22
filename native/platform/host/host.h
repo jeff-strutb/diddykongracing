@@ -1,7 +1,7 @@
 /* host.h: what each operating system supplies under the platform layer (os, gfx,
  * audio, render).
  *
- *   host/posix    time, threads and files (macOS, Linux)
+ *   host/posix    time, threads, files and the network (all but Windows)
  *   host/win32    the same on Windows
  *   host/null     no window, no input, no sound (--headless runs, the conversion)
  *   host/macos    a Cocoa window, keyboard and game controllers, Core Audio
@@ -140,6 +140,20 @@ int host_pad_read(int i, host_pad *p);  /* the same; its state, at rest when the
 int host_pad_name(int i, char *buf, int n); /* its maker's name for it; 0 when there is none */
 int host_pad_rumble(int i, int on);     /* its motor, held until changed; 1 when it has one */
 int host_rumble(int on);                /* the machine's own (a phone's), likewise */
+
+/* ---- the local network ------------------------------------------------------------------ */
+/* Packets over UDP and IPv4. Addresses are numbers: 192.168.0.1 is 0xC0A80001 */
+typedef struct host_net_if {
+    uint32_t ip, mask;                  /* this machine's address on one of its networks */
+} host_net_if;
+/* a socket that never waits and may send to all at once; port 0: any free one. -1 when it is taken */
+int  host_udp_open(uint16_t port);
+void host_udp_close(int s);
+int  host_udp_send(int s, uint32_t ip, uint16_t port, const void *data, int size); /* 1 when it was sent */
+/* the next packet's size; 0 when there is none; -1: the system has taken the socket away (a phone's
+ * does, from an app it held up): open another */
+int  host_udp_receive(int s, uint32_t *ip, uint16_t *port, void *data, int room);
+int  host_net_ifs(host_net_if *ifs, int most);  /* the networks this machine is in, without its own loop */
 
 /* ---- process ------------------------------------------------------------------------- */
 void host_init(int argc, char **argv);

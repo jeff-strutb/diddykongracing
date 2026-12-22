@@ -79,6 +79,7 @@ cat > "$APP/Info.plist" <<EOF
     <key>UIApplicationSceneManifest</key>
     <dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
+    <key>NSLocalNetworkUsageDescription</key><string>To find and play games with others on your network.</string>
     <key>GCSupportsControllerUserInteraction</key><true/>
     <key>GCSupportedGameControllers</key>
     <array><dict><key>ProfileName</key><string>ExtendedGamepad</string></dict></array>

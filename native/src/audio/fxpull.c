@@ -91,8 +91,8 @@ void fxNew(s32 bus, const s32 *param) {
     r = &gEffects[bus];
     r->sections = *param++;
     r->length = *param++;
-    r->delay = memAllocSafe(r->sections * sizeof(Delay), AUDIO_COLOUR);
-    r->base = memAllocSafe(r->length * sizeof(s16), AUDIO_COLOUR);
+    r->delay = memAllocOutside(r->sections * sizeof(Delay), AUDIO_COLOUR);
+    r->base = memAllocOutside(r->length * sizeof(s16), AUDIO_COLOUR);
     r->input = 0;
     for (i = 0; i < r->sections; i++, param += 8) {
         d = &r->delay[i];

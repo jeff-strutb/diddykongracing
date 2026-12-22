@@ -7,6 +7,7 @@
 #include "gamestate.h"
 #include "kinds.h"
 #include "assets.h"
+#include "netrace.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -23,6 +24,7 @@
 #define MODE_RACE 0
 #define MODE_MENU 1
 #define MODE_LOCKED 4
+#define MODE_NET_RACE 5                 /* never in gGameMode: a race over the network (src/net) */
 
 /* joypad bits; while a race runs the same word says how it is left */
 #define BUTTON_A 0x8000
@@ -122,8 +124,8 @@ extern s32 gMenuControllers;            /* how many play */
 
 s32 gTickRate = 1;                      /* tick.h */
 s32 gTickWhole = 1;
-static s32 gGfxRoom[2];                 /* commands there is room for */
-static s8 gPictureStayed;               /* the next list has none before it to be blended with */
+OUTSIDE_RACE static s32 gGfxRoom[2] = { 0 };       /* commands there is room for */
+OUTSIDE_RACE static s8 gPictureStayed = 0;         /* the next list has none before it to be blended with */
 
 /* @implements 0x8006C330 us gameThread
    WHAT IT DOES: the game's thread: sets everything up, then one tick after the other
@@ -141,6 +143,7 @@ void gameThread(void) {
         gTickRate = 2;
     }
     gameInit();
+    netRaceKeepStart();
     gSaveRequests = joypadRead(gSaveRequests, 0);
     gIntroCount = 0;
     gGameMode = MODE_INTRO;
@@ -224,7 +227,7 @@ static void frameMakeRoom(void) {
     room = gGfxCounts[3] * BUFFER_ROOM + tiles * TILE_COMMANDS;
     if (room > gGfxRoom[gFrameIndex]) {
         memFree(gGfxBuffers[gFrameIndex]);
-        gGfxBuffers[gFrameIndex] = memAllocSafe(room * sizeof(Gfx), COLOUR_BUFFERS);
+        gGfxBuffers[gFrameIndex] = memAllocOutside(room * sizeof(Gfx), COLOUR_BUFFERS);
         gGfxRoom[gFrameIndex] = room;
     }
 }
@@ -236,6 +239,7 @@ static void frameMakeRoom(void) {
    WAITS: no
    entry: nothing; exit: the other buffers are next */
 void gameFrame(void) {
+    netGameFrame();
     frameMakeRoom();
     gGfx = gGfxBuffers[gFrameIndex];
     gMtx = gMtxBuffers[gFrameIndex];
@@ -246,7 +250,10 @@ void gameFrame(void) {
     rcpStartDrawing(&gGfx);
     backgroundClear(&gGfx, &gMtx, 1);
     gSaveRequests = joypadRead(gSaveRequests, gTickRate);
-    switch (gGameMode) {
+    switch (netRaceIsOn() ? MODE_NET_RACE : gGameMode) {
+        case MODE_NET_RACE:
+            netGameRace();
+            break;
         case MODE_INTRO:
             introUpdate();
             break;
@@ -283,6 +290,7 @@ void gameFrame(void) {
         gFrameIndex ^= 1;
         gPictureStayed = FALSE;
     }
+    netRaceShown();
     memTickFrees();
     if (!gPaused) {
         cameraEndCutscene();
@@ -1132,6 +1140,9 @@ s32 gameGetLevel(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests (unreached) */
 void saveRequestTimesRead(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_TIMES_READ;
 }
 
@@ -1141,6 +1152,9 @@ void saveRequestTimesRead(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests (unreached) */
 void saveRequestLapsRead(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_LAPS_READ;
 }
 
@@ -1150,6 +1164,9 @@ void saveRequestLapsRead(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestBothRead(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_TIMES_READ | SAVE_LAPS_READ;
 }
 
@@ -1159,6 +1176,9 @@ void saveRequestBothRead(void) {
    WAITS: no
    entry: the slot; exit: gSaveRequests */
 void saveRequestGameRead(s32 slot) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests &= ~0x300;
     gSaveRequests = gSaveRequests | SAVE_GAME_READ | ((slot & 3) << 8);
 }
@@ -1169,6 +1189,9 @@ void saveRequestGameRead(s32 slot) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestAllRead(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_ALL_READ;
 }
 
@@ -1178,6 +1201,9 @@ void saveRequestAllRead(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestTimesWrite(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_TIMES_WRITE;
 }
 
@@ -1187,6 +1213,9 @@ void saveRequestTimesWrite(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestLapsWrite(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_LAPS_WRITE;
 }
 
@@ -1196,6 +1225,9 @@ void saveRequestLapsWrite(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestBothWrite(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_TIMES_WRITE | SAVE_LAPS_WRITE;
 }
 
@@ -1205,6 +1237,9 @@ void saveRequestBothWrite(void) {
    WAITS: no
    entry: the slot; exit: gSaveRequests */
 void saveRequestGameWriteAlways(s32 slot) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests &= ~0xC00;
     gSaveRequests = gSaveRequests | SAVE_GAME_WRITE | ((slot & 3) << 10);
 }
@@ -1215,6 +1250,9 @@ void saveRequestGameWriteAlways(s32 slot) {
    WAITS: no
    entry: the slot; exit: gSaveRequests */
 void saveRequestGameWrite(s32 slot) {
+    if (netRaceIsOn()) {
+        return;
+    }
     if (gGameMode == MODE_RACE && !menuIsTracksMode()) {
         gSaveRequests &= ~0xC00;
         gSaveRequests = gSaveRequests | SAVE_GAME_WRITE | ((slot & 3) << 10);
@@ -1227,6 +1265,9 @@ void saveRequestGameWrite(s32 slot) {
    WAITS: no
    entry: the slot; exit: gSaveRequests */
 void saveRequestGameErase(s32 slot) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests = ((slot & 3) << 10) | SAVE_GAME_ERASE;
 }
 
@@ -1236,6 +1277,9 @@ void saveRequestGameErase(s32 slot) {
    WAITS: no
    entry: nothing; exit: gSaveRequests (unreached) */
 void saveRequestOptionsRead(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_OPTIONS_READ;
 }
 
@@ -1245,6 +1289,9 @@ void saveRequestOptionsRead(void) {
    WAITS: no
    entry: nothing; exit: gSaveRequests */
 void saveRequestOptionsWrite(void) {
+    if (netRaceIsOn()) {
+        return;
+    }
     gSaveRequests |= SAVE_OPTIONS_WRITE;
 }
 
@@ -1267,9 +1314,9 @@ void buffersInit(void) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        gMtxBuffers[i] = memAllocSafe(gMtxCounts[3] * BUFFER_ROOM * sizeof(Mtx), COLOUR_BUFFERS);
-        gVertexBuffers[i] = memAllocSafe(gVertexCounts[3] * BUFFER_ROOM * sizeof(Vertex), COLOUR_BUFFERS);
-        gTriangleBuffers[i] = memAllocSafe(gTriangleCounts[3] * BUFFER_ROOM * sizeof(Triangle), COLOUR_BUFFERS);
+        gMtxBuffers[i] = memAllocOutside(gMtxCounts[3] * BUFFER_ROOM * sizeof(Mtx), COLOUR_BUFFERS);
+        gVertexBuffers[i] = memAllocOutside(gVertexCounts[3] * BUFFER_ROOM * sizeof(Vertex), COLOUR_BUFFERS);
+        gTriangleBuffers[i] = memAllocOutside(gTriangleCounts[3] * BUFFER_ROOM * sizeof(Triangle), COLOUR_BUFFERS);
     }
     for (gFrameIndex = 1; gFrameIndex >= 0; gFrameIndex--) {
         frameMakeRoom();
@@ -1450,7 +1497,7 @@ void introUpdate(void) {
         gPakListWanted = 1;
     }
     gIntroCount++;
-    if (gIntroCount >= tickCount(INTRO_FRAMES) && !introStartLevel()) {
+    if (gIntroCount >= tickCount(INTRO_FRAMES) && !introStartLevel() && !netTestStart() && !netTestMenu()) {
         gameOpenMenu(26, 39, 2);
     }
 }

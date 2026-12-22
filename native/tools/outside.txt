@@ -1,0 +1,54 @@
+# outside.txt: what is no part of a race's state. A network race is run again from an earlier
+# tick when another player's input turns out to be different from what was foreseen; for
+# that all the game's variables lie in one piece of memory that is copied and put back
+# (src/net/racestate.c). What is named here lies outside of it and is never put back: the sound,
+# which has been heard, and what is on the screen, which has been seen.
+#   file PATTERN    a source file: its own variables, and those of the game that no other file uses
+#   name NAME       a variable of the game that others use as well
+# Read by tools/outside.py, for build.sh and globals.py.
+
+# the sound
+file src/audio/[!a]*.c
+
+# the network itself: what it says is of the race is marked with IN_RACE
+file src/net/*.c
+
+# the race's display and the pictures between two scenes
+file src/menus/racehud*.c
+file src/menus/padnames.c
+file src/drawing/transition.c
+file src/drawing/video.c
+file src/drawing/screens.c
+file src/system/print.c
+file src/system/touchgame.c
+name gTransitionsOff
+name gTransitionTicks
+name gTransitionHold
+name gTransitionCovers
+
+# the weather
+file src/effects/weather.c
+file src/effects/rain.c
+file src/effects/lensflare.c
+
+# the controllers' motors and the saves
+file src/saves/rumble.c
+name gRumbles
+name gRumbleMotorOn
+name gSaveRequests
+
+# the display list that is being built
+name gGfxBuffers
+name gGfx
+name gMtxBuffers
+name gMtx
+name gVertexBuffers
+name gVertices
+name gTriangleBuffers
+name gTriangles
+name gFrameIndex
+name gGfxCounts
+name gVertexCounts
+name gMtxCounts
+name gTriangleCounts
+name gSkipFrames

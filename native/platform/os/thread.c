@@ -13,7 +13,8 @@
  * Without a window (--headless) there is no display thread and time is not the
  * host's: a retrace comes whenever the game waits for one, the clock moves on by a
  * sixtieth of a second with it, and the game goes on once the mixer has done the
- * ticks it owes. So a scripted run is the same every time, and as fast as it can be. */
+ * ticks it owes. So a scripted run is the same every time, and as fast as it can be.
+ * With DKR_REALTIME=N it takes the time a window's run takes, or an N-th of that. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,6 +38,9 @@ static uint64_t s_t0;               /* host ns at tick 0, moved on while paused 
 static uint64_t s_looked;           /* host ns when the clock was last looked at */
 static uint64_t s_stopped;          /* host ns when the clock stopped, while it is stopped */
 static volatile int s_paused;
+static int s_pause_asked;           /* it is to be paused, */
+static int s_keep;                  /* but a game over the network runs */
+static uint64_t s_real_next;        /* DKR_REALTIME: the next retrace without a window, host ns */
 static volatile uint32_t s_frame;   /* the last retrace the game was let go for */
 static volatile int s_ending;       /* the run is to end */
 static int s_game_over, s_display_over;
@@ -74,9 +78,10 @@ uint32_t dkr_clock(void) { return (uint32_t)dkr_count(); }
 uint32_t dkr_frame(void) { return s_frame; }
 double dkr_retraces(void) { return (double)dkr_count() * RETRACE_HZ / (double)TICKS_HZ; }
 
-void dkr_os_pause(int on)
+/* under G */
+static void pause_now(void)
 {
-    host_mutex_lock(G);
+    int on = s_pause_asked && !s_keep;
     if (on && !s_paused) {
         s_stopped = host_ticks_ns();
         s_paused = 1;
@@ -86,6 +91,42 @@ void dkr_os_pause(int on)
         s_paused = 0;
     }
     host_cond_broadcast(s_changed);
+}
+
+void dkr_os_pause(int on)
+{
+    host_mutex_lock(G);
+    s_pause_asked = on;
+    pause_now();
+    host_mutex_unlock(G);
+}
+
+void dkr_os_keep(int on)
+{
+    host_mutex_lock(G);
+    s_keep = on;
+    pause_now();
+    host_mutex_unlock(G);
+}
+
+/* DKR_REALTIME: a run without a window keeps time, so many times as fast; 0: it does not */
+int dkr_os_speed(void)
+{
+    static int speed = -1;
+    if (speed < 0) {
+        const char *real = getenv("DKR_REALTIME");
+        speed = real && dkr_config.headless ? atoi(real) : 0;
+        if (speed < 0)
+            speed = 0;
+    }
+    return speed;
+}
+
+void dkr_os_shift(int microseconds)
+{
+    host_mutex_lock(G);
+    s_t0 += (int64_t)microseconds * 1000;
+    s_real_next += (int64_t)microseconds * 1000 / (dkr_os_speed() ? dkr_os_speed() : 1);
     host_mutex_unlock(G);
 }
 
@@ -291,7 +332,16 @@ void MachineRetraceWait(void)
 {
     host_mutex_lock(G);
     if (dkr_config.headless) {
-        int tries;
+        int tries, real = dkr_os_speed();
+        if (real) {                     /* (several that play with each other have to keep time) */
+            uint64_t now = host_ticks_ns(), next = s_real_next + NS / RETRACE_HZ / (unsigned)real;
+            if (next + STALL < now)
+                next = now;
+            s_real_next = next;
+            host_mutex_unlock(G);
+            host_sleep_until(next);
+            host_mutex_lock(G);
+        }
         s_frame++;
         host_mutex_unlock(G);
         dkr_gfx_retrace(s_frame);

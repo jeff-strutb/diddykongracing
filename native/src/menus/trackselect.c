@@ -243,6 +243,9 @@ void trackSelectInit(void) {
             if (menuSettingBit0()) {
                 gTrackGrid[i][j] = list[i * WORLD_TRACKS + j];
             }
+            if (netGameIsOpen()) {      /* all of them, for not all who play have them; there is no trophy race */
+                gTrackGrid[i][j] = j == COLUMN_TROPHY ? -1 : list[i * WORLD_TRACKS + j];
+            }
         }
     }
     gTrackLevel = gTrackGrid[gTrackRow][gTrackColumn];
@@ -376,6 +379,11 @@ s32 trackSelectLoop(s32 updateRate) {
     if (gTrackScreen < 0) {
         trackSelectFree();
         gMenuNextLevelSet = 0;
+        if (netGameIsOpen()) {
+            menuChangeScene(LEVEL_GAME_SELECT, -1, 0);
+            menuOpen(MENU_NETWORK);
+            return 0;
+        }
         if (gMenuControllers > 2 || (gMenuControllers == 2 && !(gCodesOn & CODE_TWO_PLAYER_ADVENTURE))) {
             i = 0;
             if (menuCodeBit1()) {
@@ -935,7 +943,14 @@ void trackSelectInput(s32 updateRate) {
             rows = 4;
         }
         if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
-            if (gTrackLevel != -1) {
+            if (gTrackLevel != -1 && netGameIsOpen()) {
+                netGameSetLevel(gTrackLevel);
+                soundPlay(SOUND_SELECT, NULL);
+                transitionsEnable();
+                transitionBegin(gFadeMenuOut);
+                transitionsDisable();
+                gMenuDelay = -1;
+            } else if (gTrackLevel != -1) {
                 gMenuDelay = 1;
                 gMenuNextLevel = gTrackLevel;
                 gTrackChosen = TRUE;

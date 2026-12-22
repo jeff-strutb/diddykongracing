@@ -157,6 +157,13 @@ typedef struct SynthTables {
 /* A sound that plays (alibrary.h). Its owner holds a pointer to it, which is cleared when it ends */
 typedef struct SoundState SoundState;
 
+/* what is heard of one: in a network race that is kept apart from the race (src/net/netsound.c) */
+typedef struct SoundPointReal {
+    SoundState *handle;
+    u8 near;
+    u8 played;
+} SoundPointReal;
+
 /* A sound that stays at a place in the world */
 typedef struct SoundPoint {
     f32 x;
@@ -167,13 +174,14 @@ typedef struct SoundPoint {
     u8 pitch;                   /* percent */
     u8 minVolume;
     u8 flags;                   /* 2: one shot at coming near, 4: removed when it has played */
-    u8 near;
     s32 range;
-    SoundState *handle;
+    SoundPointReal real;
     struct SoundPoint **owner;
     u8 squared;                 /* the volume falls with the square */
     u8 priority;
-    u8 played;
+    u32 serial;                 /* no other has it */
+    s32 born;                   /* a network race's: the tick it began in */
+    s32 length;                 /* and how many it lasts, -1: until stopped */
 } SoundPoint;
 
 /* The engine sounds of a character's vehicle */

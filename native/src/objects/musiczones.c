@@ -2,6 +2,7 @@
  * a point or when the player goes through a gate, or another tune starts near a point.
  */
 #include "game.h"
+#include "netrace.h"
 
 #define BEHAVIOR_62 62
 #define BEHAVIOR_MUSIC_GATE 71
@@ -97,7 +98,7 @@ void musicZonesUpdate(Object *obj, f32 oldX, f32 oldY, f32 oldZ, s32 updateRate)
     u8 radius;
 
     racer = obj->data.racer;
-    if (racer->playerIndex != 0) {
+    if (racer->playerIndex != netRaceLocal()) {
         return;
     }
     if (cameraGetLayout() != 0) {

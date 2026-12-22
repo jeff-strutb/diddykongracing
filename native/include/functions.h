@@ -70,6 +70,12 @@ struct MusicDef;
 struct MusicFadeEntry;
 struct MusicPointEntry;
 struct MusicSetEntry;
+struct NetFound;
+struct NetInput;
+struct NetPacket;
+struct NetPlayer;
+struct NetRaceResult;
+struct NetRaceSetup;
 struct NodeEntry;
 struct ObjectLight;
 struct Particle;
@@ -79,6 +85,7 @@ struct ParticlePool;
 struct Plane;
 struct PointSoundEntry;
 struct PointXZ;
+struct RaceState;
 struct RacerEntry;
 struct RainLayer;
 struct RainPlace;
@@ -91,6 +98,7 @@ struct SkyControlEntry;
 struct SoundDef;
 struct SoundPlayer;
 struct SoundPoint;
+struct SoundPointReal;
 struct SoundState;
 struct SpriteHeader;
 struct SpritePlace;
@@ -124,6 +132,7 @@ void audioLinesInit(void);
 void lineJinglesStop(void);
 void lineJinglesAllow(void);
 void audioLinesReset(void);
+void linesHeardStop(void);
 void audioLinesUpdate(Object **racers, s32 count, s32 ticks);
 s32 soundPanAt(f32 dx, f32 dz, s32 yaw);
 s32 lineNearest(f32 x, f32 y, f32 z, f32 *segment, f32 *nearX, f32 *nearY, f32 *nearZ);
@@ -332,6 +341,7 @@ void vehicleSoundCar(Object *obj, u32 pressed, u32 held, s32 ticks);
 void vehicleSoundHovercraft(Object *obj, u32 pressed, u32 held, s32 ticks);
 void vehicleSoundPlane(Object *obj, u32 pressed, u32 held, s32 ticks);
 void vehicleSoundFree(Object *obj);
+void vehicleSoundsFreeAll(void);
 void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraCount, s32 ticks);
 void vehicleSoundsTurnOn(void);
 void vehicleSoundsTurnOff(void);
@@ -788,6 +798,7 @@ s32 menuCodeBit1(void);
 
 /* menus/menushared.c */
 void menuSetPairTextures(void);
+void menuSetVehicleSigns(void);
 void menuSetArrowTextures(void);
 void menuReadControllers(void);
 
@@ -810,6 +821,7 @@ s32 menuIsTracksMode(void);
 void menuUnlockCodes(s32 flags);
 s32 menuActiveCodes(void);
 s32 menuPlayerCount(void);
+s32 menuViewerCount(void);
 s32 menuRacingPlayerCount(void);
 s32 menuRacerCount(void);
 struct GameState **menuSaveFiles(void);
@@ -832,6 +844,14 @@ void nameEntryStart(s32 y, s32 nameX, s32 nameY, s32 font, s32 *letter, char *na
 void nameEntryDraw(s32 updateRate);
 s32 nameEntryLoop(s32 updateRate);
 void nameEntryFree(void);
+
+/* menus/netmenu.c */
+char *networkText(void);
+char *netCharacterName(s32 character);
+void netMenuInit(void);
+void netMenuFree(void);
+s32 netMenuIsAway(void);
+s32 netMenuLoop(s32 updateRate);
 
 /* menus/optionsscreen.c */
 void optionsInit(void);
@@ -1051,6 +1071,124 @@ void trophyRankingsDraw(s32 updateRate);
 s32 trophyRankingsLoop(s32 updateRate);
 void trophyRankingsFree(void);
 s32 trophyRaceWorld(void);
+
+/* net/netgame.c */
+s32 netGameState(void);
+s32 netGameWhy(void);
+s32 netGameIsHost(void);
+s32 netGameCount(void);
+s32 netGameLocal(void);
+s32 netGameLevel(void);
+s32 netGameComputers(void);
+const struct NetPlayer *netGamePlayer(s32 player);
+s32 netGameIsOpen(void);
+void netGameSearch(void);
+s32 netGameHost(s32 character, s32 level);
+void netGameJoin(const struct NetFound *found, s32 character);
+void netGameLeave(void);
+void netGameWish(s32 character, s32 vehicle);
+s32 netGameIsTaken(s32 character);
+void netGameSetLevel(s32 level);
+void netGameSetComputers(s32 on);
+s32 netGameCanBegin(void);
+void netGameBegin(void);
+void netGameLoad(void);
+void netGameEndRace(void);
+void netGameTick(void);
+void netGamePoll(void);
+s32 netGameTicks(s32 tick);
+struct NetInput netGameOwnInput(s32 tick, struct NetInput held);
+void netGameSend(void);
+void netGameRace(void);
+void netGameFrame(void);
+
+/* net/netoverlay.c */
+s32 netOverlayIsOpen(void);
+void netOverlayStart(void);
+void netOverlayTick(struct NetInput held);
+struct NetInput netOverlayInput(struct NetInput held);
+void netOverlayDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices);
+
+/* net/netpacket.c */
+void packetStart(struct NetPacket *packet, s32 kind);
+void packetPut8(struct NetPacket *packet, u32 value);
+void packetPut16(struct NetPacket *packet, u32 value);
+void packetPut32(struct NetPacket *packet, u32 value);
+void packetSend(const struct NetPacket *packet, NetAddress to);
+u32 packetGet8(struct NetPacket *packet);
+u32 packetGet16(struct NetPacket *packet);
+u32 packetGet32(struct NetPacket *packet);
+s32 packetReceive(struct NetPacket *packet, NetAddress *from, s32 *version);
+
+/* net/netrace.c */
+s32 netRaceIsOn(void);
+s32 netRaceIsTicking(void);
+s32 netRaceIsAgain(void);
+s32 netRaceIsShowing(void);
+s32 netRaceLocal(void);
+s32 netRaceViews(s32 layout);
+s32 netRaceTick(void);
+s32 netRaceWaitsFor(void);
+s32 netRaceIsRunning(void);
+s32 netRaceIsOver(void);
+const struct NetRaceResult *netRaceGetResult(void);
+s32 netRaceHudIsInPlace(void);
+s32 netRaceTells(s32 kind, s32 value);
+void netRaceTakeInput(s32 player, s32 tick, struct NetInput input);
+void netRaceLoses(s32 player, s32 tick);
+s32 netRaceKnown(s32 player);
+s32 netRaceLostAt(s32 player);
+s32 netRaceNextTick(void);
+s32 netRaceGetInput(s32 player, s32 tick, struct NetInput *input);
+s32 netRaceCertain(void);
+s32 netRaceHashAt(s32 tick, u32 *hash);
+void netRaceKeepStart(void);
+void netRaceBegin(const struct NetRaceSetup *setup);
+s32 netRaceRacers(void);
+void netRaceStart(void);
+void netRaceEnd(void);
+s32 netRaceFrame(void);
+void netRaceShown(void);
+
+/* net/netsearch.c */
+void searchStart(void);
+void searchTick(void);
+void searchTake(struct NetPacket *packet, NetAddress from, s32 version);
+s32 searchCount(void);
+const struct NetFound *searchGet(s32 i);
+
+/* net/netsound.c */
+void netSoundOwner(s32 racer);
+s32 netSoundLength(u16 soundId, f32 pitch);
+void netSoundPlay(u16 id, s32 raw, s32 placed, f32 x, f32 y, f32 z, struct SoundState **handle);
+void netSoundStop(struct SoundState *state);
+void netSoundStopLooped(void);
+void netSoundSend(struct SoundState *state, s16 type, u32 value);
+void netSoundForget(const void *memory, size_t size);
+void netVehicleNote(Object *obj, u32 pressed, u32 held);
+void netSoundsTick(void);
+struct SoundPointReal *netSoundPoint(struct SoundPoint *point);
+void netSoundsShow(void);
+void netSoundsStop(void);
+
+/* net/nettest.c */
+s32 netAutoInput(s32 tick, struct NetInput *out);
+s32 netTestStart(void);
+void netTestPoll(void);
+void netTestTell(void);
+s32 netTestInput(s32 tick, struct NetInput *input);
+s32 netTestRuns(void);
+void netTestHashes(void);
+s32 netTestMenu(void);
+void netTestPlay(void);
+
+/* net/racestate.c */
+void raceStateSave(struct RaceState *to);
+void raceStateRestore(const struct RaceState *from);
+void raceStateFree(struct RaceState *state);
+void raceStateLetGo(void);
+s32 raceStateCompare(const struct RaceState *with, const char *why);
+u32 raceStateHash(void);
 
 /* objects/actorpath.c */
 void actorsStart(void);
@@ -1853,6 +1991,9 @@ s32 gameNoJoypads(void);
 /* system/joypad.c */
 s32 joypadInit(void);
 s32 joypadRead(s32 saves, s32 updateRate);
+void joypadSet(s32 player, u16 buttons, s8 x, s8 y);
+void joypadRaw(s32 plug, u16 *buttons, s8 *x, s8 *y);
+void joypadTurn(s32 player);
 void joypadResetMap(void);
 void joypadAssign(s8 *active);
 s32 joypadPlug(s32 player);
@@ -1866,11 +2007,16 @@ s8 joypadDeadZone(s8 stick);
 void joypadIgnoreNew(void);
 
 /* system/memory.c */
+u8 *memStretch(size_t *used);
 void memInit(void);
 void *memAllocSafe(size_t size, u32 colour);
+size_t memWhose(size_t at, u32 *colour, size_t *size);
+void memFreeShown(void);
 void *memAlloc(size_t size, u32 colour);
+void *memAllocOutside(size_t size, u32 colour);
 void memSetFreeDelay(s32 frames);
 void memFree(void *data);
+void memTickFreesRace(void);
 void memTickFrees(void);
 
 /* system/print.c */
@@ -1933,6 +2079,7 @@ void fogSet(s32 view, s16 near, s16 far, u8 r, u8 g, u8 b);
 void fogGet(s32 view, s16 *near, s16 *far, u8 *r, u8 *g, u8 *b);
 void fogClear(s32 view);
 void fogUpdate(s32 views, s32 updateRate);
+void fogTurn(s32 view);
 void fogDraw(s32 view);
 void fogChangerUpdate(Object *obj);
 void fogChange(s32 view, s32 r, s32 g, s32 b, s32 near, s32 far, s32 time);
@@ -1990,6 +2137,7 @@ s32 ttCamUpdate(s32 updateRate);
 /* tracks/trackdraw.c */
 s32 trackSetViewportLayout(s32 layout);
 void trackInit(s32 modelId, s32 skyId, s32 layout, s32 vehicle, s32 entrance, s32 mapId, s32 secondMapId);
+void trackAdvance(s32 viewports, s32 tickRate);
 void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateRate);
 
 /* tracks/transitionflags.c */

@@ -4,6 +4,7 @@
 #include "racehud.h"
 #include "objectparts.h"
 #include "model.h"
+#include "netrace.h"
 
 #define ROW_STEP 55.0f
 #define MAP_SIZE 60.0f
@@ -241,7 +242,7 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
         opacity = 255;
     }
     for (i = 0; i < gHudAssetCount; i++) {
-        if (gHudAssets[i] != NULL && i != ASSET_MAGNET) {
+        if (gHudAssets[i] != NULL && i != ASSET_MAGNET && !netRaceIsOn()) {     /* (memFreeShown gives those back) */
             gHudAssetAges[i] += gTickWhole;
             if (gHudAssetAges[i] > ASSET_KEEP_FRAMES) {
                 hudFreeAsset(i);

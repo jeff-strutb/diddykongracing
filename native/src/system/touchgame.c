@@ -83,6 +83,7 @@ static s32 menuGoesBack(void) {
         case MENU_GAME_SELECT:
         case MENU_GHOSTS:
         case MENU_KEYS:
+        case MENU_NETWORK:
             return TRUE;
         case MENU_PAK_CHECK:
             /* the pak's list alone: before it the game's name is up, and a message ends by itself */
@@ -209,7 +210,7 @@ void touchGame(struct DkrTouchGame *g) {
         g->back = gGameMode == MODE_MENU && menuGoesBack();
         return;
     }
-    if (gPaused || gAfterRace || (cameraInCutscene() && !raceCountdown())) {
+    if (gPaused || netOverlayIsOpen() || gAfterRace || (cameraInCutscene() && !raceCountdown())) {
         return;
     }
     obj = racerGetByPlayer(0);

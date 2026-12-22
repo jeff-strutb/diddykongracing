@@ -63,7 +63,7 @@ void sceneryLoop(Object *obj, s32 updateRate) {
             obj->prop0.obj = obj->interaction->obj;
             obj->prop1.h[SWING] = BUMP_SWING;
             obj->prop1.h[TIMER] = BUMP_TIME;
-            if (menuPlayerCount() < 2 && obj->header->particleCount > 0) {
+            if (menuViewerCount() < 2 && obj->header->particleCount > 0) {
                 if (obj->header->particleCount == 1) {
                     effect = 0;
                 } else {

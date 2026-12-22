@@ -6,6 +6,7 @@
 #include "game.h"
 #include "racer.h"
 #include "audio.h"
+#include "netrace.h"
 
 #define AUDIO_COLOUR 0xFFFFFF
 #define CHARACTERS 10
@@ -39,6 +40,9 @@ extern Racer *gVehicleRacer;
 extern u8 gVehicleSoundsOn;
 extern s32 gVehicleSlotTimer;
 static u8 gVehicleSlotWaits[SLOTS];     /* ticks a new one waits */
+
+#define NET_SOUNDS 32
+static VehicleSound *gNetSounds[NET_SOUNDS];     /* those a network race made */
 
 /* what bananas add to an engine's pitch, a frame later
    entry: what they add now, how many count, ticks */
@@ -90,7 +94,11 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
     } else {
         def = &silent;          /* a vehicle that has no row */
     }
-    sound = memAllocSafe(sizeof(VehicleSound), AUDIO_COLOUR);
+    sound = memAllocOutside(sizeof(VehicleSound), AUDIO_COLOUR);
+    if (netRaceIsOn()) {
+        for (i = 0; i < NET_SOUNDS - 1 && gNetSounds[i] != NULL; i++) {}
+        gNetSounds[i] = sound;
+    }
     sound->idleSound = def->idleSound;
     sound->idleVolume = def->idleVolume;
     sound->idlePitchSlow = def->idlePitchSlow;
@@ -144,11 +152,15 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
    WAITS: no
    entry: the racer, buttons pressed and held, ticks; exit: the pitch and volume are set, not yet played */
 void vehicleSoundUpdate(Object *obj, u32 pressed, u32 held, s32 ticks) {
+    if (netRaceIsTicking()) {
+        netVehicleNote(obj, pressed, held);
+        return;
+    }
     if (gVehicleSoundsOn) {
         gVehicleRacer = obj->data.racer;
         gVehicleSound = gVehicleRacer->vehicleSound;
         if (gVehicleSound != NULL) {
-            if (raceCountdown() != 0 && gVehicleRacer->playerIndex != NO_PLAYER) {
+            if (raceCountdown() != 0 && gVehicleRacer->playerIndex != NO_PLAYER && !netRaceIsOn()) {
                 held = joypadHeld(gVehicleRacer->playerIndex);
                 pressed = joypadNew(gVehicleRacer->playerIndex);
             }
@@ -535,6 +547,10 @@ void vehicleSoundPlane(Object *obj, u32 pressed, u32 held, s32 ticks) {
 void vehicleSoundFree(Object *obj) {
     s32 i;
 
+    if (netRaceIsTicking()) {
+        obj->data.racer->vehicleSound = NULL;       /* (vehicleSoundsFreeAll) */
+        return;
+    }
     gVehicleSound = obj->data.racer->vehicleSound;
     if (gVehicleSound != NULL) {
         for (i = 0; i != 2; i++) {
@@ -558,6 +574,24 @@ void vehicleSoundFree(Object *obj) {
         }
         memFree(gVehicleSound);
         obj->data.racer->vehicleSound = NULL;
+    }
+}
+
+/* The engines of a network race, whose racers are gone
+   entry: nothing; exit: stopped and freed */
+void vehicleSoundsFreeAll(void) {
+    Object obj;
+    Racer racer;
+    s32 i;
+
+    memset(&obj, 0, sizeof(obj));
+    obj.data.racer = &racer;
+    for (i = 0; i < NET_SOUNDS; i++) {
+        if (gNetSounds[i] != NULL) {
+            racer.vehicleSound = gNetSounds[i];
+            vehicleSoundFree(&obj);
+            gNetSounds[i] = NULL;
+        }
     }
 }
 

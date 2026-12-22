@@ -148,7 +148,7 @@ void explosionLoop(Object *obj, s32 updateRate) {
     } else {
         objectFree(obj);
     }
-    if (obj->particleFlags != 0 && menuPlayerCount() < 2) {
+    if (obj->particleFlags != 0 && menuViewerCount() < 2) {
         emittersUpdate(obj, 2);
         obj->particleFlags = 0;
     }

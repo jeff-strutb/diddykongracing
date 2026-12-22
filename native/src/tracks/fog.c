@@ -141,6 +141,13 @@ void fogUpdate(s32 views, s32 updateRate) {
     }
 }
 
+/* fogTurn
+   WHAT IT DOES: gives the first viewport another's fog, for a race over the network is drawn in one
+   entry: the viewport; exit: gFogs */
+void fogTurn(s32 view) {
+    gFogs[0] = gFogs[view];
+}
+
 /* fogDraw
    WHAT IT DOES: writes the commands that set the fog of a viewport
    HOW: the colour, then the factor and offset that near and far give

@@ -4,6 +4,7 @@
 #include "menuscreens.h"
 #include "assets.h"
 #include "dkr_touch.h"
+#include "netrace.h"
 
 /* gMenuStage: the numbers are the cases of postRaceLoop */
 #define STAGE_WAIT 0
@@ -127,6 +128,10 @@ void postRaceInit(s32 kind, s32 arg1) {
     s32 world;
     LevelHeader *header;
 
+    if (netRaceIsOn()) {
+        raceOpenAfterMenu(kind);        /* (src/net/netrace.c sees that the race is decided) */
+        return;
+    }
     rumbleEnable(0);
     header = levelGetHeader();
     gPostRaceKind = kind;

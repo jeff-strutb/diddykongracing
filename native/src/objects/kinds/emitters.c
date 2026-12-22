@@ -29,7 +29,7 @@ void bubblerUpdate(Object *obj, s32 updateRate) {
             obj->particleFlags = 0;
         }
     }
-    if (menuPlayerCount() < 2) {
+    if (menuViewerCount() < 2) {
         emittersUpdate(obj, updateRate);
     }
 }

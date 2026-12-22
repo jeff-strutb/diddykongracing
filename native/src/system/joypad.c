@@ -100,6 +100,40 @@ s32 joypadRead(s32 saves, s32 updateRate) {
     return 0;
 }
 
+/* A player's buttons and stick for a tick of a race over the network
+   entry: the player, what he holds; exit: as joypadRead leaves it */
+void joypadSet(s32 player, u16 buttons, s8 x, s8 y) {
+    gJoypadsBefore[player] = gJoypads[player];
+    gJoypads[player].button = buttons;
+    gJoypads[player].stick_x = x;
+    gJoypads[player].stick_y = y;
+    gJoypads[player].errno_ = 0;
+    gJoypadPressed[player] = buttons & ~gJoypadsBefore[player].button;
+    gJoypadReleased[player] = ~buttons & gJoypadsBefore[player].button;
+}
+
+/* What is held at a plug, as it was read; exit: through the pointers */
+void joypadRaw(s32 plug, u16 *buttons, s8 *x, s8 *y) {
+    *buttons = gJoypads[plug].button;
+    *x = gJoypads[plug].stick_x;
+    *y = gJoypads[plug].stick_y;
+}
+
+/* A race over the network is drawn as its player's own: he is the first for that
+   entry: the player; exit: what he holds is the first one's, and nobody else holds anything */
+void joypadTurn(s32 player) {
+    s32 i;
+
+    gJoypads[0] = gJoypads[player];
+    gJoypadPressed[0] = gJoypadPressed[player];
+    gJoypadReleased[0] = gJoypadReleased[player];
+    for (i = 1; i < PADS; i++) {
+        gJoypads[i].button = 0;
+        gJoypadPressed[i] = 0;
+        gJoypadReleased[i] = 0;
+    }
+}
+
 /* @implements 0x8006A434 us joypadResetMap
    WHAT IT DOES: gives each player the plug of the same number
    HOW: fills the map

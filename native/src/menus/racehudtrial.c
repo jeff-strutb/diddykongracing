@@ -4,6 +4,7 @@
 #include "racehud.h"
 #include "model.h"
 #include "tick.h"
+#include "netrace.h"
 
 #define ASSET_WATCH 20
 #define ASSET_WATCH_HAND 34
@@ -407,7 +408,7 @@ void hudDrawStart(s32 countdown, s32 updateRate) {
                 gHudStartStage++;
             }
         }
-        if (gTickWhole && gHudStartLine == NULL && bossRaceGet() == 0) {
+        if (gTickWhole && gHudStartLine == NULL && bossRaceGet() == 0 && !netRaceIsOn()) {
             f32 pitch;
             s32 volume;
             Object **racers;

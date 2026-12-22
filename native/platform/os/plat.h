@@ -33,6 +33,9 @@ void dkr_os_init(void);                     /* the locks; before anything else h
 void dkr_os_start(void (*run)(void));       /* run it (gameThread) on the game's thread */
 void dkr_os_pause(int on);                  /* time stands still */
 int  dkr_os_paused(void);
+void dkr_os_keep(int on);                   /* and now it does not, whoever asks: a game over the network runs */
+int  dkr_os_speed(void);                    /* DKR_REALTIME: how fast a run without a window goes; 0: it keeps no time */
+void dkr_os_shift(int microseconds);        /* the ticks to come are moved, later when above 0 */
 void dkr_os_end(void);                      /* ask the game to come to its end */
 int  dkr_os_ending(void);                   /* it was asked to */
 int  dkr_os_finished(void);                 /* the game and the display have ended */

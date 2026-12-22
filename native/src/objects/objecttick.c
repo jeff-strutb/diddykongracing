@@ -5,6 +5,7 @@
 #include "objectparts.h"
 #include "particle.h"
 #include "tick.h"
+#include "netrace.h"
 
 #define KIND_5 5
 #define KIND_15 15
@@ -111,8 +112,10 @@ void objectsTick(s32 ticks) {
         }
     }
     for (i = 0; i < gRacerCount; i++) {
+        netSoundOwner(gRacers[i]->data.racer->racerIndex);
         racerUpdate(gRacers[i], ticks);
     }
+    netSoundOwner(-1);
     if (!levelGetType()) {
         for (i = 0; i < gRacerCount; i++) {
             racer = gRacersByPlace[i]->data.racer;

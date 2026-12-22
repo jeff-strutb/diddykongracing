@@ -62,6 +62,7 @@ except ImportError:                             # the Python that has it is Boss
              'package (build.sh: PYTHON=...)' % (sys.executable, PY))
 import assets  # noqa: E402
 import decomp as D  # noqa: E402
+import outside  # noqa: E402
 
 K, C = ci.TypeKind, ci.CursorKind
 TEXT_LO, TEXT_HI, DATA_LO, BSS_LO, BSS_HI = D.TEXT_LO, D.TEXT_HI, D.DATA_LO, D.BSS_LO, D.BSS_HI
@@ -128,6 +129,20 @@ def signature(t):
         return None
     return '%s(%s%s)' % (cls(t.get_result()), ', '.join(cls(a) for a in t.argument_types()) or 'void',
                          ', ...' if t.is_function_variadic() else '')
+
+
+def source_hash():
+    """of the game's own C, the same on every system: two builds can race each other over the network only when
+    they are the same game (netgame.c)"""
+    h = hashlib.sha256()
+    names = []
+    for top in ('include', 'src'):
+        for d, _, files in os.walk(os.path.join(PORT, top)):
+            names += [os.path.join(d, f) for f in files if f.endswith(('.c', '.h'))]
+    for name in sorted(os.path.relpath(n, PORT).replace(os.sep, '/') for n in names):
+        with open(os.path.join(PORT, name), 'rb') as f:
+            h.update(name.encode() + b'\0' + f.read().replace(b'\r\n', b'\n'))
+    return h.hexdigest()[:16]
 
 
 class NoLayout(Exception):
@@ -1010,10 +1025,17 @@ class Tool:
         L = ['/* Written by tools/globals.py: the game\'s data, each variable a native object, and the',
              ' * tables the converter fills them by (platform/os/lift.c). */',
              '#include "dkr_syms.h"', '',
-             'const uint64_t dkr_layout_hash = 0x%sull;' % h, '', '/* the objects */']
-        for o in self.all:
-            L.append('extern unsigned char %s[];' % o.name if o.aliases else
-                     '_Alignas(16) unsigned char %s[%d];' % (o.name, o.nat))
+             'const uint64_t dkr_layout_hash = 0x%sull;' % h,
+             'const uint64_t dkr_source_hash = 0x%sull;' % source_hash(), '', '/* the objects */']
+        # what a race's state is made of lies in the one section (include/racestate.h)
+        away = outside.outside_names([o.name for o in self.all] + [n for o in self.all for n, _ in o.aliases])
+        away = {o.name for o in self.all if o.name in away or any(n in away for n, _ in o.aliases)}
+        own = [o for o in self.all if not o.aliases]
+        L += ['extern unsigned char %s[];' % o.name for o in self.all if o.aliases]
+        L += ['_Alignas(16) unsigned char %s[%d];' % (o.name, o.nat) for o in own if o.name in away]
+        L += ['#include "racestate.h"']
+        L += ['_Alignas(16) unsigned char %s[%d];' % (o.name, o.nat) for o in own if o.name not in away]
+        L += ['#pragma clang section bss = "" data = ""']
         L += ['', '/* the units of an element */', 'const DkrRun dkr_runs[] = {']
         L += ['    {0x%X, 0x%X, %s, %d, %d, %d, %d},' % r for r in runs]
         L += ['    {0, 0, 0, 0, 0, 0, 0}', '};', '', 'const DkrObj dkr_objs[] = {']
@@ -1031,9 +1053,11 @@ class Tool:
             if not o.aliases:
                 continue
             if mac:
-                A += ['.globl _%s' % o.name, '.zerofill __DATA,__bss,_%s,%d,4' % (o.name, o.nat)]
+                A += ['.globl _%s' % o.name,
+                      '.zerofill __DATA,%s,_%s,%d,4' % ('__bss' if o.name in away else '__dkrracez', o.name, o.nat)]
             else:
-                A += ['.globl %s' % o.name, '.bss', '.p2align 4']
+                A += ['.globl %s' % o.name, '.bss' if o.name in away else
+                      '.section dkrracez,"bw"' if win else '.section dkrracez,"aw",@nobits', '.p2align 4']
                 A += [] if win else ['.type %s, @object' % o.name, '.size %s, %d' % (o.name, o.nat)]
                 A += ['%s:' % o.name, '.space %d' % o.nat]
             for n, d in o.aliases:
@@ -1087,7 +1111,8 @@ def stamp(tgt, top):
     files = [os.path.abspath(__file__), assets.path()]
     for d in ('src', 'convert', 'include', 'platform'):
         files += [os.path.join(dp, f) for dp, _, fn in os.walk(os.path.join(PORT, d)) for f in fn if f.endswith(('.c', '.h', '.m'))]
-    files += [os.path.join(HERE, 'decomp.py'), os.path.join(PORT, 'src', 'FORKED-FROM')] + D.Names(top).files
+    files += [os.path.join(HERE, 'decomp.py'), os.path.join(HERE, 'outside.py'), os.path.join(HERE, 'outside.txt'),
+              os.path.join(PORT, 'src', 'FORKED-FROM')] + D.Names(top).files
     files += [os.path.join(dp, f) for dp, _, fn in os.walk(os.path.join(top, 'include')) for f in fn]
     for f in sorted(files):
         h.update(f.encode() + b'\0' + hashlib.sha256(open(f, 'rb').read()).digest())

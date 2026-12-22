@@ -5,6 +5,7 @@
 #include "game.h"
 #include "audio.h"
 #include "level.h"
+#include "netrace.h"
 
 #define AUDIO_COLOUR 0xFFFFFF
 #define POINTS 40
@@ -53,6 +54,8 @@ extern AudioLine gSoundLines[LINES];
 extern ReverbLine gReverbLines[LINES];
 extern u8 gLineJinglesOff;
 extern u16 gSoundPointCount;
+static u32 gSoundPointSerial;           /* of the last one that was placed */
+OUTSIDE_RACE static SoundState *gLinesHeard[LINES] = { NULL };    /* a network race's */
 
 /* @implements 0x80008040 us audioLinesInit
    WHAT IT DOES: makes the sound points and empties the lines
@@ -71,7 +74,7 @@ void audioLinesInit(void) {
         gSoundLines[i].handle = NULL;
     }
     for (i = 0; i < POINTS; i++) {
-        gSoundPointPool[i].handle = NULL;
+        gSoundPointPool[i].real.handle = NULL;
     }
     audioLinesReset();
 }
@@ -115,9 +118,9 @@ void audioLinesReset(void) {
     gSoundPointsFree--;
     for (i = 0; i < gSoundPointCount; i++) {
         point = gSoundPoints[i];
-        point->near = FALSE;
-        if (point->handle != NULL) {
-            soundStop(point->handle);
+        point->real.near = FALSE;
+        if (point->real.handle != NULL) {
+            soundStop(point->real.handle);
         }
     }
     gSoundPointCount = 0;
@@ -151,6 +154,31 @@ void audioLinesReset(void) {
         }
     }
     gLineJinglesOff = FALSE;
+}
+
+/* A tick of the points in a network race: whoever hears them, each is there as long as it lasts
+   entry: nothing; exit: those that are over are removed */
+static void soundPointsTick(void) {
+    s32 i;
+
+    for (i = gSoundPointCount - 1; i >= 0; i--) {
+        if ((gSoundPoints[i]->flags & POINT_REMOVED) && gSoundPoints[i]->length >= 0 &&
+            netRaceTick() - gSoundPoints[i]->born >= gSoundPoints[i]->length) {
+            soundPointRemove(i);
+        }
+    }
+}
+
+/* The lines of a network race are heard no more */
+void linesHeardStop(void) {
+    s32 i;
+
+    for (i = 0; i < LINES; i++) {
+        if (gLinesHeard[i] != NULL) {
+            soundStop(gLinesHeard[i]);
+        }
+    }
+    jingleStop();
 }
 
 /* @implements 0x80008438 us audioLinesUpdate
@@ -192,7 +220,13 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
     f32 pointPitch;
     f32 closest;
     s32 started;
+    SoundPointReal *real;
+    SoundState **lineHandle;
 
+    if (netRaceIsTicking()) {
+        soundPointsTick();
+        return;
+    }
     MachineSoundLock();
     jingleVolume = 0;
     jinglePan = AL_PAN_CENTER;
@@ -201,6 +235,7 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
     cameras = cameraGetAll();
     for (i = 0; i < gSoundPointCount; i++) {
         point = gSoundPoints[i];
+        real = netRaceIsShowing() ? netSoundPoint(point) : &point->real;
         volume = 0;
         pan = AL_PAN_CENTER;
         if (point->flags & POINT_ONE_SHOT) {
@@ -209,26 +244,26 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                 ratio = point->y - cameras->trans.y;
                 dz = point->z - cameras->trans.z;
                 distance = sqrtf(dx * dx + ratio * ratio + dz * dz);
-                if (distance < point->range && !point->near) {
-                    if (point->handle == NULL && (!point->played || !(point->flags & POINT_REMOVED))) {
-                        soundPlayRaw(point->soundId, &point->handle);
-                        point->played = TRUE;
+                if (distance < point->range && !real->near) {
+                    if (real->handle == NULL && (!real->played || !(point->flags & POINT_REMOVED))) {
+                        soundPlayRaw(point->soundId, &real->handle);
+                        real->played = TRUE;
                     }
-                    if (point->handle != NULL) {
+                    if (real->handle != NULL) {
                         pitch = point->pitch / 100.0f;
-                        soundSend(point->handle, SOUND_EVT_VOLUME, point->volume << 8);
-                        soundSend(point->handle, SOUND_EVT_PITCH, *(u32 *) &pitch);
+                        soundSend(real->handle, SOUND_EVT_VOLUME, point->volume << 8);
+                        soundSend(real->handle, SOUND_EVT_PITCH, *(u32 *) &pitch);
                         side = soundPanAt(dx, dz, cameras->trans.yaw);
                         if (cameraCount != 1) {
                             side = AL_PAN_CENTER;
                         }
-                        soundSend(point->handle, SOUND_EVT_PAN, side);
-                        soundSetReverbAt(point->handle, point->x, point->y, point->z);
-                        soundSetPriority(point->handle, point->priority);
+                        soundSend(real->handle, SOUND_EVT_PAN, side);
+                        soundSetReverbAt(real->handle, point->x, point->y, point->z);
+                        soundSetPriority(real->handle, point->priority);
                     }
-                    point->near = TRUE;
-                } else if (distance > point->range && point->near) {
-                    point->near = FALSE;
+                    real->near = TRUE;
+                } else if (distance > point->range && real->near) {
+                    real->near = FALSE;
                 }
             }
         } else {
@@ -266,37 +301,38 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
             }
             if (volume > QUIETEST) {
                 started = FALSE;
-                if (point->handle == NULL && (!point->played || !(point->flags & POINT_REMOVED))) {
-                    soundPlayRaw(point->soundId, &point->handle);
-                    point->played = TRUE;
+                if (real->handle == NULL && (!real->played || !(point->flags & POINT_REMOVED))) {
+                    soundPlayRaw(point->soundId, &real->handle);
+                    real->played = TRUE;
                     started = TRUE;
                 }
-                if (point->handle != NULL) {
+                if (real->handle != NULL) {
                     pointPitch = point->pitch / 100.0f;
-                    soundSend(point->handle, SOUND_EVT_VOLUME, volume << 8);
+                    soundSend(real->handle, SOUND_EVT_VOLUME, volume << 8);
                     /* a sound whose pitch sweeps goes a step on with each of these */
                     if (started || gTickWhole) {
-                        soundSend(point->handle, SOUND_EVT_PITCH, *(u32 *) &pointPitch);
+                        soundSend(real->handle, SOUND_EVT_PITCH, *(u32 *) &pointPitch);
                     }
                     if (cameraCount != 1) {
                         pan = AL_PAN_CENTER;
                     }
-                    soundSend(point->handle, SOUND_EVT_PAN, pan);
-                    soundSetPriority(point->handle, point->priority);
-                    soundSetReverbAt(point->handle, point->x, point->y, point->z);
+                    soundSend(real->handle, SOUND_EVT_PAN, pan);
+                    soundSetPriority(real->handle, point->priority);
+                    soundSetReverbAt(real->handle, point->x, point->y, point->z);
                 }
-            } else if (point->handle != NULL) {
-                soundStop(point->handle);
+            } else if (real->handle != NULL) {
+                soundStop(real->handle);
             } else {
-                point->played = TRUE;
+                real->played = TRUE;
             }
-            if ((point->flags & POINT_REMOVED) && point->played && point->handle == NULL) {
+            if ((point->flags & POINT_REMOVED) && real->played && real->handle == NULL && !netRaceIsShowing()) {
                 soundPointRemove(i);
             }
         }
     }
     for (i = 0; i != LINES; i++) {
         line = &gSoundLines[i];
+        lineHandle = netRaceIsShowing() ? &gLinesHeard[i] : &line->handle;
         if (line->soundId != 0 && audioLineIsWhole(i)) {
             volume = 0;
             pan = AL_PAN_CENTER;
@@ -348,23 +384,23 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
 
                     linePitch = line->pitch / 100.0f;
                     started = FALSE;
-                    if (line->handle == NULL) {
-                        soundPlayRaw(line->soundId, &line->handle);
+                    if ((*lineHandle) == NULL) {
+                        soundPlayRaw(line->soundId, lineHandle);
                         started = TRUE;
                     }
-                    if (line->handle != NULL) {
-                        soundSend(line->handle, SOUND_EVT_VOLUME, volume << 8);
+                    if ((*lineHandle) != NULL) {
+                        soundSend((*lineHandle), SOUND_EVT_VOLUME, volume << 8);
                         if (started || gTickWhole) {
-                            soundSend(line->handle, SOUND_EVT_PITCH, *(u32 *) &linePitch);
+                            soundSend((*lineHandle), SOUND_EVT_PITCH, *(u32 *) &linePitch);
                         }
                         if (cameraCount != 1) {
                             pan = AL_PAN_CENTER;
                         }
-                        soundSend(line->handle, SOUND_EVT_PAN, pan);
-                        soundSetPriority(line->handle, line->priority);
+                        soundSend((*lineHandle), SOUND_EVT_PAN, pan);
+                        soundSetPriority((*lineHandle), line->priority);
                     }
-                } else if (line->handle != NULL) {
-                    soundStop(line->handle);
+                } else if ((*lineHandle) != NULL) {
+                    soundStop((*lineHandle));
                 }
             } else if (line->type == LINE_JINGLE) {
                 if (jingleVolume < volume) {
@@ -549,7 +585,10 @@ void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 
     point->range = range;
     point->squared = squared;
     point->priority = priority;
-    point->played = FALSE;
+    point->real.played = FALSE;
+    point->serial = ++gSoundPointSerial;
+    point->born = netRaceTick();
+    point->length = netRaceIsTicking() ? netSoundLength(soundId, pitch / 100.0f) : 0;
     point->owner = owner;
     gSoundPoints[gSoundPointCount] = point;
     gSoundPointCount++;
@@ -686,6 +725,9 @@ void soundSetReverbAt(SoundState *state, f32 x, f32 y, f32 z) {
     s32 j;
     f32 heights[BLOCK_HEIGHTS];
 
+    if (netRaceIsTicking()) {
+        return;
+    }
     cell = blockAt(x, y, z);
     best = 0;
     nearest = 400;
@@ -802,8 +844,8 @@ u8 reverbLineLevel(ReverbLine *line, f32 x, f32 y, f32 z) {
    entry: the index; exit: the owner's pointer is cleared */
 void soundPointRemove(s32 index) {
     if (gSoundPointCount != 0) {
-        if (gSoundPoints[index]->handle != NULL) {
-            soundStop(gSoundPoints[index]->handle);
+        if (gSoundPoints[index]->real.handle != NULL) {
+            soundStop(gSoundPoints[index]->real.handle);
         }
         if (gSoundPoints[index]->owner != NULL) {
             *gSoundPoints[index]->owner = NULL;

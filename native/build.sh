@@ -26,7 +26,7 @@ DKR_TARGET=${DKR_TARGET:-$("$CC" -dumpmachine)}
 export DKR_TARGET
 "$PY" $S/tools/globals.py --strict "$OUT" || {
   echo "build: the game's declarations do not agree: $OUT/globals.txt" >&2; exit 1; }
-{ find $S/src $S/convert -name '*.c' | sort
+{ find $S/src $S/convert -name '*.c' | sort | xargs python3 $S/tools/outside.py
   printf '%s\t%s\n' "$OUT/gen/dkr_syms.c" "-Wno-builtin-requires-header"
   echo "$OUT/gen/objects.S"
 } > "$OUT/game.txt"

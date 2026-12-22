@@ -293,6 +293,9 @@ void menuOpen(s32 menu) {
         case MENU_KEYS:
             keysInit();
             break;
+        case MENU_NETWORK:
+            netMenuInit();
+            break;
     }
 }
 
@@ -374,6 +377,9 @@ s32 menuUpdate(Gfx **dlist, Mtx **mtx, Vertex **vertices, Triangle **triangles, 
             break;
         case MENU_KEYS:
             result = keysLoop(updateRate);
+            break;
+        case MENU_NETWORK:
+            result = netMenuLoop(updateRate);
             break;
     }
     *dlist = gMenuDlist;

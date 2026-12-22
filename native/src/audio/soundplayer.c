@@ -6,6 +6,7 @@
 #include "game.h"
 #include "alibrary.h"
 #include "testprint.h"
+#include "netrace.h"
 
 #define STATES 128              /* the console had 32 */
 #define GROUPS 64
@@ -509,6 +510,11 @@ void soundForget(const void *memory, size_t size) {
     SoundState *state;
 
     from = memory;
+    if (netRaceIsTicking()) {
+        netSoundForget(memory, size);
+        soundPointsForget(memory, size);
+        return;
+    }
     MachineSoundLock();
     for (state = gSoundList.head; state != NULL; state = state->next) {
         owner = (const u8 *) state->handle;
@@ -527,7 +533,7 @@ void soundForget(const void *memory, size_t size) {
    WAITS: no
    entry: the state or NULL, the priority; exit: nothing */
 void soundSetPriority(SoundState *state, u8 priority) {
-    if (state != NULL) {
+    if (state != NULL && !netRaceIsTicking()) {
         MachineSoundLock();
         state->priority = priority;
         MachineSoundUnlock();
@@ -633,6 +639,10 @@ SoundState *soundStartChain(const ALBank *bank, s16 soundId, u8 priority, SoundS
 void soundStop(SoundState *state) {
     ALEvent evt;
 
+    if (netRaceIsTicking()) {
+        netSoundStop(state);
+        return;
+    }
     evt.type = SOUND_EVT_RELEASE;
     evt.msg.sound.state = state;
     if (state != NULL) {
@@ -690,6 +700,10 @@ void soundStopChained(void) {
    WAITS: no
    entry: nothing; exit: nothing */
 void soundStopLooped(void) {
+    if (netRaceIsTicking()) {
+        netSoundStopLooped();
+        return;
+    }
     soundStopAll(SOUND_FIRST | SOUND_LOOPED);
 }
 
@@ -701,6 +715,10 @@ void soundStopLooped(void) {
 void soundSend(SoundState *state, s16 type, u32 value) {
     ALEvent evt;
 
+    if (netRaceIsTicking()) {
+        netSoundSend(state, type, value);
+        return;
+    }
     evt.type = type;
     evt.msg.sound.state = state;
     evt.msg.sound.param.i = value;

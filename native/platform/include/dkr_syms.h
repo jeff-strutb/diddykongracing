@@ -39,6 +39,7 @@ typedef struct DkrFn {      /* a function the data points at */
 } DkrFn;
 
 extern const uint64_t dkr_layout_hash;  /* of all the pack's bytes depend on (gen/layout.txt) */
+extern const uint64_t dkr_source_hash;  /* of the game's C */
 extern const DkrRun dkr_runs[];
 extern const DkrObj dkr_objs[];         /* by address, those without one last; no two overlap */
 extern const int dkr_nobjs;

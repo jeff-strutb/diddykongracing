@@ -17,6 +17,21 @@ void menuSetPairTextures(void) {
     gPlanePicture[1].texture = gMenuTextures[29];
 }
 
+/* menuSetVehicleSigns: gives the vehicles' and the players' signs their textures
+   entry: nothing; exit: nothing */
+void menuSetVehicleSigns(void) {
+    gCarSignChosen[0].texture = gMenuTextures[31];
+    gCarSign[0].texture = gMenuTextures[30];
+    gHovercraftSignChosen[0].texture = gMenuTextures[33];
+    gHovercraftSign[0].texture = gMenuTextures[32];
+    gPlaneSignChosen[0].texture = gMenuTextures[35];
+    gPlaneSign[0].texture = gMenuTextures[34];
+    gPlayerSign1[0].texture = gMenuTextures[44];
+    gPlayerSign2[0].texture = gMenuTextures[45];
+    gPlayerSign3[0].texture = gMenuTextures[46];
+    gPlayerSign4[0].texture = gMenuTextures[47];
+}
+
 /* @implements 0x8008E4B0 us menuSetArrowTextures
    WHAT IT DOES: gives the four arrows their textures
    HOW: numbers 60 to 63

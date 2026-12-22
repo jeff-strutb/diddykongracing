@@ -50,6 +50,16 @@ typedef struct {
     u8 errno_;              /* not 0: nothing was read */
 } OSContPad;
 
+/* What a network race copies every tick and puts back is one piece of memory (racestate.h). A variable
+ * that is of the other kind than the rest of its file says so with one of these */
+#ifdef __APPLE__
+#define IN_RACE __attribute__((section("__DATA,__dkrraced")))
+#define OUTSIDE_RACE __attribute__((section("__DATA,__dkroutside")))
+#else
+#define IN_RACE __attribute__((section("dkrraced")))
+#define OUTSIDE_RACE __attribute__((section("dkroutside")))
+#endif
+
 /* A variable the build's converter makes (convert/): it has no counterpart of the
  * same kind on the cartridge. tools/globals.py gives it storage and the pack keeps
  * what the converter put in it. */
