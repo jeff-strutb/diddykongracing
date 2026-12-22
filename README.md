@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/659d7ab5-7b5d-4341-b21d-351ddbc6bb4f
+
 # Diddy Kong Racing (N64) decompilation
 
 ## Bring your classic game to a new generation
@@ -50,6 +54,8 @@ cannot be waived outright. That fallback is why CC0 was chosen over the Unlicens
 fallback.
 
 ## The native game: Diddy Kong Racing Remastered
+
+https://github.com/user-attachments/assets/40968163-2c93-486e-b258-6695656b437e
 
 [`native/`](native/PORT.md) is the whole game as a native 64-bit program: courses, menus, adventure, multiplayer,
 saves and sound, in C ported by hand from the decompiled source. No processor instructions run, and there is no
