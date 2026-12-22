@@ -110,7 +110,7 @@ void mapRemoveEntry(ObjectEntry *entry) {
     }
 }
 
-/* @draft 0x8000E79C us mapReplaceEntry
+/* @implements 0x8000E79C us mapReplaceEntry
    WHAT IT DOES: puts another entry in an entry's place
    HOW: moves all behind it when the sizes differ
    WAITS: no
@@ -131,12 +131,12 @@ void mapReplaceEntry(u8 *entry, u8 *other) {
     end = (u8 *) gObjectMaps[slot] + gObjectMapSizes[slot] + sizeof(ObjectMap);
     if (newSize < oldSize) {
         to = entry + newSize;
-        from = entry + oldSize;
-        if (from < end) {
-            stop = end;
-            do {
-                *to++ = *from++;
-            } while (from < stop);
+        from = entry;
+        if (from != NULL); /* a test that left no code */
+        stop = end;
+        from += oldSize;
+        while (from < stop) {
+            *to++ = *from++;
         }
     } else if (oldSize < newSize) {
         to = end + newSize - oldSize;

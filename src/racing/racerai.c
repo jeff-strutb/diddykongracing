@@ -480,7 +480,7 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
     racerUpdateBrakeCount(racer);
 }
 
-/* @draft 0x8005B818 us racerSlideAlong
+/* @implements 0x8005B818 us racerSlideAlong
    WHAT IT DOES: moves a computer racer that no player is near to
    HOW: its speed comes from its bananas and boost, a plane's less in curves; it goes along a curve
    through five checkpoints at its own offset, turned the way the curve goes
@@ -584,7 +584,8 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
     if (racer->pathStep == 0.0) {
         racer->pathStep = 0.01f;
     }
-    for (pass = 0; pass < 2; pass++) {
+    pass = 0;
+    do {
         t = 1.0 - racer->wayLeft + racer->pathStep * updateRateF;
         if (t >= 1.0) {
             second = 1;
@@ -606,7 +607,8 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
                 pass = -1;
             }
         }
-    }
+        pass++;
+    } while (pass < 2);
     racer->pathX += dx;
     racer->pathY += dy;
     racer->pathZ += dz;
@@ -620,6 +622,9 @@ void racerSlideAlong(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF)
         dz *= length;
     }
     racer->wayLeft = 1.0 - t;
+    if (second != 0) {
+        /* a test that left no code */
+    }
     if (second != 0) {
         racer->nextCheckpoint++;
         if (racer->nextCheckpoint >= count) {

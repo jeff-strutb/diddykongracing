@@ -653,9 +653,8 @@ void hudDrawFinish(Racer *racer, s32 updateRate) {
             }
             break;
         case 1:
-            step = updateRate * HUD_SWIFT;
             arrived = 1;
-            move = updateRate * HUD_SWIFT;
+            move = step = updateRate * HUD_SWIFT;
             if (gHud[HUD_FINISH_POSITION].x < gHud[HUD_FINISH_POSITION].u.step.target - step + 160) {
                 arrived = 0;
             } else {
@@ -663,6 +662,7 @@ void hudDrawFinish(Racer *racer, s32 updateRate) {
             }
             gHud[HUD_FINISH_POSITION].x += move;
             gHud[HUD_FINISH_SUFFIX].x += move;
+            if (arrived != 0);              /* a test that left no code */
             if (gHudViews != 1) {
                 move = step;
                 if (gHud[HUD_TIME].x > gHud[HUD_TIME].u.time.target + step + 160) {

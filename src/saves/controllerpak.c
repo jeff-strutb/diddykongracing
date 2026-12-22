@@ -113,7 +113,7 @@ s32 pakFinish(s32 controller) {
     return 0;
 }
 
-/* @draft 0x80075B18 us pakInit
+/* @implements 0x80075B18 us pakInit
    WHAT IT DOES: finds the paks when the game starts
    HOW: one that has no valid id is tried as a rumble pak
    WAITS: for the serial interface
@@ -136,17 +136,18 @@ void pakInit(void) {
         gRumbles[i].duty = gRumbles[i].strength = 0;
         gRumbles[i].time = -1;
         gRumbles[i].kind = -1;
-        if (plugged & bit) {
+        if (!(plugged & bit)) {
+            continue;
+        }
+        result = osPfsInit(gPakQueue, &gPaks[i], i);
+        if (result == PFS_ERR_NEW_PACK) {
             result = osPfsInit(gPakQueue, &gPaks[i], i);
-            if (result == PFS_ERR_NEW_PACK) {
-                result = osPfsInit(gPakQueue, &gPaks[i], i);
-            }
-            if (result == 0) {
-                gPakInitialized |= bit;
-            } else if (result == PFS_ERR_ID_FATAL) {
-                if (rumbleFind(gPakQueue, &gPaks[i], i) == 0) {
-                    gRumblePaks |= bit;
-                }
+        }
+        if (result == 0) {
+            gPakInitialized |= bit;
+        } else if (result == PFS_ERR_ID_FATAL) {
+            if (rumbleFind(gPakQueue, &gPaks[i], i) == 0) {
+                gRumblePaks |= bit;
             }
         }
     }

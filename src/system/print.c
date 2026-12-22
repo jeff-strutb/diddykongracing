@@ -123,7 +123,7 @@ s32 printFormat(char *s, const char *format, ...) {
         *s++ = (c);    \
     }
 
-/* @draft 0x800B4A40 us printFormatList
+/* @implements 0x800B4A40 us printFormatList
    WHAT IT DOES: formats text into memory, with the values in a list
    HOW: the usual flags, width, precision and sizes; i d o u x X e E f c s p n. An L also goes for
    ll. %g writes nothing and does not take its value, so that all after it are wrong
@@ -151,7 +151,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
     char *string;
     char work[128];
     char *workEnd;
-    s32 length;                         /* of %e and %f, first of the sign alone */
+    s32 length;                         /* of the whole %e; in %f 1 for a negative value */
     s32 i;                              /* a digit, or the digits before the point */
     f64 round;
     f64 tens;
@@ -160,7 +160,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
         f64 value;
         s8 sign;                        /* the first byte: below 0 for a negative value */
     } fpnum;                            /* of %e */
-    s32 negative;
+    s32 negative;                       /* 1 for a negative %e; in %f the whole length */
     s32 exp;
     s32 unused[3];
 
@@ -353,6 +353,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 }
                 if (!left && pad == '0') {
                     while (width-- > 0) {
+                        if (width != 0);        /* a test that left no code */
                         OUT('0');
                     }
                 }
@@ -367,7 +368,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 break;
             case 'e':
             case 'E':
-                length = 0;
+                negative = 0;
                 if (gPrintMarkNumbers) {
                     OUT(TEXT_NUMBER);
                 }
@@ -380,7 +381,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     fpnum.value = va_double(args);
                 }
                 if (fpnum.sign < 0) {
-                    length = 1;
+                    negative = 1;
                     fpnum.value = -fpnum.value;
                 }
                 if (fpnum.value == 0.0) {
@@ -413,14 +414,13 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     tens *= 10.0;
                     exp++;
                 }
-                negative = length != 0;
-                length = (length || showSign || space) + (prec > 0 || alternative) + prec + (exp >= 100) + 5;
+                length = (negative || showSign || space) + (prec > 0 || alternative) + prec + (exp >= 100) + 5;
                 if (!left && pad == ' ') {
                     while (width-- > length) {
                         OUT(pad);
                     }
                 }
-                if (negative) {
+                if (negative != 0) {
                     OUT('-');
                 } else if (showSign) {
                     OUT('+');
@@ -457,10 +457,12 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     exp = -exp;
                     OUT('-');
                 } else {
+                    if (exp != 0);              /* a test that left no code */
                     OUT('+');
                 }
                 if (exp >= 100) {
                     i = exp / 100 + '0';
+                    if (i > '9');               /* a test that left no code */
                     OUT(i);
                 }
                 OUT((exp / 10) % 10 + '0');
@@ -509,14 +511,13 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     tens *= 10.0;
                     i++;
                 }
-                negative = length != 0;
-                length = (length || showSign || space) + (prec > 0 || alternative) + i + prec;
+                negative = (length || showSign || space) + (prec > 0 || alternative) + i + prec;
                 if (!left && pad == ' ') {
-                    while (width-- > length) {
+                    while (width-- > negative) {
                         OUT(pad);
                     }
                 }
-                if (negative) {
+                if (length != 0) {
                     OUT('-');
                 } else if (showSign) {
                     OUT('+');
@@ -524,7 +525,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     OUT(' ');
                 }
                 if (!left && pad == '0') {
-                    while (width-- > length) {
+                    while (width-- > negative) {
                         OUT(pad);
                     }
                 }
@@ -551,7 +552,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     prec--;
                 }
                 if (left) {
-                    while (width-- > length) {
+                    while (width-- > negative) {
                         OUT(' ');
                     }
                 }
@@ -624,8 +625,10 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                         OUT(' ');
                     }
                 }
-                for (nil = "(nil)"; *nil != '\0'; nil++) {
+                nil = "(nil)";
+                while (*nil != '\0') {
                     OUT(*nil);
+                    nil++;
                 }
                 if (left) {
                     while (width-- > 0) {

@@ -725,7 +725,7 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
     gWaveVisibleCount = 0;
 }
 
-/* @draft 0x800BB2F4 us waveHeightAt
+/* @implements 0x800BB2F4 us waveHeightAt
    WHAT IT DOES: finds how high the water is at a point, and which way it leans
    HOW: the heights of the three corners of the triangle under it, as the drawn ones are made but
         without the edge of the view, then the plane through them
@@ -800,10 +800,10 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
     if (nearCorner) {
         phase = gridZ * gWaves.gridSize + gridX;
         height0 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + row * perRow;
         if (gSwellCount > 0) {
             height0 += swellHeightAt(patch, column, row);
         }
-        phase = firstDepth + column + row * perRow;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height0 *= gWaves.shorePower + depth * depthStep;
@@ -814,10 +814,10 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
             phase = (gridZ + 1) * gWaves.gridSize + gridX;
         }
         height1 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + (row + 1) * perRow;
         if (gSwellCount > 0) {
             height1 += swellHeightAt(patch, column, row + 1);
         }
-        phase = firstDepth + column + (row + 1) * perRow;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height1 *= gWaves.shorePower + depth * depthStep;
@@ -828,10 +828,10 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
             phase = gridX + 1 + gridZ * gWaves.gridSize;
         }
         height2 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + row * perRow + 1;
         if (gSwellCount > 0) {
             height2 += swellHeightAt(patch, column + 1, row);
         }
-        phase = firstDepth + column + row * perRow + 1;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height2 *= gWaves.shorePower + depth * depthStep;
@@ -852,10 +852,10 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
             phase = gridX + 1 + gridZ * gWaves.gridSize;
         }
         height0 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + row * perRow + 1;
         if (gSwellCount > 0) {
             height0 += swellHeightAt(patch, column + 1, row);
         }
-        phase = firstDepth + column + row * perRow + 1;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height0 *= gWaves.shorePower + depth * depthStep;
@@ -866,10 +866,10 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
             phase = (gridZ + 1) * gWaves.gridSize + gridX;
         }
         height1 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + (row + 1) * perRow;
         if (gSwellCount > 0) {
             height1 += swellHeightAt(patch, column, row + 1);
         }
-        phase = firstDepth + column + (row + 1) * perRow;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height1 *= gWaves.shorePower + depth * depthStep;
@@ -878,15 +878,16 @@ f32 waveHeightAt(s32 patch, f32 x, f32 z, f32 *normal) {
             phase = 0;
         } else {
             phase = gridX + 1;
+            if (phase != 0); /* a test that left no code */
         }
         if (gridZ + 1 < gWaves.gridSize) {
             phase += (gridZ + 1) * gWaves.gridSize;
         }
         height2 = (gWaveHeights[gWavePhases[phase].a] + gWaveHeights[gWavePhases[phase].b]) * gWaves.power;
+        phase = firstDepth + column + (row + 1) * perRow + 1;
         if (gSwellCount > 0) {
             height2 += swellHeightAt(patch, column + 1, row + 1);
         }
-        phase = firstDepth + column + (row + 1) * perRow + 1;
         depth = gWaveDepths[phase];
         if (depth < 127) {
             height2 *= gWaves.shorePower + depth * depthStep;

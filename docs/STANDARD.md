@@ -53,11 +53,14 @@ ran; such a function is not counted.
 ## The image
 
 `tools/image.py` lays every byte-exact function over the ROM at its address and compares the whole
-image: 0 bytes may differ.
+image: 0 bytes may differ. `tools/datacheck.py` compares the starting values of variables that the source
+defines with the ROM's.
 
 ## What the source is
 
 - C a person would write: named fields, loops, calls. Never one statement per instruction.
+- A test with nothing in it, marked `/* a test that left no code */`, stands for code that was compiled away.
+  It is written only where the ROM's registers show a further read, and changes nothing the game does.
 - Bugs of the original are kept and said in the header. Code nothing reaches is written too.
 - Each function has the header in [WRITER.md](WRITER.md). `@implements` is set by the grader when
   the function is byte exact and taken away when it is not; until then it is `@draft`.

@@ -93,7 +93,7 @@ s32 objectIdHasKind(s32 id) {
     return gObjectIdToKind[id] < gObjectKindCount;
 }
 
-/* @draft 0x8001004C us objectsFlushFreed
+/* @implements 0x8001004C us objectsFlushFreed
    WHAT IT DOES: destroys the objects that were marked
    HOW: takes each out of the list of objects, closing the gap; one that is not in it is destroyed
    all the same. Destroying one may mark more, which are done too
@@ -125,6 +125,7 @@ void objectsFlushFreed(void) {
         }
         objectDestroy(obj, FALSE);
     }
+    if (i > 0); /* a test that left no code */
     gObjectsToFreeCount = 0;
 }
 

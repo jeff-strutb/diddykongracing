@@ -624,10 +624,10 @@ void wardenLoop(Object *obj, s32 updateRate) {
                 near = sqrtf(dx * dx + dy * dy + dz * dz);
                 if (near < MUSIC_RANGE) {
                     near = MUSIC_RANGE - near;
+                    volume = 127.0f * near / MUSIC_RANGE;
                     camera = cameraGetAll();
                     pan = soundPanAt(obj->trans.x - camera->trans.x, obj->trans.z - camera->trans.z,
                                         camera->trans.yaw);
-                    volume = 127.0f * near / MUSIC_RANGE;
                     musicChannelSetFade(CHANNEL_A, (u8) volume);
                     musicChannelSetFade(CHANNEL_B, (u8) volume);
                     musicChannelSetFade(CHANNEL_C, (u8) volume);

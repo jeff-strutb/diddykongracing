@@ -273,7 +273,7 @@ void menuPanelsSwap(void) {
     gPanelBuffer = 1 - gPanelBuffer;
 }
 
-/* @draft 0x80080E90 us menuDrawBorder
+/* @implements 0x80080E90 us menuDrawBorder
    WHAT IT DOES: draws a frame of four sides, each a pile of rectangles one pixel thick
    HOW: gBorderSteps moves each side's next rectangle inwards; what is off the screen is cut
    WAITS: no
@@ -291,43 +291,46 @@ void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 border
 
     gSPDisplayList((*dlist)++, gPanelSetup);
     gDma1p((*dlist)++, G_DMADL, PHYSICAL(gBorderMode), 16, 2);
-    for (side = 0; side < 4; side++) {
-        uly = y;
+    side = 0;
+    while (side < 4) {
         ulx = x;
+        uly = y;
+        lrx = x;
+        lry = y;
         step = &gBorderSteps[side << 2];
         stepUlx = step[0];
         stepUly = step[1];
         stepLrx = step[2];
         stepLry = step[3];
         switch (side) {
-            default:
-                colour = leftColour;
-                uly++;
-                lrx = x + 1;
-                lry = y + height - 1;
-                count = borderWidth;
-                break;
             case 0:
                 colour = topColour;
-                lrx = x + width;
-                lry = y + 1;
+                lrx += width;
+                lry++;
                 count = borderHeight;
                 break;
             case 1:
-                colour = rightColour;
                 ulx += width;
                 ulx--;
+                colour = rightColour;
                 uly++;
-                lrx = x + width;
-                lry = y + height - 1;
+                lrx += width;
+                lry = lry + height - 1;
                 count = borderWidth;
                 break;
             case 2:
                 colour = bottomColour;
-                uly = y + height - 1;
-                lrx = x + width;
-                lry = y + height;
+                uly = uly + height - 1;
+                lrx += width;
+                lry += height;
                 count = borderHeight;
+                break;
+            default:
+                colour = leftColour;
+                uly++;
+                lrx++;
+                lry = lry + height - 1;
+                count = borderWidth;
                 break;
         }
         gDPSetPrimColor((*dlist)++, 0, 0, colour >> 24, colour >> 16, colour >> 8, colour);
@@ -350,6 +353,7 @@ void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 border
             lrx += stepLrx;
             lry += stepLry;
         }
+        side++;
     }
     gDPPipeSync((*dlist)++);
     gDPSetPrimColor((*dlist)++, 0, 0, 255, 255, 255, 255);

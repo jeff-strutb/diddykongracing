@@ -943,7 +943,7 @@ void hoverUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
     }
 }
 
-/* @draft 0x800494E0 us hoverFloat
+/* @implements 0x800494E0 us hoverFloat
    WHAT IT DOES: lets a craft lie on water: turns its roll and pitch to the surface, slides it down
    HOW: turns the surface's direction into the craft's own; a sixteenth of the way a frame. Surface 14
         does not slide it and tips it less the faster it goes
@@ -955,7 +955,7 @@ f32 hoverFloat(Object *obj, Racer *racer, Vec3f *normal, s8 surface, s32 updateR
     MtxF mtx;
     f32 tip;
     f32 rate;
-    s32 pitch;
+    s32 tilt;                   /* the surface's roll, then its pitch */
     s32 angle;
 
     rate = updateRate;
@@ -982,12 +982,13 @@ f32 hoverFloat(Object *obj, Racer *racer, Vec3f *normal, s8 surface, s32 updateR
     gRacerTransform.scale = 1.0f;
     mtxFromInverse(&mtx, &gRacerTransform);
     guMtxXFMF(mtx, normal->x, normal->y, normal->z, &normal->x, &normal->y, &normal->z);
-    angle = (((s32) ((f32) -(s16) mathAtan2f(normal->x, normal->y) * tip) - (steer << 6)) & 0xFFFF)
-            - (racer->groundRoll & 0xFFFF);
+    tilt = (s32) ((f32) -(s16) mathAtan2f(normal->x, normal->y) * tip) - (steer << 6);
+    angle = (tilt & 0xFFFF) - (racer->groundRoll & 0xFFFF);
     WRAP_ANGLE(angle);
     racer->groundRoll += angle * updateRate >> 4;
-    pitch = (s32) ((f32) (s16) mathAtan2f(normal->z, normal->y) * tip) + (-gRacerStickY << 5) + 960;
-    angle = (pitch & 0xFFFF) - (obj->trans.pitch & 0xFFFF);
+    tilt = (s32) ((f32) (s16) mathAtan2f(normal->z, normal->y) * tip) + (-gRacerStickY << 5);
+    tilt += 960;
+    angle = (tilt & 0xFFFF) - (obj->trans.pitch & 0xFFFF);
     WRAP_ANGLE(angle);
     obj->trans.pitch += angle * updateRate >> 4;
     return tip;

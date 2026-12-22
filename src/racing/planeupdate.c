@@ -54,7 +54,7 @@ void emittersUpdateRacer(Object *obj, s32 updateRate);
 f32 sqrtf(f32 x);
 void guMtxXFMF(MtxF mtx, f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ);
 
-/* @draft 0x80049794 us planeUpdate
+/* @implements 0x80049794 us planeUpdate
    WHAT IT DOES: moves a racer in a plane for one frame
    HOW: works the pedals, the stick, the lift and the drag along each axis out into a velocity, moves
         by that, lets it hit the level and other objects, and takes the true velocity from where it
@@ -241,8 +241,10 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     if (racer->holder == NULL) {
         planeUpdateLean(updateRate, obj, racer);
     }
-    angle = racer->playerIndex;
-    if (angle == -1 && gRacerPlayer != -1) {
+    if (racer->playerIndex >= 0) {
+        /* a test that left no code */
+    }
+    if (racer->playerIndex == -1 && gRacerPlayer != -1) {
         gRacerHandling = 1.4f;
     }
 

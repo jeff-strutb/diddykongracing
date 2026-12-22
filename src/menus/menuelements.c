@@ -36,8 +36,9 @@ extern s32 gElementHidden;              /* its address as an element's content: 
    HOW: places the one digit sprite and the one colon sprite anew for each character
    WAITS: no
    entry: the time in frames, the middle, y upwards, the colour, large or small digits
-   exit: gMenuDlist; the sprite colour white again */
-void menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small) {
+   exit: gMenuDlist; the sprite colour white again. It returns nothing, but was declared to: its
+        callers keep v0 free after the call */
+s32 menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small) {
     s32 minutes;
     s32 seconds;
     s32 hundredths;

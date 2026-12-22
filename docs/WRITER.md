@@ -34,8 +34,11 @@ The ROM's own code is the only source. No other decompilation is read or fetched
    the source. Then grade once with `lots.py diff FILE...`, make one correction pass over what is left,
    grade a last time, and write down what stays open and why. A function that got worse goes back to its
    better form. Not allowed: changing one thing and grading, over and over; generated variants;
-   permuters; sweeps of flags; code without a meaning (an empty test, a self-assignment). A test around
-   `testPrint` ([testprint.h](../include/testprint.h)) has one: the ROM still holds its text.
+   permuters; sweeps of flags. A test around `testPrint` ([testprint.h](../include/testprint.h)) needs its
+   text in the ROM. A test with nothing in it, `if (x != 0);`, stands for code that was compiled away. It is
+   allowed where the ROM's registers show it: the value it reads and its place are worked out first, from
+   the ranks and blocks of the register trace, and it is marked `/* a test that left no code */`. It must
+   read what is read there anyway and change nothing. It is not a thing to try in different places.
 
 Behaviour comes first. A function that behaves exactly but is not byte exact still counts for M1; one
 that is nearly the same bytes but does something else counts for nothing.

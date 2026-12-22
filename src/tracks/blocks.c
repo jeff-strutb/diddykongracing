@@ -699,22 +699,20 @@ s32 blockInView(BoundingBox *box) {
     return 1;
 }
 
-/* @draft 0x8002A900 us trackObjectInView
+/* @implements 0x8002A900 us trackObjectInView
    WHAT IT DOES: tells whether an object is near enough and in view, and sets how solid it is drawn
    HOW: it fades over the last fifth of its distance; half the distance with four viewports; some
         kinds have an opacity of their own
    WAITS: no
    entry: the object; exit: 1 or 0; its opacity */
 s32 trackObjectInView(Object *obj) {
-    f32 toCamera;
+    f32 toCamera;                       /* later the view's plane's b */
     f32 a;
-    f32 b;
     f32 c;
     f32 d;
+    f32 edge;                           /* where the fading starts, later how far inside a plane */
     s32 distance;                       /* later the number of the view's plane */
     s32 alpha;
-    f32 fadeStart;
-    f32 side;
     Racer *racer;
     u8 *data;
 
@@ -729,11 +727,11 @@ s32 trackObjectInView(Object *obj) {
             if (distance < toCamera) {
                 return 0;
             }
-            fadeStart = distance * 0.8;
-            if (fadeStart < toCamera) {
-                distance = distance - fadeStart;
+            edge = distance * 0.8;
+            if (edge < toCamera) {
+                distance = distance - edge;
                 if (distance > 0) {
-                    toCamera -= fadeStart;
+                    toCamera -= edge;
                     alpha = (f32) (1.0 - toCamera / distance) * 255.0;
                 }
                 if (alpha == 0) {
@@ -771,11 +769,11 @@ s32 trackObjectInView(Object *obj) {
         }
         for (distance = 0; distance < VIEW_PLANES; distance++) {
             a = gViewPlanes[distance].a;
-            b = gViewPlanes[distance].b;
+            toCamera = gViewPlanes[distance].b;
             c = gViewPlanes[distance].c;
             d = gViewPlanes[distance].d;
-            side = obj->trans.x * a + b * obj->trans.y + c * obj->trans.z + d + obj->radius;
-            if (side < 0.0f) {
+            edge = obj->trans.x * a + toCamera * obj->trans.y + c * obj->trans.z + d + obj->radius;
+            if (edge < 0.0f) {
                 return 0;
             }
         }

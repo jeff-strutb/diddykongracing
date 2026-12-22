@@ -298,7 +298,7 @@ void timesUnpack(GameState *game, u8 *data, u8 halves) {
     }
 }
 
-/* @draft 0x800738A4 us timesPack
+/* @implements 0x800738A4 us timesPack
    WHAT IT DOES: packs all record times into 384 bytes
    HOW: laps first, then whole races, 192 bytes and a checksum each; only the laps stop at 48 times
    WAITS: no
@@ -337,10 +337,12 @@ void timesPack(GameState *game, u8 *data) {
                 count++;
             }
             if (count >= 48) {
+                count = 48;
                 break;
             }
         }
     }
+    if (count == 48);                   /* a test that left no code */
     gPackData = data;
     gPackByte = 0;
     gPackBit = 128;

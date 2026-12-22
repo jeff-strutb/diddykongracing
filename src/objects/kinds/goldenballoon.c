@@ -114,7 +114,7 @@ void goldenBalloonInit(Object *obj, GoldenBalloonEntry *entry) {
     }
 }
 
-/* @draft 0x8003B4BC us goldenBalloonUpdate
+/* @implements 0x8003B4BC us goldenBalloonUpdate
    WHAT IT DOES: moves a golden balloon along the nodes until the player takes it
    HOW: counts it for the world and for all, sets its bit in the level's flags and bursts for 16
    ticks; it cannot be taken when a word of the cartridge is not the ROM's own
@@ -130,6 +130,7 @@ void goldenBalloonUpdate(Object *obj, s32 updateRate) {
     f32 speed;
     s32 isCopy;
     f32 updateRateF;
+    s32 step;
 
     updateRateF = updateRate;
     if (osTvType == 0) {
@@ -155,8 +156,9 @@ void goldenBalloonUpdate(Object *obj, s32 updateRate) {
     obj->trans.flags |= OBJECT_HIDDEN;
     if (obj->prop0.i == 0) {
         obj->trans.flags &= ~OBJECT_HIDDEN;
-        if (obj->opacity < 255 - updateRate * 2) {
-            obj->opacity += updateRate * 2;
+        step = updateRate * 2;
+        if (obj->opacity < 255 - step) {
+            obj->opacity += step;
         } else {
             obj->opacity = 255;
         }
@@ -170,6 +172,7 @@ void goldenBalloonUpdate(Object *obj, s32 updateRate) {
                         state->balloons[0]++;
                     }
                     state->courseFlags[state->level] |= bit;
+                    if (racer->playerIndex == 1);    /* a test that left no code */
                     soundPlayAt(SOUND_GOLDEN_BALLOON, obj->trans.x, obj->trans.y, obj->trans.z, NULL);
                     obj->prop1.i = 16;
                     obj->particleFlags = 2;

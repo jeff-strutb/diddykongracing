@@ -330,7 +330,7 @@ void schedRetrace(Scheduler *sched) {
     }
 }
 
-/* @draft 0x80079B44 us schedRspDone
+/* @implements 0x80079B44 us schedRspDone
    WHAT IT DOES: the RSP has stopped: the list is finished or has yielded
    HOW: a yielded display list goes back to the head of its queue; a sound list's time is measured
    WAITS: no
@@ -368,6 +368,7 @@ void schedRspDone(Scheduler *sched) {
             }
         } else {
             task->state &= ~SCHED_RSP;
+            state = 0;                  /* set again below before it is read, as the one after it */
         }
         if ((task->flags & SCHED_KIND) != (SCHED_RSP | SCHED_RDP)) {
             state = 0;

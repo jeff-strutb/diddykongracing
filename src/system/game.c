@@ -1268,7 +1268,7 @@ void gameStateSetRacers(void) {
     gGameState->level = 0;
 }
 
-/* @draft 0x8006E770 us gameStateLoadTimes
+/* @implements 0x8006E770 us gameStateLoadTimes
    WHAT IT DOES: puts the times the game comes with into the game state
    HOW: from a table: four numbers for each vehicle of each level
    WAITS: no
@@ -1278,20 +1278,21 @@ void gameStateLoadTimes(GameState *state, s32 which) {
     s32 level;
     s32 worlds;
     s32 levels;
-    s32 unused;
+    u16 *row;
     u16 *times;
 
     levelGetCounts(&levels, &worlds);
     times = assetGet(23);
     for (vehicle = 0; vehicle < VEHICLES; vehicle++) {
         for (level = 0; level < levels; level++) {
+            row = (u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2);
             if (which & 1) {
-                state->recordsA[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[3];
-                state->recordsB[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[2];
+                state->recordsA[vehicle][level] = row[3];
+                state->recordsB[vehicle][level] = row[2];
             }
             if (which & 2) {
-                state->recordsC[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[1];
-                state->recordsD[vehicle][level] = ((u16 *) ((u8 *) times + (level * 12 + vehicle * 4) * 2))[0];
+                state->recordsC[vehicle][level] = row[1];
+                state->recordsD[vehicle][level] = row[0];
             }
         }
     }

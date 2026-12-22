@@ -180,7 +180,7 @@ void ghostMenuInit(void) {
     }
 }
 
-/* @draft 0x80099E8C us ghostMenuDraw
+/* @implements 0x80099E8C us ghostMenuDraw
    WHAT IT DOES: draws up to three ghosts from gMenuCounter on: the track's name in capitals, who
         drove, in what, and the time; then the question, and arrows where the list goes on
    HOW: the chosen one has a glowing frame
@@ -251,14 +251,14 @@ void ghostMenuDraw(s32 updateRate) {
             fontDrawAt(&gMenuDlist, gGhostPlaces[PLACE_NAME] + x, gGhostPlaces[PLACE_NAME + 1] + y, name, ALIGN_CENTRE);
             texturesDraw(&gMenuDlist, gPortraits[gGhostCharacters[index]], gGhostPlaces[PLACE_PORTRAIT] + x, gGhostPlaces[PLACE_PORTRAIT + 1] + y, 255, 255, 255, 255);
             switch (gGhostVehicles[index]) {
-                default:
-                    vehicle = gCarPicture;
-                    break;
                 case VEHICLE_HOVERCRAFT:
                     vehicle = gHovercraftPicture;
                     break;
                 case VEHICLE_PLANE:
                     vehicle = gPlanePicture;
+                    break;
+                default:
+                    vehicle = gCarPicture;
                     break;
             }
             texturesDrawScaled(&gMenuDlist, vehicle, gGhostPlaces[PLACE_VEHICLE] + x, gGhostPlaces[PLACE_VEHICLE + 1] + y, 0.625f, 0.625f, 0xFFFFFFFF, 0);
@@ -271,9 +271,9 @@ void ghostMenuDraw(s32 updateRate) {
             menuDrawTime(gGhostTimes[index], gGhostPlaces[PLACE_TIME] + x - 159, -gGhostPlaces[PLACE_TIME + 1] - y + offsetY + 119, 0, 0, 0, 0);
             gMenuSpriteOpacity = 255;
             menuDrawTime(gGhostTimes[index], gGhostPlaces[PLACE_TIME] + x - 161, -gGhostPlaces[PLACE_TIME + 1] - y + offsetY + 121, 255, 192, 255, 0);
-            y += ROW_HEIGHT;
             index++;
             rows--;
+            y += ROW_HEIGHT;
         }
         glow &= 0xFF;
         if (gMenuStage > STAGE_CHOOSE) {

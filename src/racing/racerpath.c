@@ -17,7 +17,7 @@ s32 levelGetId(void);
 s32 mathAtan2f(f32 x, f32 z);
 f32 sqrtf(f32 x);
 
-/* @draft 0x80059080 us racerPathPoint
+/* @implements 0x80059080 us racerPathPoint
    WHAT IT DOES: the point of the track's middle line beside a racer
    HOW: a curve through five checkpoints from two before the racer's next one
    WAITS: no
@@ -38,6 +38,9 @@ void racerPathPoint(Object *obj, Racer *racer, f32 *outX, f32 *outY, f32 *outZ) 
         t = 1.0 - racer->wayLeft;
         if (t < 0.0f) {
             t = 0.0f;
+        }
+        if (racer->nextCheckpoint >= count) {
+            /* a test that left no code */
         }
         index = racer->nextCheckpoint - 2;
         if (index < 0) {

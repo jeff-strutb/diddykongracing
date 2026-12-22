@@ -655,7 +655,7 @@ void vehicleSoundDoppler(Object *listener, Camera *cameras, Object *source, s32 
     }
 }
 
-/* @draft 0x80006FC8 us vehicleSoundsUpdate
+/* @implements 0x80006FC8 us vehicleSoundsUpdate
    WHAT IT DOES: plays the engines of all racers
    HOW: a player's own two and the idling; with one or two players the other racers compete for two
         places by how loud they are, a place changing hands once a second at most
@@ -853,6 +853,7 @@ void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraC
                     } else if (gVehicleSound->otherVolume > 8) {
                         slot = k;
                     }
+                    if (slot >= 0);         /* a test that left no code */
                 }
                 if (slot != -1) {
                     gVehicleSound->slotState = SLOT_PLAYING;

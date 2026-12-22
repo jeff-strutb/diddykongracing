@@ -11,6 +11,8 @@
 #define POINT_OPENS_ABOVE 1
 #define POINT_STARTS 2
 #define NO_POINT -1
+/* The place of a cut across the view. */
+#define ACROSS(n) (acrossX * crossX[n] + acrossZ * crossZ[n] + acrossD)
 
 extern Gfx *gTrackDL;
 extern Vertex *gTrackVtx;
@@ -318,7 +320,7 @@ void voidAddBox(BoundingBox *box, f32 sine, f32 cosine, f32 distance) {
     }
 }
 
-/* @draft 0x80026430 us voidAddBlock
+/* @implements 0x80026430 us voidAddBlock
    WHAT IT DOES: adds an edge for each solid triangle the line across the view cuts
    HOW: works out the two cuts, keeps them within 300 to each side, and marks which side is open by
         the way the triangle faces
@@ -348,7 +350,6 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
     f32 acrossD;
     f32 acrossZ;
     f32 acrossX;
-    s32 unused[2];                      /* the frame is 272 bytes */
 
     if (gVoidPointCount < gVoidPointMax) {
         for (batch = 0; batch < block->batchCount; batch++) {
@@ -389,8 +390,10 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                                 crossings++;
                             }
                         }
-                        across[0] = crossX[0] * acrossX + acrossZ * crossZ[0] + acrossD;
-                        across[1] = crossX[1] * acrossX + acrossZ * crossZ[1] + acrossD;
+                        t = ACROSS(0);
+                        if (t == ACROSS(1));             /* a test that left no code: the two cuts in one place */
+                        across[0] = ACROSS(0);
+                        across[1] = ACROSS(1);
                         crossings = 0;
                         side[0] = 0;
                         side[1] = 0;
@@ -406,9 +409,7 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                         if (across[1] > 300.0) {
                             side[1] |= 2;
                         }
-                        if (!(side[0] | side[1])) {
-                            crossings = 1;
-                        } else if (side[1] != side[0]) {
+                        if (!(side[0] | side[1])) { crossings = 1; } else if (side[0] ^ side[1]) {
                             i = 0;
                             if (across[1] < across[0]) {
                                 i = 1;
@@ -428,7 +429,7 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                         }
                         if (crossings) {
                             next = block->facets[tri].plane << 2;
-                            t = ((f32 *) block->planes)[next] * (crossX[0] + acrossX);
+                            t = (crossX[0] + acrossX) * ((f32 *) block->planes)[next];
                             t += crossY[0] * ((f32 *) block->planes)[next + 1];
                             t += (crossZ[0] + acrossZ) * ((f32 *) block->planes)[next + 2];
                             t += ((f32 *) block->planes)[next + 3];

@@ -10,6 +10,9 @@ s32 joypadNew(s32 player);
 #define NAME_LENGTH 3
 #define PANELS 6
 
+/* where the panel of a file is; the place is counted in bytes */
+#define PANEL(i) ((MenuBox *) ((u8 *) gFilePanels + (i) * sizeof(MenuBox)))
+
 #define SPRITE_DIGIT 0
 #define SPRITE_BALLOON 10
 #define SPRITE_ADVENTURE 11             /* 12: the second adventure */
@@ -116,7 +119,7 @@ void fileDrawSprite(s32 sprite, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity) 
     menuSpriteDraw(sprite);
 }
 
-/* @draft 0x8008CD74 us fileSelectDraw
+/* @implements 0x8008CD74 us fileSelectDraw
    WHAT IT DOES: draws the three files, the one chosen in a glowing frame, and the line below
    HOW: a file of the other adventure has a darker panel; the count of balloons is two digits
    WAITS: no
@@ -125,9 +128,9 @@ void fileSelectDraw(s32 updateRate) {
     s32 i;
     s32 chosen;                 /* first a sprite, then whether the file is chosen */
     s32 pulse;
-    char name[24];
     s32 y;
     s32 colour;
+    char name[16];
     char *text;
 
     if (osTvType == OS_TV_PAL) {
@@ -143,8 +146,8 @@ void fileSelectDraw(s32 updateRate) {
         } else {
             colour = 0x6A9073FF;
         }
-        menuPanelMake(NULL, gFilePanels[i].x - 160, 120 - gFilePanels[i].y, gFilePanels[i].width, gFilePanels[i].height,
-                      gFilePanels[i].borderWidth, gFilePanels[i].borderHeight, colour, gMenuTextures[TEXTURE_PANEL]);
+        menuPanelMake(NULL, PANEL(i)->x - 160, 120 - PANEL(i)->y, PANEL(i)->width, PANEL(i)->height,
+                      PANEL(i)->borderWidth, PANEL(i)->borderHeight, colour, gMenuTextures[TEXTURE_PANEL]);
     }
     menuPanelsDraw(&gMenuDlist);
     if (gMenuCounter == 0) {
@@ -157,22 +160,22 @@ void fileSelectDraw(s32 updateRate) {
                 if (gFiles[i].second) {
                     chosen = SPRITE_ADVENTURE + 1;
                 }
-                fileDrawSprite(chosen, gFileLayout.adventureX + gFilePanels[i].x, gFileLayout.adventureY + gFilePanels[i].y, 0, 0, 0, 128);
+                fileDrawSprite(chosen, gFileLayout.adventureX + PANEL(i)->x, gFileLayout.adventureY + PANEL(i)->y, 0, 0, 0, 128);
                 spriteSetFrameDirect(1);
                 gMenuSprites[SPRITE_DIGIT].frame = gFiles[i].balloons / 10;
-                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + gFilePanels[i].x - 6, gFileLayout.countY + gFilePanels[i].y, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + PANEL(i)->x - 6, gFileLayout.countY + PANEL(i)->y, 0, 0, 0, 128);
                 gMenuSprites[SPRITE_DIGIT].frame = gFiles[i].balloons % 10;
-                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + gFilePanels[i].x + 6, gFileLayout.countY + gFilePanels[i].y, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_DIGIT, gFileLayout.countX + PANEL(i)->x + 6, gFileLayout.countY + PANEL(i)->y, 0, 0, 0, 128);
                 spriteSetFrameDirect(0);
                 gMenuSpriteG = 64;
                 gMenuSpriteB = 64;
-                fileDrawSprite(SPRITE_BALLOON, gFileLayout.balloonX + gFilePanels[i].x, gFileLayout.balloonY + gFilePanels[i].y, 0, 0, 0, 128);
+                fileDrawSprite(SPRITE_BALLOON, gFileLayout.balloonX + PANEL(i)->x, gFileLayout.balloonY + PANEL(i)->y, 0, 0, 0, 128);
                 gMenuSpriteG = 255;
                 gMenuSpriteB = 255;
                 spriteSetMode(1);
             } else {
                 fontSetColour(255, 255, 255, 64, 255);
-                fontDrawAt(&gMenuDlist, gFileLayout.newX + gFilePanels[i].x, gFileLayout.newY + gFilePanels[i].y + y, gMenuText[75], 12);
+                fontDrawAt(&gMenuDlist, gFileLayout.newX + PANEL(i)->x, gFileLayout.newY + PANEL(i)->y + y, gMenuText[75], 12);
             }
         }
     }
@@ -200,8 +203,8 @@ void fileSelectDraw(s32 updateRate) {
         }
         if (chosen) {
             colour = pulse | 0xFFFFFF00;
-            menuDrawBorder(&gMenuDlist, gFilePanels[i].x, gFilePanels[i].y + y, gFilePanels[i].width, gFilePanels[i].height,
-                           gFilePanels[i].borderWidth, gFilePanels[i].borderHeight, colour, colour, colour, colour);
+            menuDrawBorder(&gMenuDlist, PANEL(i)->x, PANEL(i)->y + y, PANEL(i)->width, PANEL(i)->height,
+                           PANEL(i)->borderWidth, PANEL(i)->borderHeight, colour, colour, colour, colour);
         }
         if (!gFileNaming || i != gFileCursor) {
             text = name;
@@ -210,7 +213,7 @@ void fileSelectDraw(s32 updateRate) {
                 nameTrim(gFileEmptyNames[i], text);
             }
             if (text != NULL) {
-                fontDrawAt(&gMenuDlist, gFileLayout.nameX + gFilePanels[i].x, gFileLayout.nameY + gFilePanels[i].y + y, text, 12);
+                fontDrawAt(&gMenuDlist, gFileLayout.nameX + PANEL(i)->x, gFileLayout.nameY + PANEL(i)->y + y, text, 12);
             }
         }
     }

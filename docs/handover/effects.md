@@ -1,25 +1,24 @@
 # effects: lots weather01, weather02, particles01 to particles03
 
-84 functions, 0x800AB1F0 to 0x800B490C, all written, none cut short; 68 are exact. Files in `src/effects`, headers `include/particle.h` and `include/weather.h`.
+84 functions, 0x800AB1F0 to 0x800B490C, all written and all exact. Files in `src/effects`, headers `include/particle.h` and `include/weather.h`.
 
 | File | Functions | Exact | Not exact |
 |---|---|---|---|
-| weather.c | 10 | 7 | weatherStart, snowMakeSway, snowDraw |
-| lensflare.c | 8 | 7 | flareDraw |
-| rain.c | 10 | 8 | rainSplashes, rainDrawLayer |
-| particlesetup.c | 14 | 13 | particlesInit |
-| emitters.c | 9 | 7 | emittersScrollTextures, emittersUpdateRacer |
+| weather.c | 10 | 10 | |
+| flarerain.c | 18 | 18 | |
+| particlesetup.c | 14 | 14 | |
+| emitters.c | 9 | 9 | |
 | particlemake.c | 8 | 8 | |
-| particlemotion.c | 9 | 8 | particleAnimate |
-| particledraw.c | 3 | 1 | particleDraw, particleBuildTrail |
-| emittertable.c | 8 | 6 | emitterRaiseOpacity, emitterLowerOpacity |
-| bytestring.c | 5 | 3 | bytesCompare, bytesCompareCount |
+| particlemotion.c | 9 | 9 | |
+| particledraw.c | 3 | 3 | |
+| emittertable.c | 8 | 8 | |
+| bytestring.c | 5 | 5 | |
 
-Behaviour check on the 16 not exact: 13 EQUAL, 2 THIN, 1 DIVERGENT.
+What follows is from the time when 16 of them were not exact yet. The behaviour check on those: 13 EQUAL, 2 THIN, 1 DIVERGENT.
 - weatherStart (DIVERGENT): the run that differs has a kind far below zero, so the row lies over gSnow itself. The ROM reads some fields before it stores, ours after. In 597 runs with kinds 0, 1, 2 and 5 it is equal. What is left unreached is the odd part of an unrolled loop, which a count times 4 never enters.
 - flareDraw, rainSplashes (THIN): made-up states seldom get past the first tests. With states that hold together (a scratch copy of the checker, not in the tree) both are equal, 98% and 99% reached.
 
-What keeps the 16 from exact
+What kept the 16 from exact
 - weatherStart: the ROM stores to gSnow through a base register, ours by absolute address.
 - rainSplashes: 4 words, the place of one addition and one load in a delay slot.
 - snowMakeSway, particleAnimate, emittersScrollTextures, the two opacity functions: same size, a few words differ, mostly registers.

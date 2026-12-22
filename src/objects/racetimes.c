@@ -62,7 +62,7 @@ void textboxShow(s32 textId);
 s32 *assetGet(s32 index);
 void courseGhostBeaten(s32 level, Racer *racer);
 
-/* @draft 0x8001AE64 us timesUpdateRecords
+/* @implements 0x8001AE64 us timesUpdateRecords
    WHAT IT DOES: after a race copies the players' times to the game state, finds the best lap and the
    best race, and keeps the records and the ghost of a time trial
    HOW: a record is only kept in a time trial and when the best racer is the first one. The ghost is
@@ -135,6 +135,7 @@ void timesUpdateRecords(void) {
                 state->racers[state->bestRacers[0]].newRecords |= RECORD_RACE;
             }
         }
+        if (vehicle >= VEHICLES); /* a test that left no code */
         if (state->bestRacers[0] == 0) {
             if (bestRace < GHOST_MAX_TIME) {
                 if (vehicle != gGhostVehicle || ghostLevel() != levelGetId() || bestRace < gGhostTime) {

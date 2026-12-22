@@ -90,7 +90,7 @@ void cutsceneInit(void);
 s32 raceMarkWon(GameState *state);
 void finishStart(s32 won);
 
-/* @draft 0x80019808 us raceUpdatePlaces
+/* @implements 0x80019808 us raceUpdatePlaces
    WHAT IT DOES: each frame puts the racers in order, notes who finishes, and ends the race when all
    players are done
    HOW: in a battle one is out when it has no bananas or balloons left; the rest are ranked by their
@@ -104,7 +104,8 @@ void raceUpdatePlaces(s32 updateRate) {
     s32 i;
     s32 place;                  /* also counts the racers at the end of a battle */
     s32 j;                      /* also the tune, a place, all buttons */
-    s32 oldPlace;
+    s16 oldPlace;
+    s16 bestScore;
     u32 status;
     s16 players;
     s16 playersDone;
@@ -120,7 +121,7 @@ void raceUpdatePlaces(s32 updateRate) {
     s8 trophyWon;
     s8 tampered;
     s8 found;
-    s16 bestScore;
+    Camera *camera;
 
     header = levelGetHeader();
     state = gameStateGet();
@@ -386,7 +387,8 @@ void raceUpdatePlaces(s32 updateRate) {
                     if (racer->finished == 0) {
                         if (racer->playerIndex >= 0) {
                             cameraSetActive(racer->playerIndex);
-                            cameraGetPlayer()->mode = CAMERA_MODE_FINISH;
+                            camera = cameraGetPlayer();
+                            camera->mode = CAMERA_MODE_FINISH;
                         }
                         racer->finished = 1;
                         racer->finishPlace = gNextFinishPlace;

@@ -59,7 +59,7 @@ void viewDrawBars(Gfx **dlist) {
     }
 }
 
-/* @draft 0x80077268 us viewDrawWideBars
+/* @implements 0x80077268 us viewDrawWideBars
    WHAT IT DOES: draws wider bars between the players' views, in a colour of no opacity
    HOW: like viewDrawBars, four times as wide and through the blender
    WAITS: no
@@ -76,8 +76,8 @@ void viewDrawWideBars(Gfx **dlist) {
     size = videoGetSize();
     height = size >> 16;
     width = size & 0xFFFF;
-    barHeight = (height >> 7) << 2;
-    barWidth = (width >> 8) << 2;
+    barHeight = ((height >> 7) << 1) * 2;
+    barWidth = ((width >> 8) << 1) * 2;
     gDPSetCycleType((*dlist)++, G_CYC_1CYCLE);
     gDPSetCombine((*dlist)++, COMBINE_PRIM_0, COMBINE_PRIM_1);
     gDPSetRenderMode((*dlist)++, G_RM_XLU_SURF, G_RM_XLU_SURF2);

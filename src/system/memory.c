@@ -614,12 +614,12 @@ u8 *align4(u8 *address) {
     return address;
 }
 
-/* @draft 0x800718A4 us memCountColours
+/* @implements 0x800718A4 us memCountColours
    WHAT IT DOES: counts the used slots of each colour, for a debug print that is compiled out
    HOW: up to 64 colours in the order met
    WAITS: no
-   entry: the pools; exit: nothing (unreached) */
-void memCountColours(void) {
+   entry: the pools; exit: 0 (unreached) */
+s32 memCountColours(void) {
     u32 colours[COLOURS];
     s32 counts[COLOURS];
     s32 i;
@@ -660,6 +660,7 @@ void memCountColours(void) {
     if (lost != 0) {
         testPrint("Unable to record %d slots, colours overflowed table.\n", lost);
     }
+    return 0;
 }
 
 /* @implements 0x80071A24 us memCountColour

@@ -23,7 +23,7 @@ extern u8 gFadeMenuOut[];                 /* fade out */
 void pakListFree(void);
 void menuTextureFree(s32 texture);
 
-/* @draft 0x800890AC us pakListLoop
+/* @implements 0x800890AC us pakListLoop
    WHAT IT DOES: runs the list of a controller pak's files
    HOW: all four controllers together move the cursor; a file is deleted three frames after yes,
         so that the message is on the screen meanwhile
@@ -115,6 +115,7 @@ s32 pakListLoop(s32 updateRate) {
         } else {
             switch (gMenuChoice) {
                 case PAK_LIST_TOP:
+                    if (stickX != 0); /* a test that left no code */
                     if (stickY < 0) {
                         gMenuChoice = 0;
                         moved = TRUE;

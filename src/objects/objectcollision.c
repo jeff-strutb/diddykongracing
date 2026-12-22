@@ -697,7 +697,7 @@ void collisionUpdateMatrices(Object *obj) {
     collision->obj = NULL;
 }
 
-/* @draft 0x80017248 us objectHitModels
+/* @implements 0x80017248 us objectHitModels
    WHAT IT DOES: keeps the corners of an object (a racer's wheels) out of the models with solid faces
    HOW: lists the near models, the farthest first. For each it takes the old corners into the space
    the model had last frame and the new ones into this frame's, pushes them out there and brings back
@@ -772,9 +772,9 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
     i = 0;
     while (i < nearCount) {
         other = gSolidObjects[order[i]];
-        model = other->models[other->modelIndex]->model;
-        bit = 1;
-        mtx = COLLISION(other)->matrices[(COLLISION(other)->index + 1) & 1];
+        instance = other->models[other->modelIndex];
+        model = instance->model;
+        mtx = (f32 (*)[4]) ((f32 *) COLLISION(other)->matrices + (((COLLISION(other)->index + 1) & 1) << 4));
         contact = contactTake(obj, other);
         if (contact != NULL) {
             for (k = 0, j = 0; j < count; j++, k += 3) {
@@ -791,14 +791,14 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
         for (k = 0, j = 0; j < count; j++, k += 3) {
             guMtxXFMF(mtx, newPos[k], newPos[k + 1], newPos[k + 2], &newX[j], &newY[j], &newZ[j]);
         }
+        bit = 1;
         k = 0;
         *hits = 0;
-        j = modelPushCorners(model, count, hits, oldX, oldY, oldZ, newX, newY, newZ, radii, surfaces,
-                             1.0 / other->trans.scale);
-        mask = j;
-        if (j != 0) {
+        if ((mask = modelPushCorners(model, count, hits, oldX, oldY, oldZ, newX, newY, newZ, radii, surfaces,
+                                     1.0 / other->trans.scale)) != 0) {
             COLLISION(other)->obj = obj;
         }
+        if (j != 0 && other != NULL);   /* a test that left no code */
         if (gRacersJustSpawned == 0) {
             contact = contactNew(obj, other);
         }
@@ -819,17 +819,10 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
         i++;
     }
     *hits = 0;
-    if (result & 1) {
-        (*hits)++;
-    }
-    if (result & 2) {
-        (*hits)++;
-    }
-    if (result & 4) {
-        (*hits)++;
-    }
-    if (result & 8) {
-        (*hits)++;
+    for (i = 0; i < MAX_CORNERS; i++) {
+        if (result & (1 << i)) {
+            (*hits)++;
+        }
     }
     return result;
 }

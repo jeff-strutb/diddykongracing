@@ -1,5 +1,6 @@
 /* titlescreen.c: the makers' names at the start, then the title: the game's name over a running
- * demo, start and options, and the names of the cast.
+ * demo, start and options, and the names of the cast; and the look at the controller pak before it,
+ * which shows the same name (paklist.c has its messages and its list).
  */
 #include "menucalls.h"
 
@@ -25,6 +26,11 @@ typedef struct CastTrail {
     s16 x, y;                   /* 0x04 */
     s32 age;                    /* 0x08 */
 } CastTrail;
+
+/* gPakCheckState */
+#define CHECK_SHOW_NAME 0
+#define CHECK_KEEP_NAME 1
+#define CHECK_RUN 2
 
 extern f32 gLogosTimer;                 /* seconds left */
 extern s32 gMenuSkipFade;               /* the next title starts with the demo, without the name */
@@ -54,6 +60,20 @@ extern u8 gFadeMenuOut[];                 /* transitions */
 extern u8 gFadeLogosOut[];
 extern u8 gFadeDemoOut[];
 extern char gCopyrightText[];               /* "(C) COPYRIGHT RARE 1997" */
+extern s32 gPakCheckTimer;
+extern s32 gPakCheckState;
+extern u8 gFadeMenuIn[];
+extern u8 gFadePakCheckOut[];                 /* transitions */
+
+s32 pakListLoop(s32 updateRate);
+
+char gVersionText[] = "VERSION XXXXXXXX";        /* nothing shows it */
+s16 gTitleLogoTextures[12] = { 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, -1 };
+/* the game's name, in eleven strips from the left to the right */
+MenuTexture gTitleLogo[12] = {
+    { NULL, -75, -32 }, { NULL, -60, -32 }, { NULL, -45, -32 }, { NULL, -30, -32 }, { NULL, -15, -32 }, { NULL, 0, -32 },
+    { NULL, 15, -32 }, { NULL, 30, -32 }, { NULL, 45, -32 }, { NULL, 60, -32 }, { NULL, 75, -32 }, { NULL, 0, 0 },
+};
 
 /* @implements 0x80082AAC us logosInit
    WHAT IT DOES: starts the makers' names: 16 seconds on a black screen
@@ -245,7 +265,7 @@ void titleDrawCast(f32 seconds) {
     }
 }
 
-/* @draft 0x8008353C us titleInit
+/* @implements 0x8008353C us titleInit
    WHAT IT DOES: opens the title: its pictures, its music, the first demo level
    HOW: the demos come from file table 66; one with no players runs for 600 frames
    WAITS: for the ROM
@@ -512,4 +532,89 @@ void titleFree(void) {
     cameraShakeOff();
     fontFree(2);
     audioFullVolume(1);
+}
+
+/* @implements 0x800884F4 us pakCheckInit
+   WHAT IT DOES: starts the look at the pak by showing the game's name
+   HOW: loads the title's pictures
+   WAITS: for the ROM
+   entry: nothing; exit: gPakCheckState, gPakCheckTimer 0 */
+void pakCheckInit(void) {
+    s32 i;
+
+    transitionBegin(gFadeMenuIn);
+    backgroundSetBorder(0, 0, 0);
+    menuTexturesLoad(gTitleLogoTextures);
+    for (i = 0; i < 11; i++) {
+        gTitleLogo[i].texture = gMenuTextures[gTitleLogoTextures[i]];
+    }
+    gPakCheckState = CHECK_SHOW_NAME;
+    gPakCheckTimer = 0;
+}
+
+/* @implements 0x8008860C us pakCheckLoop
+   WHAT IT DOES: shows the game's name for 32 frames, looks at the pak, shows it up to frame 140,
+        then runs the pak's list
+   HOW: the name is drawn below the screen, at 300, when it is not to be seen
+   WAITS: for the controller pak
+   entry: frames passed; exit: what the list returns */
+s32 pakCheckLoop(s32 updateRate) {
+    s32 result;
+    s32 y;
+    s32 centre;
+
+    result = 0;
+    centre = 120;
+    if (osTvType == OS_TV_PAL) {
+        centre = 132;
+    }
+    y = centre;
+    switch (gPakCheckState) {
+        case CHECK_SHOW_NAME:
+            if (gPakCheckTimer < 32) {
+                gPakCheckTimer += updateRate;
+                if (gPakCheckTimer > 32) {
+                    gPakCheckTimer = 32;
+                }
+            } else {
+                pakListInit();
+                gPakCheckState = CHECK_KEEP_NAME;
+            }
+            break;
+        case CHECK_KEEP_NAME:
+            if (gPakCheckTimer < 140) {
+                gPakCheckTimer += updateRate;
+                if (gPakCheckTimer > 140) {
+                    gPakCheckTimer = 140;
+                }
+            } else {
+                pakCheckFree();
+                gPakCheckState = CHECK_RUN;
+            }
+            if (gPakCheckTimer > 128) {
+                y = 300;
+            }
+            break;
+        case CHECK_RUN:
+            if (gMenuDelay != 0 && transitionActive() == 0) {
+                transitionBegin(gFadePakCheckOut);
+            }
+            y = 300;
+            result = pakListLoop(updateRate);
+            break;
+    }
+    if (y < 300) {
+        texturesDraw(&gMenuDlist, gTitleLogo, 160, y, 255, 255, 255, 255);
+        drawReset(&gMenuDlist);
+    }
+    return result;
+}
+
+/* @implements 0x800887C4 us pakCheckFree
+   WHAT IT DOES: frees the pictures of the game's name
+   HOW: by their list
+   WAITS: no
+   entry: nothing; exit: nothing */
+void pakCheckFree(void) {
+    menuTexturesFree(gTitleLogoTextures);
 }

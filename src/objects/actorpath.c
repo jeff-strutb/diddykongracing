@@ -591,6 +591,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
     /* the five keys around the actor, from the one before */
     i = state->keyIndex - 1;
     for (number = 0; number < CURVE_POINTS; number++) {
+        index = i + first;
         if (i == -1) {
             if (loopTo != 0) {
                 x[number] = gActorKeys[first]->trans.x
@@ -643,7 +644,6 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
                 scale[number] = gActorKeys[index]->trans.scale;
             }
         } else {
-            index = i + first;
             entry = (ActorKey *) gActorKeys[index]->entry;
             if (entry->place == KEY_AT_CAMERA) {
                 cameraSetActive(state->view);
@@ -1007,7 +1007,7 @@ s32 actorFinish(Object *actor, s32 ticks) {
     return 0;
 }
 
-/* @draft 0x80021600 us actorPlace
+/* @implements 0x80021600 us actorPlace
    WHAT IT DOES: puts the actor of a track where its state says, without moving it on
    HOW: as actorUpdate does, on the piece of the curve it is in
    WAITS: no
@@ -1069,6 +1069,7 @@ s32 actorPlace(s32 track) {
 
     i = state->keyIndex - 1;
     for (j = 0; j < CURVE_POINTS; j++) {
+        index = i + first;
         if (i == -1) {
             if (loopTo != 0) {
                 x[j] = gActorKeys[first]->trans.x
@@ -1121,7 +1122,6 @@ s32 actorPlace(s32 track) {
                 scale[j] = gActorKeys[index]->trans.scale;
             }
         } else {
-            index = i + first;
             entry = (ActorKey *) gActorKeys[index]->entry;
             if (entry->place == KEY_AT_CAMERA) {
                 cameraSetActive(state->view);

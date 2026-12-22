@@ -424,7 +424,7 @@ void trackSelectFree(void) {
     interruptsSetGuard(FALSE);
 }
 
-/* @draft 0x8008F618 us trackBackgroundDraw
+/* @implements 0x8008F618 us trackBackgroundDraw
    WHAT IT DOES: draws the scenery behind the windows, which changes from world to world
    HOW: strips an eighth of the screen high, from the table, for the rows that are visible; two
    strips on the same row lie over each other, faded by their vertices' opacity. A first strip
@@ -437,12 +437,12 @@ s32 trackBackgroundDraw(Gfx **dlist, Mtx **mtx) {
     s32 u;
     s32 v;
     s32 row;
-    s32 i;
+    s32 i;                      /* place in the table: row, texture, opacity above and below, shift */
     s32 top;
     s32 textured;
     s32 opacity;
     s32 count = 0;
-    u8 *strip;
+    u8 *strip;                  /* not used: the frame has its word */
     Texture *texture;
     Vertex *firstVertex;
     Vertex *vertices;
@@ -466,36 +466,35 @@ s32 trackBackgroundDraw(Gfx **dlist, Mtx **mtx) {
     gDPSetEnvColor((*dlist)++, 255, 255, 255, 0);
     vertices = gTrackBackVertices[gTrackBackBuffer];
     triangles = gTrackBackTriangles[gTrackBackBuffer];
-    strip = gTrackBackStrips;
     i = 0;
-    while (strip[i] < row) {
+    while (gTrackBackStrips[i] < row) {
         i += 5;
     }
-    strip += i;
-    while (top >= -gScreenHalfHeight && strip[0] < BACK_ROWS && count < 64) {
-        row = strip[0];
-        texture = gTrackBackLoaded[strip[1]];
-        strip += 2;
+    while (top >= -gScreenHalfHeight && gTrackBackStrips[i] < BACK_ROWS && count < 64) {
+        row = gTrackBackStrips[i];
+        texture = gTrackBackLoaded[gTrackBackStrips[i + 1]];
         firstVertex = vertices;
         firstTriangle = triangles;
         vertices->y = top;
-        vertices->a = strip[0];
+        vertices->a = gTrackBackStrips[i + 2];
         vertices++;
         vertices->y = top;
-        vertices->a = strip[0];
+        vertices->a = gTrackBackStrips[i + 2];
         vertices++;
-        opacity = *strip++;
+        opacity = gTrackBackStrips[i + 2];
         vertices->y = top - BACK_ROW_HEIGHT;
-        vertices->a = strip[0];
+        vertices->a = gTrackBackStrips[i + 3];
         vertices++;
         vertices->y = top - BACK_ROW_HEIGHT;
-        vertices->a = strip[0];
+        vertices->a = gTrackBackStrips[i + 3];
         vertices++;
-        opacity += *strip++;
+        opacity += gTrackBackStrips[i + 3];
+        i += 4;
         if (texture != NULL) {
             u = (texture->width - 1) & x;
             u <<= 5;
-            u += *strip++ << 5;
+            u += gTrackBackStrips[i] << 5;
+            i++;
             v = texture->height << 5;
         }
         triangles[0].u0 = u;
@@ -524,7 +523,7 @@ s32 trackBackgroundDraw(Gfx **dlist, Mtx **mtx) {
         textureSetFrame(dlist, texture, opacity, 0);
         gSPVertices((*dlist)++, OS_K0_TO_PHYSICAL(firstVertex), 4);
         gSPTriangles((*dlist)++, OS_K0_TO_PHYSICAL(firstTriangle), 2, textured);
-        if (row != strip[0]) {
+        if (row != gTrackBackStrips[i]) {
             top -= BACK_ROW_HEIGHT;
         }
         count += 4;

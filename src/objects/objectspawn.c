@@ -484,7 +484,7 @@ s32 objectInitShading(Object *obj, ObjectShading *shading) {
     return (size & ~3) + 4;
 }
 
-/* @draft 0x8000F99C us objectInitParts
+/* @implements 0x8000F99C us objectInitParts
    WHAT IT DOES: makes the parts that hang on an object, such as wheels
    HOW: all of them, then frees those there are when one is missing
    WAITS: for the ROM
@@ -496,7 +496,8 @@ s32 objectInitParts(Object *obj) {
     s32 failed;
 
     attach = obj->attach;
-    attach->count = obj->header->attachPointCount;      /* the ROM stores it twice */
+    attach->count = obj->header->attachPointCount;
+    attach->count = attach->count;                      /* the ROM does store it a second time */
     failed = FALSE;
     for (i = 0; i < attach->count; i++) {
         attach->objects[i] = objectSpawnPart(*(s32 *) ((s32) obj->header->vehiclePartIds + (i << 2)));

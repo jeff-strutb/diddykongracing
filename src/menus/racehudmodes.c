@@ -145,6 +145,7 @@ void hudDrawBananaChallenge(s32 countdown, Object *obj, s32 updateRate) {
     s32 i;
 
     racer = obj->data.racer;
+    if (racer != NULL);                     /* a test that left no code */
     racers = racersGet(&count);
     spriteSetFrameDirect(1);
     hudDrawStart(countdown, updateRate);
@@ -167,6 +168,7 @@ void hudDrawBananaChallenge(s32 countdown, Object *obj, s32 updateRate) {
             hudDrawChallengeBananas(racer);
             break;
     }
+    if (racer != NULL);                     /* a test that left no code */
     racer = obj->data.racer;
     drawReset(&gHudDlist);
     hudDrawBananas(racer, updateRate);

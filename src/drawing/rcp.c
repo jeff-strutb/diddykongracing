@@ -626,7 +626,7 @@ void texturesDraw(Gfx **dlist, MenuTexture *elements, s32 x, s32 y, u8 r, u8 g, 
     gDPSetColor((*dlist)++, G_SETPRIMCOLOR, 0xFFFFFFFF);
 }
 
-/* @draft 0x80078D00 us texturesDrawScaled
+/* @implements 0x80078D00 us texturesDrawScaled
    WHAT IT DOES: draws a list of textures in any size, mirrored if asked
    HOW: one rectangle each, left out when off the screen and cut off at its left and top edges
    WAITS: no
@@ -635,6 +635,8 @@ void texturesDraw(Gfx **dlist, MenuTexture *elements, s32 x, s32 y, u8 r, u8 g, 
 void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 scaleX, f32 scaleY, u32 colour,
                         s32 flags) {
     s32 size;
+    s32 width;
+    s32 height;
     s32 originX;
     s32 originY;
     s32 i;
@@ -643,13 +645,16 @@ void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 sc
     s32 left;
     s32 top;
     s32 s;
-    s32 t;
-    s32 stepS;
     s32 right;
     s32 bottom;
+    s32 t;
+    s32 stepS;
     s32 stepT;
+    s32 unused;                         /* not used, the frame has room for it */
 
     size = videoGetSize();
+    width = (size & 0xFFFF) << 2;
+    height = ((size >> 16) & 0xFFFF) << 2;
     if ((colour & 0xFF) == 255) {
         mode = &gTexturesScaledModesOpaque[(flags & 0xFF) * 2];
     } else {
@@ -675,7 +680,7 @@ void texturesDrawScaled(Gfx **dlist, MenuTexture *elements, f32 x, f32 y, f32 sc
             bottom = originY - (s32) (elements[i].y * scaleY);
             top = bottom - (s32) (texture->height * scaleY);
         }
-        if (left < (size & 0xFFFF) << 2 && top < ((size >> 16) & 0xFFFF) << 2) {
+        if (left < width && top < height) {
             if (!(flags & FLIP_X)) {
                 right = (s32) (texture->width * scaleX) + left;
             }

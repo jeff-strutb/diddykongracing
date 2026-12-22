@@ -1,5 +1,6 @@
-/* paklist.c: the look at the controller pak when the game starts: the game's name, then a message
- * or, when it was asked for, the list of the pak's files. paklistinput.c runs the list.
+/* paklist.c: what the look at the controller pak finds when the game starts: a message or, when it was
+ * asked for, the list of the pak's files. titlescreen.c shows the game's name before it, paklistinput.c
+ * runs the list.
  */
 #include "menucalls.h"
 
@@ -13,11 +14,6 @@
 #define MESSAGE_DAMAGED 1
 #define MESSAGE_FULL 2
 #define MESSAGE_BAD 3
-
-/* gPakCheckState */
-#define CHECK_SHOW_NAME 0
-#define CHECK_KEEP_NAME 1
-#define CHECK_RUN 2
 
 extern u8 gPakReady[PAKS];
 extern u8 gPakDamaged[PAKS];            /* error 3 */
@@ -34,15 +30,10 @@ extern u32 gPakPagesFree;
 extern s32 gPakListRows;
 extern s32 gPakMessage;
 extern s32 gPakDeleteDelay;             /* a file is about to be deleted: the wait text shows */
-extern s32 gPakCheckTimer;
-extern s32 gPakCheckState;
 extern MenuElement gPakMessageElements[];
 extern s32 gPakListWanted;                  /* start was held: show the list */
 extern s32 gMenuChoice;
-extern u8 gFadePakCheckOut[];                 /* transitions */
-extern u8 gFadeMenuIn[];
 
-s32 pakListLoop(s32 updateRate);
 
 /* @implements 0x80087F14 us pakListRead
    WHAT IT DOES: looks at the pak, then reads the names and sizes of its files
@@ -204,91 +195,6 @@ s32 pakListPickMessage(void) {
         }
     }
     return gPakMessage;
-}
-
-/* @draft 0x800884F4 us pakCheckInit
-   WHAT IT DOES: starts the look at the pak by showing the game's name
-   HOW: loads the title's pictures
-   WAITS: for the ROM
-   entry: nothing; exit: gPakCheckState, gPakCheckTimer 0 */
-void pakCheckInit(void) {
-    s32 i;
-
-    transitionBegin(gFadeMenuIn);
-    backgroundSetBorder(0, 0, 0);
-    menuTexturesLoad(gTitleLogoTextures);
-    for (i = 0; i < 11; i++) {
-        gTitleLogo[i].texture = gMenuTextures[gTitleLogoTextures[i]];
-    }
-    gPakCheckState = CHECK_SHOW_NAME;
-    gPakCheckTimer = 0;
-}
-
-/* @implements 0x8008860C us pakCheckLoop
-   WHAT IT DOES: shows the game's name for 32 frames, looks at the pak, shows it up to frame 140,
-        then runs the pak's list
-   HOW: the name is drawn below the screen, at 300, when it is not to be seen
-   WAITS: for the controller pak
-   entry: frames passed; exit: what the list returns */
-s32 pakCheckLoop(s32 updateRate) {
-    s32 result;
-    s32 y;
-    s32 centre;
-
-    result = 0;
-    centre = 120;
-    if (osTvType == OS_TV_PAL) {
-        centre = 132;
-    }
-    y = centre;
-    switch (gPakCheckState) {
-        case CHECK_SHOW_NAME:
-            if (gPakCheckTimer < 32) {
-                gPakCheckTimer += updateRate;
-                if (gPakCheckTimer > 32) {
-                    gPakCheckTimer = 32;
-                }
-            } else {
-                pakListInit();
-                gPakCheckState = CHECK_KEEP_NAME;
-            }
-            break;
-        case CHECK_KEEP_NAME:
-            if (gPakCheckTimer < 140) {
-                gPakCheckTimer += updateRate;
-                if (gPakCheckTimer > 140) {
-                    gPakCheckTimer = 140;
-                }
-            } else {
-                pakCheckFree();
-                gPakCheckState = CHECK_RUN;
-            }
-            if (gPakCheckTimer > 128) {
-                y = 300;
-            }
-            break;
-        case CHECK_RUN:
-            if (gMenuDelay != 0 && transitionActive() == 0) {
-                transitionBegin(gFadePakCheckOut);
-            }
-            y = 300;
-            result = pakListLoop(updateRate);
-            break;
-    }
-    if (y < 300) {
-        texturesDraw(&gMenuDlist, gTitleLogo, 160, y, 255, 255, 255, 255);
-        drawReset(&gMenuDlist);
-    }
-    return result;
-}
-
-/* @implements 0x800887C4 us pakCheckFree
-   WHAT IT DOES: frees the pictures of the game's name
-   HOW: by their list
-   WAITS: no
-   entry: nothing; exit: nothing */
-void pakCheckFree(void) {
-    menuTexturesFree(gTitleLogoTextures);
 }
 
 /* @implements 0x800887E8 us pakListInit

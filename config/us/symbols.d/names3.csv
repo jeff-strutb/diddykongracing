@@ -181,3 +181,4 @@ addr,name,evidence
 0x800D0870,osPfsDeleteFile,finds a file by company and game and name and extension and frees its pages
 0x800D0E80,osPfsFindFile,looks through the directory for company and game and name and extension
 0x800D1040,osPfsAllocateFile,makes a directory entry after osPfsFindFile and osPfsFreeBlocks
+0x800DF7B0,gVersionText,a text of the version that nothing shows; it lies before the pictures of the name

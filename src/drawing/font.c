@@ -301,7 +301,7 @@ void fontDrawInWindowAt(Gfx **dlist, s32 window, s32 x, s32 y, char *text, s32 a
     }
 }
 
-/* @draft 0x800C45A4 us fontDrawText
+/* @implements 0x800C45A4 us fontDrawText
    WHAT IT DOES: draws text in a window from the window's place on
    HOW: a textured rectangle for each character; a character's texture is loaded when it is not the last
    one's. Outside window 0 the drawing is cut to the window, its height scaled about its middle.
@@ -329,13 +329,13 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
     s32 top;
     s32 right;
     s32 bottom;
-    s32 page;
+    s32 page;                           /* not used */
     u8 letter;
     Font *font;
     Texture *texture;
 
-    loaded = -1;
     width = -1;
+    loaded = -1;
     if (text != NULL) {
         x = window->x;
         y = window->y;
@@ -406,13 +406,11 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
                 }
             } else {
                 letter -= ' ';
-                page = font->glyphs[letter].texture;
-                if (page != NO_GLYPH) {
-                    draw = TRUE;
-                    if (loaded != page) {
-                        texture = font->textures[page];
+                if (font->glyphs[letter].texture != NO_GLYPH) {
+                    if (loaded != font->glyphs[letter].texture) {
+                        loaded = font->glyphs[letter].texture;
+                        texture = font->textures[loaded];
                         gDma1p((*dlist)++, G_DMADL, OS_K0_TO_PHYSICAL(texture->cmd), texture->cmdCount * sizeof(Gfx), texture->cmdCount);
-                        loaded = page;
                     }
                     offsetX = font->glyphs[letter].x;
                     offsetY = font->glyphs[letter].y;
@@ -425,6 +423,7 @@ void fontDrawText(Gfx **dlist, TextWindow *window, char *text, s32 align, f32 sc
                     } else {
                         advance = font->fixedWidth;
                     }
+                    draw = TRUE;
                 }
             }
             if (draw) {

@@ -1,5 +1,5 @@
 /* weather.c: what falls from the sky. Snow is flakes in a box that repeats about the camera, each
- * swaying on its own; rain (rain.c) is sheets of texture across the screen. The rest of the game
+ * swaying on its own; rain (flarerain.c) is sheets of texture across the screen. The rest of the game
  * sees only the functions named weather.
  */
 #include "weather.h"

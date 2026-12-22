@@ -25,7 +25,7 @@ void menuPanelsSwap(void);
 void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderWidth, s32 borderHeight, s32 topColour, s32 rightColour, s32 bottomColour, s32 leftColour);
 
 /* menuelements.c */
-void menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small);
+s32 menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small);
 void menuDrawNumber(s32 number, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity, s32 font, s32 flags);
 void menuElementsStart(MenuElement *elements, f32 secondsIn, f32 secondsShown, f32 secondsOut, s32 offsetY, s32 spriteOffsetY);
 s32 menuElementsUpdate(s32 updateRate);

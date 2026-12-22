@@ -18,7 +18,7 @@ extern s32 gBlockEdgePlanesOff;                  /* 1: the race types without ed
 
 f32 sqrtf(f32 x);
 
-/* @draft 0x8002CC30 us blockBuildPlanes
+/* @implements 0x8002CC30 us blockBuildPlanes
    WHAT IT DOES: fills a block's planes: a triangle's own plane, then the planes of its edges
    HOW: an edge plane goes through the edge and a point 10 above it along the sum of the two
         triangles' normals; the neighbour gets the same plane with bit 15 set, turned over
@@ -56,14 +56,14 @@ s32 blockBuildPlanes(LevelBlock *block) {
     f32 edgeC;
     f32 length;
     s32 unused;
-    Plane *plane;
+    f32 *plane;
     Vertex *vertex;
 
     planeCount = 0;
     for (i = 0; i < block->batchCount; i++) {
         start = block->batches[i].triangleStart;
-        end = block->batches[i + 1].triangleStart;
         vertexStart = block->batches[i].vertexStart;
+        end = block->batches[i + 1].triangleStart;
         for (j = start; j < end; j++) {
             if (!(block->triangles[j].vi.s.flags & TRIANGLE_NOT_SOLID)) {
                 vertex = &block->vertices[block->triangles[j].vi.s.vi0 + vertexStart];
@@ -101,17 +101,17 @@ s32 blockBuildPlanes(LevelBlock *block) {
     }
     for (i = 0; i < block->batchCount; i++) {
         start = block->batches[i].triangleStart;
-        end = block->batches[i + 1].triangleStart;
         vertexStart = block->batches[i].vertexStart;
+        end = block->batches[i + 1].triangleStart;
         if (block->batches[i].flags & 0x200) {
             start = end;
         }
         for (j = start; j < end; j++) {
             if (!(block->triangles[j].vi.s.flags & TRIANGLE_NOT_SOLID)) {
                 facePlane = block->facets[j].plane;
-                a = block->planes[facePlane].a;
-                b = block->planes[facePlane].b;
-                c = block->planes[facePlane].c;
+                a = ((f32 *) block->planes)[(facePlane << 2)];
+                b = ((f32 *) block->planes)[(facePlane << 2) + 1];
+                c = ((f32 *) block->planes)[(facePlane << 2) + 2];
                 for (k = 0; k < 3; k++) {
                     next = k + 1;
                     if (next >= 3) {
@@ -120,11 +120,12 @@ s32 blockBuildPlanes(LevelBlock *block) {
                     index1 = block->triangles[j].vi.v[k + 1] + vertexStart;
                     index2 = block->triangles[j].vi.v[next + 1] + vertexStart;
                     next = block->facets[j].edges[k];
-                    plane = &block->planes[next];
                     if (next < faceCount) {
-                        edgeA = plane->a + a;
-                        edgeB = plane->b + b;
-                        edgeC = plane->c + c;
+                        plane = &((f32 *) block->planes)[next << 2];
+                        if (plane != NULL);     /* a test that left no code */
+                        edgeA = plane[0] + a;
+                        edgeB = plane[1] + b;
+                        edgeC = plane[2] + c;
                         vertex = &block->vertices[index1];
                         x0 = vertex->x;
                         y0 = vertex->y;

@@ -24,11 +24,16 @@ void transitionsEnable(void) {
     gTransitionsOff = 0;
 }
 
-/* @draft 0x800C018C us transitionActive
+/* @implements 0x800C018C us transitionActive
    WHAT IT DOES: tells whether a transition is on the screen
-   HOW: it runs, or it stays after that and covers what is drawn
+   HOW: it runs, or it stays after that and covers what is drawn. There is no `return`: the ROM leaves the
+        result of the last test in v0, where the callers read it, and has no move at the end, which every
+        text with a `return` gives. Another compiler needs `return active;` here
    WAITS: no
    entry: nothing; exit: 1 or 0 */
 s32 transitionActive(void) {
-    return (gTransitionTicks || (gTransitionHold && gTransitionCovers)) != 0;
+    s32 active;
+
+    active = gTransitionTicks || (gTransitionHold && gTransitionCovers);
+    if (active != 0);                       /* a test that left no code */
 }

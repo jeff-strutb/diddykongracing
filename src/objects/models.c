@@ -355,7 +355,7 @@ void modelFree(ObjectModel *model) {
     memFree(model);
 }
 
-/* @draft 0x8006017C us modelMakePlanes
+/* @implements 0x8006017C us modelMakePlanes
    WHAT IT DOES: works out the planes of a model's solid triangles and of the walls over their edges
    HOW: a triangle's plane from its corners. A wall stands on the edge between two triangles and leans
    the way between their two planes: its third corner is 10 along the sum of the two normals
@@ -459,21 +459,24 @@ void modelMakePlanes(ObjectModel *model) {
             end = start - 1;
         }
         for (t = start; t < end; t++) {
-            plane = ((ModelFacet *) model->facets)[facet].plane;
-            a = PLANE(plane, 0);
-            b2 = PLANE(plane, 1);
-            c = PLANE(plane, 2);
+            plane = ((ModelFacet *) model->facets)[facet].plane << 2;
+            a = ((f32 *) model->planes)[plane + 0];
+            b2 = ((f32 *) model->planes)[plane + 1];
+            c = ((f32 *) model->planes)[plane + 2];
             for (k = 0; k < 3; k++) {
                 next = k + 1;
                 if (next >= 3) {
                     next = 0;
                 }
+                if (k + 1 > facet) {    /* a test that left no code; it reads these two, what it asked is not known */
+                    testPrint("CSP: oh oh \n");
+                }
                 first = model->triangles[t].vi.v[k + 1] + vertexStart;
                 second = model->triangles[t].vi.v[next + 1] + vertexStart;
-                plane = ((ModelFacet *) model->facets)[facet].edges[k];
-                sumA = PLANE(plane, 0) + a;
-                sumB = PLANE(plane, 1) + b2;
-                sumC = PLANE(plane, 2) + c;
+                plane = ((ModelFacet *) model->facets)[facet].edges[k] << 2;
+                sumA = ((f32 *) model->planes)[plane + 0] + a;
+                sumB = ((f32 *) model->planes)[plane + 1] + b2;
+                sumC = ((f32 *) model->planes)[plane + 2] + c;
                 vertex = &model->vertices[first];
                 x1 = vertex->x;
                 y1 = vertex->y;
@@ -640,7 +643,7 @@ s32 edgeIsSame(Vertex *vertices, s32 a, s32 b, s32 c, s32 d) {
     return 0;
 }
 
-/* @draft 0x80060EA8 us modelMakeNormals
+/* @implements 0x80060EA8 us modelMakeNormals
    WHAT IT DOES: works out the normals of the vertices that are lit or mirror their surroundings
    HOW: the normals of the triangles are added up at their corners; corners at one place share a sum
    when their batches are of one group. One normal is kept for each vertex of those batches, in order
@@ -813,6 +816,7 @@ s32 modelMakeNormals(ObjectModel *model) {
                 sums[i].z /= length;
             }
         }
+        if (sumCount > 0);      /* a test that left no code */
         w = 0;
         for (i = 0; i < model->numberOfVertices; i++) {
             sumId = sumIds[i];

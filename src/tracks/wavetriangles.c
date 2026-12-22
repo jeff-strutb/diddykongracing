@@ -9,7 +9,7 @@
 
 f32 swellHeightAt(s32 patch, s32 column, s32 row);
 
-/* @draft 0x800BDC80 us waveTrianglesIn
+/* @implements 0x800BDC80 us waveTrianglesIn
    WHAT IT DOES: gives the triangles of a patch's water that lie in a rectangle, and their planes
    HOW: makes the heights of the corners again, then two triangles for each tile. For the last row it
         divides by the tile's width and not its depth, and a row of depths counts one short
@@ -26,7 +26,7 @@ s32 waveTrianglesIn(s32 patch, WaveTriangle *triangles, Plane *planes, f32 x1, f
     s32 gridX;
     s32 gridZ;
     s32 firstDepth;
-    s32 depth;
+    s32 depth;                          /* not used, the frame has room for it */
     s32 phase;
     s32 column;
     s32 n;
@@ -100,9 +100,8 @@ s32 waveTrianglesIn(s32 patch, WaveTriangle *triangles, Plane *planes, f32 x1, f
             if (gSwellCount > 0) {
                 height += swellHeightAt(patch, j, i);
             }
-            depth = gWaveDepths[d];
-            if (depth < 127) {
-                height *= gWaves.shorePower + depth * depthStep;
+            if (gWaveDepths[d] < 127) {
+                height *= gWaves.shorePower + (s32) gWaveDepths[d] * depthStep;
             }
             heights[n] = gWavePatches[patch].y + (s16) (height * share);
             n++;

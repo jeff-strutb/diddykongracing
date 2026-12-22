@@ -26,7 +26,7 @@ void snowMove(s32 updateRate);
 void snowBuildVertices(void);
 void snowDraw(void);
 
-/* src/effects/lensflare.c */
+/* src/effects/flarerain.c: the lens flare */
 void flareHide(void);
 void flareShow(void);
 void flareRemove(Object *obj);
@@ -36,7 +36,7 @@ void flareAddBlocker(Object *obj);
 void flareRemoveBlocker(Object *obj);
 void flareCheckBlockers(Camera *camera);
 
-/* src/effects/rain.c */
+/* src/effects/flarerain.c: the rain */
 void rainInit(s32 intensity, s32 opacity);
 void rainFree(void);
 void rainChange(s32 intensity, s32 opacity, f32 seconds);

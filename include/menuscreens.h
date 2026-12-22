@@ -291,7 +291,7 @@ void spriteFree(Sprite *sprite);
 void menuLoadText(s32 language);
 void menuDrawBorder(Gfx **dlist, s32 x, s32 y, s32 width, s32 height, s32 borderWidth, s32 borderHeight, s32 topColour, s32 rightColour, s32 bottomColour, s32 leftColour);
 void menuOpen(s32 menu);
-void menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small);
+s32 menuDrawTime(s32 time, s32 x, s32 y, u8 r, u8 g, u8 b, u8 small);
 void menuElementsStart(MenuElement *elements, f32 secondsIn, f32 secondsShown, f32 secondsOut, s32 offsetY, s32 spriteOffsetY);
 s32 menuElementsUpdate(s32 updateRate);
 void menuElementsDraw(s32 state, MenuElement *elements, f32 progress);

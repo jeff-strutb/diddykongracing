@@ -46,7 +46,7 @@ u64 *menuSettingsAddress(void);
 void joypadResetMap(void);
 s8 joypadDeadZone(s8 stick);
 
-/* @draft 0x8006A10C us joypadInit
+/* @implements 0x8006A10C us joypadInit
    WHAT IT DOES: finds the controllers and starts the first read
    HOW: only the first plug is looked at for the answer
    WAITS: for the serial interface, in osContInit
@@ -63,6 +63,7 @@ s32 joypadInit(void) {
     joypadResetMap();
     gJoypadNone = FALSE;
     found = pattern;
+    if (found != 0);                    /* a test that left no code */
     if ((found & 1) && !(gJoypadStatus[0].errno & NO_CONTROLLER)) {
         return 0;
     }

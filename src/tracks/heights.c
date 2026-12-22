@@ -70,7 +70,7 @@ s32 surfaceFindWater(f32 y, f32 *height, f32 *normal) {
     return order[found]->surface;
 }
 
-/* @draft 0x8002B0F4 us surfaceHeightsAt
+/* @implements 0x8002B0F4 us surfaceHeightsAt
    WHAT IT DOES: finds all heights of ground and water over a place, the highest first
    HOW: in each block over the place looks at the triangles whose cells hold it; then adds the water
         of the block given
@@ -114,7 +114,8 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
     f32 c;
     f32 d;
     s32 plane;
-    s32 unused[2];
+    s32 unused;
+    f32 *normal;
     SurfaceHeight *heights;
     SurfaceHeight **order;
 
@@ -166,37 +167,38 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
                 first = end;
             }
             for (tri = first; tri < end; tri++) {
-                if (mask == (block->cells[tri] & mask)) {
-                    vertex = &block->vertices[block->triangles[tri].vi.s.vi0 + vertexStart];
-                    x1 = vertex->x;
-                    z1 = vertex->z;
-                    vertex = &block->vertices[block->triangles[tri].vi.s.vi1 + vertexStart];
-                    x2 = vertex->x;
-                    z2 = vertex->z;
-                    vertex = &block->vertices[block->triangles[tri].vi.s.vi2 + vertexStart];
-                    x3 = vertex->x;
-                    z3 = vertex->z;
-                    side = ((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0;
-                    if ((((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0) == (((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0)) {
-                        if (side != (((xi - x1) * (z3 - z1) - (x3 - x1) * (zi - z1)) >= 0)) {
-                            plane = block->facets[tri].plane;
-                            a = ((f32 *) block->planes)[(plane << 2) + 0];
-                            b = ((f32 *) block->planes)[(plane << 2) + 1];
-                            c = ((f32 *) block->planes)[(plane << 2) + 2];
-                            d = ((f32 *) block->planes)[(plane << 2) + 3];
-                            if (b != 0.0) {
-                                height = &heights[count];
-                                height->surface = surface;
-                                height->normalX = a;
-                                height->normalY = b;
-                                height->normalZ = c;
-                                height->y = -((a * x + c * z + d) / b);
-                                count++;
-                                if (count >= MAX_HEIGHTS) {
-                                    batch = block->batchCount;
-                                    tri = end;
-                                    i = blockCount;
-                                }
+                if (mask != (block->cells[tri] & mask)) {
+                    continue;
+                }
+                vertex = &block->vertices[block->triangles[tri].vi.s.vi0 + vertexStart];
+                x1 = vertex->x;
+                z1 = vertex->z;
+                vertex = &block->vertices[block->triangles[tri].vi.s.vi1 + vertexStart];
+                x2 = vertex->x;
+                z2 = vertex->z;
+                vertex = &block->vertices[block->triangles[tri].vi.s.vi2 + vertexStart];
+                x3 = vertex->x;
+                z3 = vertex->z;
+                side = ((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0;
+                if ((((xi - x1) * (z2 - z1) - (x2 - x1) * (zi - z1)) >= 0) == (((xi - x2) * (z3 - z2) - (x3 - x2) * (zi - z2)) >= 0)) {
+                    if (side != (((xi - x1) * (z3 - z1) - (x3 - x1) * (zi - z1)) >= 0)) {
+                        plane = block->facets[tri].plane;
+                        a = ((f32 *) block->planes)[(plane << 2) + 0];
+                        b = ((f32 *) block->planes)[(plane << 2) + 1];
+                        c = ((f32 *) block->planes)[(plane << 2) + 2];
+                        d = ((f32 *) block->planes)[(plane << 2) + 3];
+                        if (b != 0.0) {
+                            height = &heights[count];
+                            height->surface = surface;
+                            height->normalX = a;
+                            height->normalY = b;
+                            height->normalZ = c;
+                            height->y = -((a * x + c * z + d) / b);
+                            count++;
+                            if (count >= MAX_HEIGHTS) {
+                                batch = block->batchCount;
+                                tri = end;
+                                i = blockCount;
                             }
                         }
                     }
@@ -208,7 +210,9 @@ s32 surfaceHeightsAt(s32 cell, f32 x, f32 z, SurfaceHeight ***list) {
         block = &gLevelModel->blocks[cell];
         (gSurfaceHeights + count)->surface = SURFACE_WATER_BLOCK;
         if (block->hasWaves && gWaveBlockCount) {
-            (gSurfaceHeights + count)->y = waveHeightAt(cell, x, z, &gSurfaceHeights[count].normalX);
+            /* the place in the list worked out as a number, and the normal one word behind it */
+            normal = (f32 *) (count * sizeof(SurfaceHeight) + (s32) gSurfaceHeights) + 1;
+            (gSurfaceHeights + count)->y = waveHeightAt(cell, x, z, normal);
         } else {
             (gSurfaceHeights + count)->y = block->waterHeight;
             (gSurfaceHeights + count)->normalX = 0.0f;

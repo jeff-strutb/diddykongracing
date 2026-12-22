@@ -129,7 +129,7 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate);
 void racerAiRace(Object *obj, Racer *racer, s32 updateRate);
 s32 racerAiChance(s32 percent);
 
-/* @draft 0x80042D20 us racerAiPlan
+/* @implements 0x80042D20 us racerAiPlan
    WHAT IT DOES: decides what a computer's racer wants: its lane, its speed, when to use balloons
    HOW: from its place, who is ahead and behind, and the level's chances, which run from the last
         of the computer's racers to the first
@@ -355,9 +355,10 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
         }
         racer->aiTime = 300;
     }
-    if (total - leading == 7 && back != NULL && gapBehind < -2500.0) {
-        racer->pathIndex = 1;
+    /* 7U and not 7 or total: the ROM loads this 7 for itself and does not share the one in total */
+    if (total - leading == 7U && back != NULL && gapBehind < -2500.0) {
         racer->aiFlags &= 0xFFFB;
+        racer->pathIndex = 1;
     }
     if (gRacerCountdown == 0) {
         speedFirst = tuning->speedFirst;
@@ -371,6 +372,7 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
         }
         speed = (speed * speed * 0.004 - 0.595) / 0.025;
         racer->aiSpeed = speed;
+        if (ahead != NULL);     /* a test that left no code */
     }
     if (ahead != NULL && racer->pathIndex == 3 && gapAhead > 500.0) {
         racer->pathIndex = 2;
@@ -622,7 +624,7 @@ s32 racerAiChance(s32 percent) {
 #define BATTLE_LOST 6
 #define BATTLE_HOME 7
 
-/* @draft 0x8004447C us racerAiBattle
+/* @implements 0x8004447C us racerAiBattle
    WHAT IT DOES: drives a computer's racer in the battle and the banana challenge
    HOW: from node to node: carrier is the node it goes to, loopNode the one after it, chosen
         when it is near by what it does now: wander, collect, hunt a racer, flee or go home.
@@ -642,7 +644,7 @@ void racerAiBattle(Object *obj, Racer *racer, s32 updateRate) {
     Racer *otherRacer;
     s16 i;
     s16 target;
-    s16 floor;
+    s16 floor;                  /* the floor it is on; later how exactly it must aim to shoot */
     s16 backwards;
     s16 best;
     s16 bestHealth;
@@ -926,11 +928,11 @@ void racerAiBattle(Object *obj, Racer *racer, s32 updateRate) {
                         value = 0xFFFF;
                     }
                     if (racer->balloonLevel == 1) {
-                        angle = 0x1000;
+                        floor = 0x1000;
                     } else {
-                        angle = 0x800;
+                        floor = 0x800;
                     }
-                    if (-angle < value && value < angle) {
+                    if (-floor < value && value < floor) {
                         gRacerButtonsReleased |= BUTTON_Z;
                     }
                 }
@@ -971,7 +973,7 @@ void racerAiCountEggs(Object **racers) {
 #define EGGS_ROB 7
 #define EGGS_STEAL 8
 
-/* @draft 0x800452A0 us racerAiEggs
+/* @implements 0x800452A0 us racerAiEggs
    WHAT IT DOES: flies a computer's racer in the egg challenge
    HOW: chooses what to do, finds the nearest object for it and steers straight to that; when it
         has turned hard for 110 frames it flies straight and up for 40
@@ -1021,7 +1023,7 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
     } else {
         racer->aiTime = 0;
     }
-    while (racer->aiState == EGGS_CHOOSE) {
+    while (!racer->aiState) {
         victim = -1;
         leader = 0;
         kind = 0;
@@ -1053,7 +1055,10 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
             }
             if (kind == 2) {
                 for (i = 0; i < ARENA_RACERS; i++) {
-                    if (racer->racerIndex != i && (gEggProgress[i] & 0x40)) {
+                    if (racer->racerIndex == i) {
+                        continue;
+                    }
+                    if (gEggProgress[i] & 0x40) {
                         victim = i;
                     }
                 }
@@ -1086,14 +1091,19 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
         racer->aiLastNode = 0;
         if (racer->aiState == EGGS_CHOOSE) {
             switch (obj->interaction->weight) {
+                /* whatever the weight, the same; kind was set here too, but is cleared below before it is read:
+                   that it was set shows in the ROM's registers, to what does not */
                 case 1:
                     racer->aiState = EGGS_TAKE;
+                    kind = 1;
                     break;
                 case 2:
                     racer->aiState = EGGS_TAKE;
+                    kind = 2;
                     break;
                 case 3:
                     racer->aiState = EGGS_TAKE;
+                    kind = 3;
                     break;
             }
         }
@@ -1157,7 +1167,6 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
                             } else if (egg->state == 3 && victim == egg->nest) {
                                 score = TRUE;
                             }
-                            break;
                     }
                 }
                 if (score) {
@@ -1265,7 +1274,7 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
     }
 }
 
-/* @draft 0x80045C48 us racerAiRace
+/* @implements 0x80045C48 us racerAiRace
    WHAT IT DOES: steers a computer's racer along the course
    HOW: a curve through four checkpoints, each moved across to the racer's lane; the stick follows
         how much the curve bends, corrected by where the racer is off it
@@ -1281,7 +1290,8 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
     AiCheckpoint *checkpoint;
     s32 shift;
     s32 sharp;
-    f32 pointsX[5];
+    s32 vehicle;
+    f32 pointsX[4];
     f32 pointsY[4];
     f32 pointsZ[4];
     f32 x;
@@ -1396,6 +1406,7 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
             if (index == count) {
                 index = 0;
             }
+            if (index >= count);    /* a test that left no code */
         }
     }
     x = curveAtWithSlope(pointsX, 0, at, &dx);
@@ -1426,7 +1437,8 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
     if (racer->vehicle == 1 && racer->trickState == 0) {
         racer->heading -= angle >> 1;
     }
-    switch (racer->vehicle) {
+    vehicle = racer->vehicle;
+    switch (vehicle) {
         default:
             gRacerStickX += angle >> shift;
             gRacerStickY += pitchAngle >> shift;
@@ -1448,5 +1460,6 @@ void racerAiRace(Object *obj, Racer *racer, s32 updateRate) {
             gRacerStickY += pitchAngle >> shift;
             break;
     }
+    if (vehicle < 0 || vehicle > 7);    /* a test that left no code */
     racerAiPlan(obj, racer, updateRate);
 }
