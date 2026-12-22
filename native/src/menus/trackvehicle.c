@@ -108,7 +108,11 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                     fontSelect(2);
                     fontSetBackColour(0, 0, 0, 0);
                     fontSetColour(255, 255, 255, 0, 255);
-                    menuDrawOk(172, 44, 3);     /* (GO BACK is under the picture) */
+                    if (dkr_touch_shown()) {    /* beside the picture, where both have room */
+                        menuDrawOk(268, 160, 28, 3);
+                    } else {
+                        menuDrawOk(160, 172, 0, 3);
+                    }
                 }
             } else {
                 fontSelect(2);

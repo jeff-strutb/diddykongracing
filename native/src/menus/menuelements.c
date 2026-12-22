@@ -408,17 +408,25 @@ void menuElementsDraw(s32 state, MenuElement *elements, f32 progress) {
 }
 
 /* menuDrawOk
-   WHAT IT DOES: draws the question OK?, and under it GO BACK for a player who has touch and so no B
+   WHAT IT DOES: draws the question OK?, and under it a small GO BACK for a player who has touch and so
+        no B
    HOW: each is a thing to tap: A and B. The words are the game's own ones for it in its other languages
-   entry: the middle of OK?, how far under it GO BACK is, OK?'s number in this menu; the font and its
-   colours are set; exit: gMenuDlist */
-void menuDrawOk(s32 y, s32 under, s32 thing) {
+   entry: the middle of OK?, how far under it GO BACK is (from 26 on there is room between them), OK?'s
+   number in this menu; the big font and its colours are set; exit: gMenuDlist; the big font, in white */
+void menuDrawOk(s32 x, s32 y, s32 under, s32 thing) {
     static const char *const words[] = { "GO BACK", "ZURUECK", "RETOUR", "GO BACK" };
+    const char *back;
 
     dkr_touch_next(thing, 0, 0, DKR_THEN_A);
-    fontDrawAt(&gMenuDlist, 160, y, "OK?", TEXT_MIDDLE);
+    fontDrawAt(&gMenuDlist, x, y, "OK?", TEXT_MIDDLE);
     if (dkr_touch_shown()) {
+        back = words[menuLanguage()];
+        fontSelect(0);
+        fontSetColour(0, 0, 0, 255, 128);
+        fontDrawAt(&gMenuDlist, x + 1, y + under + 1, back, TEXT_MIDDLE);
+        fontSetColour(255, 255, 255, 0, 255);
         dkr_touch_next(THING_GO_BACK, 0, 0, DKR_THEN_B);
-        fontDrawAt(&gMenuDlist, 160, y + under, words[menuLanguage()], TEXT_MIDDLE);
+        fontDrawAt(&gMenuDlist, x, y + under, back, TEXT_MIDDLE);
+        fontSelect(2);
     }
 }

@@ -356,8 +356,11 @@ void trackSetUpDraw(s32 updateRate) {
             if (gTrackColumn >= COLUMN_TROPHY) {
                 offsetY += 24;
             }
-            /* (GO BACK is under the picture, where there is one) */
-            menuDrawOk(offsetY + 172, gTrackColumn >= COLUMN_TROPHY ? 24 : 44, THING_OK);
+            if (dkr_touch_shown() && gMenuControllers == 1 && gTrackColumn < COLUMN_TROPHY) {
+                menuDrawOk(268, offsetY + 160, 28, THING_OK);   /* beside the picture, where both have room */
+            } else {
+                menuDrawOk(160, offsetY + 172, gTrackColumn < COLUMN_TROPHY ? 42 : 28, THING_OK);
+            }
         }
         gMenuSpriteOpacity = 255;
     }

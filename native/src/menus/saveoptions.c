@@ -404,7 +404,7 @@ void saveOptionsDraw(s32 updateRate) {
     fontSelect(2);
     fontSetColour(255, 255, 255, 0, 255);
     if (showOk) {
-        menuDrawOk(128, 96, THING_OK);  /* (GO BACK is under the lower row) */
+        menuDrawOk(160, 128, 94, THING_OK);  /* (GO BACK is under the lower row) */
     }
     if (showWait) {
         fontDrawAt(&gMenuDlist, 160, 128, gMenuText[124], 12);

@@ -146,6 +146,8 @@ void selectInit(void) {
    entry: frames since the last call; exit: the display list extended */
 void selectDraw(s32 updateRate) {
     s32 y;
+    f32 wide;
+    f32 tall;
 
     if (gMenuDelay > -23 && gMenuDelay < 23) {
         fontSelect(2);
@@ -155,8 +157,12 @@ void selectDraw(s32 updateRate) {
         fontSetColour(255, 255, 255, 0, 255);
         fontDrawAt(&gMenuDlist, 160, 32, gMenuText[135], 12);
         if (gPlayersReady == gMenuControllers && gMenuControllers > 0) {
-            y = dkr_touch_shown() ? 200 : 208;
-            menuDrawOk(y, 24, PLACES);
+            y = 208;
+            if (dkr_touch_shown()) {    /* room for GO BACK; in a tall window both are under the characters */
+                MachineView(&wide, &tall);
+                y = 198 + 40 * MIN((tall - 1.0f) * 2.0f, 1.0f);
+            }
+            menuDrawOk(160, y, 28, PLACES);
         }
         drawReset(&gMenuDlist);
         cameraSetFov(40.0f);

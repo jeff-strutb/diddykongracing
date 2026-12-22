@@ -760,7 +760,7 @@ void menuDrawNumber(s32 number, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity, 
 void menuElementsStart(struct MenuElement *elements, f32 secondsIn, f32 secondsShown, f32 secondsOut, s32 offsetY, s32 spriteOffsetY);
 s32 menuElementsUpdate(s32 updateRate);
 void menuElementsDraw(s32 state, struct MenuElement *elements, f32 progress);
-void menuDrawOk(s32 y, s32 under, s32 thing);
+void menuDrawOk(s32 x, s32 y, s32 under, s32 thing);
 
 /* menus/menupanel.c */
 void menuPanelsFree(void);
