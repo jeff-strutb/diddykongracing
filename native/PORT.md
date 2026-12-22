@@ -152,7 +152,8 @@ wheel, the pedals and the arrow, and `src/system/touchgame.c` says what the game
 where its things are and how far its cursor is from each (`dkr_touch.h`); a tap is then played as a controller would
 do it, so a menu's own logic is untouched, and a new menu needs only those lines. Text that names a button goes through
 `dkr_touch_words`. The arrow is for menus that B leads out of, never for a race. All of it does nothing where there is
-no touch. `DKR_TOUCH=SCALE` shows it on any system, SCALE pixels to a point, and `DKR_TOUCHES=FILE` plays fingers from
+no touch. `DKR_TOUCH=SCALE` shows it on any system, SCALE pixels to a point, `DKR_SAFE=LEFT,TOP,RIGHT,BOTTOM` with it
+takes so many points from the edges as a phone's camera does (the race display keeps clear of them: `hudSafe`), and `DKR_TOUCHES=FILE` plays fingers from
 a file (its form: `os/touch.c`).
 
 **Phones.** The host has the process's own `main` and runs the game's as `dkr_main`. On Android `environment.txt` in

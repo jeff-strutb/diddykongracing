@@ -26,7 +26,8 @@
  * To look at it on any system, DKR_TOUCH=SCALE shows it, SCALE pixels to a point. DKR_TOUCHES=FILE plays
  * fingers from a file, a line for each, X and Y as the menus count (320 by 240, more at the sides):
  *     RETRACE down ID X Y | move ID X Y | up ID X Y
- *     RETRACE tap X Y | tap2 X Y | swipe X0 Y0 X1 Y1 | type TEXT | back                              */
+ *     RETRACE tap X Y | tap2 X Y | swipe X0 Y0 X1 Y1 | type TEXT | back
+ * DKR_SAFE=LEFT,TOP,RIGHT,BOTTOM takes so many points from the edges, as a phone's camera does.      */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,7 @@
 #include "plat.h"
 #include "dkr_keys.h"
 #include "dkr_touch.h"
+#include "machine.h"
 #include "../render/rdr_batch.h"
 
 void videoGetEdges(int32_t *left, int32_t *top, int32_t *right, int32_t *bottom);   /* src/drawing/video.c */
@@ -129,11 +131,29 @@ int dkr_touch_there(void)
     return asked() > 0 || host_touch(&k, inset);
 }
 
+/* host_touch, or DKR_SAFE's edges */
+static int edges(float *k, int inset[4])
+{
+    static int safe[4], is = -1;
+    int i;
+    if (is < 0) {
+        const char *e = getenv("DKR_SAFE");
+        is = e && sscanf(e, "%d,%d,%d,%d", &safe[0], &safe[1], &safe[2], &safe[3]) == 4;
+    }
+    if (is && asked() > 0) {
+        for (i = 0; i < 4; i++)
+            inset[i] = (int)((float)safe[i] * asked());
+        *k = asked();
+        return 1;
+    }
+    return host_touch(k, inset);
+}
+
 static int place(Place *p)
 {
     float k, fit;
     int w, h;
-    if (!host_touch(&k, p->inset))
+    if (!edges(&k, p->inset))
         memset(p->inset, 0, sizeof p->inset);
     else if (!(asked() > 0))
         goto known;
@@ -151,6 +171,27 @@ known:
     p->k = k * (fit < 0.4f ? 0.4f : fit > 1.3f ? 1.3f : fit);
     p->left = fmaxf((float)w * 0.3f, (float)p->inset[0] + (MARGIN + 2 * PEDAL_W + GAP + 8) * p->k);
     return 1;
+}
+
+void MachineSafe(MachineEdges *safe)
+{
+    float k, wide, tall;
+    int w, h, inset[4];
+    memset(safe, 0, sizeof *safe);
+    if (!edges(&k, inset))
+        return;
+    host_window_pixels(&w, &h);
+    if (dkr_config.headless)
+        rdr_target_size(w, h, &w, &h);
+    if (w <= 0 || h <= 0)
+        return;
+    MachineView(&wide, &tall);
+    k = 320 * wide / (float)w;          /* the game's pixels to one of the window's */
+    safe->left = (float)inset[0] * k;
+    safe->right = (float)inset[2] * k;
+    k = 240 * tall / (float)h;
+    safe->top = (float)inset[1] * k;
+    safe->bottom = (float)inset[3] * k;
 }
 
 /* a pedal's box: x, y its upper left corner */

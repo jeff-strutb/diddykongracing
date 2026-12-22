@@ -16,6 +16,12 @@ void MachineFrameDraw(const Gfx *list);
  * picture of 320 by 240, which lies in the window's middle as large as it fits; the window shows
  * *wide times 320 by *tall times 240 of it. One of the two is 1 and the other 1 or more */
 void MachineView(f32 *wide, f32 *tall);
+/* What the screen's camera and round corners take at each edge of the window, in the game's pixels; 0 where
+ * there is nothing of the kind (os/touch.c) */
+typedef struct MachineEdges {
+    f32 left, top, right, bottom;
+} MachineEdges;
+void MachineSafe(MachineEdges *edges);
 
 /* the controllers: a bit for each port that has one; all four as they are now */
 u8 MachinePadsPresent(void);

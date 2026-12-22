@@ -36,10 +36,28 @@ u32 gHudSerial;
 static WaitingTexture gHudWaiting[WAITING_TEXTURES];
 static s32 gHudWaitingCount;
 
+/* What the displays keep free at the window's edges by themselves */
+#define MARGIN_ACROSS 14.0f
+#define MARGIN_DOWN 8.0f
+
+/* WHAT IT DOES: tells how far the displays at the window's edges move in, clear of a phone's camera and round
+   corners
+   HOW: by what those take beyond the margin the displays have anyway
+   WAITS: no
+   entry: where to put it; exit: each edge, 0 without any */
+static void hudSafe(MachineEdges *safe) {
+    MachineSafe(safe);
+    safe->left = MAX(safe->left - MARGIN_ACROSS, 0.0f);
+    safe->right = MAX(safe->right - MARGIN_ACROSS, 0.0f);
+    safe->top = MAX(safe->top - MARGIN_DOWN, 0.0f);
+    safe->bottom = MAX(safe->bottom - MARGIN_DOWN, 0.0f);
+}
+
 /* WHAT IT DOES: says with which edges of a view all that is drawn next moves in a window of another
    shape than 4:3
    HOW: a view's edges in the window's middle stay, those at the window's edges move out with them; what
-   belongs to the centre or the middle moves with the view's own
+   belongs to the centre or the middle moves with the view's own. At the window's edges it stays clear of a
+   phone's camera (hudSafe); the centre and the middle are where they would be without one
    WAITS: no
    entry: the view, or HUD_WINDOW for the whole window; HUD_LEFT, HUD_CENTRE or HUD_RIGHT; HUD_TOP,
    HUD_MIDDLE or HUD_BOTTOM; exit: gHudMoveX and gHudMoveY */
@@ -49,7 +67,9 @@ void hudAnchor(s32 view, s32 across, s32 down) {
     f32 top;
     f32 bottom;
     s32 layout;
+    MachineEdges safe;
 
+    hudSafe(&safe);
     right = (gHudWide - 1.0f) * (HUD_WIDTH / 2);
     left = -right;
     bottom = (gHudTall - 1.0f) * (HUD_HEIGHT / 2);
@@ -58,23 +78,29 @@ void hudAnchor(s32 view, s32 across, s32 down) {
     if (layout >= 2) {
         if (view & 1) {
             left = 0.0f;
+            safe.left = 0.0f;
         } else {
             right = 0.0f;
+            safe.right = 0.0f;
         }
         if (view >= 2) {
             top = 0.0f;
+            safe.top = 0.0f;
         } else {
             bottom = 0.0f;
+            safe.bottom = 0.0f;
         }
     } else if (layout == 1) {
         if (view == 1) {
             top = 0.0f;
+            safe.top = 0.0f;
         } else {
             bottom = 0.0f;
+            safe.bottom = 0.0f;
         }
     }
-    gHudMoveX = floorf((across < 0 ? left : across > 0 ? right : (left + right) * 0.5f) + 0.5f);
-    gHudMoveY = floorf((down < 0 ? top : down > 0 ? bottom : (top + bottom) * 0.5f) + 0.5f);
+    gHudMoveX = floorf((across < 0 ? left + safe.left : across > 0 ? right - safe.right : (left + right) * 0.5f) + 0.5f);
+    gHudMoveY = floorf((down < 0 ? top + safe.top : down > 0 ? bottom - safe.bottom : (top + bottom) * 0.5f) + 0.5f);
 }
 
 /* WHAT IT DOES: tells how much further out something is that slides over a view, so that it comes from
@@ -86,6 +112,7 @@ f32 hudSlideOut(f32 x, f32 rest) {
     f32 half;
     f32 middle;
     f32 way;
+    MachineEdges safe;
 
     half = HUD_WIDTH / 2;
     middle = 0.0f;
@@ -94,7 +121,8 @@ f32 hudSlideOut(f32 x, f32 rest) {
         middle = (gHudView & 1) ? half : -half;
     }
     way = x < rest ? rest - (middle - half) : middle + half - rest;
-    return (x - rest) * (gHudWide - 1.0f) * half / way;
+    hudSafe(&safe);
+    return (x - rest) * ((gHudWide - 1.0f) * half + (x < rest ? safe.left : safe.right)) / way;
 }
 
 /* WHAT IT DOES: draws an element some way to the right of where it is
