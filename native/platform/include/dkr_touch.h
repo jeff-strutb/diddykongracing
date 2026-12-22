@@ -57,7 +57,21 @@ typedef struct DkrTouchGame {
     int item;                   /* the balloon's item he holds: its kind, -1 none */
     int colour;                 /* and the balloon's colour: blue, red, green, yellow, rainbow; 5 an egg; -1 none */
     int horn;                   /* there are no balloons here: that button is the horn */
+    int start;                  /* the race has not begun: 1 get ready, 2 now is the moment for the boost, 3 touched
+                                 * already, or nothing to say yet */
+    int language;               /* 0 English, 1 German, 2 French */
     int back;                   /* a menu that B leads out of: it has the arrow. Never in a race */
 } DkrTouchGame;
 void touchGame(DkrTouchGame *g);
+
+/* The game's own large letters and wood, for what is drawn over it. Any thread; they stay where they are */
+struct DkrImage;
+typedef struct DkrTouchGlyph {
+    const struct DkrImage *image;   /* NULL: a space, or it has none such */
+    int u, v, w, h;                 /* its part of the image */
+    int x, y;                       /* where that is drawn from the letter's place */
+    int advance;                    /* to the next one's */
+} DkrTouchGlyph;
+void touchGlyph(int c, DkrTouchGlyph *g);
+const struct DkrImage *touchWood(void);
 #endif

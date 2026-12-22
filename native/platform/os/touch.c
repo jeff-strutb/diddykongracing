@@ -2,14 +2,18 @@
  * is shown of it is drawn over the picture (gfx/touchpad.c), the same on every system.
  *
  * At the wheel. The finger right of the pedals is the driver: it holds the gas as long as it is on the
- * glass, and steers by moving to the sides, a wheel turning under it. Full lock is LOCK points from the
+ * glass, and steers by moving to the sides, a wheel turning under it, which is there only as long. Full lock is LOCK points from the
  * middle; past it the middle comes along, so that the way back is never longer than that. The pedals are
- * at the lower left: brake and hop, and the balloon's item above them. There is none for the gas: the
+ * at the lower left: brake and slide, and the balloon's item above them. There is none for the gas: the
  * wheel is it. The item's pedal has the colour of the balloon that is carried and says what it does;
  * without one it is faded. On the island, where there are no balloons, it is the horn. The brake wins over
  * the gas; once the vehicle stands it is the reverse gear, for as long as it is held. In a plane a joystick
  * is under the finger instead, for every direction, and it holds the gas likewise. Two bars at the upper
  * right, under the time, or a tap with two fingers right of the pedals, are START.
+ *
+ * Before the start there is nothing of all that, and the whole glass is the gas. TOUCH TO GO! stands there
+ * instead: faint at first, and bright and beating in the half second in which the game gives the boost for
+ * it. A touch before that costs the boost, as A does.
  *
  * In the menus. A tap on a thing chooses it (dkr_touch.h), a swipe is a step of the stick, the menu
  * following the finger: to the left for what is at the right. The arrow at the upper left, in each menu
@@ -37,9 +41,10 @@ void videoGetEdges(int32_t *left, int32_t *top, int32_t *right, int32_t *bottom)
 
 /* sizes in points */
 #define MARGIN 16
-#define PEDAL_W 84
-#define PEDAL_H 120
-#define UPPER_H 88                  /* the two above */
+#define PEDAL_W 96
+#define PEDAL_H 96
+#define UPPER_W 124                 /* the balloon above the two */
+#define UPPER_H 128
 #define GAP 10
 #define LOCK 90
 #define WHEEL 160
@@ -65,7 +70,7 @@ void videoGetEdges(int32_t *left, int32_t *top, int32_t *right, int32_t *bottom)
 /* ---- the fingers (under the input's lock) ----------------------------------------------- */
 #define FINGERS 10
 enum { DOES_NOTHING, DOES_WHEEL, DOES_PEDAL, DOES_SECOND, DOES_TAP, DOES_SWIPE, DOES_SLIDE };
-enum { PEDAL_BRAKE, PEDAL_ITEM, PEDAL_HOP, PEDALS };
+enum { PEDAL_BRAKE, PEDAL_ITEM, PEDAL_SLIDE, PEDALS };
 static const int k_pedal_in[PEDALS] = { DKR_IN_B, DKR_IN_Z, DKR_IN_R };
 
 typedef struct Finger {
@@ -151,10 +156,10 @@ known:
 /* a pedal's box: x, y its upper left corner */
 static void pedal_box(const Place *p, int i, float b[4])
 {
-    int upper = i == PEDAL_ITEM, right = i == PEDAL_HOP;      /* the item's is as wide as the two under it */
-    b[2] = (upper ? 2 * PEDAL_W + GAP : PEDAL_W) * p->k;
+    int upper = i == PEDAL_ITEM, right = i == PEDAL_SLIDE;
+    b[2] = (upper ? UPPER_W : PEDAL_W) * p->k;
     b[3] = (upper ? UPPER_H : PEDAL_H) * p->k;
-    b[0] = (float)p->inset[0] + (MARGIN + (right ? PEDAL_W + GAP : 0)) * p->k;
+    b[0] = (float)p->inset[0] + (MARGIN + (upper ? PEDAL_W + GAP * .5f - UPPER_W * .5f : right ? PEDAL_W + GAP : 0)) * p->k;
     b[1] = (float)(p->h - p->inset[3]) - MARGIN * p->k - b[3] - (upper ? (PEDAL_H + GAP) * p->k : 0);
 }
 
@@ -220,6 +225,12 @@ static void take(Finger *f, const Place *p)
     float b[4];
     pause_box(p, b);
     f->does = DOES_NOTHING;
+    if (s_g.start) {                    /* anywhere: it is at the wheel when the race begins */
+        if (!wheel)
+            f->does = DOES_WHEEL;
+        s_tapped |= 1u << DKR_IN_A;
+        return;
+    }
     if (in_box(b, f->x, f->y, 6 * p->k)) {
         s_tapped |= 1u << DKR_IN_START;
     } else if (f->x < p->left) {
@@ -879,13 +890,15 @@ static DkrSpot *spot_of(DkrSpot *s, int what, const float b[4], int on)
     s->w = b[2];
     s->h = b[3];
     s->on = on;
-    s->alpha = on ? .85f : .4f;
+    s->alpha = on ? 1 : .88f;
+    s->grow = 1;
     return s;
 }
 
 int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
 {
     static const char *const item[] = { "BOOST", "FIRE", "DROP", "SHIELD", "MAGNET" };
+    static const char *const go[] = { "TOUCH TO GO!", "TIPP ZUM START!", "TOUCHEZ!", "TOUCH TO GO!" };
     int i, n = 0, down[PEDALS] = { 0 };
     const Finger *wheel;
     float b[4], x = 0, y = 0;
@@ -908,7 +921,27 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
     if (!s_g.drive) {
         if (s_g.back) {
             back_box(&p, b);
-            spot_of(&spot[n++], DKR_SPOT_BACK, b, 0)->alpha = .6f;
+            spot_of(&spot[n++], DKR_SPOT_BACK, b, 0)->alpha = .9f;
+        }
+        dkr_os_unlock();
+        return n;
+    }
+    wheel = doing(DOES_WHEEL);
+    if (s_g.start) {
+        if (s_g.start < 3 && !wheel) {
+            float unit = fminf((float)p.w / 320, (float)p.h / 240);     /* the game's picture, at the foot of it */
+            DkrSpot *s;
+            b[2] = 300 * unit;
+            b[3] = 32 * unit;
+            b[0] = (float)p.w * .5f - b[2] * .5f;
+            b[1] = (float)p.h * .5f + 84 * unit;
+            s = spot_of(&spot[n++], DKR_SPOT_GO, b, s_g.start == 2);
+            snprintf(s->text, sizeof s->text, "%s", go[s_g.language & 3]);
+            *scale = unit;
+            if (s->on)
+                s->grow = 1.12f + .08f * sinf((float)dkr_frame() * .8f);
+            else
+                s->alpha = .45f;
         }
         dkr_os_unlock();
         return n;
@@ -916,7 +949,6 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
     for (i = 0; i < FINGERS; i++)
         if (s_f[i].on && s_f[i].does == DOES_PEDAL)
             down[s_f[i].pedal] = 1;
-    wheel = doing(DOES_WHEEL);
     for (i = 0; i < PEDALS; i++) {
         DkrSpot *s;
         pedal_box(&p, i, b);
@@ -925,36 +957,34 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
             snprintf(s->text, sizeof s->text, "%s", s_g.item >= 0 && s_g.item < 5 ? item[s_g.item] : s_g.horn ? "HORN" : "ITEM");
             s->item = s_g.item >= 0 ? s_g.colour : s_g.horn ? 0 : -1;
             if (!s->on)
-                s->alpha = s_g.item >= 0 ? .85f : s_g.horn ? .6f : .2f;
+                s->alpha = s_g.item >= 0 ? .95f : s_g.horn ? .75f : .3f;
             else if (s->item < 0)
-                s->alpha = .4f;
+                s->alpha = .45f;
         } else {
             snprintf(s->text, sizeof s->text, "%s", i == PEDAL_BRAKE ? (s_reverse ? "REVERSE" : "BRAKE")
-                                                    : s_g.plane ? "ROLL" : "HOP");
+                                                    : s_g.plane ? "ROLL" : "SLIDE");
         }
     }
     pause_box(&p, b);
-    spot_of(&spot[n++], DKR_SPOT_PAUSE, b, 0)->alpha = .6f;
-    if (wheel) {
-        x = (wheel->x - wheel->ox) / ((s_g.plane ? REACH : LOCK) * p.k);
-        y = (wheel->y - wheel->oy) / (REACH * p.k);
+    spot_of(&spot[n++], DKR_SPOT_PAUSE, b, 0);
+    if (!wheel) {                       /* the wheel is there under a finger, and no longer */
+        dkr_os_unlock();
+        return n;
     }
+    x = (wheel->x - wheel->ox) / ((s_g.plane ? REACH : LOCK) * p.k);
+    y = (wheel->y - wheel->oy) / (REACH * p.k);
     b[2] = b[3] = (s_g.plane ? RING : WHEEL) * p.k;
-    b[0] = fmaxf(p.left + 84 * p.k, (float)(p.w - p.inset[2]) - 124 * p.k) - b[2] * .5f;
-    b[1] = (float)(p.h - p.inset[3]) - 116 * p.k - b[3] * .5f;
-    if (wheel) {
-        b[0] = (s_g.plane ? wheel->ox : wheel->lx) - b[2] * .5f;
-        b[1] = (s_g.plane ? wheel->oy : wheel->ly) - b[3] * .5f;
-    }
+    b[0] = (s_g.plane ? wheel->ox : wheel->lx) - b[2] * .5f;
+    b[1] = (s_g.plane ? wheel->oy : wheel->ly) - b[3] * .5f;
     if (s_g.plane) {
-        spot_of(&spot[n++], DKR_SPOT_RING, b, wheel != NULL)->alpha = wheel ? .85f : .45f;
+        spot_of(&spot[n++], DKR_SPOT_RING, b, 1)->alpha = .85f;
         b[0] += b[2] * .5f + x * REACH * p.k - KNOB * p.k * .5f;
         b[1] += b[3] * .5f + y * REACH * p.k - KNOB * p.k * .5f;
         b[2] = b[3] = KNOB * p.k;
-        spot_of(&spot[n++], DKR_SPOT_KNOB, b, wheel != NULL)->alpha = wheel ? .9f : .45f;
+        spot_of(&spot[n++], DKR_SPOT_KNOB, b, 1);
     } else {
-        DkrSpot *s = spot_of(&spot[n++], DKR_SPOT_WHEEL, b, wheel != NULL);
-        s->alpha = wheel ? .9f : .4f;
+        DkrSpot *s = spot_of(&spot[n++], DKR_SPOT_WHEEL, b, 1);
+        s->alpha = .9f;
         s->turn = x * 2.0944f;          /* 120 degrees at full lock */
     }
     dkr_os_unlock();

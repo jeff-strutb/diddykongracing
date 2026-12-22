@@ -83,7 +83,7 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
   the pause menu.
 - **Touch controls on phones and tablets.** In a race there are a steering wheel that is also the gas, a brake,
-  hop and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
+  slide and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
   typed on the system's keyboard. [How it works](#touch-controls).
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
@@ -139,12 +139,13 @@ Android 8 and later, 64-bit ARM.
 
 | | |
 |---|---|
-| Steer | a finger right of the pedals: the wheel turns under it, and the gas is held as long as it is down |
+| Start | TOUCH TO GO! lights up in the half second before GO: a touch anywhere then gives the boost, one too early loses it |
+| Steer | a finger right of the pedals: a wheel comes up and turns under it, and the gas is held as long as it is down |
 | Fly | the same finger is a joystick, for every direction |
-| BRAKE | a pedal at the lower left. Held on after stopping it is reverse |
-| Item | the button has the color of the balloon you carry and says what it does; faded, you have none. On the island it is the horn |
-| HOP | hop and slide; in a plane, ROLL |
-| Pause | the two bars at the upper right |
+| BRAKE | the red sign at the lower left. Held on after stopping it is reverse |
+| Item | a balloon with the color of the one you carry, which says what it does; faded, you have none. On the island it is the horn |
+| SLIDE | hop and slide; in a plane, ROLL |
+| Pause | the sign with two bars at the upper right |
 | Menus | tap what you want, or swipe; the arrow in the corner goes back, and so does GO BACK under every "OK?" |
 
 The controls go away when a game controller or a keyboard is used, and come back at the next touch.

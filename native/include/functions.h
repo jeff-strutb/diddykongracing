@@ -34,7 +34,9 @@ struct Checkpoint;
 struct CheckpointEntry;
 struct ClipPoint;
 struct ColourCycle;
+struct DkrImage;
 struct DkrTouchGame;
+struct DkrTouchGlyph;
 struct DoorEntry;
 struct EffectBoxEntry;
 struct Egg;
@@ -1896,6 +1898,8 @@ const void *assetGet(s32 index);
 void *assetOwn(s32 index);
 
 /* system/touchgame.c */
+void touchGlyph(s32 c, struct DkrTouchGlyph *g);
+const struct DkrImage *touchWood(void);
 void touchGame(struct DkrTouchGame *g);
 
 /* tracks/blockplanes.c */

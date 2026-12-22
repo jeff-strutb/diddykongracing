@@ -5,6 +5,8 @@
 #include "assets.h"
 #include "racer.h"
 #include "menuselect.h"
+#include "files.h"
+#include "font.h"
 #include "dkr_touch.h"
 
 #define MODE_RACE 0
@@ -16,6 +18,13 @@
 #define MENU_GHOSTS 24
 #define VEHICLE_FLYING 2
 #define PAK_LIST_UP 2                   /* gPakCheckState */
+
+#define BOOST_TICKS 30                  /* racerStartBoost: A counts so long before the start, and not sooner */
+
+#define LETTERS 2                       /* the large font */
+#define NO_GLYPH 255
+#define WOOD 1180                       /* of PACK_TEXTURE_2D */
+#define ID_2D 0x8000
 
 #define STANDS 0.5f                     /* slower than this ahead: the brake becomes the reverse gear */
 
@@ -79,6 +88,42 @@ static s32 menuGoesBack(void) {
     return FALSE;
 }
 
+/* touchGlyph: a letter of the large font
+   entry: the character; exit: where it is */
+void touchGlyph(s32 c, struct DkrTouchGlyph *g) {
+    const Font *font;
+    const FontGlyph *glyph;
+    const Texture *texture;
+    s32 id;
+
+    font = &((const FontFile *) packFile(PACK_FONTS, 0))->fonts[LETTERS];
+    memset(g, 0, sizeof(*g));
+    g->advance = font->spaceWidth;
+    if (c <= ' ' || c >= ' ' + FONT_GLYPHS) {
+        return;
+    }
+    glyph = &font->glyphs[c - ' '];
+    if (glyph->texture == NO_GLYPH) {
+        return;
+    }
+    id = font->textureIds[glyph->texture] & 0xFFFF;
+    texture = packFile(id & ID_2D ? PACK_TEXTURE_2D : PACK_TEXTURE_3D, id & ~ID_2D);
+    g->image = texture->image;
+    g->u = glyph->u;
+    g->v = glyph->v;
+    g->w = glyph->width;
+    g->h = glyph->height;
+    g->x = glyph->x;
+    g->y = glyph->y;
+    g->advance = glyph->advance;
+}
+
+/* touchWood: the wood of the world's signs and doors
+   entry: nothing; exit: its picture */
+const struct DkrImage *touchWood(void) {
+    return ((const Texture *) packFile(PACK_TEXTURE_2D, WOOD))->image;
+}
+
 /* touchGame: see DkrTouchGame
    entry: where to put it, all 0; exit: it is filled */
 void touchGame(struct DkrTouchGame *g) {
@@ -104,6 +149,14 @@ void touchGame(struct DkrTouchGame *g) {
         return;
     }
     g->drive = TRUE;
+    if (raceCountdown() != 0) {
+        if (racer->startPressed || !hudIsInPlace()) {
+            g->start = 3;
+        } else {
+            g->start = raceCountdown() < BOOST_TICKS ? 2 : 1;
+        }
+    }
+    g->language = menuLanguage();
     g->plane = racer->vehicle == VEHICLE_FLYING;
     g->slow = racer->forwardSpeed > -STANDS;
     g->item = itemKind(racer);
