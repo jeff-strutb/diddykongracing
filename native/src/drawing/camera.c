@@ -521,17 +521,11 @@ void screenSetBox(s32 screen, s32 x1, s32 y1, s32 x2, s32 y2) {
     sScreens[screen].y2 = MAX(y1, y2);
 }
 
-/* screenSetBars: a view between two black bars, 40 lines above it and 44 below
-   A window taller than 4:3 has the room for the whole view: the bars go as it gets taller
+/* screenSetWhole: a view that fills the window, whatever its shape
+   The console showed the makers' names and the credits between two black bars, 40 lines above and 44 below
    Entry: the view; exit: its box */
-void screenSetBars(s32 screen) {
-    f32 wide;
-    f32 tall;
-    f32 part;
-
-    MachineView(&wide, &tall);
-    part = 1.0f - MIN((tall - 1.0f) * 4.0f, 1.0f);
-    screenSetBox(screen, 0, 40 * part, PICTURE_WIDTH, PICTURE_HEIGHT - 44 * part);
+void screenSetWhole(s32 screen) {
+    screenSetBox(screen, 0, 0, PICTURE_WIDTH, PICTURE_HEIGHT);
 }
 
 /* screenSetViewport: gives a view a middle and a size of its own; 0x8000 leaves one to the box

@@ -61,7 +61,7 @@ void logosInit(void) {
     gMenuDelay = 0;
     gLogosTimer = 16.0f;
     backgroundSetFill(0, 0, 0);
-    screenSetBars(0);
+    screenSetWhole(0);
     screenSetViewport(0, 0x8000, 0x8000, 320, 240);
     screensUpdate();
     screenTurnOn(0, 1);
@@ -69,8 +69,8 @@ void logosInit(void) {
 
 /* @implements 0x80082B84 us logosLoop
    WHAT IT DOES: counts the makers' names down, writes the copyright line, then opens the title
-   HOW: the line shows below 8.5 seconds; a yellow shadow flashes round it from 8 to 7 seconds. In a
-        window taller than 4:3 it stays as near to the foot, and has a dark shadow where no bar is behind it
+   HOW: the line shows below 8.5 seconds; a yellow shadow flashes round it from 8 to 7 seconds. It
+        stays as near to the window's foot whatever its shape, with a dark shadow: no black bar is behind it
    WAITS: no
    entry: frames passed; exit: 0, to stay in the menus */
 s32 logosLoop(s32 updateRate) {
@@ -82,7 +82,6 @@ s32 logosLoop(s32 updateRate) {
 
     MachineView(&wide, &tall);
     y = 120 + 92 * tall;
-    screenSetBars(0);                   /* (the window may have been turned) */
     if (gLogosTimer < 2.17f && gMenuDelay == 0) {
         transitionBegin(gFadeLogosOut);
         gMenuDelay = 1;
@@ -116,7 +115,7 @@ s32 logosLoop(s32 updateRate) {
         } else {
             alpha = 255;
         }
-        if (tall > 1.0f && flash == 0) {
+        if (flash == 0) {
             fontSetColour(0, 0, 0, 255, alpha / 2);
             fontDrawAt(&gMenuDlist, 161, y + 1, gCopyrightText, 12);
         }

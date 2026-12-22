@@ -50,7 +50,7 @@ extern s16 gCreditsTextures[];                /* textures */
 extern s16 gCreditsSprites[];                /* sprites */
 
 /* @implements 0x8009AF48 us creditsInit
-   WHAT IT DOES: sets up the credits: the narrow picture, the music and the last lines
+   WHAT IT DOES: sets up the credits: the picture, the music and the last lines
    HOW: the end differs by whether the last boss is beaten; without that a random magic code is told
    WAITS: no
    entry: nothing; exit: the credits' state */
@@ -70,7 +70,7 @@ void creditsInit(void) {
     gCreditsHold = 0;
     gCreditsTexts = 0;
     backgroundSetFill(0, 0, 0);
-    screenSetBars(0);
+    screenSetWhole(0);
     screenSetViewport(0, 0x8000, 0x8000, 320, 240);
     screensUpdate();
     screenTurnOn(0, 1);
@@ -171,7 +171,6 @@ s32 creditsLoop(s32 updateRate) {
     order = assetGet(ASSET_LEVEL_ORDER);
     scenes = assetGet(ASSET_CREDITS_SCENES);
     sceneLoadTick();
-    screenSetBars(0);                   /* (the window may have been turned) */
     if (gMenuDelay == 0) {
         transitionsEnable();
         transitionBegin(NULL);

@@ -377,7 +377,7 @@ void screenTurnOn(s32 screen, s32 now);
 void screenTurnOff(s32 screen, s32 now);
 s32 screenIsOn(s32 screen);
 void screenSetBox(s32 screen, s32 x1, s32 y1, s32 x2, s32 y2);
-void screenSetBars(s32 screen);
+void screenSetWhole(s32 screen);
 void screenSetViewport(s32 screen, s32 x, s32 y, s32 width, s32 height);
 void screenGetStretch(s32 screen, f32 *x, f32 *y);
 s32 screenGetScissor(s32 screen, s32 *x1, s32 *y1, s32 *x2, s32 *y2);
