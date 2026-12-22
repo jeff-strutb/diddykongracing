@@ -1,0 +1,123 @@
+/* host.h: what each operating system supplies under the platform layer (os, gfx,
+ * audio, render).
+ *
+ *   host/posix    time, threads and files (macOS, Linux)
+ *   host/win32    the same on Windows
+ *   host/null     no window, no input, no sound (--headless runs, the conversion)
+ *   host/macos    a Cocoa window, keyboard and game controllers, Core Audio
+ *   host/windows  a Win32 window and keyboard, WASAPI
+ *   host/linux    window, keyboard and sound over SDL 3
+ *   host/sdl      game controllers through SDL 3 (host/windows, host/linux)
+ *
+ * Environment, for all of them:
+ *   DKR_SAVEDIR     the save folder
+ *   DKR_RESDIR      the folder of the program's own files
+ *   DKR_FULLSCREEN  1: the window opens full screen
+ *   DKR_NOACTIVATE  1: the window opens without taking the focus */
+#ifndef DKR_HOST_H
+#define DKR_HOST_H
+
+#include <stdint.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ---- time ----------------------------------------------------------------------- */
+uint64_t host_ticks_ns(void);                 /* monotonic, arbitrary origin */
+void     host_sleep_ms(uint32_t ms);
+/* wait until host_ticks_ns() is t, as exactly as the system can (well within a millisecond) */
+void     host_sleep_until(uint64_t t);
+
+/* ---- threads and synchronisation ------------------------------------------------ */
+typedef struct host_mutex  host_mutex;        /* recursive */
+typedef struct host_cond   host_cond;
+typedef struct host_thread host_thread;
+
+host_mutex  *host_mutex_new(void);
+void         host_mutex_lock(host_mutex *m);
+void         host_mutex_unlock(host_mutex *m);
+host_cond   *host_cond_new(void);
+/* 0 when signalled, 1 on timeout; timeout_ms 0xFFFFFFFF waits for ever */
+int          host_cond_wait(host_cond *c, host_mutex *m, uint32_t timeout_ms);
+void         host_cond_broadcast(host_cond *c);
+host_thread *host_thread_start(void *(*fn)(void *), void *arg);
+/* the calling thread keeps time for the game (paces frames, feeds the sound): ask the
+ * system to wake it on time */
+void         host_thread_interactive(void);
+
+/* ---- files ----------------------------------------------------------------------- */
+int         host_mkdir(const char *path);     /* nonzero when it is there */
+/* from takes to's name, replacing a file there (as POSIX rename does; the Windows C
+ * runtime's rename will not): nonzero when done */
+int         host_rename(const char *from, const char *to);
+/* the player's saves and settings: ~/Library/Application Support/Diddy Kong Racing,
+ * $XDG_DATA_HOME/Diddy Kong Racing (~/.local/share), %APPDATA%\Diddy Kong Racing */
+const char *host_save_dir(void);
+/* where the program's own files are: a macOS app's Resources, else the executable's
+ * folder */
+const char *host_resource_dir(void);
+
+/* ---- window and keyboard ---------------------------------------------------------- */
+enum {
+    HOST_EV_NONE,
+    HOST_EV_KEY,          /* vk (a Win32 virtual key), down */
+    HOST_EV_FOCUS,        /* down: 1 gained, 0 lost */
+    HOST_EV_CLOSE         /* the window is to be closed, or the program to quit */
+};
+typedef struct host_event {
+    int type;
+    int vk, down;
+} host_event;
+
+/* a window whose drawing area is width x height points, or less where the screen has no room.
+ * It takes any size and any shape: it is resized freely, with no ratio kept and no largest
+ * size, goes full screen, and is drawn while it is being resized */
+int  host_window_open(int width, int height, const char *title);
+void host_window_close(void);
+/* the next event, waiting up to wait_ms for one; 1 if *ev was filled */
+int  host_poll_event(host_event *ev, uint32_t wait_ms);
+void host_message_box(const char *text, const char *caption);
+/* what a GPU renderer draws into: the window's HWND on Windows, its CAMetalLayer on
+ * macOS, its SDL_Window on Linux; NULL without a window */
+void *host_window_handle(void);
+/* the window's drawing area in pixels as it is now (0 x 0 without a window); any thread may
+ * ask. On macOS the layer is kept to it */
+void host_window_pixels(int *w, int *h);
+/* 1 while some of the window can be seen: not minimised, not hidden; any thread */
+int  host_window_shown(void);
+
+/* ---- sound out --------------------------------------------------------------------- */
+/* the callback fills frames of interleaved stereo float */
+typedef void (*host_audio_fn)(float *lr, int frames, void *user);
+int  host_audio_open(int rate, host_audio_fn fn, void *user);
+void host_audio_close(void);
+
+/* ---- game controllers --------------------------------------------------------------- */
+/* Up to four, in the order they were connected: each keeps its place until it is pulled,
+ * and one that comes takes the first free place.
+ *   x, y     left stick, -1..1, y positive downward
+ *   rx, ry   right stick, likewise
+ *   buttons  0 A  1 B  2 X  3 Y  4 LB  5 RB  6 view  7 menu  8 L3  9 R3
+ *            10 LT  11 RT (past half)  12-15 d-pad up/right/down/left
+ * The buttons are named by where they are on an Xbox pad: A is the lowest of the four. */
+#define HOST_PADS 4
+typedef struct host_pad {
+    float    x, y;
+    float    rx, ry;
+    unsigned buttons;
+} host_pad;
+int host_pad_there(int i);              /* 1 while the i-th place has one */
+int host_pad_read(int i, host_pad *p);  /* the same; its state, at rest when there is none */
+int host_pad_name(int i, char *buf, int n); /* its maker's name for it; 0 when there is none */
+int host_pad_rumble(int i, int on);     /* its motor, held until changed; 1 when it has one */
+
+/* ---- process ------------------------------------------------------------------------- */
+void host_init(int argc, char **argv);
+void host_shutdown(void);               /* the sound, the motors and the window closed */
+
+#ifdef __cplusplus
+}
+#endif
+#endif

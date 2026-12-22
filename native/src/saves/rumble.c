@@ -1,0 +1,247 @@
+/* rumble.c: what shakes the controllers, how strongly and for how long. A strength between the two
+ * ends is made by switching the motor on in some of the console's frames only.
+ */
+#include "save.h"
+
+#define RUMBLE_KINDS 19
+#define RUMBLE_NONE -1
+#define SCAN_FRAMES 120                 /* sixtieths: how often new controllers are looked for */
+#define LONGEST_RUMBLE 600
+#define REST_AFTER_LONGEST -300
+#define ALWAYS_ON 490.0
+#define ALWAYS_OFF 3.6
+#define DUTY_FULL 256
+
+/* @implements 0x80072250 us rumbleController
+   WHAT IT DOES: which controller a player holds
+   HOW: players 1 and 2 are exchanged when the objects' code says so
+   WAITS: no
+   entry: player; exit: the controller's number */
+s32 rumbleController(s32 player) {
+    if (player == 0 || player == 1) {
+        if (sharedTurn()) {
+            player = 1 - player;
+        }
+    }
+    return joypadPlug(player);
+}
+
+/* @implements 0x80072298 us rumbleEnable
+   WHAT IT DOES: allows rumble or forbids it
+   HOW: allowed: looks for controllers at the next tick; forbidden: stops every motor
+   WAITS: no
+   entry: on; exit: gRumbleOn */
+void rumbleEnable(u8 on) {
+    gRumbleOn = on;
+    if (on) {
+        gRumbleScanTimer = SCAN_FRAMES + 1;
+        gRumbleActive = 15;
+    } else {
+        rumbleStopAll();
+    }
+}
+
+/* @implements 0x800722E8 us rumbleHasPak
+   WHAT IT DOES: says whether a player's controller can shake
+   HOW: his controller's bit of gRumblePaks
+   WAITS: no
+   entry: player; exit: not 0 when there is one (unreached) */
+s32 rumbleHasPak(s16 player) {
+    s32 controller;
+
+    if (player < 0 || player >= CONTROLLERS) {
+        return 0;
+    }
+    controller = rumbleController(player);
+    return gRumblePaks & (u8) (1 << controller);
+}
+
+/* @implements 0x80072348 us rumbleStart
+   WHAT IT DOES: shakes a player's controller in one of the 19 ways
+   HOW: the way that runs already is only made longer
+   WAITS: no
+   entry: player, kind; exit: gRumbles */
+void rumbleStart(s16 player, u8 kind) {
+    u16 controller;
+
+    if (kind < RUMBLE_KINDS && player >= 0 && player < CONTROLLERS) {
+        controller = rumbleController(player);
+        if (kind == gRumbles[controller].kind) {
+            if (gRumbles[controller].age < 0) {
+                gRumbles[controller].age = REST_AFTER_LONGEST;
+            }
+            gRumbles[controller].time = RUMBLE_TIME(kind);
+        } else {
+            gRumbles[controller].kind = kind;
+            if (RUMBLE_STRENGTH(kind) != 0) {
+                rumbleSet(player, RUMBLE_STRENGTH(kind), RUMBLE_TIME(kind));
+            }
+        }
+    }
+}
+
+/* @implements 0x80072424 us rumbleStartScaled
+   WHAT IT DOES: as rumbleStart, with a part of the strength
+   HOW: the part is kept between 0 and 1
+   WAITS: no
+   entry: player, kind, part; exit: gRumbles */
+void rumbleStartScaled(s16 player, u8 kind, f32 part) {
+    u16 controller;
+
+    if (kind < RUMBLE_KINDS && player >= 0 && player < CONTROLLERS) {
+        controller = rumbleController(player);
+        if (kind == gRumbles[controller].kind) {
+            if (gRumbles[controller].age < 0) {
+                gRumbles[controller].age = REST_AFTER_LONGEST;
+            }
+            gRumbles[controller].time = RUMBLE_TIME(kind);
+        } else {
+            if (part < 0.0f) {
+                part = 0.0f;
+            }
+            if (part > 1.0f) {
+                part = 1.0f;
+            }
+            gRumbles[controller].kind = kind;
+            if (RUMBLE_STRENGTH(kind) != 0) {
+                rumbleSet(player, RUMBLE_STRENGTH(kind) * part, RUMBLE_TIME(kind));
+            }
+        }
+    }
+}
+
+/* @implements 0x80072578 us rumbleSet
+   WHAT IT DOES: starts a player's motor with a strength and a time
+   HOW: the strength counts squared, by a tenth
+   WAITS: no
+   entry: player, strength, sixtieths of a second; exit: gRumbles, gRumbleActive */
+void rumbleSet(s16 player, s16 strength, s16 time) {
+    s16 controller;
+    s16 power;
+
+    if (gRumbleOn && player >= 0 && player < CONTROLLERS) {
+        controller = rumbleController(player);
+        gRumbleActive |= (u8) (1 << controller);
+        gRumbleMotorOn &= ~(u8) (1 << controller);
+        power = strength * strength * 0.1;
+        gRumbles[controller].duty = power;
+        gRumbles[controller].strength = power;
+        gRumbles[controller].time = time;
+    }
+}
+
+/* @implements 0x8007267C us rumbleStop
+   WHAT IT DOES: ends a player's rumble
+   HOW: no time left; the motor is marked as running so that the next tick stops it
+   WAITS: no
+   entry: player; exit: gRumbles (unreached) */
+void rumbleStop(s16 player) {
+    s16 controller;
+    Rumble *rumble;
+
+    if (player >= 0 && player < CONTROLLERS) {
+        controller = rumbleController(player);
+        gRumbleMotorOn |= 1 << controller;
+        rumble = &gRumbles[controller];
+        rumble->time = RUMBLE_NONE;
+        rumble->kind = RUMBLE_NONE;
+        rumble->age = 0;
+    }
+}
+
+/* @implements 0x80072708 us rumbleStopAll
+   WHAT IT DOES: stops every motor in the next three of the console's frames
+   HOW: gRumbleReset
+   WAITS: no
+   entry: nothing; exit: gRumbleReset */
+void rumbleStopAll(void) {
+    gRumbleReset = tickCount(3);
+}
+
+/* switches a controller's motor when it is not so already */
+static void rumbleMotor(s32 controller, s32 on) {
+    u8 bit;
+
+    bit = 1 << controller;
+    if (!(gRumbleMotorOn & bit) == on) {
+        MachineRumbleSet(controller, on);
+        gRumbleMotorOn ^= bit;
+    }
+}
+
+/* @implements 0x80072718 us rumbleTick
+   WHAT IT DOES: once a tick, runs the motors
+   HOW: every 120 sixtieths looks which controllers are there; then each that shakes has its motor on,
+   off, or on in those of the console's frames in which its duty passes 256
+   WAITS: no
+   entry: the tick's length; exit: gRumbles and the bits */
+void rumbleTick(s32 ticks) {
+    Rumble *rumble;
+    s32 i;
+    u8 bit;
+
+    if (gRumbleActive == 0 && gRumbleReset == 0) {
+        return;
+    }
+    gRumbleScanTimer += ticks;
+    if (gRumbleScanTimer > SCAN_FRAMES) {
+        gRumbleScanTimer = 0;
+        for (i = 0; i < CONTROLLERS; i++) {
+            bit = 1 << i;
+            if (MachineRumblePresent(i)) {
+                gRumblePaks |= bit;
+            } else {
+                gRumbleActive &= ~bit;
+                gRumbleMotorOn &= ~bit;
+                gRumblePaks &= ~bit;
+            }
+        }
+    }
+    for (i = 0; i < CONTROLLERS; i++) {
+        bit = 1 << i;
+        rumble = &gRumbles[i];
+        if (gRumbleReset != 0) {
+            rumble->kind = rumble->duty = rumble->time = RUMBLE_NONE;
+            MachineRumbleSet(i, FALSE);
+            continue;
+        }
+        if (!(gRumbleActive & gRumblePaks & bit)) {
+            continue;
+        }
+        if (rumble->time <= 0) {
+            gRumbleActive &= ~bit;
+            rumble->kind = RUMBLE_NONE;
+            rumble->age = 0;
+            MachineRumbleSet(i, FALSE);
+            continue;
+        }
+        rumble->time -= ticks;
+        rumble->age += ticks;
+        if (rumble->age < 0) {
+            continue;
+        }
+        if (rumble->age > LONGEST_RUMBLE) {
+            gRumbleActive &= ~bit;
+            rumble->kind = RUMBLE_NONE;
+            rumble->age = REST_AFTER_LONGEST;
+            MachineRumbleSet(i, FALSE);
+            continue;
+        }
+        if (rumble->strength > ALWAYS_ON) {
+            rumbleMotor(i, TRUE);
+        } else if (rumble->strength < ALWAYS_OFF) {
+            rumbleMotor(i, FALSE);
+        } else if (gTickWhole) {
+            if (rumble->duty >= DUTY_FULL) {
+                rumbleMotor(i, TRUE);
+                rumble->duty -= DUTY_FULL;
+            } else {
+                rumbleMotor(i, FALSE);
+                rumble->duty = rumble->duty + rumble->strength + 4;
+            }
+        }
+    }
+    if (gRumbleReset != 0) {
+        gRumbleReset--;
+    }
+}

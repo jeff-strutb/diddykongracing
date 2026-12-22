@@ -1,0 +1,69 @@
+/* plat.h: the platform layer's internals (platform/os, gfx, audio).
+ *
+ * What the game asks of the machine (include/machine.h, dkr_os.h) is done here on
+ * the host. The game runs on a thread of its own, 60 ticks a second (retraces, as on the
+ * console); the display's thread draws pictures from its last ticks, one for each refresh of
+ * the display, whatever that is; the mixer has a third. The host's own thread keeps the
+ * window and the keyboard. */
+#ifndef DKR_PLAT_H
+#define DKR_PLAT_H
+#include <stddef.h>
+#include <stdint.h>
+#include "dkr_os.h"
+
+/* ---- the run ---------------------------------------------------------------- */
+typedef struct DkrConfig {
+    int  headless;          /* no window; the retraces come as fast as the game takes them */
+    int  frames;            /* stop after this many retraces (0: never) */
+    const char *script;     /* scripted controllers (os/si.c) */
+    const char *shot_dir;   /* save frames as PNGs here: */
+    const char *shot_at;    /* ... at these retraces (a comma list) */
+} DkrConfig;
+extern DkrConfig dkr_config;
+
+void dkr_log(const char *fmt, ...);
+
+/* ---- the run and the clock (os/thread.c) ------------------------------------ */
+#define DKR_TICKS_HZ 46875000u              /* the clock's ticks a second, the console counter's */
+uint64_t dkr_count(void);                   /* the clock: ticks since the start; it stands still
+                                               while the window is in the background */
+uint32_t dkr_frame(void);                   /* the last retrace the game was let go for */
+double dkr_retraces(void);                  /* the clock in retraces */
+void dkr_os_init(void);                     /* the locks; before anything else here */
+void dkr_os_start(void (*run)(void));       /* run it (gameThread) on the game's thread */
+void dkr_os_pause(int on);                  /* time stands still */
+int  dkr_os_paused(void);
+void dkr_os_end(void);                      /* ask the game to come to its end */
+int  dkr_os_ending(void);                   /* it was asked to */
+int  dkr_os_finished(void);                 /* the game and the display have ended */
+int  dkr_os_wait(uint32_t timeout_ms);      /* wait for that (0xFFFFFFFF: for ever); 1 when they have */
+void dkr_os_lock(void);                     /* the input's lock: the host's thread sets the keys */
+void dkr_os_unlock(void);                   /* the game's thread reads */
+void dkr_os_changed(void);                  /* there is a new tick to draw */
+extern volatile int dkr_frames_shown;       /* pictures the screen showed, counted by the renderer; -1:
+                                               it does not */
+
+/* ---- the controllers (os/si.c) ---------------------------------------------- */
+void dkr_script_load(const char *path);     /* the controllers from a script from here on */
+int  dkr_scripted(void);
+void dkr_keys_load(const char *dir);        /* the keys, and keys.cfg in that folder over them (NULL: none) */
+void dkr_input_key(int vk, int down);       /* a key (a Win32 virtual key) went down or up */
+void dkr_input_release(void);               /* nothing held any more, the motors stopped */
+
+/* ---- the Controller Paks and the EEPROM (os/io.c) ------------------------------- */
+void dkr_paks_init(const char *dir);        /* where their files are; NULL: kept in memory only */
+
+/* ---- the picture (gfx/gfx.c) ---------------------------------------------- */
+void dkr_gfx_init(void);
+void dkr_gfx_retrace(uint32_t frame);       /* without a window: this retrace has come */
+int  dkr_gfx_idle(void);                    /* the display's thread: 1 when the last picture still stands */
+int  dkr_gfx_picture(void);                 /* the next one, when the display takes it; 0: there is none */
+
+/* ---- audio out (audio/out.c) ------------------------------------------------ */
+void dkr_audio_init(void);
+void dkr_audio_end(void);                   /* the run is over: DKR_WAV's file is made whole */
+/* the output's low-pass cut, Hz (0: none past the resampler's own; audio/out.c) */
+void dkr_audio_lowpass(int hz);
+/* what the mixer made: stereo floats (-1..1), interleaved, at the rate it mixes at */
+void dkr_audio_buffer(const float *lr, int frames, int rate);
+#endif

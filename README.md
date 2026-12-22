@@ -4,6 +4,98 @@ A decompilation of *Diddy Kong Racing* for the Nintendo 64 (USA, `NDYE`) to C, w
 written in assembly as assembly. Every function of the game is written. Each one either compiles to
 the ROM's own words or is checked by machine to do the same; the table says how much is which.
 
+The native game, **Diddy Kong Racing Remastered**, is built from that C and runs on macOS, Windows and Linux with
+no emulation ([below](#the-native-game-diddy-kong-racing-remastered)).
+
+## The native game: Diddy Kong Racing Remastered
+
+[`native/`](native/PORT.md) is the whole game as a native 64-bit program: courses, menus, adventure, multiplayer,
+saves and sound, in C ported by hand from the decompiled source. No processor instructions run, and there is no
+imitated memory, display processor, sound processor or operating system. The game's own logic is the original's;
+everything below is added round it.
+
+| ![The title over a race through the village](docs/native/shots/title.png)<br>The title | ![The eight racers on player select](docs/native/shots/players.png)<br>Player select |
+|---|---|
+| ![Cars racing toward a dinosaur under a low sun](docs/native/shots/car.png)<br>By car: Fossil Canyon | ![Hovercraft crossing a lagoon](docs/native/shots/hovercraft.png)<br>By hovercraft: Crescent Island |
+| ![Planes taking off past a windmill](docs/native/shots/plane.png)<br>By plane: Windmill Plains | ![Four hovercraft views in one window](docs/native/shots/four-players.png)<br>Four players |
+
+The window's shape sets how much of the game is seen. This is 21:9:
+
+![Fossil Canyon in a very wide window, seven racers in view](docs/native/shots/ultrawide.png)
+
+*Pictures the native game drew on Metal, run without a window on December 22, 2026: 16:9 at 1280 x 720, the last at
+2560 x 1080 and scaled down. The races were started at their course by a test entry to the same code.*
+
+### What it adds
+
+- **A true 60 Hz tick.** The original's races ran at 30 updates a second or fewer. Every count, decay and chance in
+  the source was gone through so that the game keeps its pace at 60.
+- **Pictures at the display's refresh rate.** Each is blended between the last two ticks. There is no other limit.
+- **The window's own pixels.** Everything is drawn at the window's resolution, not at the console's.
+- **Any window, any shape.** A wider or taller window shows more of the course. The race display moves out with the
+  window's edges, for one to four players.
+- **Controllers.** Up to four, in the order they were connected; each keeps its player until it is unplugged. When one
+  comes or goes, the screen says whose is whose for three seconds. The keyboard is player 1, and player 2 while there
+  is no second controller.
+- **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
+- **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
+  the pause menu.
+- **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it) and Linux (Vulkan)** from one source.
+
+### Not done
+
+- **Testing by hand.** The game has been run and compared by machine, not played through. Taj's challenges, the trophy
+  races, the silver coins and the ghost menu have not been tried in play.
+- **Controllers and rumble** are written but have not been tried with a real controller.
+- **Sound** has been checked in recordings, not yet through speakers.
+- **Platforms:** in a window it has run on macOS. Windows has been run under Wine and Linux in a virtual machine, not
+  yet on a real PC or a Linux graphics driver.
+- **Known faults:** a black area can show at the left when the camera is inside a wall. In a very tall window the
+  copyright line lies over the opening logo, and the flowers on player select float.
+- **There is no builder or download yet:** the game is built from source.
+
+### Building it from source
+
+The build takes the game's data from your own ROM of Diddy Kong Racing (USA) and puts it inside the program. The ROM is
+not needed after that, and nothing made from it is ever committed.
+
+```sh
+native/package_app.sh --rom "your ROM.z64"        # build/native/macos-metal/Diddy Kong Racing.app
+native/package_linux.sh --rom "your ROM.z64"      # build/native/linux-vulkan/Diddy Kong Racing/
+native/package_windows.sh --rom "your ROM.z64"    # build/native/windows-d3d/Diddy Kong Racing/
+```
+
+It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
+also need SDL 3, and Linux built on another system a sysroot: both are looked for in
+[Boss Rally's](https://github.com/jeff-strutb/brally) `tools/toolchains`, in a checkout beside this one, or where
+`DKR_TOOLCHAINS` says; the `setup.sh` in its `linux` and `windows` folders makes them. The keys and the save folder are in the `README.txt` beside the Windows and Linux games.
+
+| | Controller | Keyboard, player 1 |
+|---|---|---|
+| Steer | left stick | arrows |
+| A: drive | A | X |
+| B: brake | X or B | Z |
+| Z: use the item | LT or LB | C or Shift |
+| R: hop and slide | RT or RB | Space or E |
+| Start | menu | Return or Escape |
+| C buttons: camera and race display | right stick, Y | W, A, S, D |
+
+### Checks
+
+- **Against the original.** The port, set to the original's 30 updates a second, was run in step with the ROM under
+  random driving. Every object's position, speed and animation, the racers' state and the random numbers were compared
+  on every frame.
+  - One player: 102 course and vehicle pairs, 4,000 frames each. All the same but for the heading at the start of two
+    boss courses, which the original reads from memory it never set when they are started directly.
+  - Two to four players: 50 pairs, 2,000 frames each. All the same.
+  - Left out: what follows the sound chip's clock, such as when a voice is played, and values too small to matter
+    (below 1e-36).
+- **Between systems.** The macOS, Windows and Linux builds gave the same drawing data and the same sound, tick for tick,
+  in a run through the menus and in a four-player race.
+- **For bad memory use.** Every course was run in a build that checks each memory access and undefined operation.
+
+How the port is made, and its switches for testing: [native/PORT.md](native/PORT.md).
+
 ## Progress
 
 <!-- progress:start -->
@@ -64,7 +156,7 @@ whose C is certified: it compiles to the ROM's own words, or a machine check tha
 the same states finds no difference in memory, calls or results. **M2** counts the ones that are byte
 exact and fully named. See [docs/STANDARD.md](docs/STANDARD.md).
 
-## Building
+## Building the decompilation
 
 ```sh
 ./setup.sh                        # take the ROM from your own copy and verify it
@@ -83,4 +175,5 @@ Python 3 and a C compiler (`clang`) are all it needs besides IDO 5.3, which goes
 - [docs/WRITER.md](docs/WRITER.md): how each function is written
 - [docs/HANDBOOK.md](docs/HANDBOOK.md): from the listing to the C, one rule per finding
 - [docs/AREAS.md](docs/AREAS.md): how the program is divided
+- [native/PORT.md](native/PORT.md): how the native game is made
 - [docs/handover](docs/handover): what is known and what is open in each area

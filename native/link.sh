@@ -1,0 +1,191 @@
+#!/bin/sh
+# link.sh: build Diddy Kong Racing: the game (build.sh), the platform layer, one host and one
+# renderer, and the game's data made from your cartridge's ROM.
+#
+#   HOST=macos RENDER=metal native/link.sh      build/native/macos-metal/diddykongracing
+#   HOST=windows RENDER=d3d native/link.sh      .../windows-d3d/diddykongracing.exe
+#   HOST=linux RENDER=vulkan native/link.sh     .../linux-vulkan/diddykongracing
+#
+#   env: HOST     null (default: no window, no sound) | macos | linux | windows
+#        RENDER   null (default) | metal (macos, null) | vulkan (linux) | d3d (windows: Direct3D 12,
+#                 else 11)
+#        OUT      the build's folder (default build/native/HOST-RENDER)
+#        DKR_ROM  your ROM of Diddy Kong Racing (USA) (default orig/us/dkr.z64, setup.sh's)
+#        ROMDATA  embed (default): the game's data is inside the program | file: it is beside
+#                 it, dkrdata.bin
+#        DKR_TOOLCHAINS  where linux/ (sysroot, SDL 3) and windows/ (SDL 3) are (default Boss
+#                 Rally's tools/toolchains, beside this repository)
+#        CC, JOBS, GFLAG, PYTHON  as build.sh; DKR_LDFLAGS  more for the linker
+#
+# The data (the pack, platform/os/pack.c) is made by the game itself: it is linked, run with
+# --convert, and linked again with the result inside. A build for a system that cannot run
+# here (Windows or Linux built on a Mac) does not need to: the pack's bytes depend on the
+# layout of the game's objects and records and on nothing else of the system. All of them
+# have fields of fixed sizes, so every 64-bit little-endian system lays them out alike.
+# That is checked, not taken for granted: tools/globals.py writes each layout out, field by
+# field, for the target it is run for (gen/layout.txt), its hash is in the program and in
+# the pack, and a pack is used only where the two are the same. For such a build the game is
+# first built for this machine from the same sources (null-null), which makes the pack.
+set -e
+cd "$(dirname "$0")/.."
+HOST=${HOST:-null}
+RENDER=${RENDER:-null}
+OUT=${OUT:-build/native/$HOST-$RENDER}
+ROMDATA=${ROMDATA:-embed}
+case "$OUT" in build/*) ;; *) echo "link: OUT must be under build/ (got $OUT)" >&2; exit 2;; esac
+case "$ROMDATA" in embed|file) ;; *) echo "link: ROMDATA is embed or file" >&2; exit 2;; esac
+S=native
+P=$S/platform
+TOOLS=${DKR_TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
+DKR_TOOLCHAINS=$TOOLS
+THIS=$(uname -s)
+case "$THIS" in MINGW*|MSYS*|CYGWIN*) THIS=Windows;; esac
+if [ -z "$CC" ]; then
+  case "$HOST-$THIS" in
+    windows-*) CC=$S/tools/wincc.sh;;
+    linux-Linux) CC=clang;;
+    linux-*) CC=$S/tools/linuxcc.sh;;
+    *) CC=clang;;
+  esac
+fi
+export OUT CC DKR_TOOLCHAINS
+DKR_TARGET=$("$CC" -dumpmachine)
+export DKR_TARGET
+case "$DKR_TARGET" in
+  *mingw*|*windows*) TOS=Windows; EXE=.exe;;
+  *linux*) TOS=Linux; EXE=;;
+  *apple*|*darwin*) TOS=Darwin; EXE=
+    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}";;   # (package_app.sh says the same)
+  *) echo "link: $DKR_TARGET is no system the game is built for" >&2; exit 2;;
+esac
+case "$HOST-$TOS" in
+  null-*|macos-Darwin|linux-Linux|windows-Windows) ;;
+  *) echo "link: HOST=$HOST cannot be built by $CC ($DKR_TARGET)" >&2; exit 2;;
+esac
+case "$RENDER-$HOST" in
+  null-*|metal-macos|vulkan-linux|d3d-windows) ;;
+  metal-null) [ $TOS = Darwin ] || { echo "link: RENDER=metal is macOS's" >&2; exit 2; };;
+  *) echo "link: no RENDER=$RENDER with HOST=$HOST" >&2; exit 2;;
+esac
+HARCH=$(uname -m); case "$HARCH" in aarch64) HARCH=arm64;; amd64) HARCH=x86_64;; esac
+TARCH=${DKR_TARGET%%-*}; case "$TARCH" in aarch64|arm64*) TARCH=arm64;; amd64) TARCH=x86_64;; esac
+RUNS=
+if [ "$TOS" = "$THIS" ] && [ "$TARCH" = "$HARCH" ]; then RUNS=1; fi
+
+$S/build.sh
+
+# ---- the platform: its files, and the system's libraries
+TL=$TOOLS/linux
+TW=$TOOLS/windows
+SYSLIB=$TL/sysroot/usr/lib/x86_64-linux-gnu
+[ "$THIS" = Linux ] && SYSLIB=
+OSINC="-I$P/host -I$P/render"           # the system's side: the system's headers, few of the game's
+LIBS=
+LD=$CC
+case $TOS in
+  Windows) OSSRC=$P/host/win32/host_win32.c; LD=${LD_WINDOWS:-x86_64-w64-mingw32-gcc}; OSLIBS="-static -lws2_32";;
+  Linux)   OSSRC=$P/host/posix/host_posix.c; OSLIBS="-static-libgcc -lpthread -ldl -lm -lrt";;
+  Darwin)  OSSRC=$P/host/posix/host_posix.c; OSLIBS=;;
+esac
+MAC="-framework Foundation -framework Metal -framework QuartzCore"
+case $HOST in
+  null)  OSSRC="$OSSRC $P/host/null/*.c"; [ $RENDER = metal ] && LIBS=$MAC;;
+  macos) OSSRC="$OSSRC $P/host/macos/*.m"
+         LIBS="$MAC -framework Cocoa -framework AudioToolbox -framework CoreAudio -framework GameController -framework CoreHaptics -framework AVFoundation";;
+  linux) OSSRC="$OSSRC $P/host/linux/*.c $P/host/sdl/*.c"
+         [ $RENDER = vulkan ] && OSINC="$OSINC -DHOST_LINUX_VULKAN"
+         if [ -f "$TL/sdl3/lib/libSDL3.a" ]; then
+           OSINC="$OSINC -I$P/host/sdl -I$TL/sdl3/include"; LIBS="$TL/sdl3/lib/libSDL3.a"
+         elif [ "$THIS" = Linux ] && pkg-config --exists sdl3; then
+           OSINC="$OSINC -I$P/host/sdl $(pkg-config --cflags sdl3)"; LIBS=$(pkg-config --libs sdl3)
+         else
+           echo "link: no SDL 3 at $TL/sdl3 (DKR_TOOLCHAINS; its linux/setup.sh makes it)" >&2; exit 2
+         fi;;
+  windows) OSSRC="$OSSRC $P/host/windows/*.c $P/host/sdl/*.c"
+         [ -f "$TW/sdl3/lib/libSDL3.a" ] || { echo "link: no SDL 3 at $TW/sdl3 (DKR_TOOLCHAINS; its windows/setup.sh makes it)" >&2; exit 2; }
+         OSINC="$OSINC -I$P/host/sdl -I$TW/sdl3/include"
+         LIBS="$TW/sdl3/lib/libSDL3.a -lmfplat -lmfreadwrite -lmfuuid -lgdi32 -luser32 -lshell32 -lole32 -loleaut32 -luuid
+               -lwinmm -limm32 -lversion -ladvapi32 -lsetupapi -ldinput8 -lkernel32 -mwindows";;
+esac
+RSRC=
+case $RENDER in
+  null)   RSRC="$P/render/null/*.c";;
+  metal)  RSRC="$P/render/metal/*.m";;
+  vulkan) RSRC="$P/render/vulkan/*.c" LIBS="$LIBS -lvulkan";;
+  d3d)    RSRC="$P/render/d3d/*.c"; LIBS="$LIBS -ld3d11 -ldxgi -luuid";;    # (d3d12.dll is loaded at start-up)
+esac
+# what is compiled with which of the game's headers in sight: the system's side with none
+line() { printf '%s' "$1"; shift; for f in "$@"; do printf '\t%s' "$f"; done; printf '\n'; }
+{
+  for f in $P/os/*.c $P/gfx/*.c $P/audio/*.c $P/render/*.c; do
+    [ -f "$f" ] && line "$f" -I$P/host -I$P/render -I$P/gfx -I$P/audio -Wno-error=format
+  done
+  for f in $OSSRC $RSRC; do
+    X=; case "$f" in *.m) X=-fobjc-arc;; esac
+    case "$f" in $P/host/macos/*) X=;; esac       # (the window's side counts its references itself)
+    [ -f "$f" ] && line "$f" $OSINC -Wno-error=format $X
+  done
+} > "$OUT/platform.txt"
+python3 $S/tools/compile.py "$OUT/plat" < "$OUT/platform.txt"
+objects() { cut -f1 "$2" | sed "s#/#__#g; s#^#$1/#; s#\$#.o#"; }
+OBJS="$(objects "$OUT/obj" "$OUT/game.txt") $(objects "$OUT/plat" "$OUT/platform.txt")"
+if [ $TOS = Windows ]; then             # its name, version and manifest
+  sh $P/host/windows/game_rc.sh "Diddy Kong Racing" "diddykongracing.exe" "$OUT/plat/game.res.o"
+  OBJS="$OBJS $OUT/plat/game.res.o"
+fi
+GAME=$OUT/diddykongracing$EXE
+PACK=$OUT/dkrdata.bin
+
+# ---- the data
+if [ -n "$RUNS" ]; then
+  $LD $DKR_LDFLAGS -o "$OUT/convert$EXE" $OBJS $LIBS $OSLIBS
+  python3 $S/tools/assets.py "$OUT/assets"
+  rm -f "$PACK"
+  DKR_ROMDATA="$(pwd)/$OUT/assets/romdata.bin" "$OUT/convert$EXE" --convert "$PACK"
+else
+  N=build/native/null-null
+  echo "link: the data for $DKR_TARGET is made by this machine's build, $N"
+  env -u DKR_TARGET CC="${NATIVE_CC:-clang}" HOST=null RENDER=null OUT=$N ROMDATA=file DKR_LDFLAGS= $S/link.sh
+  if ! cmp -s "$N/gen/layout.hash" "$OUT/gen/layout.hash"; then
+    echo "link: $DKR_TARGET lays the game's data out differently from this machine:" >&2
+    diff "$N/gen/layout.txt" "$OUT/gen/layout.txt" | head -20 >&2
+    echo "link: make its pack there: diddykongracing --convert (DKR_ROMDATA names romdata.bin)" >&2
+    exit 1
+  fi
+  cp "$N/dkrdata.bin" "$PACK"
+fi
+# the pack is of this layout: its hash follows its first 8 bytes, low byte first
+H=$(od -An -v -tx1 -j8 -N8 "$PACK" | awk '{for (i = NF; i > 0; i--) printf "%s", $i}')
+[ "$H" = "$(cat "$OUT/gen/layout.hash")" ] || { echo "link: $PACK is of another layout ($H)" >&2; exit 1; }
+
+# ---- the game
+if [ "$ROMDATA" = embed ]; then
+  cat > "$OUT/plat/dkrdata.S" <<EOF
+/* the game's data, built in (link.sh) */
+#ifdef __APPLE__
+#define SYM(x) _##x
+    .section __DATA,__const
+#elif defined(_WIN32)
+#define SYM(x) x
+    .section .rdata,"dr"
+#else
+#define SYM(x) x
+    .section .rodata
+#endif
+    .globl SYM(dkr_pack_blob)
+    .globl SYM(dkr_pack_blob_end)
+    .p2align 4
+SYM(dkr_pack_blob):
+    .incbin "$(pwd)/$PACK"
+SYM(dkr_pack_blob_end):
+#ifdef __ELF__
+    .section .note.GNU-stack,"",@progbits
+#endif
+EOF
+  $CC -c "$OUT/plat/dkrdata.S" -o "$OUT/plat/dkrdata.o"
+  $S/cc.sh -I$P/host -DDKR_PACK_EMBED -c $P/os/pack.c -o "$OUT/plat/pack_embed.o"
+  PLAIN=$OUT/plat/$(echo "$P/os/pack.c" | sed 's#/#__#g').o
+  OBJS="$(for o in $OBJS; do [ "$o" = "$PLAIN" ] || echo "$o"; done) $OUT/plat/pack_embed.o $OUT/plat/dkrdata.o"
+fi
+$LD $DKR_LDFLAGS -o "$GAME" $OBJS $LIBS $OSLIBS
+echo "linked $GAME (host $HOST, renderer $RENDER, data $ROMDATA)"
