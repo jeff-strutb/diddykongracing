@@ -33,6 +33,7 @@ void dkr_touch_box(int x0, int y0, int x1, int y1, int id, int right, int down, 
 /* the same for the next text that is drawn or put into a window */
 void dkr_touch_next(int id, int right, int down, int then);
 void dkr_touch_line(int line, int cursor);          /* the next text is a list's line, chosen with A */
+int  dkr_touch_going(void);                         /* the id of the thing a tap is on its way to, -1 none */
 int  dkr_touch_named(void);                         /* (font.c: the next text is a thing) */
 void dkr_touch_text(int x0, int y0, int x1, int y1);/* (font.c: where a text is) */
 void dkr_touch_clear(void);     /* a question is drawn over it all: what was said in this tick is forgotten */

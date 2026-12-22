@@ -697,6 +697,8 @@ static void play_on(void)
     }
 }
 
+int dkr_touch_going(void) { return s_play.going ? s_play.id : -1; }
+
 /* (DKR_LOG) what a tap hit, of what there was */
 static void tap_log(const Thing *t, float x, float y)
 {
