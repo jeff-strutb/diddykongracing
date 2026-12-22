@@ -3,6 +3,7 @@
  */
 #include "menuscreens.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 /* a word of the script gCreditsScript: a number of a text, or a command in the top four bits */

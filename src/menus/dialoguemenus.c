@@ -3,6 +3,7 @@
  */
 #include "menuscreens.h"
 
+s32 menuSpritesLoad(s16 *sprites);      /* gives nothing, but the code after the call here was made for a result */
 u16 joypadNew(s32 player);
 
 /* which talk, as dialogueLoop gets it */
@@ -474,7 +475,7 @@ s32 dialogueBossAgain(void) {
     return result;
 }
 
-/* @draft 0x8009DB3C us dialogueTT
+/* @implements 0x8009DB3C us dialogueTT
    WHAT IT DOES: TT's talk: the state of the adventure, the time trial on or off, the ghost of the
         last race saved on a controller pak
    HOW: the ghost is only written after PLEASE WAIT was shown for five frames

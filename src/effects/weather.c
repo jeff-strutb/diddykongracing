@@ -283,7 +283,7 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
     }
 }
 
-/* @draft 0x800ABB34 us snowMakeSway
+/* @implements 0x800ABB34 us snowMakeSway
    WHAT IT DOES: makes the table of the flakes' sway and loads their picture
    HOW: a full turn cut into gSnow.swayCount steps, wide in x and narrow in z, falling evenly
    WAITS: for the texture
@@ -297,7 +297,7 @@ void snowMakeSway(void) {
     step = 0x10000 / gSnow.swayCount;
     turn = 0;
     for (i = 0; i < gSnow.swayCount; i++) {
-        angle = turn;
+        angle = turn & 0xFFFF;
         gSnow.sway[i].x = mathCos(angle) << 3;
         gSnow.sway[i].y = -0x40000;
         gSnow.sway[i].z = mathSin(angle) << 1;

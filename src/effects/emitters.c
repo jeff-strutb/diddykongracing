@@ -205,7 +205,7 @@ void emitterStop(Object *obj, s32 index) {
     obj->emittersOn--;
 }
 
-/* @draft 0x800AF714 us emittersUpdateRacer
+/* @implements 0x800AF714 us emittersUpdateRacer
    WHAT IT DOES: works a racer's emitters
    HOW: as emittersUpdate, but with colours. On a car the first ten, at the wheels, take on a colour
         of their own as it slides; the next four and the plane's first two take the colour of the
@@ -339,8 +339,8 @@ void emittersUpdateRacer(Object *obj, s32 updateRate) {
             }
         }
         gParticleColour = 0;
-        gParticleOpacityScale = 256;
         flags >>= 1;
+        gParticleOpacityScale = 256;
     }
     racerPoseClear(obj);
 }

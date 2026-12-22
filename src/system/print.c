@@ -151,8 +151,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
     char *string;
     char work[128];
     char *workEnd;
-    s32 length;
-    s32 i;
+    s32 length;                         /* of %e and %f, first of the sign alone */
+    s32 i;                              /* a digit, or the digits before the point */
     f64 round;
     f64 tens;
     f64 place;
@@ -162,7 +162,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
     } fpnum;                            /* of %e */
     s32 negative;
     s32 exp;
-    s32 unused[2];
+    s32 unused[3];
 
     f = format;
     while (*f != '\0') {
@@ -367,7 +367,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 break;
             case 'e':
             case 'E':
-                negative = 0;
+                length = 0;
                 if (gPrintMarkNumbers) {
                     OUT(TEXT_NUMBER);
                 }
@@ -380,7 +380,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     fpnum.value = va_double(args);
                 }
                 if (fpnum.sign < 0) {
-                    negative = 1;
+                    length = 1;
                     fpnum.value = -fpnum.value;
                 }
                 if (fpnum.value == 0.0) {
@@ -413,7 +413,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     tens *= 10.0;
                     exp++;
                 }
-                length = (negative || showSign || space) + (prec > 0 || alternative) + prec + (exp >= 100) + 5;
+                negative = length != 0;
+                length = (length || showSign || space) + (prec > 0 || alternative) + prec + (exp >= 100) + 5;
                 if (!left && pad == ' ') {
                     while (width-- > length) {
                         OUT(pad);
@@ -478,12 +479,9 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                 f64 round;
                 f64 tens;
                 f64 place;
-                s32 negative;
-                s32 length;
-                s32 i;                      /* also counts the digits before the point */
 
                 round = 1.0;
-                negative = 0;
+                length = 0;
                 tens = 10.0;
                 if (gPrintMarkNumbers) {
                     OUT(TEXT_NUMBER);
@@ -500,7 +498,7 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     fixed = va_double(args);
                 }
                 if (fixed < 0.0) {
-                    negative = 1;
+                    length = 1;
                     fixed = -fixed;
                 }
                 fixed += round * 0.5;
@@ -511,7 +509,8 @@ s32 printFormatList(char *s, const char *format, va_list args) {
                     tens *= 10.0;
                     i++;
                 }
-                length = (negative || showSign || space) + (prec > 0 || alternative) + i + prec;
+                negative = length != 0;
+                length = (length || showSign || space) + (prec > 0 || alternative) + i + prec;
                 if (!left && pad == ' ') {
                     while (width-- > length) {
                         OUT(pad);

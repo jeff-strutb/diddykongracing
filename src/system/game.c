@@ -1505,25 +1505,26 @@ void saveRequestOptionsWrite(void) {
     gSaveRequests |= SAVE_OPTIONS_WRITE;
 }
 
-/* @draft 0x8006ECFC us buffersMake
+/* @implements 0x8006ECFC us buffersMake
    WHAT IT DOES: makes the buffers for display list, matrices, triangles and vertices anew
    HOW: only when the number of players changes; at the same addresses, or anywhere if that fails.
    Then the pointers go to the start of this frame's
    WAITS: no
    entry: players less one; exit: the buffers and their sizes */
 void buffersMake(s32 players) {
-    s32 size;
-    s32 i;
+    s32 size;                           /* later the index of the first buffers, 0 */
+    s32 count;
 
     if (gBuffersFor != players) {
-        i = 0;
-        gBuffersFor = players;
+        count = players;
+        gBuffersFor = count;
         memSetFreeDelay(0);
         memFree(gGfxBuffers[0]);
         memFree(gGfxBuffers[1]);
-        size = gGfxCounts[players] * sizeof(Gfx) + gMtxCounts[players] * sizeof(Mtx) + gVertexCounts[players] * sizeof(Vertex) + gTriangleCounts[players] * sizeof(Triangle);
+        size = gGfxCounts[count] * sizeof(Gfx) + gMtxCounts[count] * sizeof(Mtx) + gVertexCounts[count] * sizeof(Vertex) + gTriangleCounts[count] * sizeof(Triangle);
         gGfxBuffers[0] = memAllocAt(size, gGfxBuffers[0], COLOUR_BUFFER_1);
         gGfxBuffers[1] = memAllocAt(size, gGfxBuffers[1], COLOUR_BUFFER_2);
+        size = 0;
         if (gGfxBuffers[0] == NULL || gGfxBuffers[1] == NULL) {
             if (gGfxBuffers[0] != NULL) {
                 memFree(gGfxBuffers[0]);
@@ -1535,16 +1536,16 @@ void buffersMake(s32 players) {
             }
             buffersInit();
         }
-        gMtxBuffers[i] = (Mtx *) &gGfxBuffers[0][gGfxCounts[players]];
-        gTriangleBuffers[i] = (Triangle *) &gMtxBuffers[0][gMtxCounts[players]];
-        gVertexBuffers[i] = (Vertex *) &gTriangleBuffers[0][gTriangleCounts[players]];
-        gMtxBuffers[i + 1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[players]];
-        gTriangleBuffers[i + 1] = (Triangle *) &gMtxBuffers[1][gMtxCounts[players]];
-        gVertexBuffers[i + 1] = (Vertex *) &gTriangleBuffers[1][gTriangleCounts[players]];
-        gGfxCount = gGfxCounts[players];
-        gMtxCount = gMtxCounts[players];
-        gTriangleCount = gTriangleCounts[players];
-        gVertexCount = gVertexCounts[players];
+        gMtxBuffers[size] = (Mtx *) &gGfxBuffers[0][gGfxCounts[count]];
+        gTriangleBuffers[size] = (Triangle *) &gMtxBuffers[0][gMtxCounts[count]];
+        gVertexBuffers[size] = (Vertex *) &gTriangleBuffers[0][gTriangleCounts[count]];
+        gMtxBuffers[size + 1] = (Mtx *) &gGfxBuffers[1][gGfxCounts[count]];
+        gTriangleBuffers[size + 1] = (Triangle *) &gMtxBuffers[1][gMtxCounts[count]];
+        gVertexBuffers[size + 1] = (Vertex *) &gTriangleBuffers[1][gTriangleCounts[count]];
+        gGfxCount = gGfxCounts[count];
+        gMtxCount = gMtxCounts[count];
+        gTriangleCount = gTriangleCounts[count];
+        gVertexCount = gVertexCounts[count];
         memSetFreeDelay(2);
     }
     gGfx = gGfxBuffers[gFrameIndex];

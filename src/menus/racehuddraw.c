@@ -414,7 +414,7 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
             if (racer->playerIndex != -1) {
                 gHud[HUD_MAP_MARK].y -= 1.0f;
                 gHud[HUD_MAP_MARK].asset = ASSET_MAP_ARROW;
-                gHud[HUD_MAP_MARK].roll = racers[i]->trans.yaw - (u16) ANGLE(level->minimapAngle);
+                gHud[HUD_MAP_MARK].roll = (racers[i]->trans.yaw - ANGLE(level->minimapAngle)) & 0xFFFF;
                 if (menuActiveCodes() & FLAG_FLIPPED) {
                     gHud[HUD_MAP_MARK].roll = 0xFFFF - gHud[HUD_MAP_MARK].roll;
                 }

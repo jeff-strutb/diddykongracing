@@ -85,20 +85,19 @@ void pauseMenuInit(void) {
     menuInputStart();
 }
 
-/* @draft 0x80093D40 us pauseMenuDraw
+/* @implements 0x80093D40 us pauseMenuDraw
    WHAT IT DOES: lays out the pause menu, or its question whether to quit, in text window 7
    HOW: the window is as wide as the widest line; the chosen line glows by gMenuBlink
    WAITS: no
    entry: frames passed (not used); exit: the window */
 void pauseMenuDraw(s32 updateRate) {
-    s32 i;
+    s32 i;                      /* between the two loops the height of the window */
     s32 y;
     s32 lineWidth;
     s32 width;
-    s32 height;
     s32 glow;
     u8 *colour;
-    s32 top;                    /* of the question */
+    u32 top;                    /* of the question */
 
     for (i = 0, width = 160; i < gPauseOptionCount; i++) {
         lineWidth = fontTextWidth(gPauseOptions[i], 0, 0) + 8;
@@ -106,7 +105,7 @@ void pauseMenuDraw(s32 updateRate) {
             width = lineWidth;
         }
     }
-    height = (gPauseOptionCount * 16) + 28;
+    i = (gPauseOptionCount * 16) + 28;
     if (osTvType == 0) {
         y = 132;
     } else {
@@ -114,7 +113,7 @@ void pauseMenuDraw(s32 updateRate) {
     }
     textWindowHideSprites(WINDOW_MENU);
     textWindowClear(WINDOW_MENU);
-    textWindowSetBox(WINDOW_MENU, 160 - (width >> 1), y - (height >> 1), (width >> 1) + 160, (height >> 1) + y);
+    textWindowSetBox(WINDOW_MENU, 160 - (width >> 1), y - (i >> 1), (width >> 1) + 160, (i >> 1) + y);
     colour = gPauseColours[joypadPlug(gPausePlayer)];
     textWindowSetFill(WINDOW_MENU, colour[0], colour[1], colour[2], colour[3]);
     textWindowSetFont(WINDOW_MENU, 0);
@@ -127,10 +126,10 @@ void pauseMenuDraw(s32 updateRate) {
     }
     if (gMenuConfirm != CONFIRM_NONE) {
         if (gTrophyWorld != 0) {
-            top = (height >> 1) - 26;
+            top = (i >> 1) - 26;
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
         } else {
-            top = (height >> 1) - 26;
+            top = (i >> 1) - 26;
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
         }
         if (gMenuConfirm == CONFIRM_OK) {

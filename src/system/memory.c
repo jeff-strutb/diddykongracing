@@ -60,14 +60,17 @@ s32 memPoolOf(u8 *address);
 void memReleaseSlot(s32 pool, s32 slot);
 s32 memTakeSlot(s32 pool, s32 slot, s32 size, s32 used, s32 rest, u32 colour);
 
-/* @draft 0x80070B30 us memInit
+/* @implements 0x80070B30 us memInit
    WHAT IT DOES: makes the main region of all memory after the program
    HOW: from the end of .bss to the end of the 4 MB, with 1600 slots
    WAITS: no
    entry: nothing; exit: the pools, the free delay (2 frames) and the pending frees set */
 void memInit(void) {
+    MemorySlot *start;
+
     gMemoryPoolCount = -1;
-    memNewPool((MemorySlot *) gBssEnd, RAM_END - (s32) gBssEnd, MAIN_POOL_SLOTS);
+    start = (MemorySlot *) (s32) gBssEnd;
+    memNewPool(start, RAM_END - (s32) start, MAIN_POOL_SLOTS);
     memSetFreeDelay(2);
     gPendingFreeCount = 0;
 }

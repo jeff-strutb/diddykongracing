@@ -192,7 +192,6 @@ void menuTexturesFree(s16 *textures);
 void menuTextureFree(s32 texture);
 void menuTexturesLoad(s16 *textures);
 void menuTextureLoad(s32 texture);
-void menuSpritesLoad(s16 *sprites);
 void menuSpriteDraw(s32 sprite);
 void menuModelDraw(ObjectModel *model);
 void menuSpriteReset(s32 sprite);

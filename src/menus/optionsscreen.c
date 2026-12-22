@@ -1,6 +1,7 @@
 /* optionsscreen.c: the options (language, subtitles, the three option screens) and the sound options. */
 #include "menucalls.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 /* the lines of the options */

@@ -556,7 +556,9 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
         return actorFinish(actor, ticks);
     }
     track = state->track;
-    for (first = 0; first < gActorKeyCount && track != gActorKeys[first]->prop1.i; first++) {
+    first = 0;
+    while (first < gActorKeyCount && track != gActorKeys[first]->prop1.i) {
+        first++;
     }
     if (first >= gActorKeyCount) {
         return actorFinish(actor, ticks);
@@ -602,7 +604,7 @@ s32 actorUpdate(Object *actor, s32 ticks, Object *animated) {
                 roll[number] = gActorKeys[first]->trans.roll;
                 scale[number] = gActorKeys[first]->trans.scale;
             } else {
-                index = first + count - 1;
+                index = first + (count - 1);
                 x[number] = gActorKeys[index]->trans.x;
                 y[number] = gActorKeys[index]->trans.y;
                 z[number] = gActorKeys[index]->trans.z;

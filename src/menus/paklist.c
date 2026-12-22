@@ -331,7 +331,7 @@ void pakListInit(void) {
     fontLoad(2);
 }
 
-/* @draft 0x80088938 us pakListDraw
+/* @implements 0x80088938 us pakListDraw
    WHAT IT DOES: draws the message, or the list of the pak's files with the question whether to
         delete one
    HOW: each line is text window 6, set up anew and drawn; gMenuCounter is the first file shown
@@ -388,7 +388,7 @@ void pakListDraw(s32 updateRate) {
                 size = gMenuText[117];
                 pages = 1;
             } else {
-                size = number = "~";
+                number = "~";
                 if (gMenuChoice == i + gMenuCounter) {
                     textWindowSetFill(6, 255, 255, 255, (glow >> 1) + 128);
                 } else {
@@ -397,6 +397,7 @@ void pakListDraw(s32 updateRate) {
                 textWindowSetColour(6, 16, 16, 160, 255, 255);
                 name = gPakFileText[gMenuCounter + i];
                 pages = gPakFileSizes[gMenuCounter + i];
+                size = number;
             }
             textWindowAdd(6, 26, 2, number, gMenuCounter + i + 1, 4);
             textWindowAdd(6, 56, 2, name, 1, 0);

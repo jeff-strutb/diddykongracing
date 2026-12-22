@@ -1020,7 +1020,7 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
     }
 }
 
-/* @draft 0x800C5F60 us textPutNumber
+/* @implements 0x800C5F60 us textPutNumber
    WHAT IT DOES: copies text with a number written in for each '~'
    HOW: character by character
    WAITS: no
@@ -1028,11 +1028,12 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
 void textPutNumber(char *from, char *to, s32 number) {
     s32 letter;
 
-    while ((letter = *from) != '\0') {
-        if (TEXT_NUMBER == letter) {
+    while (*from != '\0') {
+        if (*from == TEXT_NUMBER) {
             textWriteNumber(&to, number);
             from++;
         } else {
+            letter = *from;
             *to = letter;
             from++;
             to++;

@@ -144,7 +144,7 @@ ALMicroTime soundPlayerHandler(void *node) {
     return player->nextDelta;
 }
 
-/* @draft 0x80003470 us soundHandleEvent
+/* @implements 0x80003470 us soundHandleEvent
    WHAT IT DOES: does one event for a sound, or for its whole chain
    HOW: PLAY finds a voice, waits a frame and tries again, or steals the oldest voice of no higher
         priority; the volume, pan, pitch and effect events go to the voice when there is one
@@ -160,12 +160,12 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
     u8 pan;
     s32 fx;
     s32 volume;
-    ALMicroTime delta;
+    ALMicroTime delta;                  /* of CHAIN: the sound that was started */
     s32 tooMany;
     s32 bus;
     s32 last;
     s32 gotVoice;
-    SoundState *started;
+    s32 unusedWord;
     SoundState *next;
     u16 unused;
     u16 used;
@@ -351,12 +351,12 @@ void soundHandleEvent(SoundPlayer *player, SoundEvent *event) {
                 break;
             case SOUND_EVT_CHAIN:
                 if (state->flags & SOUND_CHAINED) {
-                    started = soundStart(event->bank, event->param.i, state->handle);
-                    if (started != NULL) {
-                        soundSend(started, SOUND_EVT_VOLUME, state->volume);
-                        soundSend(started, SOUND_EVT_PAN, state->pan);
-                        soundSend(started, SOUND_EVT_FXMIX, state->fxMix);
-                        soundSend(started, SOUND_EVT_PITCH, *(u32 *) &state->pitch);
+                    delta = (s32) soundStart(event->bank, event->param.i, state->handle);
+                    if (delta != 0) {
+                        soundSend((SoundState *) delta, SOUND_EVT_VOLUME, state->volume);
+                        soundSend((SoundState *) delta, SOUND_EVT_PAN, state->pan);
+                        soundSend((SoundState *) delta, SOUND_EVT_FXMIX, state->fxMix);
+                        soundSend((SoundState *) delta, SOUND_EVT_PITCH, *(u32 *) &state->pitch);
                     }
                 }
                 break;

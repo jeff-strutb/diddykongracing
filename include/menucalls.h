@@ -193,7 +193,6 @@ void menuUnlockCodes(s32 flags);
 void menuTexturesFree(s16 *textures);
 void menuTexturesLoad(s16 *textures);
 void menuTextureLoad(s32 texture);
-void menuSpritesLoad(s16 *sprites);
 void menuSpriteDraw(s32 sprite);
 s32 menuSettingsSet(u64 settings);
 s32 menuSettingsClear(u64 settings);

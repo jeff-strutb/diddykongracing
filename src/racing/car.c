@@ -98,7 +98,7 @@ void carTakeHit(Object *obj, Racer *racer, s32 updateRate);
 void carUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF);
 void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF);
 
-/* @draft 0x8004F7F4 us carUpdate
+/* @implements 0x8004F7F4 us carUpdate
    WHAT IT DOES: a player's car for one frame: skid, drive or fly, geyser of water, move, collide,
                  and the speeds that came out of it
    HOW: turns the speeds along the car's axes into the world's, moves, collides by the four
@@ -119,6 +119,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     LevelHeader *level;
     BoostRow *row;
     s8 finished;
+    s32 unusedA;                /* the frame has room for this */
 
     finished = FALSE;
     if (racer->bounceTime != 0) {
@@ -251,7 +252,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     obj->trans.yaw = racer->heading + racer->bodyYaw;
     racer->lean += ((gRacerTurnRoll - racer->lean) * updateRate) >> 4;
     obj->trans.roll = racer->groundRoll + racer->lean;
-    if (gRacerSurfaceSound != 0) {
+    if (gRacerSurfaceSound) {
         if (gRacerPlayer != COMPUTER && gRacerSurfaceSound != 268) {
             soundPlayAt(gRacerSurfaceSound, obj->trans.x, obj->trans.y, obj->trans.z, &racer->landSound);
             soundSetVolumeOf(gRacerSurfaceSound, racer->landSound, gRacerSurfaceVolume);
@@ -468,7 +469,7 @@ void racerEaseAngles(Racer *racer, s32 updateRate, s16 yaw, s16 pitch, s16 roll)
     }
 }
 
-/* @draft 0x80050A28 us carDrive
+/* @implements 0x80050A28 us carDrive
    WHAT IT DOES: a player's car with a wheel on the ground: steering, slides, turns on the spot,
                  grip and drag of what is under the wheels, throttle, brake, sounds and dust
    HOW: the drag and grip are the means of the wheels' surfaces; the top speed comes from a table
@@ -684,8 +685,6 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     temp = (temp >> 1) * gRacerHandling;
     racer->heading -= temp & 0xFFFF;
     carTurnBody(racer);
-    drag = 0.0f;
-    surface = 0;
     if (racer->forwardSpeed < -4.0) {
         if (gRacerTurnYaw > 0x1400 || (racer->slideSide != 0 && gRacerTurnYaw > 0)) {
             i = racer->frameCount & 7;
@@ -701,6 +700,8 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             gRacerTurnYaw -= i * 400;
         }
     }
+    drag = 0.0f;
+    surface = 0;
     grip = 0.0f;
     count = 0.0f;
     slides = 0;
@@ -1251,7 +1252,7 @@ void carSpin(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     racer->steering = 0;
 }
 
-/* @draft 0x80052D7C us carFly
+/* @implements 0x80052D7C us carFly
    WHAT IT DOES: a car with no wheel on the ground: turns a little, falls, tips by the stick; in
                  water it paddles
    HOW: pull back to fall slower, push to fall faster; airState keeps the fall's speed for the
@@ -1343,8 +1344,7 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     if (racer->boxEffect == 1 || racer->boxEffect == 3) {
         racer->sideSpeed *= 0.97;
         racer->forwardSpeed *= 0.97;
-        floating = TRUE;
-        if (stick > 50) {
+        floating = TRUE; if (stick > 50) {
             racer->forwardSpeed -= 0.2;
         }
         if (stick < -50) {

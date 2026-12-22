@@ -3,6 +3,8 @@
  */
 #include "menuscreens.h"
 
+void menuSpritesLoad(s16 *sprites);
+
 /* gMenuStage */
 #define STAGE_HIDDEN -1
 #define STAGE_SLIDE 0                   /* the table comes in */

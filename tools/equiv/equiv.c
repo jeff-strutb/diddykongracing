@@ -853,6 +853,7 @@ int main(int argc, char **argv) {
         if (!good && runs > 300 && !ngiven) break;         /* it never returns: more runs would not say more */
         fixes = 0;
         do {
+            memset(cover, 0, fn_words);     /* only what a run that counts has reached */
             mem_clear(); start(1); limit = 200000; go(fn_addr);
         } while (stopped == 4 && ++fixes < 400);
         st = stopped; total++;

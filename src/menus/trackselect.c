@@ -4,6 +4,8 @@
  */
 #include "menuselect.h"
 
+void menuSpritesLoad(s16 *sprites);
+
 #define GEOMETRY_CULL_FRONT 0x1000
 
 #define PANELS 9                        /* the windows round the cursor: three rows of three */
@@ -85,7 +87,7 @@ s32 trackBackgroundOn(void) {
     return gTrackDrawnBehind;
 }
 
-/* @draft 0x8008E7A0 us trackSelectInit
+/* @implements 0x8008E7A0 us trackSelectInit
    WHAT IT DOES: opens the track select
    HOW: loads the textures, builds the fixed parts of the background's mesh and fills the grid with
    the levels that are open: a world's first track always, the others once visited, the trophy race
@@ -98,7 +100,7 @@ void trackSelectInit(void) {
     s32 count;
     s32 i;                      /* first the size of a frame's triangles */
     s32 j;                      /* and of its vertices */
-    s32 x;
+    s32 x;                      /* also a column, then the bits of a world's two bosses */
     s8 *list;
     GameState *state;
 
@@ -200,14 +202,14 @@ void trackSelectInit(void) {
                     gTrackGrid[i][j] = list[i * WORLD_TRACKS + j];
                 }
             } else if (j == COLUMN_TROPHY) {
-                count = 0;
-                for (x = 0; x < 4; x++) {
+                for (x = 0, count = 0; x < 4; x++) {
                     if (list[i * WORLD_TRACKS + x] != -1 && (state->courseFlags[list[i * WORLD_TRACKS + x]] & (COURSE_WON | COURSE_SILVER_COINS)) == (COURSE_WON | COURSE_SILVER_COINS)) {
                         count++;
                     }
                 }
                 if (count == 4 && i != 4) {
-                    if ((0x82 << i) != (state->bosses & (0x82 << i))) {
+                    x = 0x82 << i;
+                    if (x != (state->bosses & x)) {
                         count = 0;
                     }
                 }
@@ -774,7 +776,7 @@ void trackSelectScroll(s32 updateRate) {
     screenTurnOn(0, 0);
 }
 
-/* @draft 0x80090918 us trackSelectInput
+/* @implements 0x80090918 us trackSelectInput
    WHAT IT DOES: moves the cursor over the grid and takes a track
    HOW: gMenuDelay runs up once a track is taken, but not before the scrolling is done; the view then
    grows to the whole screen in 20 frames
@@ -784,12 +786,13 @@ void trackSelectInput(s32 updateRate) {
     s32 x;
     s32 y;
     s32 step;
-    s32 height;
+    s32 top;
+    s32 bottom;
     s32 rows;
     s32 oldColumn;
     s32 oldRow;
-    f32 scale;
     s32 delay;
+    f32 scale;
 
     delay = gMenuDelay;
     if (gMenuDelay > 0) {
@@ -810,8 +813,9 @@ void trackSelectInput(s32 updateRate) {
             x = (s32) ((f32) x + (gTrackScrollToX - gTrackScrollX));
             y = (s32) ((f32) y - (gTrackScrollToY - gTrackScrollY));
         }
-        height = (step + 20) * gScreenHalfHeight / 40;
-        screenSetBox(0, x - step * 4 - 80, y - height, step * 4 + x + 80, height + y);
+        top = y - (step + 20) * gScreenHalfHeight / 40;
+        bottom = (step + 20) * gScreenHalfHeight / 40 + y;
+        screenSetBox(0, x - step * 4 - 80, top, step * 4 + x + 80, bottom);
         scale = 1.0f;
         scale += step / 20.0f;
         gMenuSprites[SPRITE_TRACK].trans.scale = gMenuSpritesStart[SPRITE_TRACK].trans.scale * scale;

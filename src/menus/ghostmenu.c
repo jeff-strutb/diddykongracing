@@ -1,6 +1,7 @@
 /* ghostmenu.c: the ghosts saved on a controller pak: up to six, three on the screen, each can be erased. */
 #include "menuscreens.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 /* gMenuStage */

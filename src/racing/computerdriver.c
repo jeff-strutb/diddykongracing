@@ -991,9 +991,9 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
     s8 leader;
     s8 kind;                    /* the best score, later which of an object's kinds is wanted */
     s8 victim;
-    s8 score;
+    s8 score;                   /* of one racer, later whether an object will do */
+    s8 unusedA;                 /* the frame has room for this */
     Object *other;
-    s32 found;
     Object *target;
     Object **objects;
     s32 behavior;
@@ -1021,167 +1021,165 @@ void racerAiEggs(Object *obj, Racer *racer, s32 updateRate) {
     } else {
         racer->aiTime = 0;
     }
-    if (racer->aiState == EGGS_CHOOSE) {
-        do {
-            victim = -1;
-            leader = 0;
-            kind = 0;
-            for (i = ARENA_RACERS - 1; i >= 0; i--) {
-                score = (gEggProgress[i] & 0xF) * 3;
-                if (gEggProgress[i] & 0x40) {
-                    score += 2;
-                } else if (gEggProgress[i] & 0x80) {
-                    score += 1;
-                }
-                if (kind < score) {
-                    kind = score;
-                    leader = i;
+    while (racer->aiState == EGGS_CHOOSE) {
+        victim = -1;
+        leader = 0;
+        kind = 0;
+        for (i = ARENA_RACERS - 1; i >= 0; i--) {
+            score = (gEggProgress[i] & 0xF) * 3;
+            if (gEggProgress[i] & 0x40) {
+                score += 2;
+            } else if (gEggProgress[i] & 0x80) {
+                score += 1;
+            }
+            if (kind < score) {
+                kind = score;
+                leader = i;
+            }
+        }
+        if (racer->aiLastNode & 0x40) {
+            victim = racer->aiLastNode & 0xF;
+            racer->aiState = EGGS_STEAL;
+            racer->aiLastNode = 0;
+        }
+        if (racer->aiLastNode & 0x80) {
+            if (racerAiChance(chances[6])) {
+                kind = 2;
+            } else {
+                kind = 1;
+                if (racerAiChance(chances[2]) && cameraGetLayout() == 0) {
+                    leader = 0;
                 }
             }
-            if (racer->aiLastNode & 0x40) {
-                victim = racer->aiLastNode & 0xF;
-                racer->aiState = EGGS_STEAL;
-                racer->aiLastNode = 0;
-            }
-            if (racer->aiLastNode & 0x80) {
-                if (racerAiChance(chances[6])) {
-                    kind = 2;
-                } else {
+            if (kind == 2) {
+                for (i = 0; i < ARENA_RACERS; i++) {
+                    if (racer->racerIndex != i && (gEggProgress[i] & 0x40)) {
+                        victim = i;
+                    }
+                }
+                if (victim == -1) {
                     kind = 1;
-                    if (racerAiChance(chances[2]) && cameraGetLayout() == 0) {
-                        leader = 0;
-                    }
+                } else {
+                    racer->aiState = EGGS_ROB;
                 }
-                if (kind == 2) {
-                    for (i = 0; i < ARENA_RACERS; i++) {
-                        if (racer->racerIndex != i && (gEggProgress[i] & 0x40)) {
-                            victim = i;
-                        }
-                    }
-                    if (victim == -1) {
-                        kind = 1;
-                    } else {
-                        racer->aiState = EGGS_ROB;
-                    }
-                }
-                if (kind == 1) {
-                    if (racer->balloonUses != 0) {
-                        racer->aiState = EGGS_ATTACK;
-                        if (leader != racer->racerIndex) {
-                            victim = leader;
-                        } else {
-                            victim = (racer->racerIndex + 1) & 3;
-                        }
-                    } else {
-                        racer->aiState = EGGS_BALLOON;
-                    }
-                }
-                racer->aiLastNode = 0;
             }
-            if (racer->heldObject != NULL) {
-                racer->aiState = EGGS_CARRY;
-            }
-            if (racer->aiLastNode != 0) {
-                racer->aiState = racer->aiLastNode;
+            if (kind == 1) {
+                if (racer->balloonUses != 0) {
+                    racer->aiState = EGGS_ATTACK;
+                    if (leader != racer->racerIndex) {
+                        victim = leader;
+                    } else {
+                        victim = (racer->racerIndex + 1) & 3;
+                    }
+                } else {
+                    racer->aiState = EGGS_BALLOON;
+                }
             }
             racer->aiLastNode = 0;
-            if (racer->aiState == EGGS_CHOOSE) {
-                switch (obj->interaction->weight) {
-                    case 1:
-                        racer->aiState = EGGS_TAKE;
-                        break;
-                    case 2:
-                        racer->aiState = EGGS_TAKE;
-                        break;
-                    case 3:
-                        racer->aiState = EGGS_TAKE;
-                        break;
-                }
-            }
-            if (racer->finished != 0) {
-                racer->aiState = EGGS_NEST;
-            }
-            behavior = 0;
-            kind = 0;
-            switch (racer->aiState) {
-                case EGGS_TAKE:
-                    behavior = OBJ_EGG;
+        }
+        if (racer->heldObject != NULL) {
+            racer->aiState = EGGS_CARRY;
+        }
+        if (racer->aiLastNode != 0) {
+            racer->aiState = racer->aiLastNode;
+        }
+        racer->aiLastNode = 0;
+        if (racer->aiState == EGGS_CHOOSE) {
+            switch (obj->interaction->weight) {
+                case 1:
+                    racer->aiState = EGGS_TAKE;
                     break;
-                case EGGS_CARRY:
-                    behavior = OBJ_EGG_PLACE;
+                case 2:
+                    racer->aiState = EGGS_TAKE;
                     break;
-                case EGGS_NEST:
-                case EGGS_ROB:
-                    behavior = OBJ_EGG_PLACE;
-                    kind = 2;
-                    break;
-                case EGGS_OWN_NEST:
-                    victim = racer->racerIndex;
-                    behavior = OBJ_EGG_PLACE;
-                    kind = 2;
-                    break;
-                case EGGS_BALLOON:
-                    behavior = OBJ_WEAPON_BALLOON;
-                    break;
-                case EGGS_ATTACK:
-                    behavior = OBJ_RACER;
-                    break;
-                case EGGS_STEAL:
-                    behavior = OBJ_EGG;
-                    kind = 1;
+                case 3:
+                    racer->aiState = EGGS_TAKE;
                     break;
             }
-            if (behavior != 0 && behavior != OBJ_RACER) {
-                nearest = 1000000.0f;
-                objects = objectList(&first, &count);
-                target = NULL;
-                for (first = 0; first < count; first++) {
-                    other = objects[first];
-                    found = FALSE;
-                    if (!(other->trans.flags & 0x8000) && behavior == other->behaviorId) {
-                        switch (behavior) {
-                            default:
-                                found = TRUE;
-                                break;
-                            case OBJ_EGG_PLACE:
-                                place = (EggPlaceEntry *) other->entry;
-                                if (kind == place->kind && (victim == -1 || victim == place->owner)) {
-                                    found = TRUE;
+        }
+        if (racer->finished != 0) {
+            racer->aiState = EGGS_NEST;
+        }
+        behavior = 0;
+        kind = 0;
+        switch (racer->aiState) {
+            case EGGS_TAKE:
+                behavior = OBJ_EGG;
+                break;
+            case EGGS_CARRY:
+                behavior = OBJ_EGG_PLACE;
+                break;
+            case EGGS_NEST:
+            case EGGS_ROB:
+                behavior = OBJ_EGG_PLACE;
+                kind = 2;
+                break;
+            case EGGS_OWN_NEST:
+                victim = racer->racerIndex;
+                behavior = OBJ_EGG_PLACE;
+                kind = 2;
+                break;
+            case EGGS_BALLOON:
+                behavior = OBJ_WEAPON_BALLOON;
+                break;
+            case EGGS_ATTACK:
+                behavior = OBJ_RACER;
+                break;
+            case EGGS_STEAL:
+                behavior = OBJ_EGG;
+                kind = 1;
+                break;
+        }
+        if (behavior != 0 && behavior != OBJ_RACER) {
+            nearest = 1000000.0f;
+            objects = objectList(&first, &count);
+            target = NULL;
+            for (first = 0; first < count; first++) {
+                other = objects[first];
+                score = FALSE;
+                if (!(other->trans.flags & 0x8000) && behavior == other->behaviorId) {
+                    switch (behavior) {
+                        default:
+                            score = TRUE;
+                            break;
+                        case OBJ_EGG_PLACE:
+                            place = (EggPlaceEntry *) other->entry;
+                            if (kind == place->kind && (victim == -1 || victim == place->owner)) {
+                                score = TRUE;
+                            }
+                            break;
+                        case OBJ_EGG:
+                            egg = (EggData *) other->data.any;
+                            if (kind == 0) {
+                                if (egg->state == 0) {
+                                    score = TRUE;
                                 }
-                                break;
-                            case OBJ_EGG:
-                                egg = (EggData *) other->data.any;
-                                if (kind == 0) {
-                                    if (egg->state == 0) {
-                                        found = TRUE;
-                                    }
-                                } else if (egg->state == 3 && victim == egg->nest) {
-                                    found = TRUE;
-                                }
-                                break;
-                        }
-                    }
-                    if (found) {
-                        dx = other->trans.x - obj->trans.x;
-                        dy = other->trans.y - obj->trans.y;
-                        dz = other->trans.z - obj->trans.z;
-                        distance = sqrtf(dx * dx + dy * dy + dz * dz);
-                        if (distance < nearest) {
-                            nearest = distance;
-                            target = other;
-                        }
+                            } else if (egg->state == 3 && victim == egg->nest) {
+                                score = TRUE;
+                            }
+                            break;
                     }
                 }
+                if (score) {
+                    dx = other->trans.x - obj->trans.x;
+                    dy = other->trans.y - obj->trans.y;
+                    dz = other->trans.z - obj->trans.z;
+                    distance = sqrtf(dx * dx + dy * dy + dz * dz);
+                    if (distance < nearest) {
+                        nearest = distance;
+                        target = other;
+                    }
+                }
             }
-            if (behavior == OBJ_RACER && victim != -1) {
-                target = racerGet(victim);
-            }
-            racer->carrier = target;
-            if (target == NULL) {
-                racer->aiLastNode = 0x80;
-                racer->aiState = EGGS_CHOOSE;
-            }
-        } while (racer->aiState == EGGS_CHOOSE);
+        }
+        if (behavior == OBJ_RACER && victim != -1) {
+            target = racerGet(victim);
+        }
+        racer->carrier = target;
+        if (target == NULL) {
+            racer->aiLastNode = 0x80;
+            racer->aiState = EGGS_CHOOSE;
+        }
     }
     other = racer->carrier;
     distance = 0.0f;

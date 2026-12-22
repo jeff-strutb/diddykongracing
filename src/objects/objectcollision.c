@@ -246,7 +246,8 @@ void objectCollidePair(Object *obj, Object *other) {
         radius = otherHit->hitboxRadius + hit->hitboxRadius;
         moveX = obj->trans.x - hit->x;
         moveY = obj->trans.y - hit->y;
-        moveZ = obj->trans.z - hit->z;
+        pz = obj->trans.z - hit->z;
+        moveZ = pz;
         if (otherHit->type == HIT_CYLINDER) {
             moveY = 0.0f;
         }
@@ -792,9 +793,10 @@ s32 objectHitModels(Object *obj, s32 count, s32 *hits, f32 *oldPos, f32 *newPos,
         }
         k = 0;
         *hits = 0;
-        mask = modelPushCorners(model, count, hits, oldX, oldY, oldZ, newX, newY, newZ, radii, surfaces,
-                                1.0 / other->trans.scale);
-        if (mask != 0) {
+        j = modelPushCorners(model, count, hits, oldX, oldY, oldZ, newX, newY, newZ, radii, surfaces,
+                             1.0 / other->trans.scale);
+        mask = j;
+        if (j != 0) {
             COLLISION(other)->obj = obj;
         }
         if (gRacersJustSpawned == 0) {
@@ -921,7 +923,9 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
     f32 d;
     f32 oldDist;
     f32 newDist;
-    f32 unused[3];
+    f32 unused;
+    f32 t;
+    s32 number;                 /* of a plane; four numbers to each */
     f32 radius;
     f32 x;
     f32 y;
@@ -932,8 +936,6 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
     f32 startX;
     f32 startY;
     f32 startZ;
-    f32 t;
-    s32 number;                 /* of a plane; four numbers to each */
 
     result = 0;
     planes = (f32 *) model->planes;
@@ -957,7 +959,8 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
                 c = planes[number + 2];
                 d = planes[number + 3];
                 oldDist = a * startX + b * startY + c * startZ + d - radius;
-                newDist = a * x + b * y + c * z + d - radius;
+                newDist = a * x + b * y + c * z + d;
+                newDist -= radius;
                 if (oldDist >= -0.1 && newDist < -0.1) {
                     px = x - startX;
                     py = y - startY;

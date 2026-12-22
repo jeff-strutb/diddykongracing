@@ -3,6 +3,8 @@
  */
 #include "menuselect.h"
 
+void menuSpritesLoad(s16 *sprites);
+
 #define NO_CHARACTER -1
 #define CHARACTER_9 9                   /* always one of the computer's racers */
 

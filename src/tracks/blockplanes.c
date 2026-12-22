@@ -55,24 +55,26 @@ s32 blockBuildPlanes(LevelBlock *block) {
     f32 edgeB;
     f32 edgeC;
     f32 length;
-    s32 unused[2];
+    s32 unused;
+    Plane *plane;
     Vertex *vertex;
 
     planeCount = 0;
     for (i = 0; i < block->batchCount; i++) {
+        start = block->batches[i].triangleStart;
         end = block->batches[i + 1].triangleStart;
         vertexStart = block->batches[i].vertexStart;
-        for (start = block->batches[i].triangleStart; start < end; start++) {
-            if (!(block->triangles[start].vi.s.flags & TRIANGLE_NOT_SOLID)) {
-                vertex = &block->vertices[block->triangles[start].vi.s.vi0 + vertexStart];
+        for (j = start; j < end; j++) {
+            if (!(block->triangles[j].vi.s.flags & TRIANGLE_NOT_SOLID)) {
+                vertex = &block->vertices[block->triangles[j].vi.s.vi0 + vertexStart];
                 x0 = vertex->x;
                 y0 = vertex->y;
                 z0 = vertex->z;
-                vertex = &block->vertices[block->triangles[start].vi.s.vi1 + vertexStart];
+                vertex = &block->vertices[block->triangles[j].vi.s.vi1 + vertexStart];
                 x1 = vertex->x;
                 y1 = vertex->y;
                 z1 = vertex->z;
-                vertex = &block->vertices[block->triangles[start].vi.s.vi2 + vertexStart];
+                vertex = &block->vertices[block->triangles[j].vi.s.vi2 + vertexStart];
                 x2 = vertex->x;
                 y2 = vertex->y;
                 z2 = vertex->z;
@@ -118,10 +120,11 @@ s32 blockBuildPlanes(LevelBlock *block) {
                     index1 = block->triangles[j].vi.v[k + 1] + vertexStart;
                     index2 = block->triangles[j].vi.v[next + 1] + vertexStart;
                     next = block->facets[j].edges[k];
+                    plane = &block->planes[next];
                     if (next < faceCount) {
-                        edgeA = block->planes[next].a + a;
-                        edgeB = block->planes[next].b + b;
-                        edgeC = block->planes[next].c + c;
+                        edgeA = plane->a + a;
+                        edgeB = plane->b + b;
+                        edgeC = plane->c + c;
                         vertex = &block->vertices[index1];
                         x0 = vertex->x;
                         y0 = vertex->y;

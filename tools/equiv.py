@@ -46,6 +46,17 @@ TAKES_MESSAGE = {'osRecvMesg'}
 PRINTS = {0x800B4A14: 1, 0x800B5EDC: 0, 0x800B63F4: 0, 0x800C9D54: 1}      # which argument is the format
 HAND = {0x8006F510, 0x8006F53C}                         # interrupts off and on: only the call matters
 
+# What the two codes lean on and the interpreter does not have by itself. Each is a few instructions put
+# behind our code and reached from both sides alike, so that neither side is told what the other does.
+GIVES_BYTE = ('osContInit', 'osPfsIsPlug')              # write a byte, a bit for each controller, where a1 says
+WRITES_PAK = 'osPfsReadWriteFile'                       # with 1 in a2: sends the bytes to the pak
+WATCH = {'__osSetWatchLo': 18, '__osSetWatchHi': 19}    # the library's names for a move to a watch register
+C0_STATUS, C0_NONE, C0_PAK = 12, 31, 7                  # 31 and 7: numbers the processor leaves unused
+MAGIC_RA = 0x8FFFFFF0                                   # equiv.c: a run ends here
+ENDLESS = [0x1000FFFF, 0]                               # a branch to itself with nothing in its delay slot
+NOP, JR_RA = 0, 0x03E00008
+T0, T1, T2, T3, A1, A2, K0, K1, SP, RA = 8, 9, 10, 11, 5, 6, 26, 27, 29, 31
+
 
 def build():
     os.makedirs(OUT, exist_ok=True)
@@ -53,6 +64,91 @@ def build():
         tmp = BIN + str(os.getpid())
         subprocess.run(['clang', '-O2', '-ffp-contract=off', '-w', '-o', tmp, SRC, '-lm'], check=True)
         os.replace(tmp, BIN)
+
+
+# ---- the pieces of code both sides can reach ----
+def imm(op, rs, rt, v):
+    return op << 26 | rs << 21 | rt << 16 | v & 0xffff
+
+
+def jump(a, link=False):
+    return (3 if link else 2) << 26 | a >> 2 & 0x3FFFFFF
+
+
+def move(d, s):
+    return s << 21 | d << 11 | 0x25
+
+
+def to_c0(r, rd):
+    return 0x40800000 | r << 16 | rd << 11
+
+
+def load_made(r, a, op):
+    return [0x3C000000 | r << 16 | a + 0x8000 >> 16 & 0xffff, imm(op, r, r, a)]
+
+
+def pieces(n):
+    """The words that follow n words of our code, and where each piece starts. A library function that is
+    asked for by such a piece is called from it under a second address, NAME', where it is only noted as
+    any other: its arguments are compared and its result is made up."""
+    ws, at = [], {}
+    here = lambda: CODE + 4 * (n + len(ws))
+    second = lambda k: CODE + 4 * (n + 256 + k)                 # behind all pieces: nothing is run there
+    for name, rd in WATCH.items():
+        at[name] = here()
+        ws += [to_c0(4, rd), NOP, JR_RA, NOP]                   # as __osSetSR and __osSetCompare do in this ROM
+    # A thread that branches to itself for ever changes nothing more: what it has done by then is all it
+    # does, and the run ends. The mark on a register that does not exist tells it from a return.
+    at['endless'] = here()
+    ws += [to_c0(0, C0_NONE), jump(MAGIC_RA), NOP]
+    for k, name in enumerate(GIVES_BYTE):
+        at[name], at[name + "'"] = here(), second(k)
+        ws += [move(K0, RA), jump(second(k), True), move(K1, A1)]
+        ws += load_made(T0, states.PLUGGED, 0x24) + [imm(0x28, K1, T0, 0), move(RA, K0), JR_RA, NOP]
+    k = len(GIVES_BYTE)
+    at[WRITES_PAK], at[WRITES_PAK + "'"] = here(), second(k)
+    ws += [move(K0, RA), imm(9, 0, T0, 1), imm(5, A2, T0, 9), imm(0x23, SP, T1, 20)]        # the data and the
+    ws += [imm(0x23, SP, T2, 16), imm(6, T2, 0, 6), NOP]                                    # size, whole blocks
+    ws += [imm(0x23, T1, T3, 0), to_c0(T3, C0_PAK), imm(9, T2, T2, -4), imm(7, T2, 0, -4), imm(9, T1, T1, 4)]
+    ws += [jump(second(k), True), NOP, move(RA, K0), JR_RA, NOP]
+    return ws, at
+
+
+def is_status(w):
+    """a move from or to the status register"""
+    return w >> 26 == 0x10 and w >> 21 & 31 in (0, 4) and w >> 11 & 31 == C0_STATUS
+
+
+def calls(ws):
+    return {0x80000000 | (w & 0x3FFFFFF) << 2 for w in ws if w >> 26 == 3}
+
+
+_library = None
+
+
+def library():
+    """(library functions that only read or set the status register, the game's functions that write the pak)"""
+    global _library
+    if _library is None:
+        lib, pak = [r['addr'] for r in rom.rows() if r['kind'] == 'library'], rom.resolve(WRITES_PAK)
+        _library = ({a for a in lib if any(map(is_status, rom.body(a))) and not calls(rom.body(a))},
+                    {r['addr'] for r in rom.rows() if r['kind'] == 'game' and pak in calls(rom.body(r['addr']))})
+    return _library
+
+
+def hands_frame(ws):
+    """The functions called with the address of a place in the caller's frame among the arguments on the stack."""
+    out, at = set(), set()
+    for i, w in enumerate(ws):
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        if op == 0x2b and rs == 29 and 16 <= w & 0xffff < 48 and rt in at:
+            t = next((j for j in range(max(i - 1, 0), len(ws)) if ws[j] >> 26 == 3), None)
+            out |= calls(ws[t:t + 1]) if t is not None else set()
+        elif op == 9 and rs == 29 and rt != 29:
+            at.add(rt)
+        else:
+            at -= du(w)[1]
+    return out
 
 
 # ---- what each function takes and gives, read from the ROM ----
@@ -365,6 +461,7 @@ def linked(obj, addr, name, local):
     """Our function's words with every address filled in, and the object's data."""
     start, ws = obj.body(name)
     base, blob, at = {}, b'', DATA
+    own = pieces(len(ws))[1]
     for i, s in enumerate(obj.secs):
         if s['name'] in ('.rodata', '.rdata', '.data', '.sdata', '.lit4', '.lit8') and s['size']:
             base[i] = DATA + len(blob)
@@ -388,7 +485,7 @@ def linked(obj, addr, name, local):
                 t = base[sy['shndx']] + (sy['value'] if sy['type'] != 3 else 0) + add
             else:
                 n = sy['name']
-                t = (local.get(n) if sy['shndx'] == obj.ti else None) or rom.resolve(n)
+                t = own[n] if n in WATCH and rom.resolve(n) is None else (local.get(n) if sy['shndx'] == obj.ti else None) or rom.resolve(n)
                 if t is None and sec == '.text':        # a jump to a place in the same file
                     t = next((local[f] - s0 for f, (s0, e0) in obj.funcs.items() if s0 <= add < e0 and f in local), None)
                 if t is None:
@@ -430,13 +527,50 @@ def constants(ws):
 MOST = {0x8011AEF0: 8}      # gRacerCount: constants up to 8, the players, or twice the number of races chosen
 
 
-def run(addr, ours, blob, mask, runs=3000, long=1):
-    tb, n, _, _, vars_ = table()
-    img = rom.rom().bytes(rom.BASE, rom.BSS_S - rom.BASE)
-    ws = rom.body(addr)
+def run(addr, ours, blob, mask, runs=3000, long=1, ws=None):
+    """ws: the ROM's words, when addr is a place inside a function"""
+    tb, n, _, sigs, vars_ = table()
+    img = bytearray(rom.rom().bytes(rom.BASE, rom.BSS_S - rom.BASE))
+    ws = ws or rom.body(addr)
     cs = constants(ws)
-    job = struct.pack('>II', rom.BASE, len(img)) + img + struct.pack('>II', DATA_LO, DATA_HI) + vars_ + struct.pack('>I', n) + tb
-    job += struct.pack('>IIIII', addr, len(ws), mask, runs * long, long - 1) + struct.pack('>II', len(ours), CODE) + struct.pack(f'>{len(ours)}I', *ours)
+    more, at = pieces(len(ours))
+    ends = lambda c: [c[i:i + 2] == ENDLESS for i in range(len(c))]
+    done = lambda c: [jump(at['endless']) if e else w for w, e in zip(c, ends(c))]
+    flag, extra, first, entry, fn = {}, [], 0, CODE, addr
+    for name in GIVES_BYTE + (WRITES_PAK,):
+        a, (live, ns, wd) = rom.resolve(name), sigs[rom.resolve(name)]
+        if a != addr:
+            flag[a] = 2
+            extra.append(struct.pack('>IIII8B', at[name + "'"], 1, live, ns, *wd))
+            struct.pack_into('>II', img, a - rom.BASE, jump(at[name]), NOP)
+    extra += [struct.pack('>IIII8B', at[name], 2, 1, 0, *[0] * 8) for name in WATCH]
+    # What a caller built in its frame must be read: where it goes to the pak by an argument on the stack,
+    # the function that writes it is run on both sides and not only noted.
+    flag.update({a: 2 for a in hands_frame(ws) & library()[1]})
+    code, ours = done(ws), done(ours) + more
+    if any(map(is_status, ws)):
+        # The status register is state: both sides start with the same made-up value in it. The ROM's words
+        # run from a copy with the move to the register before it; so do ours. Library functions that do
+        # nothing but read or set it are run, so that what they do to it is seen.
+        flag.update({a: 2 for a in library()[0]})
+        ours += [NOP] * (256 - len(more) + 8)
+        move_in = load_made(T0, states.STATUS, 0x23) + [to_c0(T0, C0_STATUS), NOP]
+        entry, first = CODE + 4 * len(ours), len(move_in)
+        ours += move_in + [jump(CODE), NOP]
+        fn = CODE + 4 * len(ours)
+        ours += move_in + code
+        ws = move_in + code
+    else:
+        struct.pack_into(f'>{len(code)}I', img, addr - rom.BASE, *code)
+    if flag:
+        tb = bytearray(tb)
+        for i in range(0, len(tb), 24):
+            a, = struct.unpack_from('>I', tb, i)
+            if a in flag:
+                struct.pack_into('>I', tb, i + 4, flag[a])
+    tb = bytes(tb) + b''.join(sorted(extra))
+    job = struct.pack('>II', rom.BASE, len(img)) + bytes(img) + struct.pack('>II', DATA_LO, DATA_HI) + vars_ + struct.pack('>I', n + len(extra)) + tb
+    job += struct.pack('>IIIII', fn, len(ws), mask, runs * long, long - 1) + struct.pack('>II', len(ours), entry) + struct.pack(f'>{len(ours)}I', *ours)
     job += struct.pack('>I', len(blob)) + blob + struct.pack('>I', len(cs)) + struct.pack(f'>{len(cs)}I', *cs)
     given = states.GIVEN[addr]() if addr in states.GIVEN else []
     job += struct.pack('>I', len(given)) + b''.join(struct.pack('>I', len(s)) + b''.join(struct.pack('>III', *o) for o in s) for s in given)
@@ -451,6 +585,9 @@ def run(addr, ours, blob, mask, runs=3000, long=1):
     if p.returncode or not p.stdout:
         return dict(verdict='NORUN', why=f'the checker failed ({p.returncode}) {p.stderr[:200]}', runs=0, good=0, cover=0, map='')
     a, why, cov = p.stdout.split('\n')[:3]
+    ws, cov = ws[first:], cov[first:]
+    for name in GIVES_BYTE + (WRITES_PAK,):
+        why = why.replace(f'{at[name + chr(39)]:08X}', name)
     v, runs, good, incon, trap, _, _ = a.split()
     # a break after a division, and the padding, never run
     want = [i for i, w in enumerate(ws) if not (w >> 26 == 0 and w & 63 == 0xd)]
@@ -466,6 +603,30 @@ def mask_of(addr, text, name):
     m = rets.get(addr)
     c = ctype(text, name)
     return c if m is None else m
+
+
+def inside(text, name, addr):
+    """A second function in what the ROM's map holds for one: code behind an unconditional jump that nothing
+    before it leads to. The C has a function of its own for it, under a comment 'At 0x..., inside NAME'.
+    (its index in the ROM's words, its name in C)"""
+    m = re.search(r'/\* At (0x[0-9A-F]{8}), inside ' + re.escape(name) + r'\b[^/]*\*/\s*\n[^\n;{(]*?(\w+)\s*\(', text)
+    ws = rom.body(addr)
+    k = (int(m.group(1), 16) - addr) // 4 if m else 0
+    if not 2 <= k < len(ws) or flow(ws, k - 2)[1] not in ('end', 'jump'):
+        return None
+    seen, todo = set(), [0]
+    while todo:
+        i = todo.pop()
+        if i in seen or i >= len(ws):
+            continue
+        seen.add(i)
+        if ws[i] >> 26 == 0 and ws[i] & 63 == 8 and ws[i] >> 21 & 31 != 31:
+            return None                                 # a switch: where it leads is not seen here
+        nxt, kind = flow(ws, i)
+        todo += nxt if kind else [i + 1]
+        if kind and i + 1 < len(ws):
+            seen.add(i + 1)
+    return None if k in seen else (k, m.group(2))
 
 
 def check_one(job):
@@ -488,8 +649,26 @@ def check_one(job):
         r = run(addr, ours, blob, mask_of(addr, text, name))
         if r['verdict'] == 'THIN' and spoil is None and addr not in states.GIVEN:
             r = run(addr, ours, blob, mask_of(addr, text, name), long=LONG)
+        two = inside(text, name, addr) if spoil is None and r['verdict'] == 'THIN' else None
+        if two and two[1] in obj.funcs:
+            r = both(r, addr, *two, obj, local, text)
     r.update(file=path, addr=addr, name=name, note=note)
     return r
+
+
+def both(r, addr, k, name, obj, local, text):
+    """r, with the second function run too: a difference in either counts, and the code reached of both"""
+    ws = rom.body(addr)
+    ours, blob, bad = linked(obj, addr + 4 * k, name, local)
+    if bad:
+        return r
+    q = run(addr + 4 * k, ours, blob, mask_of(addr + 4 * k, text, name), ws=ws[k:])
+    if q['verdict'] not in ('EQUAL', 'THIN'):
+        return dict(q, why=f'{name}, inside it: ' + q['why'], cover=r['cover'], map=r['map'])
+    m = r['map'][:k] + q['map']
+    want = [i for i, w in enumerate(ws) if not (w >> 26 == 0 and w & 63 == 0xd)]
+    pc = 100 * sum(m[i] == '1' for i in want) // max(1, len(want))
+    return dict(r, verdict='EQUAL' if pc >= COVER else 'THIN', runs=r['runs'] + q['runs'], good=r['good'] + q['good'], cover=pc, map=m)
 
 
 _objs = {}

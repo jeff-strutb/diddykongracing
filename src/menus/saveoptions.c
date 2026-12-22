@@ -4,6 +4,7 @@
  */
 #include "menucalls.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 #define SAVE_FILES 3                    /* adventures in the cartridge */

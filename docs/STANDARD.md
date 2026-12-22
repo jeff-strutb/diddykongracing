@@ -38,9 +38,16 @@ ran; such a function is not counted.
   difference.
 - Functions whose input must hold together, such as a compression code or a net of paths, run from the
   states in `tools/equiv/states.py` only.
+- Only what the runs that count have reached is counted as reached. Until 2026-12-22 the code of dropped
+  runs was counted too; nothing certified before was lost by the correction.
+- The status register is state like memory, and library functions that only read or set it are run. A move
+  to a watch register is compared by its value; the ROM has no copy of the library's two functions for it,
+  so that rests on what the library says they do. A thread's endless empty loop ends the run and is told
+  from a return.
 - `--control` tests the tool: byte-exact functions must come out EQUAL, and copies with one
   instruction changed must be found.
-  On 2026-12-22, of 1,410 byte-exact functions 1,359 came out EQUAL, 45 THIN, 6 could not be run and none
+  Measured on 2026-12-22, before the changes named above:
+  of 1,410 byte-exact functions 1,359 came out EQUAL, 45 THIN, 6 could not be run and none
   was called different. Of 2,788 changed copies 2,646 were found (95%). Of the first 60 it missed, 49 were
   called EQUAL: a constant, a mask or an offset changed where no run showed the difference.
 

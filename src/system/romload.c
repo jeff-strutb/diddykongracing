@@ -71,7 +71,7 @@ void *romLoadFile(u32 file) {
     return data;
 }
 
-/* @draft 0x80076CF0 us romLoadPacked
+/* @implements 0x80076CF0 us romLoadPacked
    WHAT IT DOES: loads a packed file and unpacks it
    HOW: the packed bytes are read to the end of the memory and unpacked towards them; the room
    asked for is added twice
@@ -99,8 +99,8 @@ u8 *romLoadPacked(u32 file, s32 extra) {
     if (data == NULL) {
         return NULL;
     }
-    romCopy(start + (u32) gRomFilesStart, (u32) ((u8 *) data + fullSize - size), size);
-    inflate((u8 *) data + fullSize - size, (u8 *) data);
+    romCopy(start + (u32) gRomFilesStart, (u32) data + fullSize - size, size);
+    inflate((u8 *) ((u32) data + fullSize - size), (u8 *) data);
     return (u8 *) data;
 }
 

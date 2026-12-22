@@ -389,8 +389,8 @@ void voidAddBlock(LevelBlock *block, f32 sine, f32 cosine, f32 distance) {
                                 crossings++;
                             }
                         }
-                        across[0] = acrossX * crossX[0] + acrossZ * crossZ[0] + acrossD;
-                        across[1] = acrossX * crossX[1] + acrossZ * crossZ[1] + acrossD;
+                        across[0] = crossX[0] * acrossX + acrossZ * crossZ[0] + acrossD;
+                        across[1] = crossX[1] * acrossX + acrossZ * crossZ[1] + acrossD;
                         crossings = 0;
                         side[0] = 0;
                         side[1] = 0;

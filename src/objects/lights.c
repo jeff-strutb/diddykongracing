@@ -56,7 +56,7 @@ void lightsFree(void) {
     gLightMax = 0;
 }
 
-/* @draft 0x80031BB8 us lightsInit
+/* @implements 0x80031BB8 us lightsInit
    WHAT IT DOES: makes room for a number of lights
    HOW: one piece of memory: the pointers, the lights, the two lists for the object in hand
    WAITS: no
@@ -70,7 +70,7 @@ void lightsInit(s32 count) {
     memory = memAllocSafe(gLightMax * (sizeof(Light *) + sizeof(Light) + sizeof(LightOnObject) + sizeof(Vec3f)),
                           COLOUR_LIGHTS);
     gLights = (Light **) memory;
-    gLightMemory = (Light *) (memory + gLightMax * sizeof(Light *));
+    gLightMemory = (Light *) ((s32) memory + gLightMax * sizeof(Light *));
     gLightsOnObject = (LightOnObject *) ((u8 *) gLightMemory + gLightMax * sizeof(Light));
     gLightDirections = (Vec3f *) ((u8 *) gLightsOnObject + gLightMax * sizeof(LightOnObject));
     for (i = 0; i < gLightMax; i++) {

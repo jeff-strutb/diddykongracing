@@ -4,6 +4,8 @@
  */
 #include "menuselect.h"
 
+void menuSpritesLoad(s16 *sprites);
+
 #define SET_UP_ADVENTURE -1             /* with every track open: the first or second adventure */
 #define SET_UP_VEHICLES 0
 #define SET_UP_KIND 1                   /* one player: race or time trial */

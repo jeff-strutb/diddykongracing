@@ -714,7 +714,6 @@ s32 trackObjectInView(Object *obj) {
     s32 distance;                       /* later the number of the view's plane */
     s32 alpha;
     f32 fadeStart;
-    f32 past;
     f32 side;
     Racer *racer;
     u8 *data;
@@ -734,8 +733,8 @@ s32 trackObjectInView(Object *obj) {
             if (fadeStart < toCamera) {
                 distance = distance - fadeStart;
                 if (distance > 0) {
-                    past = toCamera - fadeStart;
-                    alpha = (f32) (1.0 - past / distance) * 255.0;
+                    toCamera -= fadeStart;
+                    alpha = (f32) (1.0 - toCamera / distance) * 255.0;
                 }
                 if (alpha == 0) {
                     alpha = 1;

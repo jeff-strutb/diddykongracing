@@ -260,13 +260,14 @@ void skyDrawPlane(void) {
     gTrackTri = triangle;
 }
 
-/* @draft 0x800289B8 us skyDrawColours
+/* @implements 0x800289B8 us skyDrawColours
    WHAT IT DOES: draws the sky as one rectangle that runs from one colour into another
    HOW: 300 high, 360 on a PAL console, half of it with two viewports
    WAITS: no
    entry: nothing; exit: commands added */
 void skyDrawColours(void) {
-    s32 unused;
+    s16 z;
+    s16 alpha;
     s16 bottom;
     s16 top;
     u8 bottomR;
@@ -286,6 +287,8 @@ void skyDrawColours(void) {
     topR = gTrackHeader->skyTopR;
     topG = gTrackHeader->skyTopG;
     topB = gTrackHeader->skyTopB;
+    z = 20;
+    alpha = 255;
     drawReset(&gTrackDL);
     textureSet(&gTrackDL, NULL, 8);
     gSPVertices(gTrackDL++, OS_K0_TO_PHYSICAL(vertex), 4);
@@ -303,32 +306,32 @@ void skyDrawColours(void) {
     }
     vertex[0].x = -200;
     vertex[0].y = bottom;
-    vertex[0].z = 20;
+    vertex[0].z = z;
     vertex[0].r = bottomR;
     vertex[0].g = bottomG;
     vertex[0].b = bottomB;
-    vertex[0].a = 255;
+    vertex[0].a = alpha;
     vertex[1].x = 200;
     vertex[1].y = bottom;
-    vertex[1].z = 20;
+    vertex[1].z = z;
     vertex[1].r = bottomR;
     vertex[1].g = bottomG;
     vertex[1].b = bottomB;
-    vertex[1].a = 255;
+    vertex[1].a = alpha;
     vertex[2].x = -200;
     vertex[2].y = top;
-    vertex[2].z = 20;
+    vertex[2].z = z;
     vertex[2].r = topR;
     vertex[2].g = topG;
     vertex[2].b = topB;
-    vertex[2].a = 255;
+    vertex[2].a = alpha;
     vertex[3].x = 200;
     vertex[3].y = top;
-    vertex[3].z = 20;
+    vertex[3].z = z;
     vertex[3].r = topR;
     vertex[3].g = topG;
     vertex[3].b = topB;
-    vertex[3].a = 255;
+    vertex[3].a = alpha;
     vertex += 4;
     triangle[0].vi.s.flags = 0x40;
     triangle[0].vi.s.vi0 = 2;

@@ -3,6 +3,7 @@
  */
 #include "menuscreens.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 /* gMenuStage: the numbers are the cases of postRaceLoop */

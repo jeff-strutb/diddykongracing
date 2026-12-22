@@ -301,105 +301,106 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         } else {
             entry->playerIndex = NO_PLAYER;
         }
-        if (raceType != RACE_TIME_TRIAL || entry->playerIndex != NO_PLAYER) {
+        if (raceType == RACE_TIME_TRIAL && entry->playerIndex == NO_PLAYER) {
+            continue;
+        }
+        flags = SPAWN_LISTED;
+        if (gBossRace == 1) {
+            if (i == 0) {
+                vehicle = gBossRaceVehicles[gBossIndex][0];
+            } else {
+                vehicle = gBossRaceVehicles[gBossIndex][1];
+            }
+        } else if (gBossRace == 2) {
+            vehicle = level->usualVehicle;
+        } else if (entry->playerIndex == NO_PLAYER || levelIsTimeTrial()) {
+            vehicle = menuVehicleOf(0);
+        } else if (players >= 2) {
+            vehicle = menuVehicleOf(entry->playerIndex);
+        }
+        if (gBossRace == 2) {
+            objectId = gRacerObjectIds[gSceneCharacters[i] + vehicle * CHARACTERS];
+        } else if (vehicle < CAR_VEHICLES) {
+            objectId = gRacerObjectIds[SIGNED(state->racers[who].character) + vehicle * CHARACTERS];
+        } else {
+            objectId = gBossObjectIds[vehicle - CAR_VEHICLES];
+        }
+        entry->common.objectId = objectId;
+        entry->common.size = ENTRY_SIZE(objectId);
+        entry->common.x = startX[i];
+        entry->common.y = startY[i];
+        entry->common.z = startZ[i];
+        entry->angle = startAngle[i];
+        if (entry->playerIndex == NO_PLAYER) {
+            modelsLimitMotions(1);
+        }
+        if (entry->playerIndex == NO_PLAYER) {
+            flags |= SPAWN_NO_MODEL_0;
+            if (players >= 2) {
+                flags |= SPAWN_NO_MODEL_1;
+            }
+        }
+        if (entry->playerIndex != NO_PLAYER && players == 1) {
+            flags |= SPAWN_ONE_MODEL;
+        }
+        if (vehicle >= CAR_VEHICLES) {
             flags = SPAWN_LISTED;
-            if (gBossRace == 1) {
-                if (i == 0) {
-                    vehicle = gBossRaceVehicles[gBossIndex][0];
-                } else {
-                    vehicle = gBossRaceVehicles[gBossIndex][1];
-                }
-            } else if (gBossRace == 2) {
-                vehicle = level->usualVehicle;
-            } else if (entry->playerIndex == NO_PLAYER || levelIsTimeTrial()) {
-                vehicle = menuVehicleOf(0);
-            } else if (players >= 2) {
-                vehicle = menuVehicleOf(entry->playerIndex);
-            }
-            if (gBossRace == 2) {
-                objectId = gRacerObjectIds[gSceneCharacters[i] + vehicle * CHARACTERS];
-            } else if (vehicle < CAR_VEHICLES) {
-                objectId = gRacerObjectIds[SIGNED(state->racers[who].character) + vehicle * CHARACTERS];
-            } else {
-                objectId = gBossObjectIds[vehicle - CAR_VEHICLES];
-            }
-            entry->common.objectId = objectId;
-            entry->common.size = ENTRY_SIZE(objectId);
-            entry->common.x = startX[i];
-            entry->common.y = startY[i];
-            entry->common.z = startZ[i];
-            entry->angle = startAngle[i];
-            if (entry->playerIndex == NO_PLAYER) {
-                modelsLimitMotions(1);
-            }
-            if (entry->playerIndex == NO_PLAYER) {
-                flags |= SPAWN_NO_MODEL_0;
-                if (players >= 2) {
-                    flags |= SPAWN_NO_MODEL_1;
-                }
-            }
-            if (entry->playerIndex != NO_PLAYER && players == 1) {
-                flags |= SPAWN_ONE_MODEL;
-            }
-            if (vehicle >= CAR_VEHICLES) {
-                flags = SPAWN_LISTED;
-                modelsLimitMotions(0);
-            }
-            obj = objectSpawn(&entry->common, flags);
-            obj->trans.yaw = startAngle[i];
-            gRacers[i] = obj;
-            gRacersByPlace[i] = obj;
-            gRacersByIndex[who] = obj;
-            racer = obj->data.racer;
-            obj->entry = NULL;
-            racer->vehicle = vehicle;
-            racer->vehicleBefore = vehicle;
-            if (lastVehicle != -1 && lastVehicle != vehicle) {
-                gRacersMixed = TRUE;
-            }
-            lastVehicle = vehicle;
-            if (racer->vehicle == 2 || racer->vehicle == 7 || racer->vehicle == 8) {
-                gAirZippersShown = 1;
-            }
-            racer->startVehicle = vehicle;
-            if (racer->startVehicle < 0 || racer->startVehicle >= 3) {
-                racer->startVehicle = 0;
-            }
-            racer->racerIndex = who;
+            modelsLimitMotions(0);
+        }
+        obj = objectSpawn(&entry->common, flags);
+        obj->trans.yaw = startAngle[i];
+        gRacers[i] = obj;
+        gRacersByPlace[i] = obj;
+        gRacersByIndex[who] = obj;
+        racer = obj->data.racer;
+        obj->entry = NULL;
+        racer->vehicle = vehicle;
+        racer->vehicleBefore = vehicle;
+        if (lastVehicle != -1 && lastVehicle != vehicle) {
+            gRacersMixed = TRUE;
+        }
+        lastVehicle = vehicle;
+        if (racer->vehicle == 2 || racer->vehicle == 7 || racer->vehicle == 8) {
+            gAirZippersShown = 1;
+        }
+        racer->startVehicle = vehicle;
+        if (racer->startVehicle < 0 || racer->startVehicle >= 3) {
+            racer->startVehicle = 0;
+        }
+        racer->racerIndex = who;
+        racer->characterId = SIGNED(state->racers[who].character);
+        if (gBossRace == 2) {
+            racer->characterId = gSceneCharacters[i];
+        } else {
             racer->characterId = SIGNED(state->racers[who].character);
-            if (gBossRace == 2) {
-                racer->characterId = gSceneCharacters[i];
-            } else {
-                racer->characterId = SIGNED(state->racers[who].character);
-            }
-            if (raceType == RACE_CHALLENGE) {
-                racer->bananas = 8;
-            } else {
-                racer->bananas = 0;
-            }
-            if ((menuActiveCodes() & CHEAT_80) && !challenge && racer->playerIndex != -1) {
-                racer->bananas = 10;
-            }
-            if ((cutscene != 1 || gBossRace == 2) && vehicle < CAR_VEHICLES) {
-                racer->vehicleSound = vehicleSoundNew(racer->characterId, racer->vehicle);
-            } else {
-                racer->vehicleSound = NULL;
-            }
-            obj->interaction->weight = counts[racer->characterId] + 1;
-            switch (racer->vehicle) {
-                case 5:
-                case 6:
-                case 7:
-                case 8:
-                case 9:
-                case 11:
-                case 12:
-                case 13:
-                    bossClimbInit(obj, racer);
-                    break;
-                default:
-                    break;
-            }
+        }
+        if (raceType == RACE_CHALLENGE) {
+            racer->bananas = 8;
+        } else {
+            racer->bananas = 0;
+        }
+        if ((menuActiveCodes() & CHEAT_80) && !challenge && racer->playerIndex != -1) {
+            racer->bananas = 10;
+        }
+        if ((cutscene != 1 || gBossRace == 2) && vehicle < CAR_VEHICLES) {
+            racer->vehicleSound = vehicleSoundNew(racer->characterId, racer->vehicle);
+        } else {
+            racer->vehicleSound = NULL;
+        }
+        obj->interaction->weight = counts[racer->characterId] + 1;
+        switch (racer->vehicle) {
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+            case 9:
+            case 11:
+            case 12:
+            case 13:
+                bossClimbInit(obj, racer);
+                break;
+            default:
+                break;
         }
     }
 

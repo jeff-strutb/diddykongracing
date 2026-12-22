@@ -3,6 +3,7 @@
  */
 #include "menuselect.h"
 
+void menuSpritesLoad(s16 *sprites);
 s32 joypadNew(s32 player);
 
 #define FILES 3
