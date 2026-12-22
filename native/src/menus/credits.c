@@ -70,7 +70,7 @@ void creditsInit(void) {
     gCreditsHold = 0;
     gCreditsTexts = 0;
     backgroundSetFill(0, 0, 0);
-    screenSetBox(0, 0, 40, 320, 196);
+    screenSetBars(0);
     screenSetViewport(0, 0x8000, 0x8000, 320, 240);
     screensUpdate();
     screenTurnOn(0, 1);
@@ -171,6 +171,7 @@ s32 creditsLoop(s32 updateRate) {
     order = assetGet(ASSET_LEVEL_ORDER);
     scenes = assetGet(ASSET_CREDITS_SCENES);
     sceneLoadTick();
+    screenSetBars(0);                   /* (the window may have been turned) */
     if (gMenuDelay == 0) {
         transitionsEnable();
         transitionBegin(NULL);

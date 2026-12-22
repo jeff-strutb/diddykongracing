@@ -4,12 +4,12 @@
  * At the wheel. The finger right of the pedals is the driver: it holds the gas as long as it is on the
  * glass, and steers by moving to the sides, a wheel turning under it. Full lock is LOCK points from the
  * middle; past it the middle comes along, so that the way back is never longer than that. The pedals are
- * at the lower left: brake, gas, the balloon's item and hop. The item's pedal has the colour of the
- * balloon that is carried and says what it does; without one it is faded. On the island, where there are
- * no balloons, it is the horn. The brake wins over the gas; once the vehicle stands it is the reverse
- * gear, for as long as it is held. In a plane a joystick is under the finger instead, for every direction,
- * and it holds the gas likewise. Two bars at the upper right, under the time, or a tap with two fingers
- * right of the pedals, are START.
+ * at the lower left: brake and hop, and the balloon's item above them. There is none for the gas: the
+ * wheel is it. The item's pedal has the colour of the balloon that is carried and says what it does;
+ * without one it is faded. On the island, where there are no balloons, it is the horn. The brake wins over
+ * the gas; once the vehicle stands it is the reverse gear, for as long as it is held. In a plane a joystick
+ * is under the finger instead, for every direction, and it holds the gas likewise. Two bars at the upper
+ * right, under the time, or a tap with two fingers right of the pedals, are START.
  *
  * In the menus. A tap on a thing chooses it (dkr_touch.h), a swipe is a step of the stick, the menu
  * following the finger: to the left for what is at the right. The arrow at the upper left, in each menu
@@ -65,8 +65,8 @@ void videoGetEdges(int32_t *left, int32_t *top, int32_t *right, int32_t *bottom)
 /* ---- the fingers (under the input's lock) ----------------------------------------------- */
 #define FINGERS 10
 enum { DOES_NOTHING, DOES_WHEEL, DOES_PEDAL, DOES_SECOND, DOES_TAP, DOES_SWIPE, DOES_SLIDE };
-enum { PEDAL_BRAKE, PEDAL_GAS, PEDAL_ITEM, PEDAL_HOP, PEDALS };
-static const int k_pedal_in[PEDALS] = { DKR_IN_B, DKR_IN_A, DKR_IN_Z, DKR_IN_R };
+enum { PEDAL_BRAKE, PEDAL_ITEM, PEDAL_HOP, PEDALS };
+static const int k_pedal_in[PEDALS] = { DKR_IN_B, DKR_IN_Z, DKR_IN_R };
 
 typedef struct Finger {
     int on, id, does;
@@ -151,8 +151,8 @@ known:
 /* a pedal's box: x, y its upper left corner */
 static void pedal_box(const Place *p, int i, float b[4])
 {
-    int upper = i == PEDAL_ITEM || i == PEDAL_HOP, right = i == PEDAL_GAS || i == PEDAL_HOP;
-    b[2] = PEDAL_W * p->k;
+    int upper = i == PEDAL_ITEM, right = i == PEDAL_HOP;      /* the item's is as wide as the two under it */
+    b[2] = (upper ? 2 * PEDAL_W + GAP : PEDAL_W) * p->k;
     b[3] = (upper ? UPPER_H : PEDAL_H) * p->k;
     b[0] = (float)p->inset[0] + (MARGIN + (right ? PEDAL_W + GAP : 0)) * p->k;
     b[1] = (float)(p->h - p->inset[3]) - MARGIN * p->k - b[3] - (upper ? (PEDAL_H + GAP) * p->k : 0);
@@ -475,6 +475,11 @@ void dkr_touch_text(int x0, int y0, int x1, int y1)
 void dkr_touch_clear(void) { s_said_n = 0; }
 void dkr_touch_ask(void) { s_ask = 1; }
 
+int dkr_touch_shown(void)
+{
+    return !s_hidden && dkr_touch_there() && (!dkr_scripted() || asked() > 0);
+}
+
 const char *dkr_touch_words(const char *line)
 {
     static const char *const says[][2] = {
@@ -487,7 +492,7 @@ const char *dkr_touch_words(const char *line)
         { "PORTRAIT OU APPUYEZ SUR Z", "PORTRAIT OU KLAXONNEZ" },
     };
     size_t i, n = strlen(line);
-    if (s_hidden || !dkr_touch_there() || (dkr_scripted() && !(asked() > 0)))
+    if (!dkr_touch_shown())
         return line;
     while (n && line[n - 1] == ' ')
         n--;
@@ -915,7 +920,7 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
     for (i = 0; i < PEDALS; i++) {
         DkrSpot *s;
         pedal_box(&p, i, b);
-        s = spot_of(&spot[n++], DKR_SPOT_BRAKE + i, b, down[i] || (i == PEDAL_GAS && wheel && !down[PEDAL_BRAKE]));
+        s = spot_of(&spot[n++], DKR_SPOT_BRAKE + i, b, down[i]);
         if (i == PEDAL_ITEM) {
             snprintf(s->text, sizeof s->text, "%s", s_g.item >= 0 && s_g.item < 5 ? item[s_g.item] : s_g.horn ? "HORN" : "ITEM");
             s->item = s_g.item >= 0 ? s_g.colour : s_g.horn ? 0 : -1;
@@ -925,7 +930,7 @@ int dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale)
                 s->alpha = .4f;
         } else {
             snprintf(s->text, sizeof s->text, "%s", i == PEDAL_BRAKE ? (s_reverse ? "REVERSE" : "BRAKE")
-                                                    : i == PEDAL_GAS ? "GAS" : s_g.plane ? "ROLL" : "HOP");
+                                                    : s_g.plane ? "ROLL" : "HOP");
         }
     }
     pause_box(&p, b);

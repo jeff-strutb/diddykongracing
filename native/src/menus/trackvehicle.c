@@ -108,8 +108,7 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                     fontSelect(2);
                     fontSetBackColour(0, 0, 0, 0);
                     fontSetColour(255, 255, 255, 0, 255);
-                    dkr_touch_next(3, 0, 0, DKR_THEN_A);
-                    fontDrawAt(&gMenuDlist, 160, 172, "OK?", ALIGN_CENTRE);
+                    menuDrawOk(172, 44, 3);     /* (GO BACK is under the picture) */
                 }
             } else {
                 fontSelect(2);

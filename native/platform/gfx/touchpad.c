@@ -87,7 +87,6 @@ static const float k_colour[DKR_SPOT_KINDS][3] = {
     [DKR_SPOT_RING] = { .96f, .83f, .30f },
     [DKR_SPOT_KNOB] = { .96f, .83f, .30f },
     [DKR_SPOT_BRAKE] = { .91f, .29f, .24f },
-    [DKR_SPOT_GAS] = { .33f, .78f, .36f },
     [DKR_SPOT_ITEM] = { .62f, .64f, .68f },             /* (without an item) */
     [DKR_SPOT_HOP] = { .68f, .46f, .94f },
     [DKR_SPOT_PAUSE] = { 1, 1, 1 },

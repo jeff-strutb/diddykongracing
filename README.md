@@ -82,9 +82,9 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
   the pause menu.
-- **Touch controls on phones and tablets.** In a race there are a steering wheel, gas, brake, hop and an item button;
-  flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are typed on the system's
-  keyboard. [How it works](#touch-controls).
+- **Touch controls on phones and tablets.** In a race there are a steering wheel that is also the gas, a brake,
+  hop and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
+  typed on the system's keyboard. [How it works](#touch-controls).
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
 
@@ -95,12 +95,12 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Controllers and rumble** are written but have not been tried with a real controller.
 - **Sound** has been checked in recordings, not yet through speakers.
 - **Platforms:** in a window it has run on macOS. Windows has been run under Wine and Linux in a virtual machine, not
-  yet on a real PC or a Linux graphics driver. iOS has been run in the Simulator and Android in the emulator, not yet
-  on a phone or a tablet.
+  yet on a real PC or a Linux graphics driver. iOS has been run in the Simulator and Android in the
+  emulator. On an iPhone the game starts and runs; it has not been played through there, and not yet run on an Android
+  device.
 - **On the Android emulator** the edges of cut-out pictures (leaves, wheels, bananas) are hard, where the Mac draws them
   soft. Whether a real device does this is not known.
-- **Known faults:** a black area can show at the left when the camera is inside a wall. In a very tall window the
-  copyright line lies over the opening logo, and the flowers on player select float.
+- **Known faults:** a black area can show at the left when the camera is inside a wall.
 - **There is no builder or download yet:** the game is built from source.
 
 ### Building it from source
@@ -141,11 +141,11 @@ Android 8 and later, 64-bit ARM.
 |---|---|
 | Steer | a finger right of the pedals: the wheel turns under it, and the gas is held as long as it is down |
 | Fly | the same finger is a joystick, for every direction |
-| GAS, BRAKE | pedals at the lower left. The brake held on after stopping is reverse |
+| BRAKE | a pedal at the lower left. Held on after stopping it is reverse |
 | Item | the button has the color of the balloon you carry and says what it does; faded, you have none. On the island it is the horn |
 | HOP | hop and slide; in a plane, ROLL |
 | Pause | the two bars at the upper right |
-| Menus | tap what you want, or swipe; the arrow in the corner goes back |
+| Menus | tap what you want, or swipe; the arrow in the corner goes back, and so does GO BACK under every "OK?" |
 
 The controls go away when a game controller or a keyboard is used, and come back at the next touch.
 

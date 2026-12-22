@@ -261,16 +261,14 @@ void fileSelectDraw(s32 updateRate) {
             fontSelect(0);
             fontDrawAt(&gMenuDlist, 160, y, gMenuText[78], 12);
         } else {
-            dkr_touch_next(FILES, 0, 0, DKR_THEN_A);
-            fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
+            menuDrawOk(y, 24, FILES);
         }
     } else if (gFileErasing) {
         if (gFileStep == 0) {
             fontSelect(0);
             fontDrawAt(&gMenuDlist, 160, y, gMenuText[79], 12);
         } else {
-            dkr_touch_next(FILES, 0, 0, DKR_THEN_A);
-            fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
+            menuDrawOk(y, 24, FILES);
         }
     } else if (!gFileNaming) {
         if (gMenuStage == ON_COPY) {

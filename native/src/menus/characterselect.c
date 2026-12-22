@@ -155,9 +155,8 @@ void selectDraw(s32 updateRate) {
         fontSetColour(255, 255, 255, 0, 255);
         fontDrawAt(&gMenuDlist, 160, 32, gMenuText[135], 12);
         if (gPlayersReady == gMenuControllers && gMenuControllers > 0) {
-            y = 208;
-            dkr_touch_next(PLACES, 0, 0, DKR_THEN_A);
-            fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
+            y = dkr_touch_shown() ? 200 : 208;
+            menuDrawOk(y, 24, PLACES);
         }
         drawReset(&gMenuDlist);
         cameraSetFov(40.0f);

@@ -1,5 +1,9 @@
 /* menuelements.c: draws the things a menu screen is described by, and moves them in and out. */
 #include "menucalls.h"
+#include "dkr_touch.h"
+
+#define THING_GO_BACK 999               /* to dkr_touch.h: no menu has as many */
+#define TEXT_MIDDLE 12                  /* both ways */
 
 /* the states of a set of elements */
 #define ELEMENTS_IN 0
@@ -400,5 +404,21 @@ void menuElementsDraw(s32 state, MenuElement *elements, f32 progress) {
         gMenuSpriteB = 255;
         gMenuSpriteA = 0;
         gMenuSpriteOpacity = 255;
+    }
+}
+
+/* menuDrawOk
+   WHAT IT DOES: draws the question OK?, and under it GO BACK for a player who has touch and so no B
+   HOW: each is a thing to tap: A and B. The words are the game's own ones for it in its other languages
+   entry: the middle of OK?, how far under it GO BACK is, OK?'s number in this menu; the font and its
+   colours are set; exit: gMenuDlist */
+void menuDrawOk(s32 y, s32 under, s32 thing) {
+    static const char *const words[] = { "GO BACK", "ZURUECK", "RETOUR", "GO BACK" };
+
+    dkr_touch_next(thing, 0, 0, DKR_THEN_A);
+    fontDrawAt(&gMenuDlist, 160, y, "OK?", TEXT_MIDDLE);
+    if (dkr_touch_shown()) {
+        dkr_touch_next(THING_GO_BACK, 0, 0, DKR_THEN_B);
+        fontDrawAt(&gMenuDlist, 160, y + under, words[menuLanguage()], TEXT_MIDDLE);
     }
 }

@@ -60,7 +60,7 @@ void logosInit(void) {
     gMenuDelay = 0;
     gLogosTimer = 16.0f;
     backgroundSetFill(0, 0, 0);
-    screenSetBox(0, 0, 40, 320, 196);
+    screenSetBars(0);
     screenSetViewport(0, 0x8000, 0x8000, 320, 240);
     screensUpdate();
     screenTurnOn(0, 1);
@@ -68,13 +68,20 @@ void logosInit(void) {
 
 /* @implements 0x80082B84 us logosLoop
    WHAT IT DOES: counts the makers' names down, writes the copyright line, then opens the title
-   HOW: the line shows below 8.5 seconds; a yellow shadow flashes round it from 8 to 7 seconds
+   HOW: the line shows below 8.5 seconds; a yellow shadow flashes round it from 8 to 7 seconds. In a
+        window taller than 4:3 it stays as near to the foot, and has a dark shadow where no bar is behind it
    WAITS: no
    entry: frames passed; exit: 0, to stay in the menus */
 s32 logosLoop(s32 updateRate) {
     s32 alpha;
     s32 flash;
+    s32 y;
+    f32 wide;
+    f32 tall;
 
+    MachineView(&wide, &tall);
+    y = 120 + 92 * tall;
+    screenSetBars(0);                   /* (the window may have been turned) */
     if (gLogosTimer < 2.17f && gMenuDelay == 0) {
         transitionBegin(gFadeLogosOut);
         gMenuDelay = 1;
@@ -98,18 +105,22 @@ s32 logosLoop(s32 updateRate) {
         }
         if (flash != 0) {
             fontSetColour(255, 255, 0, 255, flash);
-            fontDrawAt(&gMenuDlist, 159, 212, gCopyrightText, 12);
-            fontDrawAt(&gMenuDlist, 161, 212, gCopyrightText, 12);
-            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 211, gCopyrightText, 12);
-            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 213, gCopyrightText, 12);
+            fontDrawAt(&gMenuDlist, 159, y, gCopyrightText, 12);
+            fontDrawAt(&gMenuDlist, 161, y, gCopyrightText, 12);
+            fontDrawAt(&gMenuDlist, TEXT_CENTRE, y - 1, gCopyrightText, 12);
+            fontDrawAt(&gMenuDlist, TEXT_CENTRE, y + 1, gCopyrightText, 12);
         }
         if (gLogosTimer > 8.0) {
             alpha = (8.5 - gLogosTimer) * 510.0;
         } else {
             alpha = 255;
         }
+        if (tall > 1.0f && flash == 0) {
+            fontSetColour(0, 0, 0, 255, alpha / 2);
+            fontDrawAt(&gMenuDlist, 161, y + 1, gCopyrightText, 12);
+        }
         fontSetColour(255, 255, 255, 255, alpha);
-        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 212, gCopyrightText, 12);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, gCopyrightText, 12);
     }
     return 0;
 }

@@ -65,7 +65,7 @@ int  dkr_touch_held(void);                  /* fingers down */
 void dkr_touch_read(DkrTouch *out);         /* the game's thread, once a tick */
 void dkr_touch_hide(void);                  /* a controller or a key is used: gone until the next touch */
 int  dkr_touch_there(void);                 /* 1 when the machine is worked by touch; any thread */
-enum { DKR_SPOT_WHEEL, DKR_SPOT_RING, DKR_SPOT_KNOB, DKR_SPOT_BRAKE, DKR_SPOT_GAS, DKR_SPOT_ITEM, DKR_SPOT_HOP,
+enum { DKR_SPOT_WHEEL, DKR_SPOT_RING, DKR_SPOT_KNOB, DKR_SPOT_BRAKE, DKR_SPOT_ITEM, DKR_SPOT_HOP,
        DKR_SPOT_PAUSE, DKR_SPOT_BACK, DKR_SPOT_TYPED, DKR_SPOT_KINDS };
 enum { DKR_SPOTS = 12, DKR_SPOT_TEXT = 32 };
 typedef struct DkrSpot {                    /* what is drawn of it, the window's pixels */

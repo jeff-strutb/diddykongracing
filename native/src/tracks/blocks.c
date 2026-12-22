@@ -16,6 +16,10 @@
 #define KIND_RACER 1
 #define LEVEL_CHARACTER_SELECT 22
 #define LAWN_BATCH 3                    /* of its only block: the lawn the characters stand on */
+#define KEY_LAWN_BEFORE 3
+#define LAWN_ROWS 2                     /* of them reach under the camera */
+#define LAWN_VERTICES 32
+#define FLOWERS_PICTURE 120             /* Object.header->modelIds: of the flowers at its edge */
 #define KEY_LAWN 2                      /* behind blockDraw's 0 and 1 */
 
 extern f32 gViewPlanePoints[VIEW_PLANES][9]; /* three points of each, before the camera */
@@ -154,6 +158,106 @@ static void lawnDrawBeside(void) {
     }
 }
 
+/* lawnFlowersPlace
+   WHAT IT DOES: sets the flowers at the lawn's edge down on it. They stand in the air, which a window
+        of 4:3 does not show; a taller one does
+   HOW: the lawn is flat across, and slopes evenly from its last row but one to its last
+   entry: the two rows, how much of the way down they go; exit: Object.trans.y */
+static void lawnFlowersPlace(const Vertex *back, const Vertex *front, f32 part) {
+    Object *obj;
+    f32 ground;
+    s32 last;
+    s32 i;
+
+    for (i = objectListSplit(&last); i < last; i++) {
+        obj = objectAt(i);
+        if (obj != NULL && !(obj->trans.flags & OBJECT_NO_MODEL) && obj->header->modelType == 1
+                && obj->header->modelIds[0] == FLOWERS_PICTURE) {
+            ground = back->y + (front->y - back->y) * (obj->trans.z - back->z) / (front->z - back->z);
+            obj->trans.y = obj->entry->y + MIN(ground - obj->entry->y, 0.0f) * part;
+        }
+    }
+}
+
+/* lawnDrawBefore
+   WHAT IT DOES: lays the same lawn on towards the camera, where a window of 4:3 sees no further than
+        its edge and a taller one does
+   HOW: its foremost row again, each time as far on and as far down as the row itself goes, until it
+        is under the camera; all of it as light as that row's front
+   entry: nothing; exit: commands added */
+static void lawnDrawBefore(void) {
+    static Vertex row1[LAWN_VERTICES];
+    LevelBlock *block;
+    TriangleBatch *batch;
+    Vertex *vertices;
+    Triangle *triangle;
+    Transform before;
+    f32 wide;
+    f32 tall;
+    s32 vertexCount;
+    s32 front;
+    s32 back;
+    s32 low;
+    s32 high;
+    s32 row;
+    s32 i;
+
+    MachineView(&wide, &tall);
+    block = &gLevelModel->blocks[0];
+    batch = &block->batches[LAWN_BATCH];
+    vertices = &block->vertices[batch->vertexStart];
+    vertexCount = batch[1].vertexStart - batch->vertexStart;
+    front = 0;
+    for (i = 1; i < vertexCount; i++) {
+        if (vertices[i].z > vertices[front].z) {
+            front = i;
+        }
+    }
+    back = -1;                          /* the row behind it */
+    for (i = 0; i < vertexCount; i++) {
+        if (vertices[i].z < vertices[front].z && (back < 0 || vertices[i].z > vertices[back].z)) {
+            back = i;
+        }
+    }
+    if (back < 0 || vertexCount > LAWN_VERTICES) {
+        return;
+    }
+    lawnFlowersPlace(&vertices[back], &vertices[front], MIN((tall - 1.0f) * 4.0f, 1.0f));
+    if (tall <= 1.0f) {
+        return;
+    }
+    for (i = 0; i < vertexCount; i++) {
+        row1[i] = vertices[i];
+        row1[i].r = vertices[front].r;
+        row1[i].g = vertices[front].g;
+        row1[i].b = vertices[front].b;
+    }
+    low = vertices[back].z;
+    high = vertices[front].z;
+    before.yaw = 0;
+    before.pitch = 0;
+    before.roll = 0;
+    before.scale = 1.0f;
+    before.x = 0.0f;
+    gxKey(gTrackDL++, block, 0, cameraGetActive() << 8 | KEY_LAWN_BEFORE);
+    gDPSetEnvColor(gTrackDL++, 255, 255, 255, 0);
+    textureSetFrame(&gTrackDL, gLevelModel->textures[batch->textureIndex].texture, batch->flags | 0xA, batch->frame << 14);
+    for (row = 1; row <= LAWN_ROWS; row++) {
+        before.y = (vertices[front].y - vertices[back].y) * row;
+        before.z = (high - low) * row;
+        matrixPush(&gTrackDL, &gTrackMtx, &before, 1.0f, 0.0f);
+        gSPVertices(gTrackDL++, row1, vertexCount);
+        for (i = batch->triangleStart; i < batch[1].triangleStart; i++) {
+            triangle = &block->triangles[i];
+            if (vertices[triangle->vi.s.vi0].z >= low && vertices[triangle->vi.s.vi1].z >= low
+                    && vertices[triangle->vi.s.vi2].z >= low) {
+                gSPTriangles(gTrackDL++, triangle, 1, 1);
+            }
+        }
+        matrixPop(&gTrackDL);
+    }
+}
+
 /* trackDrawWorld
    WHAT IT DOES: draws blocks and objects of one viewport
    HOW: the blocks' solid batches near to far, solid objects, late objects from the last, the blocks'
@@ -194,6 +298,7 @@ void trackDrawWorld(void) {
         }
         if (levelGetId() == LEVEL_CHARACTER_SELECT) {
             lawnDrawBeside();
+            lawnDrawBefore();
         }
     }
     if (gLevelModel->blockCount < 2) {

@@ -35,6 +35,7 @@ void dkr_touch_line(int line, int cursor);          /* the next text is a list's
 int  dkr_touch_named(void);                         /* (font.c: the next text is a thing) */
 void dkr_touch_text(int x0, int y0, int x1, int y1);/* (font.c: where a text is) */
 void dkr_touch_clear(void);     /* a question is drawn over it all: what was said in this tick is forgotten */
+int  dkr_touch_shown(void);     /* the player has touch, and no controller in use instead */
 void dkr_touch_ask(void);       /* the game waits for a button, in a race too: a tap anywhere is A */
 /* a line of a message as it is shown: "press A" is "tap" to who has no A */
 const char *dkr_touch_words(const char *line);

@@ -356,8 +356,8 @@ void trackSetUpDraw(s32 updateRate) {
             if (gTrackColumn >= COLUMN_TROPHY) {
                 offsetY += 24;
             }
-            dkr_touch_next(THING_OK, 0, 0, DKR_THEN_A);
-            fontDrawAt(&gMenuDlist, 160, offsetY + 172, "OK?", ALIGN_CENTRE);
+            /* (GO BACK is under the picture, where there is one) */
+            menuDrawOk(offsetY + 172, gTrackColumn >= COLUMN_TROPHY ? 24 : 44, THING_OK);
         }
         gMenuSpriteOpacity = 255;
     }
