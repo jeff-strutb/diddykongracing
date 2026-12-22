@@ -84,6 +84,8 @@ void *rdrd_room(void *p, int *cap, int n, size_t size)
 
 /* the host's window, on the main thread when it opens; the swap chain is made
  * for it when the renderer starts */
+int rdr_window_now(void *window) { (void)window; return 0; }     /* (it stays) */
+
 void rdr_window(void)
 {
     s_window = host_window_handle();

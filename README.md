@@ -9,7 +9,7 @@ If you hold the rights to a classic game, I would love to help it live again. Th
 a shipped cartridge back to readable, commented source that compiles to the original's own bytes, prove that it behaves
 exactly as the original did, and then run that source natively on today's hardware, with no emulation of any
 processor. Here all but one of the game's 1,716 functions are byte exact, and Diddy Kong Racing Remastered is the whole
-game, native on macOS, Windows and Linux. From there a game can grow: modern frame rates, widescreen, and builds for
+game, native on macOS, Windows, Linux, iOS and Android. From there a game can grow: modern frame rates, widescreen, and builds for
 the platforms your players use, all without losing the game your players remember.
 
 - **Preserve** it: source you own and can read, maintain and build on, recovered from the code that shipped, checked
@@ -27,8 +27,8 @@ A decompilation of *Diddy Kong Racing* for the Nintendo 64 (USA, `NDYE`) to C, w
 written in assembly as assembly. Every function of the game is written. Each one either compiles to
 the ROM's own words or is checked by machine to do the same; the table says how much is which.
 
-The native game, **Diddy Kong Racing Remastered**, is built from that C and runs on macOS, Windows and Linux with
-no emulation ([below](#the-native-game-diddy-kong-racing-remastered)).
+The native game, **Diddy Kong Racing Remastered**, is built from that C and runs on macOS, Windows, Linux, iOS and
+Android with no emulation ([below](#the-native-game-diddy-kong-racing-remastered)).
 
 ## License, and no claim to the game
 
@@ -82,7 +82,11 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **Keys and Pad,** a new screen in the options that changes the keys and buttons, and **Exit Game** on the title and
   the pause menu.
-- **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it) and Linux (Vulkan)** from one source.
+- **Touch controls on phones and tablets.** In a race there are a steering wheel, gas, brake, hop and an item button;
+  flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are typed on the system's
+  keyboard. [How it works](#touch-controls).
+- **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
+  (Metal)** from one source.
 
 ### Not done
 
@@ -91,7 +95,10 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Controllers and rumble** are written but have not been tried with a real controller.
 - **Sound** has been checked in recordings, not yet through speakers.
 - **Platforms:** in a window it has run on macOS. Windows has been run under Wine and Linux in a virtual machine, not
-  yet on a real PC or a Linux graphics driver.
+  yet on a real PC or a Linux graphics driver. iOS has been run in the Simulator and Android in the emulator, not yet
+  on a phone or a tablet.
+- **On the Android emulator** the edges of cut-out pictures (leaves, wheels, bananas) are hard, where the Mac draws them
+  soft. Whether a real device does this is not known.
 - **Known faults:** a black area can show at the left when the camera is inside a wall. In a very tall window the
   copyright line lies over the opening logo, and the flowers on player select float.
 - **There is no builder or download yet:** the game is built from source.
@@ -105,12 +112,18 @@ not needed after that, and nothing made from it is ever committed.
 native/package_app.sh --rom "your ROM.z64"        # build/native/macos-metal/Diddy Kong Racing.app
 native/package_linux.sh --rom "your ROM.z64"      # build/native/linux-vulkan/Diddy Kong Racing/
 native/package_windows.sh --rom "your ROM.z64"    # build/native/windows-d3d/Diddy Kong Racing/
+native/package_ios.sh --rom "your ROM.z64"        # build/native/ios-metal/Diddy Kong Racing.app, for the Simulator
+native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/DiddyKongRacing.apk
 ```
 
 It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
 also need SDL 3, and Linux built on another system a sysroot: both are looked for in
 [Boss Rally's](https://github.com/jeff-strutb/brally) `tools/toolchains`, in a checkout beside this one, or where
 `DKR_TOOLCHAINS` says; the `setup.sh` in its `linux` and `windows` folders makes them. The keys and the save folder are in the `README.txt` beside the Windows and Linux games.
+
+iOS needs Xcode; `--device` builds for an iPhone or iPad, signed when `IOS_SIGN` and `IOS_PROFILE` name an identity and
+a profile. Android needs the SDK (build-tools and a platform, 35 or later), the NDK and a Java runtime; the game runs on
+Android 8 and later, 64-bit ARM.
 
 | | Controller | Keyboard, player 1 |
 |---|---|---|
@@ -121,6 +134,20 @@ also need SDL 3, and Linux built on another system a sysroot: both are looked fo
 | R: hop and slide | RT or RB | Space or E |
 | Start | menu | Return or Escape |
 | C buttons: camera and race display | right stick, Y | W, A, S, D |
+
+#### Touch controls
+
+| | |
+|---|---|
+| Steer | a finger right of the pedals: the wheel turns under it, and the gas is held as long as it is down |
+| Fly | the same finger is a joystick, for every direction |
+| GAS, BRAKE | pedals at the lower left. The brake held on after stopping is reverse |
+| Item | the button has the color of the balloon you carry and says what it does; faded, you have none. On the island it is the horn |
+| HOP | hop and slide; in a plane, ROLL |
+| Pause | the two bars at the upper right |
+| Menus | tap what you want, or swipe; the arrow in the corner goes back |
+
+The controls go away when a game controller or a keyboard is used, and come back at the next touch.
 
 ### Checks
 
@@ -133,7 +160,7 @@ also need SDL 3, and Linux built on another system a sysroot: both are looked fo
   - Left out: what follows the sound chip's clock, such as when a voice is played, and values too small to matter
     (below 1e-36).
 - **Between systems.** The macOS, Windows and Linux builds gave the same drawing data and the same sound, tick for tick,
-  in a run through the menus and in a four-player race.
+  in a run through the menus and in a four-player race. The Android build gave the Mac's in a scripted race.
 - **For bad memory use.** Every course was run in a build that checks each memory access and undefined operation.
 
 How the port is made, and its switches for testing: [native/PORT.md](native/PORT.md).

@@ -2,6 +2,7 @@
  * the state of the adventure, and the questions before a trophy race and after a lost boss race.
  */
 #include "menuscreens.h"
+#include "dkr_touch.h"
 
 /* which talk, as dialogueLoop gets it */
 #define TALK_TAJ 0
@@ -181,6 +182,9 @@ s32 dialogueLoop(s32 dialogue) {
             result = dialogueBossAgain();
             break;
     }
+    if (dialogue != TALK_TEXTBOX && dialogue != TALK_TROPHY && gDialogueLines == 0) {
+        dkr_touch_ask();
+    }
     return result;
 }
 
@@ -210,6 +214,11 @@ void dialogueAddLine(char *text, s32 height, s32 answer) {
     dialogueSetLineColour(gDialogueCursor == gDialogueLines);
     if (gDialogueCursor == gDialogueLines) {
         gDialogueChosen = answer;
+    }
+    if (text == gMenuText[TEXT_TIME_TRIAL_ON] || text == gMenuText[TEXT_TIME_TRIAL_OFF]) {
+        dkr_touch_next(gDialogueLines, 0, gDialogueLines - gDialogueCursor, timeTrialIsChosen() ? DKR_THEN_LEFT : DKR_THEN_RIGHT);
+    } else {
+        dkr_touch_line(gDialogueLines, gDialogueCursor);
     }
     textWindowAdd(WINDOW_TALK, TEXT_CENTRE, gDialogueNextY, text, 1, ALIGN_TOP);
     gDialogueNextY += height;
@@ -801,8 +810,10 @@ s32 dialogueTrophy(void) {
         gDialogueCursor = 1;
     }
     dialogueSetLineColour(gDialogueCursor == 0);
+    dkr_touch_line(0, gDialogueCursor);
     textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 30, gMenuText[TEXT_ENTER_TROPHY], 1, ALIGN_TOP);
     dialogueSetLineColour(gDialogueCursor == 1);
+    dkr_touch_line(1, gDialogueCursor);
     textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 50, gMenuText[TEXT_LEAVE], 1, ALIGN_TOP);
     if (buttons & CONT_A) {
         result = gDialogueCursor + 1;

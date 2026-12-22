@@ -2,6 +2,7 @@
  * or, when it was asked for, the list of the pak's files. paklistinput.c runs the list.
  */
 #include "menucalls.h"
+#include "dkr_touch.h"
 
 #define PAKS 1                          /* only the first controller's pak is looked at */
 #define PAK_FILES 16
@@ -387,6 +388,9 @@ void pakListDraw(s32 updateRate) {
                 pages = gPakFileSizes[gMenuCounter + i];
                 size = number;
             }
+            if (i >= 0) {
+                dkr_touch_box(28, y, 292, y + 14, gMenuCounter + i, 0, gMenuCounter + i - gMenuChoice, DKR_THEN_A);
+            }
             textWindowAdd(6, 26, 2, number, gMenuCounter + i + 1, 4);
             textWindowAdd(6, 56, 2, name, 1, 0);
             textWindowAdd(6, 240, 2, size, pages, 4);
@@ -405,9 +409,11 @@ void pakListDraw(s32 updateRate) {
             } else {
                 fontSetColour(255, 255, 255, 0, 255);
             }
+            dkr_touch_line(PAK_FILES, gMenuChoice);
             fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, gMenuText[51], 4);
         }
         if (gMenuStage != 0 && gPakDeleteDelay == 0) {
+            dkr_touch_clear();
             y = 120;
             textWindowClear(6);
             textWindowSetFont(6, 0);
@@ -421,6 +427,9 @@ void pakListDraw(s32 updateRate) {
                     textWindowSetColour(6, 255, 255, 255, glow, 255);
                 } else {
                     textWindowSetColour(6, 255, 255, 255, 0, 255);
+                }
+                if (i != 0) {
+                    dkr_touch_line(i, gMenuStage);
                 }
                 textWindowAdd(6, TEXT_CENTRE, y, gMenuText[i + 111], gMenuChoice + 1, 4);
                 if (i != 0) {

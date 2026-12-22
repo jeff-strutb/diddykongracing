@@ -1,0 +1,117 @@
+#!/bin/sh
+# package_android.sh: build DiddyKongRacing.apk: the native game (link.sh, Android host, Vulkan
+# renderer), for Android 8 and later on 64-bit ARM. The game's data is made from your cartridge's ROM
+# while it builds and is part of the library, so the app needs no ROM. It has no Java of its own.
+#
+#   build/native/android-vulkan/DiddyKongRacing.apk
+#
+# Saves (the Controller Paks) and keys.cfg are in the app's own files.
+#
+# Usage: native/package_android.sh [--rom FILE] [--icon FILE] [--no-build]
+#   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
+#   --icon FILE  the app's icon, a square .png (none is in the repository; default: $DKR_ICON)
+#   --no-build   package what link.sh built last
+#   env: VERSION=1.0  VERSION_CODE=1    the version the app says it is
+#        ANDROID_HOME      the SDK: build-tools and a platform, 35 or later
+#        ANDROID_NDK_HOME  the NDK (tools/androidcc.sh)
+#        ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   the key that signs it (default: one made
+#                          here for this folder; an app is updated only by one with the same key)
+# Onto the device that is connected: adb install -r build/native/android-vulkan/DiddyKongRacing.apk
+set -e
+cd "$(dirname "$0")/.."
+BUILD=1
+ICON=$DKR_ICON
+while [ $# -gt 0 ]; do
+    case $1 in
+        --rom) DKR_ROM=${2:?package_android: --rom names no file}; export DKR_ROM; shift 2 ;;
+        --icon) ICON=${2:?package_android: --icon names no file}; shift 2 ;;
+        --no-build) BUILD=0; shift ;;
+        *) echo "package_android: unknown argument $1" >&2; exit 2 ;;
+    esac
+done
+[ -z "$ICON" ] || [ -f "$ICON" ] || { echo "package_android: no icon at $ICON" >&2; exit 1; }
+SDK=
+for d in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/homebrew/share/android-commandlinetools; do
+    [ -n "$d" ] || continue
+    TOOLS=$(ls -d "$d"/build-tools/3[5-9]* 2>/dev/null | sort -V | tail -1)
+    JAR=$(ls "$d"/platforms/android-3[5-9]*/android.jar 2>/dev/null | sort -V | tail -1)
+    [ -x "$TOOLS/aapt2" ] && [ -f "$JAR" ] && SDK=$d && break
+done
+[ -n "$SDK" ] || { echo "package_android: no Android SDK with build-tools and a platform, 35 or later (ANDROID_HOME)" >&2; exit 1; }
+
+OUT=build/native/android-vulkan
+APK=$OUT/DiddyKongRacing.apk
+if [ $BUILD = 1 ]; then
+    OUT=$OUT HOST=android RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
+fi
+[ -f $OUT/libdiddykongracing.so ] || { echo "package_android: no build at $OUT/libdiddykongracing.so" >&2; exit 1; }
+
+D=$OUT/apk
+rm -rf "$D" "$APK"
+mkdir -p "$D/lib/arm64-v8a" "$D/res/values" "$D/res/values-v28" "$D/res/values-v30"
+STRIP=$(ls "$(native/tools/androidcc.sh --ndk)"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)
+"$STRIP" --strip-unneeded -o "$D/lib/arm64-v8a/libdiddykongracing.so" $OUT/libdiddykongracing.so
+ICONKEY=
+if [ -n "$ICON" ]; then
+    mkdir -p "$D/res/mipmap-xxxhdpi"
+    if command -v sips >/dev/null; then
+        sips -s format png -z 192 192 "$ICON" --out "$D/res/mipmap-xxxhdpi/icon.png" >/dev/null
+    else
+        cp "$ICON" "$D/res/mipmap-xxxhdpi/icon.png"
+    fi
+    ICONKEY='android:icon="@mipmap/icon"'
+fi
+# the whole screen, the part beside the camera too (28: at the short sides, 30: at any)
+theme() {
+    cat > "$D/res/$1/style.xml" <<EOF
+<resources>
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>$2
+    </style>
+</resources>
+EOF
+}
+theme values
+theme values-v28 '
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>'
+theme values-v30 '
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>'
+cat > "$D/AndroidManifest.xml" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.strutb.diddykongracing"
+    android:versionCode="${VERSION_CODE:-1}" android:versionName="${VERSION:-1.0}">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x400003" android:required="true"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <application android:label="Diddy Kong Racing" android:hasCode="false" android:appCategory="game" android:isGame="true"
+        android:extractNativeLibs="false" android:allowBackup="true" android:theme="@style/Game" $ICONKEY>
+        <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
+            android:screenOrientation="fullUser" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale">
+            <meta-data android:name="android.app.lib_name" android:value="diddykongracing"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+"$TOOLS/aapt2" compile --dir "$D/res" -o "$OUT/res.zip"
+"$TOOLS/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest "$D/AndroidManifest.xml" "$OUT/res.zip"
+if [ "$BUILD" = 1 ] && ! nm "$OUT/libdiddykongracing.so" 2>/dev/null | grep -q ' dkr_pack_blob$'; then
+    echo "package_android: the library has no data in it (ROMDATA=embed)" >&2; exit 1
+fi
+(cd "$D" && zip -q -0 -r ../unsigned.apk lib)          # (as it is: the system maps the library from the file)
+KEY=${ANDROID_KEYSTORE:-$OUT/debug.keystore}
+ALIAS=${ANDROID_KEY_ALIAS:-debug}
+KEYPASS=${ANDROID_KEY_PASS:-android}
+export KEYPASS
+[ -f "$KEY" ] || [ -n "$ANDROID_KEYSTORE" ] || keytool -genkeypair -keystore "$KEY" -storepass:env KEYPASS -keypass:env KEYPASS \
+    -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=debug" 2>/dev/null
+"$TOOLS/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$APK"
+"$TOOLS/apksigner" sign --ks "$KEY" --ks-pass env:KEYPASS --ks-key-alias "$ALIAS" --key-pass env:KEYPASS "$APK"
+rm -f "$OUT/unsigned.apk" "$OUT/res.zip" "$APK.idsig"
+echo "packaged $APK"

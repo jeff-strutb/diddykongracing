@@ -7,6 +7,7 @@
 #include "level.h"
 
 #define SOUND_LASER 307
+#define CHARACTER_HEIGHT 60.0f          /* of those to be selected */
 #define SOUND_DINOSAUR 571
 
 extern u8 gCharactersFirst[];           /* the characters, by who is unlocked: neither, */
@@ -342,6 +343,10 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     u8 players[4];
     u8 playerCount;
     f32 beat;
+    f32 feetX;
+    f32 feetY;
+    f32 headX;
+    f32 headY;
 
     found = FALSE;
     actorUpdate(obj, updateRate, NULL);
@@ -379,6 +384,10 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     }
     if (found) {
         character--;
+        if (cameraProject(obj->trans.x, obj->trans.y, obj->trans.z, &feetX, &feetY, NULL) &&
+            cameraProject(obj->trans.x, obj->trans.y + CHARACTER_HEIGHT, obj->trans.z, &headX, &headY, NULL)) {
+            selectTouch(character, feetX, headY, feetY);
+        }
         obj->animationId = 1;
         for (found = 0, playerCount = 0; found < 4; found++) {
             if (menuCharacterOf(found) == character) {

@@ -43,14 +43,14 @@ void host_window_pixels(int *w, int *h) { *w = *h = 0; }
 
 #ifdef __linux__
 /* (host/linux's: no window, so no Vulkan surface; the renderer draws offscreen) */
-int host_linux_vk_extensions(const char *const **names, uint32_t *n)
+int host_vk_extensions(const char *const **names, uint32_t *n)
 {
     *names = NULL;
     *n = 0;
     return 0;
 }
 
-int host_linux_vk_surface(void *window, void *instance, void *surface)
+int host_vk_surface(void *window, void *instance, void *surface)
 {
     (void)window;
     (void)instance;

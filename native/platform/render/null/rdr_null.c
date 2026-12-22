@@ -5,6 +5,7 @@
 
 int rdr_init(void) { return 0; }
 void rdr_window(void) {}
+int rdr_window_now(void *window) { (void)window; return 0; }
 int rdr_frame_wait(void) { return 0; }
 void rdr_frame_begin(float fb_w, float fb_h, int keep) { (void)fb_w; (void)fb_h; (void)keep; }
 int rdr_texture(const uint8_t *rgba, int w, int h) { (void)rgba; (void)w; (void)h; return 0; }

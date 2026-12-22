@@ -5,7 +5,7 @@
  *
  * The game has a thread of its own and the main thread keeps the window: host_poll_event
  * pumps SDL's queue. Pictures are drawn by the Vulkan renderer on a surface SDL makes for
- * the window (host_linux_vk_surface; the build says so with -DHOST_LINUX_VULKAN).
+ * the window (host_vk_surface; the build says so with -DHOST_LINUX_VULKAN).
  *
  *   keys      SDL's scan codes (the key's place, whatever the layout) to Win32 virtual keys
  *   sound     SDL's audio stream: PipeWire, PulseAudio or ALSA, 32-bit float
@@ -241,7 +241,7 @@ void host_window_close(void)
     }
 }
 
-/* the SDL_Window: what host_linux_vk_surface takes */
+/* the SDL_Window: what host_vk_surface takes */
 void *host_window_handle(void) { return s_win; }
 
 void host_window_pixels(int *w, int *h)
@@ -257,7 +257,7 @@ int host_window_shown(void) { return __atomic_load_n(&s_seen, __ATOMIC_ACQUIRE);
 
 /* the instance extensions a Vulkan surface on the window needs; 0 without SDL's
  * Vulkan (no loader on the machine) */
-int host_linux_vk_extensions(const char *const **names, uint32_t *n)
+int host_vk_extensions(const char *const **names, uint32_t *n)
 {
     static int loaded;
     Uint32 k = 0;
@@ -272,7 +272,7 @@ int host_linux_vk_extensions(const char *const **names, uint32_t *n)
 
 /* a VkSurfaceKHR for window (host_window_handle) made in instance (a VkInstance),
  * into *surface; 1 when made */
-int host_linux_vk_surface(void *window, void *instance, void *surface)
+int host_vk_surface(void *window, void *instance, void *surface)
 {
     if (!window || !instance)
         return 0;

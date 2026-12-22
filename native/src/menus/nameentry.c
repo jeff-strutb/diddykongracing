@@ -2,6 +2,7 @@
  * enter them.
  */
 #include "menuscreens.h"
+#include "dkr_touch.h"
 
 /* the letters after Z . ? of the row */
 #define LETTER_SPACE 28
@@ -9,6 +10,7 @@
 #define LETTER_OK 30
 
 #define LETTER_WIDTH 40
+#define THING_NAME 100                  /* the name itself, to dkr_touch.h; a letter is its number */
 #define STICK_LIMIT 34
 #define REPEAT_FIRST 28                 /* ticks until a held stick moves again, and then every 6 */
 #define REPEAT_NEXT 6
@@ -124,6 +126,74 @@ void nameEntryStart(s32 y, s32 nameX, s32 nameY, s32 font, s32 *letter, char *na
     fontLoad(2);
 }
 
+/* nameLetterTouch: a letter of the row; the row turns the shorter way to it. With a full name only the
+   last two do something: OK as A, DEL as B */
+static void nameLetterTouch(s32 letter, s32 x, s32 y) {
+    s32 right;
+
+    right = letter - *gNameEntryChosen;
+    if (right > ALPHABET_SIZE / 2) {
+        right -= ALPHABET_SIZE;
+    } else if (right < -(ALPHABET_SIZE / 2)) {
+        right += ALPHABET_SIZE;
+    }
+    if (gNameEntryCount < gNameEntryLength) {
+        dkr_touch_box(x - 18, y - 14, x + 18, y + 14, letter, right, 0, DKR_THEN_A);
+    } else if (letter == LETTER_OK || letter == LETTER_DELETE) {
+        dkr_touch_box(x - 18, y - 14, x + 18, y + 14, letter, 0, 0, letter == LETTER_OK ? DKR_THEN_A : DKR_THEN_B);
+    }
+}
+
+/* nameEntryFinish: ends the entry; what is missing of the name are spaces, and one not touched stays */
+static void nameEntryFinish(void) {
+    s32 i;
+
+    if (gNameEntryCount != 0 || gNameEntryName[0] == '\0') {
+        for (i = gNameEntryCount; i < gNameEntryLength; i++) {
+            gNameEntryName[i] = ' ';
+        }
+    }
+    gNameEntryName[gNameEntryLength] = '\0';
+    soundPlay(SOUND_SELECT, NULL);
+    gNameEntryDone = 1;
+}
+
+/* nameEntryPut: one more letter; behind the last OK is chosen */
+static void nameEntryPut(s32 letter) {
+    gNameEntryName[gNameEntryCount] = gNameAlphabet[letter];
+    gNameEntryCount++;
+    gNameEntryName[gNameEntryCount] = '\0';
+    soundPlay(SOUND_SELECT, NULL);
+    if (gNameEntryCount >= gNameEntryLength) {
+        *gNameEntryChosen = LETTER_OK;
+    }
+}
+
+/* nameEntryKey: takes what was typed on the system's keyboard */
+static void nameEntryKey(void) {
+    s32 key;
+    s32 letter;
+
+    dkr_text_ask(gNameEntryCount > 0 ? gNameEntryName : "");
+    key = dkr_text_key();
+    if (key == '\r') {
+        nameEntryFinish();
+    } else if (key == '\b') {
+        if (gNameEntryCount > 0) {
+            gNameEntryCount--;
+            gNameEntryName[gNameEntryCount] = '\0';
+        }
+        soundPlay(SOUND_BACK, NULL);
+    } else if (key != 0 && gNameEntryCount < gNameEntryLength) {
+        for (letter = 0; letter <= LETTER_SPACE; letter++) {
+            if (gNameAlphabet[letter] == key) {
+                nameEntryPut(letter);
+                break;
+            }
+        }
+    }
+}
+
 /* @implements 0x80097918 us nameEntryDraw
    WHAT IT DOES: draws the row of letters around the chosen one, and the name so far
    HOW: from the middle to the window's right edge, then to the left; the last three are SP, DEL and OK
@@ -184,6 +254,7 @@ void nameEntryDraw(s32 updateRate) {
             } else {
                 fontSetColour(0, 0, 0, 128, 255);
             }
+            nameLetterTouch(letter, x, y);
             if (letter < LETTER_SPACE) {
                 fontSelect(2);
                 gNameEntryLetter[0] = gNameAlphabet[letter];
@@ -212,6 +283,7 @@ void nameEntryDraw(s32 updateRate) {
         fontSetColour(0, 0, 0, 255, 128);
         fontDrawAt(&gMenuDlist, gNameEntryNameX + 1, gNameEntryNameY + 3, text, ALIGN_CENTRE);
         fontSetColour(255, 255, 255, 0, 255);
+        dkr_touch_box(gNameEntryNameX - 30, gNameEntryNameY - 12, gNameEntryNameX + 30, gNameEntryNameY + 12, THING_NAME, 0, 0, DKR_THEN_TYPE);
         fontDrawAt(&gMenuDlist, gNameEntryNameX, gNameEntryNameY, text, ALIGN_CENTRE);
     }
 }
@@ -292,13 +364,7 @@ s32 nameEntryLoop(s32 updateRate) {
     if (gNameEntryCount < gNameEntryLength) {
         if (buttons & BUTTONS_ACCEPT) {
             if (*gNameEntryChosen < LETTER_DELETE) {
-                gNameEntryName[gNameEntryCount] = gNameAlphabet[*gNameEntryChosen];
-                gNameEntryCount++;
-                gNameEntryName[gNameEntryCount] = '\0';
-                soundPlay(SOUND_SELECT, NULL);
-                if (gNameEntryCount >= gNameEntryLength) {
-                    *gNameEntryChosen = LETTER_OK;
-                }
+                nameEntryPut(*gNameEntryChosen);
             } else if (*gNameEntryChosen == LETTER_DELETE) {
                 if (gNameEntryCount > 0) {
                     gNameEntryCount--;
@@ -306,14 +372,7 @@ s32 nameEntryLoop(s32 updateRate) {
                 }
                 soundPlay(SOUND_BACK, NULL);
             } else {
-                if (gNameEntryCount != 0 || gNameEntryName[0] == '\0') {
-                    for (i = gNameEntryCount; i < gNameEntryLength; i++) {
-                        gNameEntryName[i] = ' ';
-                    }
-                }
-                gNameEntryName[gNameEntryLength] = '\0';
-                soundPlay(SOUND_SELECT, NULL);
-                gNameEntryDone = 1;
+                nameEntryFinish();
             }
         } else if (buttons & CONT_B) {
             if (gNameEntryCount > 0) {
@@ -347,6 +406,9 @@ s32 nameEntryLoop(s32 updateRate) {
         gNameEntryCount--;
         gNameEntryName[gNameEntryCount] = '\0';
         soundPlay(SOUND_BACK, NULL);
+    }
+    if (!gNameEntryDone) {
+        nameEntryKey();
     }
     nameEntryDraw(updateRate);
     return gNameEntryDone;

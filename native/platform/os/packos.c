@@ -145,7 +145,7 @@ void pkos_setenv(const char *name, const char *value)
 
 intptr_t pkos_spawn(const char *exe, const char *const *argv)
 {
-#if defined(__APPLE__) && TARGET_OS_IPHONE
+#if (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__ANDROID__)
     (void)exe, (void)argv;                  /* an app cannot start another process */
     return 0;
 #else

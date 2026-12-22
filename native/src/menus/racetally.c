@@ -2,6 +2,7 @@
  * and what to do next.
  */
 #include "menuscreens.h"
+#include "dkr_touch.h"
 
 /* gMenuStage */
 #define STAGE_HIDDEN -1
@@ -185,12 +186,14 @@ void raceTallyDraw(s32 updateRate, f32 away) {
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
+            dkr_touch_line(CONFIRM_OK, gMenuConfirm);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 26, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
             if (gMenuConfirm == CONFIRM_CANCEL) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, value, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
+            dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 42, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
         } else {
             y = 12;
@@ -200,6 +203,7 @@ void raceTallyDraw(s32 updateRate, f32 away) {
                 } else {
                     textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
                 }
+                dkr_touch_line(i, gPakController);
                 textWindowAdd(WINDOW_MENU, 80, y, gPostRaceOptions[i], 1, ALIGN_CENTRE);
                 y += 16;
             }

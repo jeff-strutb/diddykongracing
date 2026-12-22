@@ -5,6 +5,7 @@
 #include "menuselect.h"
 #include "assets.h"
 #include <stdlib.h>
+#include "dkr_touch.h"
 
 #define GEOMETRY_CULL_FRONT 0x1000
 
@@ -19,6 +20,7 @@
 #define ARROW_RIGHT 2
 #define ARROW_DOWN 4
 #define ARROW_LEFT 8
+#define THING_ARROWS 100                /* to dkr_touch.h: the arrows; a window is its key */
 
 #define BACK_QUADS 1024                 /* four vertices and two triangles each */
 #define BACK_VERTICES (BACK_QUADS * 4)
@@ -581,6 +583,19 @@ static s32 trackNameHidden(s32 y) {
     return y > top && y < bottom;
 }
 
+/* trackArrowThen: the step of the stick an arrow stands for */
+static s32 trackArrowThen(s32 arrow) {
+    switch (arrow) {
+        case ARROW_UP:
+            return DKR_THEN_UP;
+        case ARROW_DOWN:
+            return DKR_THEN_DOWN;
+        case ARROW_LEFT:
+            return DKR_THEN_LEFT;
+    }
+    return DKR_THEN_RIGHT;
+}
+
 /* @implements 0x8008FA54 us trackPanelDraw
    WHAT IT DOES: draws one window of the grid with its names, frame, picture and arrows
    HOW: the frame twice, once with flag 4096; the chosen window's frame has the size of the level's
@@ -682,6 +697,16 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
         }
     }
     drawReset(&gMenuDlist);
+    if (gMenuDelay == 0) {
+        dkr_touch_box(screenX - 80, screenY - 60, screenX + 80, screenY + 60, key, key % WORLD_TRACKS - gTrackColumn,
+                      key / WORLD_TRACKS - gTrackRow, DKR_THEN_A);
+        for (i = 0; i != 4; i++) {
+            if ((arrows & (1 << i)) && key == gTrackRow * WORLD_TRACKS + gTrackColumn) {
+                dkr_touch_box(places[i << 1] + screenX - 14, places[(i << 1) + 1] + screenY - 14, places[i << 1] + screenX + 14,
+                              places[(i << 1) + 1] + screenY + 14, THING_ARROWS + i, 0, 0, trackArrowThen(1 << i));
+            }
+        }
+    }
 }
 
 /* @implements 0x8008FF1C us trackPanelsDraw

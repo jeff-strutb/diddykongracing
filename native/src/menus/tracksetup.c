@@ -4,6 +4,7 @@
  */
 #include "menuselect.h"
 #include "assets.h"
+#include "dkr_touch.h"
 
 #define SET_UP_ADVENTURE -1             /* with every track open: the first or second adventure */
 #define SET_UP_VEHICLES 0
@@ -21,6 +22,9 @@
 #define TEXTBOX_CLOSE 10000             /* textboxShow */
 #define TEXTBOX_CHALLENGE 60            /* the first world's; one for each */
 #define NAMED_LEVELS 54                 /* gLevelNameSounds has so many */
+
+#define THING_OK 10                     /* to dkr_touch.h */
+#define THING_PICTURE 11                /* the chosen one's, large */
 
 #define SPRITE_RACES 0
 #define SPRITE_VERSUS 7
@@ -52,6 +56,32 @@ extern s16 gTrackVehicleSprites[];
 void trackSetUpVoice(s32 updateRate) {
     if (gMenuStage == SET_UP_KIND && gTrackTimeTrial == 0 && gTrackRaceVoice == NULL) {
         soundPlay(VOICE_RACE, &gTrackRaceVoice);
+    }
+}
+
+/* setUpVehicleLine: which line of those a track allows a vehicle has */
+s32 setUpVehicleLine(s32 vehicles, s32 vehicle) {
+    s32 i;
+    s32 line;
+
+    line = 0;
+    for (i = 0; i < vehicle; i++) {
+        if (vehicles & (1 << i)) {
+            line++;
+        }
+    }
+    return line;
+}
+
+/* setUpTouch: a line's picture at x, y: a tap chooses it and takes it. When one is taken already, the
+   others give it back first
+   entry: the line's number for the touch, the line, the chosen one, whether it is asked for now, whether
+   there is a choice; exit: nothing */
+void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choice) {
+    if (line == chosen) {
+        dkr_touch_box(x - 4, y, x + 44, y + 22, id, 0, 0, DKR_THEN_A);
+    } else if (choice) {
+        dkr_touch_box(x - 4, y, x + 44, y + 22, id, 0, asked ? line - chosen : 0, asked ? DKR_THEN_A : DKR_THEN_BACK);
     }
 }
 
@@ -144,6 +174,9 @@ void trackSetUpDraw(s32 updateRate) {
                         }
                         fontSetColour(255, 255, 255, i, gMenuSpriteOpacity);
                     }
+                    if (place != 0 && gMenuStage == SET_UP_ADVENTURE) {
+                        dkr_touch_line(j, gTrackSecondAdventure);
+                    }
                     fontDrawAt(&gMenuDlist, 161 - place, lineY, gMenuText[TEXT_FIRST_ADVENTURE + j], ALIGN_CENTRE);
                 }
                 y += 16;
@@ -176,6 +209,7 @@ void trackSetUpDraw(s32 updateRate) {
                             } else {
                                 texturesDraw(&gMenuDlist, gTimeTrialPictures[i * 3 + 2], 104, y, 255, 255, 255, gMenuSpriteOpacity);
                             }
+                            setUpTouch(i, i, gTrackTimeTrial, 104, y, gMenuStage == SET_UP_KIND, TRUE);
                             y += 24;
                         }
                     }
@@ -198,6 +232,8 @@ void trackSetUpDraw(s32 updateRate) {
                     y = offsetY + 139;
                     for (i = 0; i != VEHICLES; i++) {
                         if (vehicles & (1 << i)) {
+                            setUpTouch(i, setUpVehicleLine(vehicles, i), setUpVehicleLine(vehicles, gTrackVehicles[0]), gVehicleSignPlaces[place], y,
+                                       !gTrackReady[0], (state->courseFlags[gTrackLevel] & COURSE_WON) != 0);
                             for (j = 0; j < gMenuControllers; j++) {
                                 if (i == gTrackVehicles[j]) {
                                     texturesDraw(&gMenuDlist, gVehiclePictures[i * 3 + 1], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
@@ -219,12 +255,15 @@ void trackSetUpDraw(s32 updateRate) {
                 if (gMenuControllers == 1) {
                     if (gMenuStage == SET_UP_VEHICLES) {
                         texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0] * 3], 149, y, 255, 255, 255, gMenuSpriteOpacity);
+                        dkr_touch_box(149, y, 215, y + 64, THING_PICTURE, 0, 0, DKR_THEN_A);
                     } else {
                         texturesDraw(&gMenuDlist, gTimeTrialPictures[gTrackTimeTrial * 3], 149, lineY, 255, 255, 255, gMenuSpriteOpacity);
+                        dkr_touch_box(149, lineY, 215, lineY + 64, THING_PICTURE, 0, 0, DKR_THEN_A);
                     }
                 }
                 if (gMenuControllers == 2 && !choosingRaces) {
                     texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0] * 3], 79, y, 255, 255, 255, gMenuSpriteOpacity);
+                    dkr_touch_box(79, y, 145, y + 64, THING_PICTURE, 0, 0, DKR_THEN_A);
                     y = lineY;
                     if (gTrackVehicles[1] == VEHICLE_PLANE) {
                         y += 2;
@@ -264,6 +303,10 @@ void trackSetUpDraw(s32 updateRate) {
                     spriteSetFrameDirect(TRUE);
                     spriteSetMode(FALSE);
                     for (j = 0; j != 3; j++) {
+                        dkr_touch_box(gTrackRacesBox.places[j << 1] + gTrackRacesBox.box.x - 16, gTrackRacesBox.places[(j << 1) + 1] + gTrackRacesBox.box.y - 16,
+                                      gTrackRacesBox.places[j << 1] + gTrackRacesBox.box.x + 16, gTrackRacesBox.places[(j << 1) + 1] + gTrackRacesBox.box.y + 16,
+                                      j, gMenuStage == SET_UP_CONFIRM ? j - gTrackRaces : 0, 0,
+                                      gMenuStage == SET_UP_CONFIRM ? DKR_THEN_A : DKR_THEN_BACK);
                         if (j == gTrackRaces) {
                             if (gMenuStage < SET_UP_CONFIRM_RACES) {
                                 gMenuSpriteG = 255 - glow;
@@ -313,6 +356,7 @@ void trackSetUpDraw(s32 updateRate) {
             if (gTrackColumn >= COLUMN_TROPHY) {
                 offsetY += 24;
             }
+            dkr_touch_next(THING_OK, 0, 0, DKR_THEN_A);
             fontDrawAt(&gMenuDlist, 160, offsetY + 172, "OK?", ALIGN_CENTRE);
         }
         gMenuSpriteOpacity = 255;

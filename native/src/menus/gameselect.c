@@ -2,6 +2,7 @@
  * second adventure and the tracks.
  */
 #include "menuselect.h"
+#include "dkr_touch.h"
 
 #define CAUTION_TICKS 60
 #define PANELS 3
@@ -104,6 +105,12 @@ void gameSelectInit(void) {
     }
 }
 
+/* gameSelectTouch: a choice's panel, which is placed by its upper left corner from the picture's middle */
+static void gameSelectTouch(s32 choice, MenuElement *panel) {
+    dkr_touch_box(panel->x + 160, 120 - panel->y, panel->x + 160 + panel->typeValue1, 120 - panel->y + panel->typeValue2, choice, 0,
+                  choice - gMenuChoice, DKR_THEN_A);
+}
+
 /* @implements 0x8008C698 us gameSelectDraw
    WHAT IT DOES: draws the choices, the chosen one glowing
    HOW: the glow is the text's colour share
@@ -126,6 +133,7 @@ void gameSelectDraw(s32 updateRate) {
                 glow = pulse;
             }
             gGameSelectElements[(i << 1) + 3].a = glow;
+            gameSelectTouch(i, &gGameSelectElements[(i << 1) + 2]);
         }
         gElementsOffsetY = 0;
         gElementsSpriteOffsetY = 0;

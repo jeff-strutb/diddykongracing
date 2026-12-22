@@ -1,6 +1,7 @@
 /* ghostmenu.c: the ghosts saved on a controller pak: up to six, three on the screen, each can be erased. */
 #include "menuscreens.h"
 #include "assets.h"
+#include "dkr_touch.h"
 
 /* gMenuStage */
 #define STAGE_CHOOSE 0
@@ -232,6 +233,7 @@ void ghostMenuDraw(s32 updateRate) {
             menuKey(gMenuDlist++, MENU_KEY_OWN + (gGhostLevels[index] << 3) + gGhostVehicles[index]);
             texturesDrawScaled(&gMenuDlist, gGhostPanels[world], x, y, 0.75f, 0.8125f, 0xFFFFFFFF, 0);
             menuDrawBorder(&gMenuDlist, x, y, 240, 52, 4, 4, 32, 80, 176, 128);
+            dkr_touch_box(x, y, x + 240, y + 52, index, 0, index - gGhostCursor, DKR_THEN_A);
             if (index == gGhostCursor) {
                 menuDrawBorder(&gMenuDlist, x, y, 240, 52, 4, 4, glow, glow, glow, glow);
             }
@@ -270,6 +272,7 @@ void ghostMenuDraw(s32 updateRate) {
         menuKey(gMenuDlist++, MENU_KEY_REST);
         glow &= 0xFF;
         if (gMenuStage > STAGE_CHOOSE) {
+            dkr_touch_clear();
             textWindowHideSprites(WINDOW_MENU);
             textWindowClear(WINDOW_MENU);
             textWindowSetBox(WINDOW_MENU, 104, 102, 216, 138);
@@ -281,12 +284,14 @@ void ghostMenuDraw(s32 updateRate) {
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
+            dkr_touch_line(STAGE_ERASE, gMenuStage);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_ERASE_GHOST], 1, ALIGN_CENTRE);
             if (gMenuStage == STAGE_CANCEL) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
+            dkr_touch_line(STAGE_CANCEL, gMenuStage);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 28, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
             textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_MENU);
         }

@@ -3,8 +3,8 @@
 The N64 game (USA), decompiled in `../src`, as a native 64-bit program. No part of the console is
 emulated: there is no image of its memory, no model of its operating system, no display processor's
 commands, no sound processor's lists. The game's own C runs on the host, on native records and
-pointers, over a thin platform layer. Metal on the Mac, Vulkan on Linux, Direct3D 12 on Windows
-with Direct3D 11 behind it.
+pointers, over a thin platform layer. Metal on the Mac, the iPhone and the iPad, Vulkan on Linux
+and Android, Direct3D 12 on Windows with Direct3D 11 behind it.
 
 1. **The original game first.** What it plays, draws and computes is what the cartridge does, seen
    at the window's own pixels, at the display's own rate, at 60 ticks a second.
@@ -26,7 +26,7 @@ with Direct3D 11 behind it.
 | `platform/gfx` | the drawer: a tick's list kept, and run onto a renderer blended between two |
 | `platform/render` | the renderers, behind `rdr.h` |
 | `platform/audio` | sound out |
-| `platform/host` | window, input, audio device, clock, files of each system |
+| `platform/host` | window, input, audio device, clock, files of each system; `apple/` is what macOS and iOS share, `desktop/` what the desktops do |
 | `tools/` | `globals.py`, `check.sh`, `fork.py`, build tools |
 
 Output goes to `../build/native/HOST-RENDER`.
@@ -146,6 +146,18 @@ controller keeps its place until it is pulled, and one that comes takes the firs
 seconds after one comes or goes the top left corner says whose is whose (`platform/os/si.c`,
 `src/menus/padnames.c`); those there in the first two seconds are taken as they are.
 `DKR_PADNAMES="S:NAME[,NAME...]"` lets it say these names from S seconds on, to look at it.
+
+**Touch.** `platform/os/touch.c` turns fingers into player 1's controller, `platform/gfx/touchpad.c` draws the
+wheel, the pedals and the arrow, and `src/system/touchgame.c` says what the game is doing. A menu says as it draws
+where its things are and how far its cursor is from each (`dkr_touch.h`); a tap is then played as a controller would
+do it, so a menu's own logic is untouched, and a new menu needs only those lines. Text that names a button goes through
+`dkr_touch_words`. The arrow is for menus that B leads out of, never for a race. All of it does nothing where there is
+no touch. `DKR_TOUCH=SCALE` shows it on any system, SCALE pixels to a point, and `DKR_TOUCHES=FILE` plays fingers from
+a file (its form: `os/touch.c`).
+
+**Phones.** The host has the process's own `main` and runs the game's as `dkr_main`. On Android `environment.txt` in
+the app's files may hold `NAME=VALUE` lines and `args ...` for the switches here. The game stands still while the app
+is in the background, and the window it draws into may go and come back.
 
 Extras, on top of the original: "Keys and Pad" in the options and "Exit Game" in the pause menu and
 the title's; a scripted run (`--script`) has neither,

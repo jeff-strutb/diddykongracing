@@ -94,6 +94,10 @@ typedef struct RdrVtx {
 /* ---- what a renderer implements ----------------------------------------- */
 int  rdr_init(void);                                   /* 1 on success */
 void rdr_window(void);      /* the host's window is open (called on the main thread) */
+/* The window as host_window_take gave it, before each picture: another than before is drawn into from
+ * here on, and nothing of the one before is used any more; NULL: it went, and nothing is drawn. 1 when
+ * it is another */
+int  rdr_window_now(void *window);
 /* Wait until the display can take another picture, and be ready to draw it: what it is
  * to show is settled after this, as late as can be. No more than two pictures wait to be shown.
  * 0: there is nothing to show one on now (no window, a hidden or minimised one, an error that

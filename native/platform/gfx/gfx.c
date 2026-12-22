@@ -128,6 +128,13 @@ static double picture_time(void)
     return even;
 }
 
+/* the window there is now (host_window_take): one that is new shows nothing yet */
+void dkr_gfx_window(void *window)
+{
+    if (rdr_window_now(window))
+        s_w = s_h = -1;
+}
+
 /* 1 when another picture would be as the last one was */
 int dkr_gfx_idle(void)
 {

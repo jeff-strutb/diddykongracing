@@ -67,12 +67,31 @@ static void window_run(void)
             dkr_input_key(ev.vk, ev.down);
             dkr_os_unlock();
             break;
+        case HOST_EV_TOUCH:
+            dkr_os_lock();
+            dkr_touch_event(ev.id, ev.phase, ev.x, ev.y);
+            dkr_os_unlock();
+            break;
+        case HOST_EV_TEXT:
+            dkr_os_lock();
+            dkr_touch_char(ev.vk);
+            dkr_os_unlock();
+            break;
+        case HOST_EV_BACK:
+            dkr_os_lock();
+            dkr_touch_back(ev.down);
+            dkr_os_unlock();
+            break;
         }
     }
     dkr_os_end();
     dkr_os_wait(END_MS);
 }
 
+int dkr_can_quit(void) { return host_can_quit(); }
+
+/* (a phone's host has the process's own main, and calls this one dkr_main: link.sh) */
+int main(int argc, char **argv);
 int main(int argc, char **argv)
 {
     int i, keep;

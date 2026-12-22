@@ -2,6 +2,7 @@
  * and, in a time trial, the best times; before a silver coin race only the words that say so.
  */
 #include "menuscreens.h"
+#include "dkr_touch.h"
 
 #define GEOMETRY_CULL_FRONT 0x1000
 
@@ -84,6 +85,7 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                         opacity = 255;
                     }
                     if ((1 << i) & vehicles) {
+                        setUpTouch(i, setUpVehicleLine(vehicles, i), setUpVehicleLine(vehicles, gTrackVehicles[0]), 104, y, gMenuStage == STAGE_CHOOSE, stage >= 2);
                         if (i == gTrackVehicles[0]) {
                             texturesDraw(&gMenuDlist, gVehiclePictures[(i * 3) + 1], 104, y, 255, 255, 255, 255);
                         } else {
@@ -97,6 +99,7 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                     y += 2;
                 }
                 texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0] * 3], 149, y, 255, 255, 255, 255);
+                dkr_touch_box(149, y, 215, y + 64, 4, 0, 0, DKR_THEN_A);
                 drawReset(&gMenuDlist);
                 gMenuSprites[7].trans.x = 21.0f;
                 gMenuSprites[7].trans.y = -52.0f;
@@ -105,6 +108,7 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                     fontSelect(2);
                     fontSetBackColour(0, 0, 0, 0);
                     fontSetColour(255, 255, 255, 0, 255);
+                    dkr_touch_next(3, 0, 0, DKR_THEN_A);
                     fontDrawAt(&gMenuDlist, 160, 172, "OK?", ALIGN_CENTRE);
                 }
             } else {

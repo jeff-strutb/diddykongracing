@@ -1,5 +1,6 @@
 /* optionsscreen.c: the options (language, subtitles, the three option screens) and the sound options. */
 #include "menucalls.h"
+#include "dkr_touch.h"
 
 /* the lines of the options */
 #define OPTION_LANGUAGE 0
@@ -20,6 +21,8 @@
 /* indices of gAudioLines */
 #define AUDIO_LINE_RETURN 3
 #define AUDIO_LINE_MUSIC_TEST 6
+
+#define BAR_LEFT 96                     /* of both volumes; two steps to a pixel */
 
 #define FLAG_MUSIC_TEST 0x40            /* of gCodesOn: opened by a magic code */
 
@@ -105,6 +108,7 @@ void optionsDraw(s32 updateRate) {
             glow = 0;
         }
         fontSetColour(255, 255, 255, glow, 255);
+        dkr_touch_next(i, 0, i - gMenuChoice, i == OPTION_LANGUAGE || i == OPTION_SUBTITLES ? DKR_THEN_SIDE : DKR_THEN_A);
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, optionLine(i), 12);
         i++;
         y += step;
@@ -258,6 +262,39 @@ void audioOptionsInit(void) {
     fontLoad(2);
 }
 
+/* audioLineTouch: what a tap on a line does, when there is something to it */
+static void audioLineTouch(s32 line) {
+    if (line == 0) {
+        dkr_touch_next(line, 0, AUDIO_STEREO - gMenuCursor, DKR_THEN_SIDE);
+    } else if (line == AUDIO_LINE_RETURN) {
+        dkr_touch_next(line, 0, gMenuStage - 1 - gMenuCursor, DKR_THEN_A);
+    } else if (line == AUDIO_LINE_MUSIC_TEST) {
+        dkr_touch_next(line, 0, AUDIO_MUSIC_TEST - gMenuCursor, DKR_THEN_A);
+    }
+}
+
+/* musicVolumeTurn: sets the music's volume; when the music had ended it begins again */
+static void musicVolumeTurn(s32 volume) {
+    gMusicVolume = volume;
+    if (gMusicVolume < 0) {
+        gMusicVolume = 0;
+    } else if (gMusicVolume > AUDIO_MAX_VOLUME) {
+        gMusicVolume = AUDIO_MAX_VOLUME;
+    }
+    musicSetMasterVolume(gMusicVolume);
+    if (musicIsPlaying() == 0) {
+        if (gMenuCounter >= 0) {
+            musicUnlock();
+            musicPlay(gMusicTestTune);
+        } else {
+            musicUnlock();
+            musicSetVoiceLimit(24);
+            musicPlay(24);
+            musicLock();
+        }
+    }
+}
+
 /* @implements 0x80084854 us audioOptionsDraw
    WHAT IT DOES: draws the sound options: two bars with a knob each, and the lines
    HOW: writes the tune's number over the two digits in the music test's text
@@ -318,6 +355,7 @@ void audioOptionsDraw(s32 updateRate) {
         } else {
             fontSetColour(gAudioLines[i].r, gAudioLines[i].g, gAudioLines[i].b, gAudioLines[i].a, gAudioLines[i].opacity);
         }
+        audioLineTouch(i);
         fontDrawAt(&gMenuDlist, gAudioLines[i].x, gAudioLines[i].y, gAudioLines[i].text, gAudioLines[i].align);
         i++;
     }
@@ -337,6 +375,7 @@ s32 audioOptionsLoop(s32 updateRate) {
     s32 stickY;
     s32 turn;
     s32 press;
+    f32 slide;
 
     press = PRESS_NONE;
     gMenuBlink = (gMenuBlink + updateRate) & 0x3F;
@@ -373,6 +412,17 @@ s32 audioOptionsLoop(s32 updateRate) {
             }
         }
         turn = tickSplit(turn >> 2);
+        slide = dkr_touch_slide(BAR_LEFT, 113, BAR_LEFT + AUDIO_MAX_VOLUME / 2, 127);
+        if (slide >= 0.0f) {
+            gMenuCursor = AUDIO_SOUND_VOLUME;
+            gSoundVolume = slide * AUDIO_MAX_VOLUME;
+            soundSetMasterVolume(gSoundVolume);
+        }
+        slide = dkr_touch_slide(BAR_LEFT, 153, BAR_LEFT + AUDIO_MAX_VOLUME / 2, 167);
+        if (slide >= 0.0f) {
+            gMenuCursor = AUDIO_MUSIC_VOLUME;
+            musicVolumeTurn(slide * AUDIO_MAX_VOLUME);
+        }
         if (((buttons & BUTTONS_ACCEPT) && gMenuStage == gMenuCursor + 1) || (buttons & CONT_B)) {
             gMenuDelay = -1;
             transitionBegin(gFadeMenuOut);
@@ -410,24 +460,7 @@ s32 audioOptionsLoop(s32 updateRate) {
                 }
                 soundSetMasterVolume(gSoundVolume);
             } else if (gMenuCursor == AUDIO_MUSIC_VOLUME) {
-                gMusicVolume += turn;
-                if (gMusicVolume < 0) {
-                    gMusicVolume = 0;
-                } else if (gMusicVolume > AUDIO_MAX_VOLUME) {
-                    gMusicVolume = AUDIO_MAX_VOLUME;
-                }
-                musicSetMasterVolume(gMusicVolume);
-                if (musicIsPlaying() == 0) {
-                    if (gMenuCounter >= 0) {
-                        musicUnlock();
-                        musicPlay(gMusicTestTune);
-                    } else {
-                        musicUnlock();
-                        musicSetVoiceLimit(24);
-                        musicPlay(24);
-                        musicLock();
-                    }
-                }
+                musicVolumeTurn(gMusicVolume + turn);
             }
         } else if (gMenuStage >= 5 && gMenuCursor == AUDIO_MUSIC_TEST) {
             if (stickX < 0 && gMusicTestTune > 0) {

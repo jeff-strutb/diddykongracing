@@ -1,5 +1,6 @@
 /* pausemenu.c: the menu shown while the game stands still, in the window of the player who stopped it. */
 #include "menuscreens.h"
+#include "dkr_touch.h"
 
 /* what the loop tells the game */
 #define PAUSE_STAY 0
@@ -140,12 +141,14 @@ void pauseMenuDraw(s32 updateRate) {
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
+        dkr_touch_line(CONFIRM_OK, gMenuConfirm);
         textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 28, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
         if (gMenuConfirm == CONFIRM_CANCEL) {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
+        dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
         textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 44, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
     } else {
         textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_PAUSE_OPTIONS], gPausePlayer + 1, ALIGN_CENTRE);
@@ -155,6 +158,7 @@ void pauseMenuDraw(s32 updateRate) {
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
+            dkr_touch_line(i, gPakController);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y, gPauseOptions[i], 1, ALIGN_CENTRE);
             y += 16;
         }

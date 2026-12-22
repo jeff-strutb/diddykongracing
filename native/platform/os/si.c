@@ -5,7 +5,8 @@
  * (host_pad_read's places: one keeps its place until it is pulled). The keyboard is
  * player 1 too, and with its second set of keys player 2 while there is no second game
  * controller. So there are always two players; a third and a fourth come with their
- * game controllers, at any time.
+ * game controllers, at any time. On a phone or a tablet the pad on the screen (touch.c) is
+ * player 1's as well.
  *
  * A script (--script FILE) takes the place of all of them. A line is
  *
@@ -30,6 +31,9 @@
 #include "machine.h"
 #include "plat.h"
 #include "dkr_keys.h"
+
+s32 gameGetMode(void);              /* src/system/game.c */
+#define MODE_RACE 0
 
 #define PADS 4
 #define NO_CONTROLLER 8             /* the error the console's library gives for an empty port */
@@ -373,7 +377,7 @@ static int waiting(unsigned buttons)
         s_wait_buttons &= buttons;              /* (one that was let go may be pressed again) */
     }
     if (s_wait_over && s_wait_in < 0) {
-        for (i = 0, held = buttons != 0; i < 256 && !held; i++)
+        for (i = 0, held = buttons != 0 || dkr_touch_held(); i < 256 && !held; i++)
             held = s_vk[i];
         s_wait_over = held;
     }
@@ -393,7 +397,12 @@ void dkr_input_key(int vk, int down)
         s_wait_in = -1;
     }
     s_vk[vk] = (uint8_t)(down != 0);
+    if (down)
+        dkr_touch_hide();
 }
+
+/* a finger went down while Keys and Pad waits: all stays as it was */
+void dkr_keys_leave(void) { s_wait_in = -1; }
 
 /* the stick from four ways: full tilt, at the corners of the console stick's gate */
 static void stick_from_ways(State *s, int up, int down, int left, int right)
@@ -456,6 +465,33 @@ static State controller(const host_pad *p)
     }
     stick_from_ways(&s, held[DKR_IN_STICK_UP], held[DKR_IN_STICK_DOWN], held[DKR_IN_STICK_LEFT], held[DKR_IN_STICK_RIGHT]);
     return s;
+}
+
+/* ---- touch: player 1's --------------------------------------------------------------- */
+static State touch(void)
+{
+    State s = { 0, 0, 0 };
+    DkrTouch t;
+    int in;
+    dkr_os_lock();
+    dkr_touch_read(&t);
+    dkr_os_unlock();
+    for (in = 0; in < DKR_INPUTS; in++)
+        if (t.held >> in & 1)
+            s.buttons |= dkr_inputs[in].button;
+    if (t.round) {
+        console_stick(t.x, -t.y, &s);
+    } else {
+        s.x = (int)lroundf(t.x);
+        s.y = (int)lroundf(t.y);
+    }
+    return s;
+}
+
+/* a controller that is in use: its buttons, or a stick out of its middle */
+static int in_use(const host_pad *p)
+{
+    return p->buttons || fabsf(p->x) > 0.4f || fabsf(p->y) > 0.4f || fabsf(p->rx) > 0.4f || fabsf(p->ry) > 0.4f;
 }
 
 /* ---- the script -------------------------------------------------------------------- */
@@ -591,14 +627,25 @@ void MachinePadsRead(OSContPad pads[4])
 {
     u8 there = MachinePadsPresent();
     host_pad hp[PADS];
-    int i, got[PADS], nothing = 0;
+    int i, got[PADS], nothing = 0, used = 0, finger = 0;
     unsigned buttons = 0;
+    State t = { 0, 0, 0 };
     memset(pads, 0, PADS * sizeof pads[0]);
     if (!s_script_on) {
         for (i = 0; i < PADS; i++) {
             got[i] = host_pad_read(i, &hp[i]);
             if (got[i])
                 buttons |= hp[i].buttons & ((1u << DKR_PAD_BUTTONS) - 1);
+            used |= got[i] && in_use(&hp[i]);
+        }
+        if (used) {
+            dkr_os_lock();
+            dkr_touch_hide();
+            dkr_os_unlock();
+        }
+        if (dkr_touch_there()) {        /* (in every tick: what a menu says holds for one) */
+            finger = 1;
+            t = touch();
         }
         nothing = waiting(buttons);
     }
@@ -627,6 +674,13 @@ void MachinePadsRead(OSContPad pads[4])
                 if (k.x || k.y) {
                     s.x = k.x;
                     s.y = k.y;
+                }
+            }
+            if (i == 0 && finger) {
+                s.buttons |= t.buttons;
+                if (t.x || t.y) {
+                    s.x = t.x;
+                    s.y = t.y;
                 }
             }
         }
@@ -660,7 +714,7 @@ static int pad_line(int i, uint64_t ms, char *out, size_t n)
     int there = pad_name(i, ms, name, sizeof name);
     if (!there && i > 0)
         return 0;
-    snprintf(out, n, "PLAYER %d: %s", i + 1, there ? name : "KEYBOARD");
+    snprintf(out, n, "PLAYER %d: %s", i + 1, there ? name : dkr_touch_there() ? "TOUCH" : "KEYBOARD");
     for (k = 0; out[k]; k++)            /* the game's letters: capitals, and no others than these */
         out[k] = out[k] >= 'a' && out[k] <= 'z' ? (char)(out[k] - 32) : out[k] < ' ' || out[k] > '~' ? ' ' : out[k];
     return 1;
@@ -711,7 +765,9 @@ void MachineRumbleSet(s32 pad, s32 on)
     on = on != 0 && !dkr_os_paused();   /* (the game may still finish a frame then) */
     if (s_motor[pad] != on) {
         s_motor[pad] = (uint8_t)on;
-        host_pad_rumble(pad, on);
+        /* (player 1 without a controller holds the phone itself) */
+        if (!host_pad_rumble(pad, on) && pad == 0)
+            host_rumble(on);
     }
     dkr_os_unlock();
 }
@@ -723,6 +779,7 @@ void dkr_input_release(void)
     int i;
     dkr_os_lock();
     memset(s_vk, 0, sizeof s_vk);
+    dkr_touch_release();
     dkr_os_unlock();
     for (i = 0; i < PADS; i++)
         MachineRumbleSet(i, 0);

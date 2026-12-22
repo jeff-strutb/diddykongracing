@@ -5,9 +5,11 @@
 #   HOST=macos RENDER=metal native/link.sh      build/native/macos-metal/diddykongracing
 #   HOST=windows RENDER=d3d native/link.sh      .../windows-d3d/diddykongracing.exe
 #   HOST=linux RENDER=vulkan native/link.sh     .../linux-vulkan/diddykongracing
+#   HOST=ios RENDER=metal native/link.sh        .../ios-metal/diddykongracing (package_ios.sh)
+#   HOST=android RENDER=vulkan native/link.sh   .../android-vulkan/libdiddykongracing.so (package_android.sh)
 #
-#   env: HOST     null (default: no window, no sound) | macos | linux | windows
-#        RENDER   null (default) | metal (macos, null) | vulkan (linux) | d3d (windows: Direct3D 12,
+#   env: HOST     null (default: no window, no sound) | macos | linux | windows | ios | android
+#        RENDER   null (default) | metal (macos, ios, null) | vulkan (linux, android) | d3d (windows: Direct3D 12,
 #                 else 11)
 #        OUT      the build's folder (default build/native/HOST-RENDER)
 #        DKR_ROM  your ROM of Diddy Kong Racing (USA) (default orig/us/dkr.z64, setup.sh's)
@@ -15,11 +17,12 @@
 #                 it, dkrdata.bin
 #        DKR_TOOLCHAINS  where linux/ (sysroot, SDL 3) and windows/ (SDL 3) are (default Boss
 #                 Rally's tools/toolchains, beside this repository)
+#        IOS_SDK, ANDROID_NDK_HOME  tools/ioscc.sh, tools/androidcc.sh
 #        CC, JOBS, GFLAG, PYTHON  as build.sh; DKR_LDFLAGS  more for the linker
 #
 # The data (the pack, platform/os/pack.c) is made by the game itself: it is linked, run with
 # --convert, and linked again with the result inside. A build for a system that cannot run
-# here (Windows or Linux built on a Mac) does not need to: the pack's bytes depend on the
+# here (Windows, Linux or a phone's, built on a Mac) does not need to: the pack's bytes depend on the
 # layout of the game's objects and records and on nothing else of the system. All of them
 # have fields of fixed sizes, so every 64-bit little-endian system lays them out alike.
 # That is checked, not taken for granted: tools/globals.py writes each layout out, field by
@@ -45,6 +48,8 @@ if [ -z "$CC" ]; then
     windows-*) CC=$S/tools/wincc.sh;;
     linux-Linux) CC=clang;;
     linux-*) CC=$S/tools/linuxcc.sh;;
+    ios-*) CC=$S/tools/ioscc.sh;;
+    android-*) CC=$S/tools/androidcc.sh;;
     *) CC=clang;;
   esac
 fi
@@ -53,17 +58,19 @@ DKR_TARGET=$("$CC" -dumpmachine)
 export DKR_TARGET
 case "$DKR_TARGET" in
   *mingw*|*windows*) TOS=Windows; EXE=.exe;;
+  *android*) TOS=Android; EXE=;;
   *linux*) TOS=Linux; EXE=;;
+  *apple*-ios*) TOS=iOS; EXE=;;
   *apple*|*darwin*) TOS=Darwin; EXE=
     export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}";;   # (package_app.sh says the same)
   *) echo "link: $DKR_TARGET is no system the game is built for" >&2; exit 2;;
 esac
 case "$HOST-$TOS" in
-  null-*|macos-Darwin|linux-Linux|windows-Windows) ;;
+  null-*|macos-Darwin|linux-Linux|windows-Windows|ios-iOS|android-Android) ;;
   *) echo "link: HOST=$HOST cannot be built by $CC ($DKR_TARGET)" >&2; exit 2;;
 esac
 case "$RENDER-$HOST" in
-  null-*|metal-macos|vulkan-linux|d3d-windows) ;;
+  null-*|metal-macos|metal-ios|vulkan-linux|vulkan-android|d3d-windows) ;;
   metal-null) [ $TOS = Darwin ] || { echo "link: RENDER=metal is macOS's" >&2; exit 2; };;
   *) echo "link: no RENDER=$RENDER with HOST=$HOST" >&2; exit 2;;
 esac
@@ -85,14 +92,21 @@ LD=$CC
 case $TOS in
   Windows) OSSRC=$P/host/win32/host_win32.c; LD=${LD_WINDOWS:-x86_64-w64-mingw32-gcc}; OSLIBS="-static -lws2_32";;
   Linux)   OSSRC=$P/host/posix/host_posix.c; OSLIBS="-static-libgcc -lpthread -ldl -lm -lrt";;
-  Darwin)  OSSRC=$P/host/posix/host_posix.c; OSLIBS=;;
+  Android) OSSRC=$P/host/posix/host_posix.c; OSLIBS="-ldl -lm";;
+  Darwin|iOS) OSSRC=$P/host/posix/host_posix.c; OSLIBS=;;
 esac
 MAC="-framework Foundation -framework Metal -framework QuartzCore"
 case $HOST in
-  null)  OSSRC="$OSSRC $P/host/null/*.c"; [ $RENDER = metal ] && LIBS=$MAC;;
-  macos) OSSRC="$OSSRC $P/host/macos/*.m"
+  null)  OSSRC="$OSSRC $P/host/null/*.c $P/host/desktop/*.c"; [ $RENDER = metal ] && LIBS=$MAC;;
+  macos) OSSRC="$OSSRC $P/host/macos/*.m $P/host/apple/*.m $P/host/desktop/*.c"; OSINC="$OSINC -I$P/host/apple"
          LIBS="$MAC -framework Cocoa -framework AudioToolbox -framework CoreAudio -framework GameController -framework CoreHaptics -framework AVFoundation";;
-  linux) OSSRC="$OSSRC $P/host/linux/*.c $P/host/sdl/*.c"
+  ios)   OSSRC="$OSSRC $P/host/ios/*.m $P/host/apple/*.m"; OSINC="$OSINC -I$P/host/apple"
+         LIBS="$MAC -framework UIKit -framework CoreGraphics -framework AudioToolbox -framework GameController -framework CoreHaptics -framework AVFoundation";;
+  android) OSSRC="$OSSRC $P/host/android/*.c"
+         NDKGLUE=$("$CC" --glue)
+         OSINC="$OSINC -I$NDKGLUE -Wno-unused-parameter"
+         LIBS="-landroid -llog -laaudio -shared -Wl,-soname,libdiddykongracing.so -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,-u,ANativeActivity_onCreate";;
+  linux) OSSRC="$OSSRC $P/host/linux/*.c $P/host/sdl/*.c $P/host/desktop/*.c"
          [ $RENDER = vulkan ] && OSINC="$OSINC -DHOST_LINUX_VULKAN"
          if [ -f "$TL/sdl3/lib/libSDL3.a" ]; then
            OSINC="$OSINC -I$P/host/sdl -I$TL/sdl3/include"; LIBS="$TL/sdl3/lib/libSDL3.a"
@@ -101,7 +115,7 @@ case $HOST in
          else
            echo "link: no SDL 3 at $TL/sdl3 (DKR_TOOLCHAINS; its linux/setup.sh makes it)" >&2; exit 2
          fi;;
-  windows) OSSRC="$OSSRC $P/host/windows/*.c $P/host/sdl/*.c"
+  windows) OSSRC="$OSSRC $P/host/windows/*.c $P/host/sdl/*.c $P/host/desktop/*.c"
          [ -f "$TW/sdl3/lib/libSDL3.a" ] || { echo "link: no SDL 3 at $TW/sdl3 (DKR_TOOLCHAINS; its windows/setup.sh makes it)" >&2; exit 2; }
          OSINC="$OSINC -I$P/host/sdl -I$TW/sdl3/include"
          LIBS="$TW/sdl3/lib/libSDL3.a -lmfplat -lmfreadwrite -lmfuuid -lgdi32 -luser32 -lshell32 -lole32 -loleaut32 -luuid
@@ -118,7 +132,8 @@ esac
 line() { printf '%s' "$1"; shift; for f in "$@"; do printf '\t%s' "$f"; done; printf '\n'; }
 {
   for f in $P/os/*.c $P/gfx/*.c $P/audio/*.c $P/render/*.c; do
-    [ -f "$f" ] && line "$f" -I$P/host -I$P/render -I$P/gfx -I$P/audio -Wno-error=format
+    X=; case "$TOS $f" in "iOS "*/os/main.c|"Android "*/os/main.c) X=-Dmain=dkr_main;; esac   # (the host has the system's main)
+    [ -f "$f" ] && line "$f" -I$P/host -I$P/render -I$P/gfx -I$P/audio -Wno-error=format $X
   done
   for f in $OSSRC $RSRC; do
     X=; case "$f" in *.m) X=-fobjc-arc;; esac
@@ -134,6 +149,7 @@ if [ $TOS = Windows ]; then             # its name, version and manifest
   OBJS="$OBJS $OUT/plat/game.res.o"
 fi
 GAME=$OUT/diddykongracing$EXE
+[ $TOS = Android ] && GAME=$OUT/libdiddykongracing.so    # (the system loads it into a process of its own)
 PACK=$OUT/dkrdata.bin
 
 # ---- the data

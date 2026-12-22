@@ -8,6 +8,10 @@
  *   host/windows  a Win32 window and keyboard, WASAPI
  *   host/linux    window, keyboard and sound over SDL 3
  *   host/sdl      game controllers through SDL 3 (host/windows, host/linux)
+ *   host/desktop  what a phone has and these do not: no touch, a window that stays
+ *   host/ios      the app and its scene, touch, keyboard, Core Audio (iPhone, iPad)
+ *   host/android  a native activity, touch, keyboard, controllers, AAudio
+ *   host/apple    game controllers through GameController (host/macos, host/ios)
  *
  * Environment, for all of them:
  *   DKR_SAVEDIR     the save folder
@@ -64,11 +68,18 @@ enum {
     HOST_EV_NONE,
     HOST_EV_KEY,          /* vk (a Win32 virtual key), down */
     HOST_EV_FOCUS,        /* down: 1 gained, 0 lost */
-    HOST_EV_CLOSE         /* the window is to be closed, or the program to quit */
+    HOST_EV_CLOSE,        /* the window is to be closed, or the program to quit */
+    HOST_EV_TOUCH,        /* a finger: id (its own while it is down), phase, x, y */
+    HOST_EV_TEXT,         /* vk: a character typed on the keyboard host_text shows, '\b', '\r', or 0:
+                             the player has put it away */
+    HOST_EV_BACK          /* Android's Back, down */
 };
+enum { HOST_TOUCH_DOWN, HOST_TOUCH_MOVE, HOST_TOUCH_UP };
 typedef struct host_event {
     int type;
     int vk, down;
+    int id, phase;
+    float x, y;           /* the window's pixels, y down */
 } host_event;
 
 /* a window whose drawing area is width x height points, or less where the screen has no room.
@@ -80,13 +91,29 @@ void host_window_close(void);
 int  host_poll_event(host_event *ev, uint32_t wait_ms);
 void host_message_box(const char *text, const char *caption);
 /* what a GPU renderer draws into: the window's HWND on Windows, its CAMetalLayer on
- * macOS, its SDL_Window on Linux; NULL without a window */
+ * macOS and iOS, its SDL_Window on Linux, its ANativeWindow on Android; NULL without a window */
 void *host_window_handle(void);
+/* The display's thread, around each picture: the handle as it is now, which stays good until it is
+ * given back. A phone takes the window away when the app leaves the screen: NULL then, and the system
+ * is held up until the display's thread has seen that, let go of the window, and given it back */
+void *host_window_take(void);
+void host_window_give(void);
+/* Vulkan's (host/linux, host/android): the instance extensions a surface on the window needs, 0
+ * when there is no Vulkan; and the surface (a VkSurfaceKHR) made in instance, 1 when made */
+int  host_vk_extensions(const char *const **names, uint32_t *n);
+int  host_vk_surface(void *window, void *instance, void *surface);
 /* the window's drawing area in pixels as it is now (0 x 0 without a window); any thread may
  * ask. On macOS the layer is kept to it */
 void host_window_pixels(int *w, int *h);
 /* 1 while some of the window can be seen: not minimised, not hidden; any thread */
 int  host_window_shown(void);
+/* 1 when the machine is worked by touch; scale: the pixels to a point (1/160 of an inch or so), inset:
+ * what of the window's left, top, right and bottom, in pixels, a corner or a camera takes; any thread */
+int  host_touch(float *scale, int inset[4]);
+/* the system's keyboard on the screen: shown (or shown again), or put away. While it is there what is
+ * typed comes as HOST_EV_TEXT, from a real keyboard too, and not as keys. Any thread; nothing where
+ * there is no touch */
+void host_text(int on);
 
 /* ---- sound out --------------------------------------------------------------------- */
 /* the callback fills frames of interleaved stereo float */
@@ -112,10 +139,12 @@ int host_pad_there(int i);              /* 1 while the i-th place has one */
 int host_pad_read(int i, host_pad *p);  /* the same; its state, at rest when there is none */
 int host_pad_name(int i, char *buf, int n); /* its maker's name for it; 0 when there is none */
 int host_pad_rumble(int i, int on);     /* its motor, held until changed; 1 when it has one */
+int host_rumble(int on);                /* the machine's own (a phone's), likewise */
 
 /* ---- process ------------------------------------------------------------------------- */
 void host_init(int argc, char **argv);
 void host_shutdown(void);               /* the sound, the motors and the window closed */
+int  host_can_quit(void);               /* 1 where programs end themselves (on iOS they do not) */
 
 #ifdef __cplusplus
 }

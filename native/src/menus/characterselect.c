@@ -2,6 +2,7 @@
  * characters with the stick and takes one; each character plays its own part of the music.
  */
 #include "menuselect.h"
+#include "dkr_touch.h"
 
 #define NO_CHARACTER -1
 #define CHARACTER_9 9                   /* always one of the computer's racers */
@@ -15,6 +16,8 @@
 
 #define SOUND_CURSOR 236
 #define SOUND_NO_PLACE 348
+
+#define PLACES 10                       /* the most gSelectPlaces has */
 
 extern SelectPlace *gSelectPlaces;      /* the table for the characters that are open */
 extern SelectPlace gSelectPlacesFirst[];        /* the first eight */
@@ -153,6 +156,7 @@ void selectDraw(s32 updateRate) {
         fontDrawAt(&gMenuDlist, 160, 32, gMenuText[135], 12);
         if (gPlayersReady == gMenuControllers && gMenuControllers > 0) {
             y = 208;
+            dkr_touch_next(PLACES, 0, 0, DKR_THEN_A);
             fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
         }
         drawReset(&gMenuDlist);
@@ -313,6 +317,69 @@ void selectPlayers(s8 *joined) {
                 }
             }
         }
+    }
+}
+
+/* selectWay: how many steps of the stick it is from one place to another, and which is the first: the
+   places know their neighbours only. exit: the steps, -1 when there is no way; way: 0 up, 1 down, 2 left, 3 right */
+static s32 selectWay(s32 from, s32 to, s32 *way) {
+    s32 queue[PLACES];
+    s32 steps[PLACES];
+    s32 first[PLACES];
+    s32 head;
+    s32 count;
+    s32 i;
+    s32 next;
+    s8 *places[4];
+
+    for (i = 0; i < PLACES; i++) {
+        steps[i] = -1;
+    }
+    steps[from] = 0;
+    queue[0] = from;
+    count = 1;
+    for (head = 0; head < count; head++) {
+        places[0] = gSelectPlaces[queue[head]].up;
+        places[1] = gSelectPlaces[queue[head]].down;
+        places[2] = gSelectPlaces[queue[head]].left;
+        places[3] = gSelectPlaces[queue[head]].right;
+        for (i = 0; i < 4; i++) {
+            next = places[i][0];
+            if (next >= 0 && next < PLACES && steps[next] < 0) {
+                steps[next] = steps[queue[head]] + 1;
+                first[next] = head == 0 ? i : first[queue[head]];
+                queue[count++] = next;
+            }
+        }
+    }
+    *way = steps[to] > 0 ? first[to] : 0;
+    return steps[to];
+}
+
+/* selectTouch: a character stands here in the picture; a tap on it chooses it, or gives the one that
+   was taken back first
+   entry: its place, its feet's and its head's place in the picture; exit: nothing */
+void selectTouch(s32 place, s32 x, s32 top, s32 bottom) {
+    /* what is seen of each character, in hundredths of what the caller takes for his height */
+    static const u8 seen[] = { 80, 60, 70, 65, 77, 50, 44, 50, 44, 55 };
+    s32 steps;
+    s32 way;
+
+    if (!gSelectJoined[0] || gMenuDelay != 0 || place < 0 || place >= PLACES || gSelectPlayerPlace[0] < 0) {
+        return;
+    }
+    steps = selectWay(gSelectPlayerPlace[0], place, &way);
+    if (steps < 0) {
+        return;
+    }
+    if (gSelectPlaces[place].character < (s32) sizeof(seen)) {
+        top = bottom - (bottom - top) * seen[gSelectPlaces[place].character] / 100;
+    }
+    if (steps != 0 && gSelectTaken[0]) {
+        dkr_touch_box(x - 16, top, x + 16, bottom, place, 0, 0, DKR_THEN_BACK);
+    } else {
+        dkr_touch_box(x - 16, top, x + 16, bottom, place, way == 2 ? -steps : way == 3 ? steps : 0,
+                      way == 0 ? -steps : way == 1 ? steps : 0, DKR_THEN_A);
     }
 }
 

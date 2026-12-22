@@ -20,6 +20,7 @@
 #include "host.h"
 #include "machine.h"
 #include "plat.h"
+#include "../render/rdr.h"
 #include "../render/rdr_batch.h"
 
 #define TICKS_HZ ((uint64_t)DKR_TICKS_HZ)
@@ -151,21 +152,32 @@ static void *display_main(void *v)
     (void)v;
     host_thread_interactive();
     while (!s_ending) {
+        void *window = host_window_take();
         uint64_t t;
-        int idle;
+        int idle, away, drawn;
+        dkr_gfx_window(window);
         host_mutex_lock(G);
-        idle = dkr_gfx_idle();
-        if (idle && !s_ending)
-            host_cond_wait(s_changed, G, 10);
+        away = !window && s_paused;                     /* (a phone's app that is not on the screen) */
+        idle = away || dkr_gfx_idle();
+        if (idle) {
+            host_window_give();
+            if (!s_ending)
+                host_cond_wait(s_changed, G, away ? 50 : 10);
+        }
         host_mutex_unlock(G);
         if (idle)
             continue;
         t = host_ticks_ns();
-        if (dkr_gfx_picture())
+        drawn = dkr_gfx_picture();
+        host_window_give();
+        if (drawn)
             stats(host_ticks_ns() - t);
         else
             host_sleep_ms(5);
     }
+    host_window_take();                                 /* nothing more is drawn: let go of it */
+    rdr_window_now(NULL);
+    host_window_give();
     host_mutex_lock(G);
     s_display_over = 1;
     host_cond_broadcast(s_changed);

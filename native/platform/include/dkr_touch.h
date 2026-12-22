@@ -1,0 +1,62 @@
+/* dkr_touch.h: touch, as the game's own files see it (os/touch.c).
+ *
+ * In a race there are a wheel and pedals over the picture, or a joystick for the plane. A menu has none
+ * of that: it is swiped through, and what it shows is tapped. For that a menu says, as it draws, where
+ * the things are that can be chosen and how far its cursor is from each. A tap on one is played as the
+ * controller would do it: the stick moved a step at a time, the cursor looked at after each, until it is
+ * there, and then A. So a menu needs no other way in than the one it has, and nothing here changes what
+ * it does; where there is no touch, all of it does nothing.
+ *
+ * What a menu says holds for the tick it says it in. All of it is called by the game's thread. */
+#ifndef DKR_TOUCH_H
+#define DKR_TOUCH_H
+
+/* what is done once the cursor is there */
+enum {
+    DKR_THEN_A,
+    DKR_THEN_NOTHING,
+    DKR_THEN_SIDE,              /* the stick to the right; from the thing's left third to the left */
+    DKR_THEN_RIGHT,
+    DKR_THEN_LEFT,
+    DKR_THEN_UP,
+    DKR_THEN_DOWN,
+    DKR_THEN_B,
+    DKR_THEN_BACK,              /* B first, before any step, and then on to it: a step of the menu taken back */
+    DKR_THEN_TYPE               /* the keyboard is shown again */
+};
+
+/* a thing at x0, y0 .. x1, y1 of the menus' picture (320 by 240, more at the sides of a wide window).
+ * id: its own in this menu; right and down: the steps the stick has still to take to it, 0 and 0 when
+ * the cursor is on it */
+void dkr_touch_box(int x0, int y0, int x1, int y1, int id, int right, int down, int then);
+/* the same for the next text that is drawn or put into a window */
+void dkr_touch_next(int id, int right, int down, int then);
+void dkr_touch_line(int line, int cursor);          /* the next text is a list's line, chosen with A */
+int  dkr_touch_named(void);                         /* (font.c: the next text is a thing) */
+void dkr_touch_text(int x0, int y0, int x1, int y1);/* (font.c: where a text is) */
+void dkr_touch_clear(void);     /* a question is drawn over it all: what was said in this tick is forgotten */
+void dkr_touch_ask(void);       /* the game waits for a button, in a race too: a tap anywhere is A */
+/* a line of a message as it is shown: "press A" is "tap" to who has no A */
+const char *dkr_touch_words(const char *line);
+/* a bar: how far along it the finger is that went down on it, 0..1; -1: there is none */
+float dkr_touch_slide(int x0, int y0, int x1, int y1);
+
+/* A text is being typed: said in every tick it can be, with what there is of it. The system's keyboard is
+ * up meanwhile (where there is touch), and dkr_text_key gives what came from it, a character at a time:
+ * a capital letter, a digit or a sign, '\b' the last one back, '\r' done, 0 nothing */
+void dkr_text_ask(const char *typed);
+int  dkr_text_key(void);
+
+/* What the game does now, asked for before each reading of the controllers (src/system/touchgame.c) */
+typedef struct DkrTouchGame {
+    int race;                   /* a level runs, no menu */
+    int drive;                  /* player 1 is at the wheel */
+    int plane;                  /* of a plane */
+    int slow;                   /* and stands, almost, or goes backwards: the brake is the reverse gear */
+    int item;                   /* the balloon's item he holds: its kind, -1 none */
+    int colour;                 /* and the balloon's colour: blue, red, green, yellow, rainbow; 5 an egg; -1 none */
+    int horn;                   /* there are no balloons here: that button is the horn */
+    int back;                   /* a menu that B leads out of: it has the arrow. Never in a race */
+} DkrTouchGame;
+void touchGame(DkrTouchGame *g);
+#endif

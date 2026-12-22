@@ -1809,6 +1809,7 @@ static void draw(const Tick *n, const Tick *p, int keep)
         }
     }
     put_out();
+    dkr_touch_draw(n->w, n->h);
     rdr_frame_end();
 }
 

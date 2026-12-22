@@ -34,6 +34,7 @@ struct Checkpoint;
 struct CheckpointEntry;
 struct ClipPoint;
 struct ColourCycle;
+struct DkrTouchGame;
 struct DoorEntry;
 struct EffectBoxEntry;
 struct Egg;
@@ -654,6 +655,7 @@ void selectDraw(s32 updateRate);
 void selectJoin(void);
 void selectAllTaken(void);
 void selectPlayers(s8 *joined);
+void selectTouch(s32 place, s32 x, s32 top, s32 bottom);
 void selectComputerRacers(s32 count);
 s32 selectLoop(s32 updateRate);
 void selectMovePlayer(s32 player, s8 *places, s32 count, u16 soundMoved, u16 soundStuck);
@@ -715,9 +717,6 @@ void ghostMenuInit(void);
 void ghostMenuDraw(s32 updateRate);
 s32 ghostMenuLoop(s32 updateRate);
 void ghostMenuFree(void);
-
-/* menus/padnames.c */
-void padNamesDraw(Gfx **dlist);
 
 /* menus/keysandpad.c */
 char *keysText(void);
@@ -839,6 +838,9 @@ void audioOptionsInit(void);
 void audioOptionsDraw(s32 updateRate);
 s32 audioOptionsLoop(s32 updateRate);
 void audioOptionsFree(void);
+
+/* menus/padnames.c */
+void padNamesDraw(Gfx **dlist);
 
 /* menus/paklist.c */
 s32 pakListRead(s32 *controller, s32 direction);
@@ -1018,6 +1020,8 @@ void trackSelectInput(s32 updateRate);
 
 /* menus/tracksetup.c */
 void trackSetUpVoice(s32 updateRate);
+s32 setUpVehicleLine(s32 vehicles, s32 vehicle);
+void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choice);
 void trackSetUpDraw(s32 updateRate);
 void trackSetUpInput(s32 updateRate);
 s32 trackFindBonus(s32 level);
@@ -1888,6 +1892,9 @@ void printNewLine(void);
 /* system/romload.c */
 const void *assetGet(s32 index);
 void *assetOwn(s32 index);
+
+/* system/touchgame.c */
+void touchGame(struct DkrTouchGame *g);
 
 /* tracks/blockplanes.c */
 void blockBuildPlanes(struct LevelBlock *block);

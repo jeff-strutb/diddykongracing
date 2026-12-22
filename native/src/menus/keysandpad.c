@@ -6,6 +6,7 @@
 #include "menucalls.h"
 #include "dkr_keys.h"
 #include "plat.h"
+#include "dkr_touch.h"
 
 /* the lines of the screen by gMenuCursor */
 #define LINE_PLAYER 0                   /* whose keys are shown */
@@ -51,7 +52,7 @@ char *keysText(void) {
 
 /* exitGameText: the line that ends the program, NULL when there is none */
 char *exitGameText(void) {
-    return dkr_scripted() ? NULL : sExitText;
+    return dkr_scripted() || !dkr_can_quit() ? NULL : sExitText;
 }
 
 /* exitGameQuestion: what the pause menu asks before it does */
@@ -102,7 +103,8 @@ void keysDraw(void) {
     fontSelect(FONT_SMALL);
     fontSetColour(255, 255, 128, 128, 255);
     if (waiting) {
-        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 50, "ESCAPE LEAVES IT AS IT WAS", 12);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 50,
+                   dkr_touch_there() ? "A TOUCH LEAVES IT AS IT WAS" : "ESCAPE LEAVES IT AS IT WAS", 12);
     } else {
         fontDrawAt(&gMenuDlist, KEYS_X, 50, "KEYBOARD", 8);
         fontDrawAt(&gMenuDlist, PAD_X, 50, "PAD", 8);
@@ -116,6 +118,9 @@ void keysDraw(void) {
             }
         }
         menuKey(gMenuDlist++, MENU_KEY_LINE + line);
+        if (!waiting) {
+            dkr_touch_box(NAME_X, y - 7, 300, y + 7, line, 0, line - gMenuCursor, line == LINE_PLAYER ? DKR_THEN_SIDE : DKR_THEN_A);
+        }
         fontSelect(FONT_PLAIN);
         fontSetColour(255, 255, 255, glow, 255);
         if (line == LINE_RETURN) {

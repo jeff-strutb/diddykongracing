@@ -50,12 +50,44 @@ void dkr_keys_load(const char *dir);        /* the keys, and keys.cfg in that fo
 void dkr_input_key(int vk, int down);       /* a key (a Win32 virtual key) went down or up */
 void dkr_input_release(void);               /* nothing held any more, the motors stopped */
 
+/* ---- touch (os/touch.c; drawn by gfx/touchpad.c; dkr_touch.h is the game's side of it) ----- */
+/* All but dkr_touch_look and dkr_touch_there are called under the input's lock */
+typedef struct DkrTouch {
+    unsigned held;                          /* a bit for each input (dkr_keys.h) */
+    float x, y;                             /* the stick in the console's units, y up; round: -1..1, y down */
+    int round;
+} DkrTouch;
+void dkr_touch_event(int id, int phase, float x, float y);   /* a finger (host.h's phases), the window's pixels */
+void dkr_touch_char(int c);                 /* typed on the system's keyboard; 0: the player has put it away */
+void dkr_touch_back(int down);              /* Android's Back: START at the wheel, else B */
+void dkr_touch_release(void);               /* no finger is down any more */
+int  dkr_touch_held(void);                  /* fingers down */
+void dkr_touch_read(DkrTouch *out);         /* the game's thread, once a tick */
+void dkr_touch_hide(void);                  /* a controller or a key is used: gone until the next touch */
+int  dkr_touch_there(void);                 /* 1 when the machine is worked by touch; any thread */
+enum { DKR_SPOT_WHEEL, DKR_SPOT_RING, DKR_SPOT_KNOB, DKR_SPOT_BRAKE, DKR_SPOT_GAS, DKR_SPOT_ITEM, DKR_SPOT_HOP,
+       DKR_SPOT_PAUSE, DKR_SPOT_BACK, DKR_SPOT_TYPED, DKR_SPOT_KINDS };
+enum { DKR_SPOTS = 12, DKR_SPOT_TEXT = 32 };
+typedef struct DkrSpot {                    /* what is drawn of it, the window's pixels */
+    int what;
+    float x, y, w, h;                       /* its middle and its size */
+    float turn, alpha;                      /* the wheel's, clockwise */
+    int on;                                 /* it is held */
+    int item;                               /* the item button: DkrTouchGame.colour, -1 none */
+    char text[DKR_SPOT_TEXT];               /* a pedal's name, or what is typed */
+} DkrSpot;
+int  dkr_touch_look(DkrSpot spot[DKR_SPOTS], float *scale);   /* how many there are; scale: pixels to a point */
+void dkr_touch_draw(float w, float h);      /* the display's thread, last in a picture w by h of the game's pixels */
+
+int  dkr_can_quit(void);                    /* the program may end itself (host_can_quit) */
+
 /* ---- the Controller Paks and the EEPROM (os/io.c) ------------------------------- */
 void dkr_paks_init(const char *dir);        /* where their files are; NULL: kept in memory only */
 
 /* ---- the picture (gfx/gfx.c) ---------------------------------------------- */
 void dkr_gfx_init(void);
 void dkr_gfx_retrace(uint32_t frame);       /* without a window: this retrace has come */
+void dkr_gfx_window(void *window);          /* the display's thread: the window it draws into now, NULL: none */
 int  dkr_gfx_idle(void);                    /* the display's thread: 1 when the last picture still stands */
 int  dkr_gfx_picture(void);                 /* the next one, when the display takes it; 0: there is none */
 

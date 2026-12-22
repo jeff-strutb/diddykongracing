@@ -4,6 +4,7 @@
  * how it looks and how long it stays; up to two are shown together.
  */
 #include "font.h"
+#include "dkr_touch.h"
 
 #define TEXTBOX_WINDOW 1
 #define SUBTITLE_WINDOW 6
@@ -429,7 +430,7 @@ s32 textboxDraw(void) {
             x = style.x2 - style.x1;
             x >>= 1;
         }
-        textWindowAdd(TEXTBOX_WINDOW, x, style.y, (char *) &gTextboxText[i], gTextboxNumber, style.align);
+        textWindowAdd(TEXTBOX_WINDOW, x, style.y, dkr_touch_words((char *) &gTextboxText[i]), gTextboxNumber, style.align);
         style.y += style.lineHeight;
         while (gTextboxText[i] > 0) {
             i++;
@@ -447,6 +448,8 @@ s32 textboxDraw(void) {
     buttons = joypadNew(0);
     if (!gTextboxButtons) {
         buttons = 0;
+    } else {
+        dkr_touch_ask();
     }
     if (!gTextboxIgnoreInput) {
         if ((buttons & CONT_A) || gTextboxNext) {

@@ -56,6 +56,7 @@ void dkr_keys_reset(void);                  /* the defaults, for both players an
  * it is let go, the game sees nothing pressed */
 void dkr_keys_capture(int set, int in);
 int  dkr_keys_capturing(void);              /* the input waited for, -1 none */
+void dkr_keys_leave(void);                  /* a touch while it waits: all stays as it was (under the input's lock) */
 
 /* Whose game controller is whose (src/menus/padnames.c): for three seconds after one came or went
  * the lines that say it, "PLAYER 1: XBOX WIRELESS CONTROLLER"; gives how many, 0 at any other time.

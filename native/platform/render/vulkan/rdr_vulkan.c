@@ -1,5 +1,5 @@
-/* rdr_vulkan.c: the renderer interface (render/rdr.h) on Vulkan, for Linux and the Steam
- * Deck.
+/* rdr_vulkan.c: the renderer interface (render/rdr.h) on Vulkan, for Linux, the Steam
+ * Deck and Android.
  *
  * A picture is drawn 4 samples to a pixel, with a depth buffer, at the window's own
  * pixels, and resolved straight into the swapchain's image: nothing is scaled, whatever
@@ -39,11 +39,6 @@
 #include "../rdr_batch.h"
 #include "host.h"
 #include "rdr_vk_spv.h"
-
-/* the Linux host (host/linux): the instance extensions its window's surface
- * needs (X11's or Wayland's), and the surface, made by SDL */
-int host_linux_vk_extensions(const char *const **names, uint32_t *n);
-int host_linux_vk_surface(void *window, void *instance, void *surface);
 
 extern volatile int dkr_frames_shown;                 /* os/thread.c (DKR_STATS) */
 
@@ -117,6 +112,7 @@ static VkPhysicalDeviceMemoryProperties s_memprops;
 static VkDeviceSize     s_ubo_align;
 static int              s_depth_clamp;
 static int              s_lost;                       /* the device is gone: to be made again */
+static int              s_presents;                   /* it was made for a window */
 static PFN_vkWaitForPresentKHR p_wait_present;        /* NULL: the driver has none */
 
 static VkCommandPool    s_pool;
@@ -212,6 +208,19 @@ static void *room(void *p, int *cap, int n, size_t size)
 void rdr_window(void)
 {
     s_window = host_window_handle();
+}
+
+/* another picture of the swapchain's would be better made anew. Not on Android: there every one is called
+ * so while the phone is turned, and a new one is no better (the system turns the picture) */
+static int could_be_better(VkResult r)
+{
+#ifdef __ANDROID__
+    (void)r;
+    return 0;
+#else
+    /* (some displays call every swapchain less than the best: not one after another) */
+    return r == VK_SUBOPTIMAL_KHR && s_age > 60;
+#endif
 }
 
 /* ---- memory ---------------------------------------------------------------------------- */
@@ -881,7 +890,7 @@ static int make_instance(int *props2)
     vkEnumerateInstanceExtensionProperties(NULL, &n, NULL);
     ext = (VkExtensionProperties *)calloc(n + 1, sizeof *ext);
     vkEnumerateInstanceExtensionProperties(NULL, &n, ext);
-    if (s_window && host_linux_vk_extensions(&hx, &nh) && nh <= 7) {
+    if (s_window && host_vk_extensions(&hx, &nh) && nh <= 7) {
         for (i = 0; i < nh; i++) {
             if (!has_ext(ext, n, hx[i]))
                 break;
@@ -1168,7 +1177,7 @@ static int swap_make(void)
         swap_destroy();
         vkDestroySurfaceKHR(s_inst, s_surface, NULL);
         s_surface = VK_NULL_HANDLE;
-        if (!host_linux_vk_surface(s_window, s_inst, &s_surface)) {
+        if (!host_vk_surface(s_window, s_inst, &s_surface)) {
             s_lost = 1;                               /* (device_ready() tries again) */
             return 0;
         }
@@ -1238,9 +1247,10 @@ static int device_up(void)
     VkCommandPoolCreateInfo pi = { VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO };
     int f, i, props2;
     s_lost = 0;
+    s_presents = s_window != NULL;
     if (!make_instance(&props2))
         return 0;
-    if (s_window && !host_linux_vk_surface(s_window, s_inst, &s_surface))
+    if (s_window && !host_vk_surface(s_window, s_inst, &s_surface))
         s_surface = VK_NULL_HANDLE;
     if (s_window && !s_surface)
         return 0;
@@ -1334,6 +1344,33 @@ static void device_down(void)
     s_kept = NULL;
 }
 
+/* The device stays, with all its textures: only the surface goes, and comes again */
+int rdr_window_now(void *window)
+{
+    VkBool32 pres = VK_FALSE;
+    if (window == s_window)
+        return 0;
+    s_window = window;
+    if (!s_dev || s_lost)
+        return 1;
+    if (s_img >= 0) {                                 /* an image it gave, not drawn into: its semaphore */
+        VkSemaphoreCreateInfo si = { VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+        vkDeviceWaitIdle(s_dev);
+        vkDestroySemaphore(s_dev, s_fr->acquire, NULL);
+        s_fr->acquire = VK_NULL_HANDLE;
+        if (!VK_OK(vkCreateSemaphore(s_dev, &si, NULL, &s_fr->acquire)))
+            s_lost = 1;
+    }
+    swap_destroy();
+    if (s_surface)
+        vkDestroySurfaceKHR(s_inst, s_surface, NULL);
+    s_surface = VK_NULL_HANDLE;
+    if (window && (!s_presents || !host_vk_surface(window, s_inst, &s_surface) ||
+                   vkGetPhysicalDeviceSurfaceSupportKHR(s_phys, s_qfam, s_surface, &pres) != VK_SUCCESS || !pres))
+        s_lost = 1;                                   /* (all of it anew, for this window) */
+    return 1;
+}
+
 int rdr_init(void)
 {
     if (s_ntex)
@@ -1418,8 +1455,7 @@ int rdr_frame_wait(void)
             return 0;
         r = vkAcquireNextImageKHR(s_dev, s_swap, SHOW_NS, s_fr->acquire, VK_NULL_HANDLE, &i);
         if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) {
-            /* (some displays call every swapchain less than the best: not one after another) */
-            if (r == VK_SUBOPTIMAL_KHR && s_age > 60)
+            if (could_be_better(r))
                 s_stale = 1;
             s_img = (int)i;
             return 1;
@@ -1787,7 +1823,7 @@ void rdr_frame_end(void)
     }
     r = vkQueuePresentKHR(s_queue, &pr);
     if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) {
-        if (r == VK_SUBOPTIMAL_KHR && s_age > 60)
+        if (could_be_better(r))
             s_stale = 1;
         s_age++;
         dkr_frames_shown = dkr_frames_shown < 0 ? 1 : dkr_frames_shown + 1;

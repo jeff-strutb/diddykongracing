@@ -3,6 +3,7 @@
  */
 #include "menuscreens.h"
 #include "assets.h"
+#include "dkr_touch.h"
 
 /* gMenuStage: the numbers are the cases of postRaceLoop */
 #define STAGE_WAIT 0
@@ -416,11 +417,13 @@ void postRaceDraw(s32 updateRate) {
                 }
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
                 count = 0;
+                dkr_touch_line(CONFIRM_OK, gMenuConfirm);
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 26, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
                 if (gMenuConfirm == CONFIRM_CANCEL) {
                     count = glow;
                 }
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
+                dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
                 textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 42, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
             } else {
                 top = 12;
@@ -430,6 +433,7 @@ void postRaceDraw(s32 updateRate) {
                     } else {
                         textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
                     }
+                    dkr_touch_line(count, gPakController);
                     textWindowAdd(WINDOW_MENU, 160, top, gPostRaceOptions[count], 1, ALIGN_CENTRE);
                     top += size;
                 }

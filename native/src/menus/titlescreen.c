@@ -3,6 +3,7 @@
  */
 #include "menuselect.h"
 #include "assets.h"
+#include "dkr_touch.h"
 
 #define CAST_TRAIL 4                    /* pictures behind a moving name, one of the console's frames apart */
 #define CAST_TRAIL_TICKS (CAST_TRAIL * 2)
@@ -334,6 +335,7 @@ void titleDraw(s32 updateRate, f32 seconds) {
                 }
                 menuKey(gMenuDlist++, MENU_KEY_LINE + i);
                 fontSetColour(255, 255, 255, glow, gMenuSpriteOpacity);
+                dkr_touch_line(i, gTitleCursor);
                 fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, titleLine(i), 12);
                 y += 16;
                 i++;

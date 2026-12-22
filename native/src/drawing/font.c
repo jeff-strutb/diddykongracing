@@ -2,6 +2,7 @@
  * drawn at once, or put into one of the text windows, which are all drawn at the end of the frame.
  */
 #include "font.h"
+#include "dkr_touch.h"
 
 #define FONT_COLOUR 0xFFFF00FF
 #define UNIT_LINES 1                    /* textWindowMoveText: dy counts lines, or */
@@ -345,6 +346,11 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
         if (align & ALIGN_MIDDLE_Y) {
             y -= font->lineHeight >> 1;
         }
+        if (dkr_touch_named()) {
+            left = window == gTextWindows ? x : window->x1 + x;
+            top = window == gTextWindows ? y : window->y1 + y;
+            dkr_touch_text(left, top, left + fontTextWidth(text, x, window->font), top + font->lineHeight);
+        }
         if (window->backA) {
             gDPSetEnvColor((*dlist)++, window->backR, window->backG, window->backB, window->backA);
             if (width == -1) {
@@ -672,6 +678,10 @@ WindowText *textWindowAdd(s32 window, s32 x, s32 y, const char *text, s32 order,
             }
             if (align & ALIGN_MIDDLE_Y) {
                 y -= font->lineHeight >> 1;
+            }
+            if (dkr_touch_named()) {
+                textPutNumber(text, buffer, order);
+                dkr_touch_text(box->x1 + x, box->y1 + y, box->x1 + x + fontTextWidth(buffer, x, box->font), box->y1 + y + font->lineHeight);
             }
         }
         link = &box->texts;

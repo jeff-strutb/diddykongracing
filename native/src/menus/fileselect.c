@@ -3,6 +3,7 @@
  */
 #include "menuselect.h"
 #include "assets.h"
+#include "dkr_touch.h"
 
 #define FILES 3
 #define NAME_LENGTH 3
@@ -112,6 +113,44 @@ void fileDrawSprite(s32 sprite, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity) 
     menuSpriteDraw(sprite);
 }
 
+/* filePanelTouch: a file's panel: what a tap on it does in what is going on */
+static void filePanelTouch(s32 file) {
+    MenuBox *panel;
+    s32 right;
+    s32 down;
+
+    down = 0;
+    if (gFileCopying) {
+        if (gFileStep > 1) {
+            return;
+        }
+        right = file - (gFileStep == 0 ? gFileFrom : gFileTo);
+    } else if (gFileErasing) {
+        if (gFileStep > 0) {
+            return;
+        }
+        right = file - gFileFrom;
+    } else if (gFileNaming) {
+        return;
+    } else {
+        right = file - gFileCursor;
+        if (gMenuStage != ON_FILES) {
+            down = -1;
+        }
+    }
+    panel = &gFilePanels[file];
+    dkr_touch_box(panel->x, panel->y, panel->x + panel->width, panel->y + panel->height, file, right, down, DKR_THEN_A);
+}
+
+/* fileWordTouch: the next text is one of the two words under the files */
+static void fileWordTouch(s32 word) {
+    if (gMenuStage == ON_FILES) {
+        dkr_touch_next(FILES + word, 0, 1, DKR_THEN_A);
+    } else {
+        dkr_touch_next(FILES + word, word - gMenuStage, 0, DKR_THEN_A);
+    }
+}
+
 /* @draft 0x8008CD74 us fileSelectDraw
    WHAT IT DOES: draws the three files, the one chosen in a glowing frame, and the line below
    HOW: a file of the other adventure has a darker panel; the count of balloons is two digits
@@ -176,6 +215,7 @@ void fileSelectDraw(s32 updateRate) {
     fontSetBackColour(0, 0, 0, 0);
     fontSetColour(255, 255, 255, 0, 255);
     for (i = 0; i != FILES; i++) {
+        filePanelTouch(i);
         chosen = FALSE;
         if (gFileCopying) {
             if (gFileStep == 0 && i == gFileFrom) {
@@ -221,6 +261,7 @@ void fileSelectDraw(s32 updateRate) {
             fontSelect(0);
             fontDrawAt(&gMenuDlist, 160, y, gMenuText[78], 12);
         } else {
+            dkr_touch_next(FILES, 0, 0, DKR_THEN_A);
             fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
         }
     } else if (gFileErasing) {
@@ -228,18 +269,21 @@ void fileSelectDraw(s32 updateRate) {
             fontSelect(0);
             fontDrawAt(&gMenuDlist, 160, y, gMenuText[79], 12);
         } else {
+            dkr_touch_next(FILES, 0, 0, DKR_THEN_A);
             fontDrawAt(&gMenuDlist, 160, y, "OK?", 12);
         }
     } else if (!gFileNaming) {
         if (gMenuStage == ON_COPY) {
             fontSetColour(255, 255, 255, pulse, 255);
         }
+        fileWordTouch(ON_COPY);
         fontDrawAt(&gMenuDlist, 90, y, gMenuText[80], 12);
         if (gMenuStage == ON_ERASE) {
             fontSetColour(255, 255, 255, pulse, 255);
         } else {
             fontSetColour(255, 255, 255, 0, 255);
         }
+        fileWordTouch(ON_ERASE);
         fontDrawAt(&gMenuDlist, 230, y, gMenuText[81], 12);
     }
 }

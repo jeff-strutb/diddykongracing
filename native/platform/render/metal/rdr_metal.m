@@ -1,4 +1,4 @@
-/* rdr_metal.m: the renderer interface (render/rdr.h) on Metal (macOS).
+/* rdr_metal.m: the renderer interface (render/rdr.h) on Metal (macOS, iOS).
  *
  * A picture is drawn 4 samples to a pixel, with a depth buffer, at the window's own size
  * in pixels, and its samples are resolved straight into the image the window's Metal
@@ -129,6 +129,7 @@ static uint32_t *s_pixels;
 static int s_px_w, s_px_h;
 
 static CAMetalLayer *s_layer;                         /* the window's; nil: none */
+static id<MTLCommandBuffer> s_last;                    /* the last picture's */
 static id<CAMetalDrawable> s_next;                    /* the image it shows next, taken by rdr_frame_wait */
 
 /* the draw being gathered: what it will bind, and its vertices' run in the
@@ -158,13 +159,33 @@ static id<MTLDevice> device(void)
 void rdr_window(void)
 {
     s_layer = (__bridge CAMetalLayer *)host_window_handle();
+    if (!s_layer)
+        return;
     s_layer.device = device();
     s_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     s_layer.framebufferOnly = YES;
-    s_layer.displaySyncEnabled = YES;
+#if TARGET_OS_OSX
+    s_layer.displaySyncEnabled = YES;                 /* (elsewhere it always is) */
+#endif
     s_layer.presentsWithTransaction = NO;
     s_layer.maximumDrawableCount = 3;                 /* one is shown, at most two wait for it */
     s_layer.allowsNextDrawableTimeout = YES;
+}
+
+/* iOS takes no work for the GPU from an app that is not on the screen: what was handed over is with
+ * the system for certain before the layer is let go */
+int rdr_window_now(void *window)
+{
+    CAMetalLayer *l = (__bridge CAMetalLayer *)window;
+    if (l == s_layer)
+        return 0;
+    @autoreleasepool {
+        s_next = nil;
+        [s_last waitUntilScheduled];
+        s_last = nil;
+        s_layer = l;
+    }
+    return 1;
 }
 
 int rdr_init(void)
@@ -544,6 +565,7 @@ void rdr_frame_end(void)
                 [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
                 [e endEncoding];
             }
+#if !TARGET_OS_SIMULATOR                               /* (the Simulator does not tell) */
             if (counts) {                             /* the pictures the screen showed */
                 if (dkr_frames_shown < 0)
                     dkr_frames_shown = 0;
@@ -552,10 +574,12 @@ void rdr_frame_end(void)
                         __atomic_add_fetch(&dkr_frames_shown, 1, __ATOMIC_RELAXED);
                 }];
             }
+#endif
             [s_cb presentDrawable:s_next];
             s_next = nil;
         }
         [s_cb commit];
+        s_last = s_cb;
         s_cb = nil;
         s_into = nil;
     }
