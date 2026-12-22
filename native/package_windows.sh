@@ -5,7 +5,7 @@
 #
 #   build/native/windows-d3d/Diddy Kong Racing/
 #     diddykongracing.exe     the game, its data inside; Windows' own DLLs are all it uses
-#     icon.ico              the window's icon, when one is given
+#     icon.ico              the window's icon; the exe has it too
 #     README.txt            the controls, and where the saves are
 #
 # Saves (the Controller Paks) and keys.cfg are in %APPDATA%\Diddy Kong Racing.
@@ -13,13 +13,13 @@
 # Usage: native/package_windows.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64, where
 #                setup.sh puts it)
-#   --icon FILE  the window's icon, .ico (none is in the repository; default: $DKR_ICON)
+#   --icon FILE  the icon, .ico (default: $DKR_ICON, else native/icon/icon.ico)
 #   --no-build   package what link.sh built last
 #   VERSION=1.0  the version the exe says it is
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
-ICON=$DKR_ICON
+ICON=${DKR_ICON:-native/icon/icon.ico}
 while [ $# -gt 0 ]; do
     case $1 in
         --rom) DKR_ROM=${2:?package_windows: --rom names no file}; export DKR_ROM; shift 2 ;;
@@ -34,6 +34,8 @@ RENDER=d3d
 OUT=build/native/windows-$RENDER
 DIR="$OUT/Diddy Kong Racing"
 if [ $BUILD = 1 ]; then
+    DKR_ICO=$(cd "$(dirname "$ICON")" && pwd)/$(basename "$ICON")      # (the exe's)
+    export DKR_ICO
     OUT=$OUT HOST=windows RENDER=$RENDER ROMDATA=embed GFLAG=-g0 native/link.sh
 fi
 EXE=$OUT/diddykongracing.exe

@@ -92,6 +92,11 @@ numbers in the host's order, an address as a pointer to the object or function t
 where play writes to it. The record's type is in the header of its subject, with a comment saying what
 the pack holds. No file is read, unpacked, byte-swapped or relocated in play.
 
+**Where the pack is.** Inside the program (`ROMDATA=embed`, what `package_*.sh` make), or beside it as `dkrdata.bin`
+(`ROMDATA=file`): in a macOS or iOS app's resources, in the folder of the Windows and Linux programs, in the assets of an
+Android package, read where it lies. That is how [Diddy Kong Racing Builder](../builder/README.md) puts it into a
+ready-made game: it runs the converter, a build without a window, on the player's ROM.
+
 **Memory.** `memAlloc(size_t, colour)` and its kind give zeroed host memory aligned to 16. Sizes are
 `sizeof`, never the console's numbers. What trails a record (`(u8 *) obj + sizeof(Object)`) is laid out
 with each part aligned to 16. Buffers are larger than the console's: nothing is left out for want of room.

@@ -9,7 +9,7 @@
 #
 # Usage: native/package_android.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
-#   --icon FILE  the app's icon, a square .png (none is in the repository; default: $DKR_ICON)
+#   --icon FILE  the app's icon, a square .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
 #   env: VERSION=1.0  VERSION_CODE=1    the version the app says it is
 #        ANDROID_HOME      the SDK: build-tools and a platform, 35 or later
@@ -20,7 +20,7 @@
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
-ICON=$DKR_ICON
+ICON=${DKR_ICON:-native/icon/icon.png}
 while [ $# -gt 0 ]; do
     case $1 in
         --rom) DKR_ROM=${2:?package_android: --rom names no file}; export DKR_ROM; shift 2 ;;
@@ -53,12 +53,20 @@ STRIP=$(ls "$(native/tools/androidcc.sh --ndk)"/toolchains/llvm/prebuilt/*/bin/l
 "$STRIP" --strip-unneeded -o "$D/lib/arm64-v8a/libdiddykongracing.so" $OUT/libdiddykongracing.so
 ICONKEY=
 if [ -n "$ICON" ]; then
-    mkdir -p "$D/res/mipmap-xxxhdpi"
+    # an adaptive icon: the launcher shows the middle 72 of its 108 units, cut to its own shape, and may
+    # slide the layers a little: the picture is just over 72, on the colour of its sky
+    mkdir -p "$D/res/drawable-nodpi" "$D/res/mipmap-anydpi"
     if command -v sips >/dev/null; then
-        sips -s format png -z 192 192 "$ICON" --out "$D/res/mipmap-xxxhdpi/icon.png" >/dev/null
+        sips -s format png -z 432 432 "$ICON" --out "$D/res/drawable-nodpi/picture.png" >/dev/null
     else
-        cp "$ICON" "$D/res/mipmap-xxxhdpi/icon.png"
+        cp "$ICON" "$D/res/drawable-nodpi/picture.png"
     fi
+    cat > "$D/res/mipmap-anydpi/icon.xml" <<'EOF'
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background><color android:color="#0050D0"/></background>
+    <foreground><inset android:drawable="@drawable/picture" android:inset="16%"/></foreground>
+</adaptive-icon>
+EOF
     ICONKEY='android:icon="@mipmap/icon"'
 fi
 # the whole screen, the part beside the camera too (28: at the short sides, 30: at any)
@@ -87,7 +95,7 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <application android:label="Diddy Kong Racing" android:hasCode="false" android:appCategory="game" android:isGame="true"
+    <application android:label="DKR" android:hasCode="false" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:theme="@style/Game" $ICONKEY>
         <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="fullUser" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"

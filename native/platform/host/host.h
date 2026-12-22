@@ -62,6 +62,10 @@ const char *host_save_dir(void);
 /* where the program's own files are: a macOS app's Resources, else the executable's
  * folder */
 const char *host_resource_dir(void);
+#ifdef __ANDROID__
+/* a file inside the app's package (its assets), as it lies there; NULL: there is none. It stays */
+const void *host_asset(const char *name, size_t *n);
+#endif
 
 /* ---- window and keyboard ---------------------------------------------------------- */
 enum {

@@ -5,19 +5,19 @@
 #
 #   build/native/macos-metal/Diddy Kong Racing.app
 #     Contents/MacOS/diddykongracing        the game, its data inside
-#     Contents/Resources/icon.icns        the icon, when one is given
+#     Contents/Resources/icon.icns        the icon
 #
 # Saves (the Controller Paks) and keys.cfg are in ~/Library/Application Support/Diddy Kong Racing.
 #
 # Usage: native/package_app.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
-#   --icon FILE  the app's icon, .icns or .png (none is in the repository; default: $DKR_ICON)
+#   --icon FILE  the app's icon, .icns or .png (default: $DKR_ICON, else native/icon/icon.icns)
 #   --no-build   package what link.sh built last
 #   VERSION=1.0  the version the app says it is
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
-ICON=$DKR_ICON
+ICON=${DKR_ICON:-native/icon/icon.icns}
 while [ $# -gt 0 ]; do
     case $1 in
         --rom) DKR_ROM=${2:?package_app: --rom names no file}; export DKR_ROM; shift 2 ;;

@@ -18,8 +18,8 @@
  * region or of a function is a candidate, and the converter runs twice, the second time as
  * a process of its own (--convert-pass2) with the arena at another place and the heap moved.
  * A word is a pointer when both runs find it so and at the same place in the same thing (a
- * number that happens to lie in one run's arena is a candidate in that run alone, and is the
- * same in both). With the pointers' words zeroed the two runs' bytes must be the same. A
+ * number that happens to lie in one run's arena is the same in both, where a pointer into the
+ * arena moves with it). With the pointers' words zeroed the two runs' bytes must be the same. A
  * word that differs, a pointer to something that is none of those (the heap, the cartridge's
  * data, a string) or a value that changes, is reported with where it is and the conversion
  * fails.
@@ -662,9 +662,19 @@ static int pack_merge(Buf *a, const uint8_t *b0, size_t bn)
         } else if (kx > ky) {
             j++;
         } else {
-            if (memcmp(&x, &y, sizeof x)) {
+            uint32_t sec = (uint32_t)(x.site >> 40) & ARENA_SEC;
+            uint64_t off = x.site & 0xFFFFFFFFFFull, pa, pb;
+            if (sec == ARENA_SEC) {
+                pa = la.arena + off;
+                pb = lb.arena + off;
+            } else {
+                pa = la.data + da[sec] + off;
+                pb = lb.data + da[sec] + off;
+            }
+            if (memcmp(&x, &y, sizeof x) && !memcmp(a->p + pa, b + pb, 8)) {
+                ;                               /* a number that lies in both runs' arenas: it stays as it is */
+            } else if (memcmp(&x, &y, sizeof x)) {
                 char w[160];
-                uint32_t sec = (uint32_t)(x.site >> 40) & ARENA_SEC;
                 if (sec == ARENA_SEC)
                     file_at(x.site & 0xFFFFFFFFFFull, w, sizeof w);
                 else
@@ -673,15 +683,6 @@ static int pack_merge(Buf *a, const uint8_t *b0, size_t bn)
                         w, x.tidx, x.toff, y.tidx, y.toff);
                 ok = 0;
             } else {
-                uint32_t sec = (uint32_t)(x.site >> 40) & ARENA_SEC;
-                uint64_t off = x.site & 0xFFFFFFFFFFull, pa, pb;
-                if (sec == ARENA_SEC) {
-                    pa = la.arena + off;
-                    pb = lb.arena + off;
-                } else {
-                    pa = la.data + da[sec] + off;
-                    pb = lb.data + da[sec] + off;
-                }
                 memset(a->p + pa, 0, 8);
                 memset(b + pb, 0, 8);
                 bput(&keep, &x, sizeof x);
@@ -787,6 +788,8 @@ int dkr_convert(const char *out, int pass2)
         (void)malloc(((size_t)1 << 21) + 4096 * ((size_t)(a >> 12) % 61));   /* the heap elsewhere too */
         arena_open(a ? a + ((uintptr_t)1 << 36) : 0);
         if ((uintptr_t)s_arena == a)
+            arena_open(0);                      /* (the first one is held, so this is another) */
+        if ((uintptr_t)s_arena == a)
             die("convert: the second run's arena is where the first's is");
     } else {
         if (pkos_is_dir(out))
@@ -881,6 +884,10 @@ int dkr_pack_load(void)
         path[0] = 0;
 #else
         snprintf(path, sizeof path, "%s/%s", host_resource_dir(), DKR_PACK_NAME);
+#endif
+#if defined(__ANDROID__) && !defined(DKR_PACK_EMBED)
+    if (!e && (p = (const uint8_t *)host_asset(DKR_PACK_NAME, &n)) != NULL)
+        path[0] = 0;                            /* (in the app's package: the Builder's) */
 #endif
     if (path[0]) {
         if (!(own = read_all(path, &n))) {

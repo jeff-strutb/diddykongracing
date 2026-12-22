@@ -12,7 +12,7 @@
 #   --device     for a device. It is signed when IOS_SIGN and IOS_PROFILE are given; without them it is
 #                left unsigned, for a tool that signs it (Xcode, Sideloadly, AltStore)
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
-#   --icon FILE  the app's icon, a square .png (none is in the repository; default: $DKR_ICON)
+#   --icon FILE  the app's icon, a square .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
 #   env: VERSION=1.0    the version the app says it is
 #        IOS_SIGN       the signing identity (security find-identity -v -p codesigning)
@@ -23,7 +23,7 @@ set -e
 cd "$(dirname "$0")/.."
 BUILD=1
 DEVICE=0
-ICON=$DKR_ICON
+ICON=${DKR_ICON:-native/icon/icon.png}
 while [ $# -gt 0 ]; do
     case $1 in
         --device) DEVICE=1; shift ;;
@@ -59,7 +59,7 @@ cat > "$APP/Info.plist" <<EOF
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key><string>Diddy Kong Racing</string>
-    <key>CFBundleDisplayName</key><string>Diddy Kong Racing</string>
+    <key>CFBundleDisplayName</key><string>DKR</string>
     <key>CFBundleIdentifier</key><string>$ID</string>
     <key>CFBundleExecutable</key><string>diddykongracing</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -93,8 +93,9 @@ if [ -n "$ICON" ]; then
     sips -s format png -z 1024 1024 "$ICON" --out "$SET/AppIcon.appiconset/icon.png" >/dev/null
     echo '{ "images": [ { "idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "icon.png" } ], "info": { "version": 1, "author": "xcode" } }' \
         > "$SET/AppIcon.appiconset/Contents.json"
-    xcrun actool "$SET" --compile "$APP" --platform $IOS_SDK --minimum-deployment-target 15.0 --app-icon AppIcon \
-        --target-device iphone --target-device ipad --output-partial-info-plist "$OUT/icon.plist" >/dev/null
+    # (full paths: actool's work is done by a process that other builds share, in the folder of whichever began it)
+    xcrun actool "$PWD/$SET" --compile "$PWD/$APP" --platform $IOS_SDK --minimum-deployment-target 15.0 --app-icon AppIcon \
+        --target-device iphone --target-device ipad --output-partial-info-plist "$PWD/$OUT/icon.plist" >/dev/null
     /usr/libexec/PlistBuddy -c "Merge $OUT/icon.plist" "$APP/Info.plist" >/dev/null
     rm -rf "$SET"
 fi

@@ -16,6 +16,7 @@
  * environment.txt in the save folder, where only the app itself and a debugger can write, may hold lines
  * NAME=VALUE for the environment, and "args ..." for the command line: there is no other way to give them. */
 #include <aaudio/AAudio.h>
+#include <android/asset_manager.h>
 #include <android/configuration.h>
 #include <android/log.h>
 #include <android/native_activity.h>
@@ -1064,6 +1065,17 @@ const char *host_resource_dir(void)
 {
     const char *e = getenv("DKR_RESDIR");
     return e && e[0] ? e : s_dir;
+}
+
+const void *host_asset(const char *name, size_t *n)
+{
+    AAsset *f = AAssetManager_open(s_app->activity->assetManager, name, AASSET_MODE_BUFFER);
+    const void *p = f ? AAsset_getBuffer(f) : NULL;    /* (stored as it is, so mapped from the package) */
+    if (p)
+        *n = (size_t)AAsset_getLength64(f);
+    else if (f)
+        AAsset_close(f);
+    return p;
 }
 
 void host_message_box(const char *text, const char *caption)

@@ -7,7 +7,7 @@
 #     diddykongracing             the game, its data and SDL 3 inside
 #     diddykongracing.desktop   a desktop entry; install.sh puts it in the menu
 #     install.sh                writes the entry for where the folder is
-#     icon.png                  the icon, when one is given
+#     icon.png                  the icon
 #     README.txt                the controls, and where the saves are
 #
 # Saves (the Controller Paks) and keys.cfg are in ~/.local/share/Diddy Kong Racing
@@ -16,12 +16,12 @@
 # Usage: native/package_linux.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64, where
 #                setup.sh puts it)
-#   --icon FILE  the icon, .png (none is in the repository; default: $DKR_ICON)
+#   --icon FILE  the icon, .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
-ICON=$DKR_ICON
+ICON=${DKR_ICON:-native/icon/icon.png}
 while [ $# -gt 0 ]; do
     case $1 in
         --rom) DKR_ROM=${2:?package_linux: --rom names no file}; export DKR_ROM; shift 2 ;;

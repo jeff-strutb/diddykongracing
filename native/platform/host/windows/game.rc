@@ -1,9 +1,13 @@
 /* game.rc: what the Windows build says about itself: its name and version, and a manifest
- * (no elevation, UTF-8 file names, the monitor's own pixels). game_rc.h, written by game_rc.sh, names the game. */
+ * (no elevation, UTF-8 file names, the monitor's own pixels), and its icon. game_rc.h,
+ * written by game_rc.sh, names the game. */
 #include <windows.h>
 #include "game_rc.h"
 
 1 RT_MANIFEST "game.manifest"
+#ifdef GAME_ICON
+1 ICON GAME_ICON
+#endif
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     GAME_VER_MAJOR, GAME_VER_MINOR, 0, 0

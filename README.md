@@ -102,14 +102,29 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Network games** have been run between programs on one computer, the iPhone Simulator and the Android emulator
   included, with lag and losses made up. They have not been tried over real Wi-Fi or between real devices. Their texts are
   in English only, and nobody can join while a race runs.
-- **Platforms:** in a window it has run on macOS. Windows has been run under Wine and Linux in a virtual machine, not
-  yet on a real PC or a Linux graphics driver. iOS has been run in the Simulator and Android in the
+- **Platforms:** in a window it has run on macOS and Windows 11. On Ubuntu a race has been drawn on a graphics card without
+  a window. iOS has been run in the Simulator and Android in the
   emulator. On an iPhone the game starts and runs; it has not been played through there, and not yet run on an Android
   device.
 - **On the Android emulator** the edges of cut-out pictures (leaves, wheels, bananas) are hard, where the Mac draws them
   soft. Whether a real device does this is not known.
 - **Known faults:** a black area can show at the left when the camera is inside a wall.
-- **There is no builder or download yet:** the game is built from source.
+- **The Builder** has made every one of its games on macOS, Windows 11 and Ubuntu. The Mac, Windows and Linux ones were
+  started, and the `.apk` in the Android emulator; the `.ipa` has not been installed on a device yet.
+
+### Getting it: Diddy Kong Racing Builder
+
+[Diddy Kong Racing Builder](builder/README.md) makes the game from your own ROM of Diddy Kong Racing (USA) in a few
+seconds, with nothing else to install. Download it from the
+[Releases page](https://github.com/jeff-strutb/diddykongracing/releases):
+
+| The Builder on | makes the game for |
+|---|---|
+| macOS | the Mac, iPhone and iPad, Android |
+| Windows | Windows, Android |
+| Linux | Linux, Android |
+
+It has none of the game's data in it. It takes the data from your ROM, and the ROM is not needed after that.
 
 ### Building it from source
 
