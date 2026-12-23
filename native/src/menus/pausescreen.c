@@ -29,7 +29,7 @@
 #define ROWS 12
 
 /* what a button does */
-enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_TITLE, DO_QUIT };
+enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_LEAVE_GAME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_TITLE, DO_QUIT };
 
 /* where all is, in the 320 by 240 of the menus' picture */
 #define TITLE_Y 17
@@ -224,6 +224,8 @@ static void menuOverOpen(void) {
     if (netRaceIsOn()) {
         if (netGameIsHost()) {
             buttonAdd(DO_LEAVE);        /* (his alone: it takes all players back to the lobby) */
+        } else {
+            buttonAdd(DO_LEAVE_GAME);   /* the race goes on without him */
         }
     } else if (raceMayPause()) {
         if (pauseMenuHasWay(FALSE)) {
@@ -358,7 +360,7 @@ static void buttonPress(s32 button) {
     s32 does;
 
     does = sButtons[button];
-    if ((does == DO_LEAVE || does == DO_TITLE || does == DO_QUIT) && sSure != button) {
+    if ((does == DO_LEAVE || does == DO_LEAVE_GAME || does == DO_TITLE || does == DO_QUIT) && sSure != button) {
         sSure = button;                 /* only the second press does it */
         soundPlay(SOUND_SELECT, NULL);
         return;
@@ -375,6 +377,12 @@ static void buttonPress(s32 button) {
                 sAnswer = pauseMenuTakeWay(does == DO_LEAVE);
             } else {
                 netGameEndRace();
+            }
+            break;
+        case DO_LEAVE_GAME:
+            menuOverClose();
+            if (netGameIsOpen()) {      /* (it may have come to its end under the menu) */
+                netGameLeave();
             }
             break;
         case DO_DEFAULTS:
@@ -510,6 +518,7 @@ static const char *buttonText(s32 button) {
         case DO_RESUME: return "RESUME";
         case DO_RESTART: return "RESTART RACE";
         case DO_LEAVE: return "QUIT RACE";
+        case DO_LEAVE_GAME: return "LEAVE GAME";
         case DO_DEFAULTS: return "DEFAULT CONTROLS";
         case DO_WINDOW: return dkr_full_screen() ? "WINDOWED" : "FULL SCREEN";
         case DO_FPS: return dkr_fps_shown() ? "FPS COUNTER: ON" : "FPS COUNTER: OFF";

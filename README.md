@@ -94,7 +94,7 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Network games** for two to four players on one local network, on any mix of the five systems, each with the whole
   screen. One hosts and picks the track, the others find the game in a list, everybody picks a character in the lobby
   and says when they are ready, and after the race all are back there. The host can end a race early with Quit Race,
-  which takes everybody back to the lobby. Your own kart answers at once, whatever the network does: only the players'
+  which takes everybody back to the lobby, and the others can leave with Leave Game while the race goes on. Your own kart answers at once, whatever the network does: only the players'
   inputs are sent, every machine runs the same race, and a wrong guess about another player is corrected before the
   next picture. [How it works](native/PORT.md#the-network-game).
 - **Nearby play** needs no network: phones and tablets close to each other also play by direct Wi-Fi, Apple's with each
