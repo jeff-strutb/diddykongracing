@@ -7,7 +7,6 @@
 #define SOUND_DOOR 546
 #define SOUND_RAMP 585
 #define MUSIC_DOOR 17                   /* the short tune when a door will not open */
-#define TUNE_CHANNEL_LOUD 16
 
 #define OBJECT_LEVEL_DOOR 25
 #define OBJECT_WORLD_GATE 135
@@ -115,7 +114,6 @@ void doorUpdate(Object *obj, s32 updateRate) {
                     if (door->text != -1 && textboxState() == 0 && door->textTimer == 0) {
                         musicFade(-8);
                         door->musicTimer = 140;
-                        jingleSetVoiceLimit(TUNE_CHANNEL_LOUD);
                         lineJinglesStop();
                         jinglePlayLocked(MUSIC_DOOR);
                         textboxSetNumber(door->balloons);
@@ -134,7 +132,6 @@ void doorUpdate(Object *obj, s32 updateRate) {
             } else {
                 door->musicTimer = 0;
                 musicFade(8);
-                jingleSetVoiceLimit(6);
                 lineJinglesAllow();
             }
         }
@@ -333,7 +330,6 @@ void ttDoorUpdate(Object *obj, s32 updateRate) {
                 if (door->text != -1 && textboxState() == 0 && door->textTimer == 0) {
                     musicFade(-8);
                     door->musicTimer = 140;
-                    jingleSetVoiceLimit(TUNE_CHANNEL_LOUD);
                     jinglePlayLocked(MUSIC_DOOR);
                     textboxShow((u8) door->text);
                 }
@@ -350,7 +346,6 @@ void ttDoorUpdate(Object *obj, s32 updateRate) {
         } else {
             door->musicTimer = 0;
             musicFade(8);
-            jingleSetVoiceLimit(6);
         }
     }
     if (door->textTimer > 0) {

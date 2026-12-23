@@ -183,7 +183,6 @@ void netMenuInit(void) {
     menuPanelsAlloc(PANELS);
     menuPanelSetRepeat(1.0f, 1.0f);
     transitionBegin(gFadeMenuIn);
-    musicSetVoiceLimit(24);
     musicPlay(TUNE);
     musicLock();
 }

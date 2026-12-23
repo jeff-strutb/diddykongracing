@@ -326,7 +326,6 @@ void menuCloseOpen(void) {
     textWindowHide(7);
     textWindowClear(7);
     musicUnlock();
-    musicUnlockVoiceLimit();
     transitionsEnable();
 }
 

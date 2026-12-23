@@ -746,7 +746,6 @@ void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraC
                         soundSetReverbAt(gVehicleSound->idle, racers[i]->trans.x, racers[i]->trans.y, racers[i]->trans.z);
                         soundSend(gVehicleSound->idle, SOUND_EVT_VOLUME, volume << 8);
                         soundSend(gVehicleSound->idle, SOUND_EVT_PITCH, *(u32 *) &pitch);
-                        soundSetPriority(gVehicleSound->idle, 80);
                         soundSend(gVehicleSound->idle, SOUND_EVT_PAN, gVehicleSound->pan);
                     }
                 } else if (gVehicleSound->idle != NULL) {
@@ -781,7 +780,6 @@ void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraC
                                          racers[i]->trans.z);
                         soundSend(gVehicleSound->engines[j], SOUND_EVT_VOLUME, volume << 8);
                         soundSend(gVehicleSound->engines[j], SOUND_EVT_PITCH, *(u32 *) &pitch);
-                        soundSetPriority(gVehicleSound->engines[j], 80);
                         if (cameraCount != 1) {
                             gVehicleSound->pan = AL_PAN_CENTER;
                         }
@@ -914,7 +912,6 @@ void vehicleSoundsUpdate(Object **racers, s32 count, Camera *cameras, u8 cameraC
                             sound->pan = AL_PAN_CENTER;
                         }
                         soundSend(sound->engines[0], SOUND_EVT_PAN, sound->pan);
-                        soundSetPriority(sound->engines[0], 70);
                     }
                 }
             }

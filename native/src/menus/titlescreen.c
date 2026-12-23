@@ -306,7 +306,6 @@ void titleInit(void) {
     for (i = 0; i < 11; i++) {
         gTitleLogo[i].texture = gMenuTextures[gTitleLogoTextures[i]];
     }
-    musicSetVoiceLimit(27);
     cameraShakeOn();
     fontSelect(0);
     fontLoad(2);
@@ -569,7 +568,6 @@ s32 titleLoop(s32 updateRate) {
    entry: nothing; exit: nothing */
 void titleFree(void) {
     menuTexturesFree(gTitleLogoTextures);
-    musicSetVoiceLimit(16);
     cameraShakeOff();
     fontFree(2);
     audioFullVolume(1);

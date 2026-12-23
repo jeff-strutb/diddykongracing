@@ -58,7 +58,6 @@ void trophyRoundInit(void) {
     gMenuDelay = 0;
     gTrackVoiceTimer = 10;
     fontLoad(2);
-    musicSetVoiceLimit(24);
     musicPlay(24);
     musicFade(256);
 }

@@ -224,6 +224,22 @@ one player, the level's usual vehicle, cutscene 100 (none), entrance 0.
 the run's own time, so the same run makes the same file. `DKR_MUTE=1` keeps a run in a window silent; the
 mixer runs as ever, only the host's sound is not opened.
 
+**The music's voices.** The console had 24 voices for the tune and 16 for the jingle, and let a tune use fewer in most places (a limit
+of 18 in most levels, which lets 19 sound). A note that found none was left out. Here a player makes more voices when it has none left
+(`seqMapVoice`, `src/audio/seqvoice.c`), as its queue of events does, so no note is dropped and nothing sets a limit; the level's own
+(`LevelHeader.voiceLimit`) is not used.
+`tools/tunetest.sh [SECONDS [FIRST [LAST]]]` plays the tunes on a build with `HOST=null` and counts the notes that are asked for and those
+that sound; it fails when one is dropped.
+
+**The sound effects' voices.** The console let 8, 12 or 16 sound at once, by the number of players. One more cut off the oldest of no higher
+priority, or waited when it was one that loops. Here each gets a voice at once, and more states are made when none is left (`soundNewState`,
+`src/audio/soundplayer.c`), so the priorities in the cartridge's tables are not used. The game asks in many places whether a sound still
+plays, and may draw a random number by the answer (`racerPlayVoice`): a race alone can therefore go differently from one with the limits,
+as it did on the console by the sound's own clock. A race over the network does not ask the mixer (`netsound.c`). The places in the
+world that sound (`soundPointAdd`, `audiolines.c`) and the sounds that wait (`soundPlayDelayed`) have no fixed number either, where the
+console had 40 and 8. The places are the race's state, so more are made in a race's tick and never while it is only drawn. What
+`netsound.c` keeps of a network race still has one, 96 sounds; no more than 33 were seen.
+
 `DKR_TICKHASH=FILE` writes a line for each tick with hashes of all it draws, before any renderer has a part
 in it: the same run must give the same file on every system.
 

@@ -10,7 +10,6 @@
 #define SOUND_VANISH 275
 #define SOUND_VEHICLE 565               /* and the two after it: one for each vehicle */
 #define SOUND_HELLO 271
-#define SEQUENCE_TALK 24
 #define MUSIC_WARDEN 32
 #define MUSIC_ISLAND 11
 #define DIALOGUE_WARDEN 0
@@ -170,7 +169,6 @@ void wardenLoop(Object *obj, s32 updateRate) {
     if (wardenIsCalled() || value) {
         if (obj->prop0.i == WARDEN_WALKS || obj->prop0.i == WARDEN_CALLED) {
             musicChannelsReset();
-            musicSetVoiceLimit(SEQUENCE_TALK);
             musicPlay(MUSIC_WARDEN);
             if (racerObj != NULL) {
                 vehicleSoundFree(racerObj);
@@ -309,7 +307,6 @@ void wardenLoop(Object *obj, s32 updateRate) {
                 walker->turnTimer = 0;
                 wardenSpeak(SOUND_BYE, 1);
                 fogChange(0, walker->fogR, walker->fogG, walker->fogB, walker->fogNear, walker->fogFar, 180);
-                musicSetVoiceLimit(header->voiceLimit);
                 musicPlay(header->music);
                 musicSetChannels(header->instruments);
                 lineJinglesAllow();
@@ -465,7 +462,6 @@ void wardenLoop(Object *obj, s32 updateRate) {
             } else {
                 racer->vehicleSound = vehicleSoundNew(racer->characterId, racer->vehicle);
                 fogChange(0, walker->fogR, walker->fogG, walker->fogB, walker->fogNear, walker->fogFar, 180);
-                musicSetVoiceLimit(header->voiceLimit);
                 musicPlay(header->music);
                 musicSetChannels(header->instruments);
                 challengePrepare(racer->vehicle);

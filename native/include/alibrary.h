@@ -211,9 +211,7 @@ typedef struct ALCSPlayer {
     ALChanState chanState[AL_CHANNELS];
     ALVoiceState *vAllocHead;
     ALVoiceState *vAllocTail;
-    ALVoiceState *vFreeList;
-    u8 voiceLimit;              /* no new voice when more than this many sound */
-    u8 voiceCount;
+    ALVoiceState *vFreeList;    /* empty: more are made */
 } ALCSPlayer;
 
 /* The game's sound player. A sound effect is a chain of bank sounds; each has a state while it
@@ -221,8 +219,6 @@ typedef struct ALCSPlayer {
 #define SOUND_FREE 0
 #define SOUND_PLAYING 1
 #define SOUND_RELEASING 2
-#define SOUND_STOLEN 3
-#define SOUND_WAITING 4         /* no voice was free: tried again a frame later */
 #define SOUND_NEW 5
 
 #define SOUND_FIRST 0x01        /* the last made of its chain, which the handle holds */
@@ -240,8 +236,6 @@ struct SoundState {
     f32 pitch;
     SoundState **handle;        /* the owner's pointer, cleared when the sound ends */
     s16 volume;
-    u8 priority;
-    s32 retries;
     u8 pan;
     u8 fxMix;
     u8 flags;
@@ -258,8 +252,6 @@ typedef struct SoundPlayer {
     ALPlayer node;
     ALEventQueue evtq;
     ALEvent nextEvent;
-    s32 maxVoices;
-    s32 voiceLimit;
     ALMicroTime frameTime;
     ALMicroTime nextDelta;
     ALMicroTime curTime;

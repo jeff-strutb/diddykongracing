@@ -75,7 +75,6 @@ void trophyCabinetLoop(Object *obj, s32 updateRate) {
                 textboxShow(4);
                 cabinet->textTimer = 180;
                 cabinet->musicTimer = 140;
-                jingleSetVoiceLimit(16);
                 musicFade(-8);
                 jinglePlayLocked(17);
             }
@@ -86,7 +85,6 @@ void trophyCabinetLoop(Object *obj, s32 updateRate) {
             } else {
                 cabinet->musicTimer = 0;
                 musicFade(8);
-                jingleSetVoiceLimit(6);
             }
         }
         if (obj->collision->obj != NULL || textboxState() != 0) {

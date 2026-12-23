@@ -78,7 +78,6 @@ void creditsInit(void) {
     menuSpritesLoad(gCreditsSprites);
     menuSetPortraits();
     fontLoad(2);
-    musicSetVoiceLimit(24);
     gCreditsScript[CREDITS_LAST_WORD] = CREDITS_RESTART;
     if (gCreditsByCode != 0) {
         musicPlay(MUSIC_CREDITS);
@@ -388,7 +387,6 @@ s32 creditsLoop(s32 updateRate) {
    WAITS: no
    entry: nothing; exit: nothing */
 void creditsFree(void) {
-    musicSetVoiceLimit(18);
     transitionsEnable();
     screenTurnOff(0, 0);
     screenSetViewport(0, 0x8000, 0x8000, 0x8000, 0x8000);

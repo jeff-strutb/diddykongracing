@@ -8,7 +8,7 @@
 #include "netrace.h"
 
 #define AUDIO_COLOUR 0xFFFFFF
-#define POINTS 40
+#define POINTS 40               /* made at a time: the console had these and no more */
 #define LINES 7
 #define LINE_POINTS 30
 #define REVERB_POINTS 15
@@ -35,7 +35,6 @@ typedef struct AudioLine {
     SoundState *handle;
     s8 last;                    /* the last point's index, -1 for none */
     u8 squared;
-    u8 priority;
 } AudioLine;
 
 typedef struct ReverbLine {
@@ -47,15 +46,46 @@ typedef struct ReverbLine {
 
 extern const SoundDef *gSoundDefs;
 extern SoundPoint **gSoundPoints;       /* the ones in use */
-extern SoundPoint *gSoundPointPool;
-extern u8 gSoundPointsFree;             /* the last free one's index */
-extern SoundPoint **gSoundPointsUnused;
+static SoundPoint **gSoundPointsMade;   /* all there are */
+static SoundPoint **gSoundPointsUnused;
+static s32 gSoundPointRoom;             /* how many there are, and how many each of the lists holds */
+static s32 gSoundPointsFree;            /* how many are unused */
 extern AudioLine gSoundLines[LINES];
 extern ReverbLine gReverbLines[LINES];
 extern u8 gLineJinglesOff;
 extern u16 gSoundPointCount;
 static u32 gSoundPointSerial;           /* of the last one that was placed */
 OUTSIDE_RACE static SoundState *gLinesHeard[LINES] = { NULL };    /* a network race's */
+
+/* a longer list of points with what was in the old one */
+static SoundPoint **pointsLonger(SoundPoint **old, s32 count, s32 room) {
+    SoundPoint **list;
+
+    list = memAllocSafe(room * sizeof(SoundPoint *), AUDIO_COLOUR);
+    if (old != NULL) {
+        memcpy(list, old, count * sizeof(SoundPoint *));
+        memFree(old);
+    }
+    return list;
+}
+
+/* more points: none is lost for want of one. They are the race's state, as all that is allocated in it */
+static void pointsMake(void) {
+    SoundPoint *points;
+    s32 room;
+    s32 i;
+
+    room = gSoundPointRoom + POINTS;
+    gSoundPointsMade = pointsLonger(gSoundPointsMade, gSoundPointRoom, room);
+    gSoundPointsUnused = pointsLonger(gSoundPointsUnused, gSoundPointsFree, room);
+    gSoundPoints = pointsLonger(gSoundPoints, gSoundPointCount, room);
+    points = memAllocSafe(POINTS * sizeof(SoundPoint), AUDIO_COLOUR);
+    for (i = 0; i < POINTS; i++) {
+        gSoundPointsMade[gSoundPointRoom + i] = &points[i];
+        gSoundPointsUnused[gSoundPointsFree++] = &points[i];
+    }
+    gSoundPointRoom = room;
+}
 
 /* @implements 0x80008040 us audioLinesInit
    WHAT IT DOES: makes the sound points and empties the lines
@@ -66,15 +96,15 @@ void audioLinesInit(void) {
     s32 i;
 
     soundGetTable(&gSoundDefs, NULL, NULL);
-    gSoundPointPool = memAllocSafe(POINTS * sizeof(SoundPoint), AUDIO_COLOUR);
-    gSoundPointsUnused = memAllocSafe(POINTS * sizeof(SoundPoint *), AUDIO_COLOUR);
-    gSoundPoints = memAllocSafe(POINTS * sizeof(SoundPoint *), AUDIO_COLOUR);
+    gSoundPointRoom = 0;
+    gSoundPointsFree = 0;
+    gSoundPointsMade = NULL;
+    gSoundPointsUnused = NULL;
+    gSoundPoints = NULL;
     gSoundPointCount = 0;
+    pointsMake();
     for (i = 0; i < LINES; i++) {
         gSoundLines[i].handle = NULL;
-    }
-    for (i = 0; i < POINTS; i++) {
-        gSoundPointPool[i].real.handle = NULL;
     }
     audioLinesReset();
 }
@@ -108,14 +138,9 @@ void audioLinesReset(void) {
     s32 j;
     SoundPoint *point;
     f32 *place;
-    SoundPoint *next;
 
-    next = gSoundPointPool;
-    for (gSoundPointsFree = 0; gSoundPointsFree < POINTS; gSoundPointsFree++) {
-        gSoundPointsUnused[gSoundPointsFree] = next;
-        next++;
-    }
-    gSoundPointsFree--;
+    memcpy(gSoundPointsUnused, gSoundPointsMade, gSoundPointRoom * sizeof(SoundPoint *));
+    gSoundPointsFree = gSoundPointRoom;
     for (i = 0; i < gSoundPointCount; i++) {
         point = gSoundPoints[i];
         point->real.near = FALSE;
@@ -157,10 +182,14 @@ void audioLinesReset(void) {
 }
 
 /* A tick of the points in a network race: whoever hears them, each is there as long as it lasts
-   entry: nothing; exit: those that are over are removed */
+   entry: nothing; exit: those that are over are removed, and one is free for what is placed as the race is
+   drawn (soundPointAdd) */
 static void soundPointsTick(void) {
     s32 i;
 
+    if (gSoundPointsFree == 0) {
+        pointsMake();
+    }
     for (i = gSoundPointCount - 1; i >= 0; i--) {
         if ((gSoundPoints[i]->flags & POINT_REMOVED) && gSoundPoints[i]->length >= 0 &&
             netRaceTick() - gSoundPoints[i]->born >= gSoundPoints[i]->length) {
@@ -259,7 +288,6 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                         }
                         soundSend(real->handle, SOUND_EVT_PAN, side);
                         soundSetReverbAt(real->handle, point->x, point->y, point->z);
-                        soundSetPriority(real->handle, point->priority);
                     }
                     real->near = TRUE;
                 } else if (distance > point->range && real->near) {
@@ -317,7 +345,6 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                         pan = AL_PAN_CENTER;
                     }
                     soundSend(real->handle, SOUND_EVT_PAN, pan);
-                    soundSetPriority(real->handle, point->priority);
                     soundSetReverbAt(real->handle, point->x, point->y, point->z);
                 }
             } else if (real->handle != NULL) {
@@ -397,7 +424,6 @@ void audioLinesUpdate(Object **racers, s32 count, s32 ticks) {
                             pan = AL_PAN_CENTER;
                         }
                         soundSend((*lineHandle), SOUND_EVT_PAN, pan);
-                        soundSetPriority((*lineHandle), line->priority);
                     }
                 } else if ((*lineHandle) != NULL) {
                     soundStop((*lineHandle));
@@ -514,12 +540,12 @@ s32 lineNearest(f32 x, f32 y, f32 z, f32 *segment, f32 *nearX, f32 *nearY, f32 *
 
 /* @implements 0x80009558 us soundPointPlay
    WHAT IT DOES: places a sound of the table in the world
-   HOW: a point with the row's volumes, range, pitch and priority
+   HOW: a point with the row's volumes, range and pitch
    WAITS: no
    entry: the sound, the place, the point's flags, the owner's pointer or NULL; exit: the pointer is set */
 void soundPointPlay(u16 id, f32 x, f32 y, f32 z, u8 flags, SoundPoint **owner) {
     soundPointAdd(gSoundDefs[id].soundId, x, y, z, flags, gSoundDefs[id].minVolume, gSoundDefs[id].volume,
-                  gSoundDefs[id].range, FALSE, gSoundDefs[id].pitch, gSoundDefs[id].priority, owner);
+                  gSoundDefs[id].range, FALSE, gSoundDefs[id].pitch, owner);
 }
 
 /* @implements 0x800095E8 us soundPointPlayWide
@@ -528,7 +554,7 @@ void soundPointPlay(u16 id, f32 x, f32 y, f32 z, u8 flags, SoundPoint **owner) {
    WAITS: no
    entry: the bank's sound, the place, flags, volume, pitch in percent, the owner's pointer; exit: the pointer is set */
 void soundPointPlayWide(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 volume, f32 pitch, SoundPoint **owner) {
-    soundPointAdd(soundId, x, y, z, flags, 100, volume, 15000, FALSE, pitch, 63, owner);
+    soundPointAdd(soundId, x, y, z, flags, 100, volume, 15000, FALSE, pitch, owner);
 }
 
 /* @implements 0x800096D8 us soundPointMove
@@ -560,20 +586,24 @@ void soundPointStop(SoundPoint *point) {
 
 /* @implements 0x8000974C us soundPointAdd
    WHAT IT DOES: takes a point and fills it
-   HOW: the last free one; when all 40 are in use the sound is lost
+   HOW: the last free one; when all are in use more are made. Not while a network race is only drawn (the
+   rain), for what is allocated then is not of its state: the owner asks again, and the next tick has made some
    WAITS: no
    entry: the point's fields, the owner's pointer or NULL; exit: the pointer is set */
 void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 volume, u16 range, u8 squared,
-                   u8 pitch, u8 priority, SoundPoint **owner) {
+                   u8 pitch, SoundPoint **owner) {
     SoundPoint *point;
 
-    if (gSoundPointCount == POINTS) {
-        if (owner != NULL) {
-            *owner = NULL;
+    if (gSoundPointsFree == 0) {
+        if (netRaceIsShowing()) {
+            if (owner != NULL) {
+                *owner = NULL;
+            }
+            return;
         }
-        return;
+        pointsMake();
     }
-    point = gSoundPointsUnused[gSoundPointsFree--];
+    point = gSoundPointsUnused[--gSoundPointsFree];
     point->x = x;
     point->y = y;
     point->z = z;
@@ -584,7 +614,6 @@ void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 
     point->pitch = pitch;
     point->range = range;
     point->squared = squared;
-    point->priority = priority;
     point->real.played = FALSE;
     point->serial = ++gSoundPointSerial;
     point->born = netRaceTick();
@@ -601,8 +630,8 @@ void soundPointAdd(u16 soundId, f32 x, f32 y, f32 z, u8 flags, u8 minVolume, u8 
    WHAT IT DOES: sets one point of an audio line
    HOW: the first point brings the line's sound along
    WAITS: no
-   entry: kind, sound, place, minimum, volume, pitch, priority, range, fall-off, line, point; exit: nothing */
-void audioLineAdd(u8 type, u16 soundId, f32 x, f32 y, f32 z, u8 minVolume, u8 volume, u8 pitch, u8 priority,
+   entry: kind, sound, place, minimum, volume, pitch, range, fall-off, line, point; exit: nothing */
+void audioLineAdd(u8 type, u16 soundId, f32 x, f32 y, f32 z, u8 minVolume, u8 volume, u8 pitch,
                   u16 range, u8 squared, u8 line, u8 point) {
     AudioLine *audioLine;
 
@@ -619,7 +648,6 @@ void audioLineAdd(u8 type, u16 soundId, f32 x, f32 y, f32 z, u8 minVolume, u8 vo
             audioLine->volume = volume;
             audioLine->minVolume = minVolume;
             audioLine->pitch = pitch;
-            audioLine->priority = priority;
         }
         if (audioLine->last < point) {
             audioLine->last = point;
@@ -850,8 +878,7 @@ void soundPointRemove(s32 index) {
         if (gSoundPoints[index]->owner != NULL) {
             *gSoundPoints[index]->owner = NULL;
         }
-        gSoundPointsFree++;
-        gSoundPointsUnused[gSoundPointsFree] = gSoundPoints[index];
+        gSoundPointsUnused[gSoundPointsFree++] = gSoundPoints[index];
         gSoundPoints[index] = gSoundPoints[gSoundPointCount - 1];
         gSoundPointCount--;
     }

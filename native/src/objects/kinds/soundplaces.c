@@ -19,13 +19,12 @@ void pointSoundInit(Object *obj, PointSoundEntry *entry) {
     sound->pitch = entry->pitch;
     sound->volume = entry->volume;
     sound->minVolume = entry->minVolume;
-    sound->priority = entry->priority;
     if (soundIsLooped(sound->soundId)) {
         soundPointAdd(sound->soundId, entry->common.x, entry->common.y, entry->common.z, 9, sound->minVolume, sound->volume,
-                      sound->range, sound->squared, sound->pitch, sound->priority, NULL);
+                      sound->range, sound->squared, sound->pitch, NULL);
     } else {
         soundPointAdd(sound->soundId, entry->common.x, entry->common.y, entry->common.z, 10, sound->minVolume,
-                      sound->volume, sound->range, sound->squared, sound->pitch, sound->priority, NULL);
+                      sound->volume, sound->range, sound->squared, sound->pitch, NULL);
     }
     objectFree(obj);
 }
@@ -48,9 +47,8 @@ void lineSoundInit(Object *obj, LineSoundEntry *entry) {
     sound->pitch = entry->pitch;
     sound->volume = entry->volume;
     sound->minVolume = entry->minVolume;
-    sound->priority = entry->priority;
     audioLineAdd(sound->type, sound->soundId, entry->common.x, entry->common.y, entry->common.z, sound->minVolume,
-                  sound->volume, sound->pitch, sound->priority, sound->hearingRange, sound->squared,
+                  sound->volume, sound->pitch, sound->hearingRange, sound->squared,
                   sound->lineIndex, sound->pointIndex);
     objectFree(obj);
 }

@@ -105,7 +105,7 @@ typedef struct SoundDef {
     u8 pitch;                   /* percent */
     u8 pad5;
     u16 range;                  /* how far it is heard */
-    u8 priority;
+    u8 priority;                /* the console's: who was cut off for whom; not used */
     u8 pad9;
 } SoundDef;
 
@@ -178,7 +178,6 @@ typedef struct SoundPoint {
     SoundPointReal real;
     struct SoundPoint **owner;
     u8 squared;                 /* the volume falls with the square */
-    u8 priority;
     u32 serial;                 /* no other has it */
     s32 born;                   /* a network race's: the tick it began in */
     s32 length;                 /* and how many it lasts, -1: until stopped */

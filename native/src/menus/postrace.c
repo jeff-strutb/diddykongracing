@@ -276,7 +276,6 @@ void postRaceUpdateMusic(s32 updateRate) {
                 break;
             case 1:
                 if (gMenuCounter > 300) {
-                    musicSetVoiceLimit(MUSIC_AFTER_RACE);
                     musicPlay(MUSIC_AFTER_RACE);
                     musicFade(256);
                 }

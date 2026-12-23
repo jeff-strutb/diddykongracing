@@ -85,6 +85,9 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Controllers.** Up to four, in the order they were connected; each keeps its player until it is unplugged. When one
   comes or goes, the screen says whose is whose for three seconds. The keyboard is player 1, and player 2 while there
   is no second controller.
+- **Every note and every sound.** The original let a tune sound 24 notes at once at the most, 19 in most levels, and left
+  out those above that. It let 8 to 16 sound effects sound at once, by the number of players, and cut off or held up the
+  others. Here each note and each sound gets a voice of its own.
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **A pause menu for everything,** in a race, on the title and in any menu (Escape, a controller's View, or Start in a
   race). It names each control by what it does and changes the keys and buttons of each of the four players by
@@ -209,6 +212,11 @@ The controls go away when a game controller or a keyboard is used, and come back
   lost: the same state on every machine at every tick. The Windows build was compared with the Mac's in the same way on
   32 course and vehicle pairs, 2,500 ticks each. About 380,000 damaged or made-up packets did no harm to a host or a
   player.
+- **The music.** Each of the 65 tunes was played for five minutes by the tunes' player and by the jingles': none of
+  some 790,000 notes was left out. With the original's limits 26,000 were, most of them in one tune.
+- **The sound effects.** 16 races of one to four players, driven by made-up inputs for 100 seconds each: no sound was cut
+  off or held up. With the original's limits 1,413 were cut off, of some 7,650 played. The network races among them had the
+  same state at every tick with the limits and without.
 - **For bad memory use.** Every course was run in a build that checks each memory access and undefined operation.
 
 How the port is made, and its switches for testing: [native/PORT.md](native/PORT.md).

@@ -54,7 +54,6 @@ void hudInit(s32 layout) {
     gHudWatchPose = 4;
     gHudWatchSpeed = 1;
     gHudWatchSwings = 1;
-    gHudFinishTune = 0;
     gHudLaterSound = 0;
     gHudLaterTime = 0;
     gHudStartLine = NULL;
@@ -418,7 +417,6 @@ void hudDrawView(Gfx **dlist, Mtx **mtx, Vertex **vertices, Object *obj, s32 upd
             musicStop();
             musicChannelsReset();
             musicPlay(30);
-            soundSetVoiceLimit(12);
         } else {
             levelStartMusic(1.0f);
         }
@@ -582,16 +580,6 @@ void hudUpdateSounds(s32 updateRate) {
         } else if (gHudSounds[i].handle != NULL) {
             soundStop(gHudSounds[i].handle);
             gHudSounds[i].handle = NULL;
-        }
-    }
-    if (gHudFinishTune && gHudSounds[0].volume == 0) {
-        gHudFinishTune = 0;
-        if (gHudViews == 1) {
-            soundSetVoiceLimit(8);
-        } else if (gHudViews == 2) {
-            soundSetVoiceLimit(12);
-        } else {
-            soundSetVoiceLimit(16);
         }
     }
 }

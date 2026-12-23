@@ -188,7 +188,6 @@ void trophyRankingsInit(void) {
         }
     }
     fontLoad(2);
-    musicSetVoiceLimit(24);
     musicPlay(24);
     musicFade(256);
     trophyRankingsSetUp(0);

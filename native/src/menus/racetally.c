@@ -54,7 +54,6 @@ void raceTallyInit(void) {
     menuSetPortraits();
     fontLoad(2);
     transitionBegin(gFadeMenuIn);
-    musicSetVoiceLimit(24);
     musicPlay(24);
     musicFade(128);
 }

@@ -65,7 +65,6 @@ void hudDrawWinner(Racer *racer, s32 updateRate) {
     right = &gHud[HUD_WINNER_RIGHT];
     switch (left->u.step.stage) {
         case 0:
-            musicSetVoiceLimit(24);
             musicPlay(25);
             soundPlay(SOUND_SLIDE, NULL);
             soundPlay(VOICE_WINNER, &gHudVoice);

@@ -1,6 +1,6 @@
 /* seqplayer.c: the compact sequence player, the library's with the game's changes: a channel can be
- * turned off, a channel has a fade on top of its volume, and the number of sounding voices has a
- * limit. The synthesizer calls seqpVoiceHandler whenever the player's next event is due.
+ * turned off, and has a fade on top of its volume. The synthesizer calls seqpVoiceHandler whenever the
+ * player's next event is due.
  */
 #include "game.h"
 #include "alibrary.h"
@@ -11,11 +11,9 @@
    WHAT IT DOES: sets up a sequence player and hands it to the synthesizer
    HOW: its first event is the one that comes round every frame
    WAITS: no
-   entry: the player, room for its voices, how many; exit: the player stopped, without sequence or bank */
-void seqpNew(ALCSPlayer *seqp, ALVoiceState *voices, s32 count) {
-    s32 i;
-    ALVoiceState *vs;
-
+   entry: the player; exit: the player stopped, without sequence or bank. Its voices are made as notes
+   ask for them (seqMapVoice) */
+void seqpNew(ALCSPlayer *seqp) {
     seqp->bank = NULL;
     seqp->target = NULL;
     seqp->chanMask = 0xFFFF;
@@ -25,17 +23,10 @@ void seqpNew(ALCSPlayer *seqp, ALVoiceState *voices, s32 count) {
     seqp->vol = 0x7FFF;
     seqp->frameTime = AL_USEC_PER_FRAME;
     seqp->curTime = 0;
-    seqp->voiceCount = 0;
-    seqp->voiceLimit = count;
     seqp->nextEvent.type = AL_SEQP_API_EVT;
     seqp->maxChannels = AL_CHANNELS;
     seqInitChannels(seqp);
     seqp->vFreeList = NULL;
-    for (i = 0; i < count; i++) {
-        vs = &voices[i];
-        vs->next = seqp->vFreeList;
-        seqp->vFreeList = vs;
-    }
     seqp->vAllocHead = NULL;
     seqp->vAllocTail = NULL;
     alEvtqNew(&seqp->evtq);
@@ -286,9 +277,6 @@ void seqpHandleMidi(ALCSPlayer *seqp, ALEvent *event) {
                     break;
                 }
                 vs = seqMapVoice(seqp, key, vel, chan);
-                if (vs == NULL) {
-                    break;
-                }
                 voice = &vs->voice;
                 alSynAllocVoice(voice, 0);
                 vs->sound = sound;

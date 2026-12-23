@@ -577,7 +577,6 @@ typedef struct PointSound {
     u8 minVolume;
     u8 pitch;
     u8 squared;
-    u8 priority;
 } PointSound;
 
 /* (9, 19) a corner of a line that sounds along its length */
@@ -606,7 +605,6 @@ typedef struct LineSound {
     u8 minVolume;
     u8 pitch;
     u8 squared;
-    u8 priority;
 } LineSound;
 
 /* (27) a corner of a line that echoes */

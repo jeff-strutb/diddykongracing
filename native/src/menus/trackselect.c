@@ -263,8 +263,6 @@ void trackSelectInit(void) {
     gTrackRaceVoice = NULL;
     gTrackTimeTrialVoice = NULL;
     gTitleVolume = 0;
-    musicSetVoiceLimit(24);
-    musicLockVoiceLimit();
     musicPlay(TUNE_TRACKS);
     musicSetVolume(gTitleVolume);
     musicLock();
@@ -446,7 +444,6 @@ void trackSelectFree(void) {
     fontFree(2);
     menuPanelsFree();
     musicUnlock();
-    musicUnlockVoiceLimit();
     musicStop();
 }
 

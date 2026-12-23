@@ -449,7 +449,6 @@ void hudDrawStart(s32 countdown, s32 updateRate) {
                 hudSayLater(587, 1.7f, 0);
                 textboxShowLater(82, 1.7f);
             }
-            gHudFinishTune = 1;
             gHudStartStage++;
         }
     }

@@ -245,7 +245,6 @@ extern u8 gHudWatchPose;                /* 0x80126D67 */
 extern u8 gHudWatchSwings;              /* 0x80126D68  plays back and forth */
 extern s8 gHudWatchSpeed;               /* 0x80126D69 */
 extern s32 gHudWrongWayWait;            /* 0x80126D6C */
-extern u8 gHudFinishTune;               /* 0x80126D70 */
 extern u8 gHudGhostRace;                /* 0x80126D71 */
 extern s32 gHudLaterTime;               /* 0x80126D74 */
 extern s32 gHudLaterOwner;              /* 0x80126D78 */

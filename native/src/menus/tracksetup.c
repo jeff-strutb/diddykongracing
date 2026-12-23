@@ -693,7 +693,6 @@ void trackEntryInit(void) {
         if (levelNameSound(level) != -1) {
             soundPlayDelayed(levelNameSound(level), NULL, 0.5f);
         }
-        musicSetVoiceLimit(24);
         musicPlay(TUNE_TRACKS);
         musicLock();
         gMenuStage = 0;

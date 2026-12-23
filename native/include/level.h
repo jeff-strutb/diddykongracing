@@ -86,7 +86,7 @@ typedef struct LevelHeader {
     struct LightCycle *lightCycle; /* set when the level is loaded; NULL: none */
     s16 infoNumber;
     u8 lvl_B2;
-    u8 voiceLimit;
+    u8 voiceLimit;              /* the most voices the console gave its music; not used: there is no limit */
     u8 voidR;                   /* the colour of the walls that hide the level's edges */
     u8 voidG;
     u8 voidB;

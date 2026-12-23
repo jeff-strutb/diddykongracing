@@ -72,7 +72,6 @@ void optionsInit(void) {
     transitionBegin(gFadeMenuIn);
     fontLoad(2);
     fontSelect(2);
-    musicSetVoiceLimit(24);
     musicPlay(24);
     musicLock();
 }
@@ -259,7 +258,6 @@ void audioOptionsInit(void) {
     if (gCodesOn & FLAG_MUSIC_TEST) {
         gAudioLines[AUDIO_LINE_MUSIC_TEST].text = gMusicTestText;
         gAudioLines[AUDIO_LINE_RETURN].y = 212;
-        musicSetVoiceLimit(32);
         gMenuStage = 5;
     } else {
         gAudioLines[AUDIO_LINE_MUSIC_TEST].text = NULL;
@@ -295,7 +293,6 @@ static void musicVolumeTurn(s32 volume) {
             musicPlay(gMusicTestTune);
         } else {
             musicUnlock();
-            musicSetVoiceLimit(24);
             musicPlay(24);
             musicLock();
         }
@@ -485,7 +482,6 @@ s32 audioOptionsLoop(s32 updateRate) {
             }
             if (buttons & BUTTONS_ACCEPT) {
                 musicUnlock();
-                musicSetVoiceLimit(24);
                 musicPlay(gMusicTestTune);
                 gMenuCounter = gMusicTestTune;
             }
@@ -524,7 +520,6 @@ void audioOptionsFree(void) {
         soundStop(gVolumeSound);
     }
     if (gMenuCounter >= 0) {
-        musicSetVoiceLimit(24);
         musicPlay(24);
         musicFade(256);
         musicLock();

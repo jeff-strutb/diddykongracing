@@ -342,13 +342,6 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
     } else {
         isShow = FALSE;
     }
-    if (players == 0) {
-        soundSetVoiceLimit(8);
-    } else if (players == 1) {
-        soundSetVoiceLimit(12);
-    } else {
-        soundSetVoiceLimit(16);
-    }
     state = gameStateGet();
     if (level < 0 || level >= packCount(PACK_LEVEL_HEADER)) {
         level = 0;
@@ -440,7 +433,6 @@ void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene) 
     if (isShow && gLevelHeader->raceType != RACE_MENU) {
         gLevelHeader->raceType = RACE_CUTSCENE;
     }
-    musicSetVoiceLimit(gLevelHeader->voiceLimit);
     musicFadeCancel();
     lightsInit(32);
     i = 0;

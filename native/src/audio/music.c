@@ -2,6 +2,8 @@
  * player plays the level's tune, a second one jingles; both wait for the old tune to end before
  * the next begins.
  */
+#include <stdio.h>
+#include <stdlib.h>
 #include "game.h"
 #include "alibrary.h"
 #include "netrace.h"
@@ -14,7 +16,7 @@
 #define TICKS_A_SECOND 60.0f
 #define US_A_MINUTE 60000000
 #define TICK_MS (1000.0f / 60.0f)
-#define DELAYED_SOUNDS 8
+#define DELAYED_SOUNDS 8        /* room is made for so many at a time */
 #define NO_CHANNEL 100
 #define NO_MASK -1
 #define NO_TEMPO 182            /* beats a minute while no tune plays */
@@ -43,7 +45,8 @@ extern s32 gMusicFadeTime;
 extern s32 gMusicFadeLength;            /* above 0 fades in, below 0 out */
 extern u8 gMusicStarted;
 extern u8 gJingleStarted;
-extern DelayedSound gDelayedSounds[DELAYED_SOUNDS];
+static DelayedSound *gDelayedSounds;
+static s32 gDelayedSoundRoom;
 extern ALCSeq gMusicSeq;
 extern ALCSeq gJingleSeq;
 extern u8 gAudioVolumeMode;
@@ -66,7 +69,6 @@ extern s32 gDelayedSoundCount;
 extern u8 gMusicNext;
 extern u8 gJingleNext;
 extern s32 gAudioVolume;
-extern u8 gMusicVoicesLocked;
 
 /* @implements 0x80000450 us musicInit
    WHAT IT DOES: sets up all sound: banks, tables, synthesizer, both sequence players, sound player
@@ -96,14 +98,12 @@ void musicInit(void) {
         }
     }
     synthNew();
-    gMusicPlayer = musicNewPlayer(24);
-    seqPlayerSetVoiceLimit(gMusicPlayer, 18);
-    gJinglePlayer = musicNewPlayer(16);
+    gMusicPlayer = musicNewPlayer();
+    gJinglePlayer = musicNewPlayer();
     gMusicBuffer = memAllocOutside(longest, AUDIO_COLOUR);
     gJingleBuffer = memAllocOutside(longest, AUDIO_COLOUR);
-    soundPlayerInit(16);
+    soundPlayerInit();
     audioSetMuteMode(0);
-    soundSetVoiceLimit(10);
     gMusicLocked = FALSE;
     gMusicStarted = FALSE;
     gJingleStarted = FALSE;
@@ -212,44 +212,6 @@ void musicPlay(u8 id) {
     }
 }
 
-/* @implements 0x80000BE0 us musicSetVoiceLimit
-   WHAT IT DOES: sets how many voices the tune may use
-   HOW: unless that is locked
-   WAITS: no
-   entry: voices; exit: nothing */
-void musicSetVoiceLimit(u8 voices) {
-    if (!gMusicVoicesLocked) {
-        seqPlayerSetVoiceLimit(gMusicPlayer, voices);
-    }
-}
-
-/* @implements 0x80000C1C us musicLockVoiceLimit
-   WHAT IT DOES: keeps the tune's voice limit as it is
-   HOW: a flag
-   WAITS: no
-   entry: nothing; exit: nothing */
-void musicLockVoiceLimit(void) {
-    gMusicVoicesLocked = TRUE;
-}
-
-/* @implements 0x80000C2C us musicUnlockVoiceLimit
-   WHAT IT DOES: lets the tune's voice limit change again
-   HOW: a flag
-   WAITS: no
-   entry: nothing; exit: nothing */
-void musicUnlockVoiceLimit(void) {
-    gMusicVoicesLocked = FALSE;
-}
-
-/* @implements 0x80000C38 us jingleSetVoiceLimit
-   WHAT IT DOES: sets how many voices a jingle may use
-   HOW: in its sequence player
-   WAITS: no
-   entry: voices; exit: nothing */
-void jingleSetVoiceLimit(u8 voices) {
-    seqPlayerSetVoiceLimit(gJinglePlayer, voices);
-}
-
 /* @implements 0x80000C68 us musicSetLeastFxMix
    WHAT IT DOES: sends controller 95 to the tune's player (unreached)
    HOW: with seqpSetLeastFxMix
@@ -286,8 +248,8 @@ void musicFadeCancel(void) {
    HOW: the tempo is read from the player once a tune without a set one has begun
    WAITS: no
    entry: ticks since the last frame; exit: nothing
-   The original's fault: a delayed sound that has played is filled from the next entry only, so
-   with three or more waiting the last ones do not move down. */
+   The original moved only the first of the delayed sounds down when one had played: of three that
+   waited the last was lost. */
 void musicUpdate(u8 ticks) {
     s32 i;
     s32 j;
@@ -320,9 +282,7 @@ void musicUpdate(u8 ticks) {
                 soundPlay(gDelayedSounds[i].soundId, gDelayedSounds[i].handle);
                 gDelayedSoundCount--;
                 for (j = i; j < gDelayedSoundCount; j++) {
-                    gDelayedSounds[i].soundId = gDelayedSounds[i + 1].soundId;
-                    gDelayedSounds[i].delay = gDelayedSounds[i + 1].delay;
-                    gDelayedSounds[i].handle = gDelayedSounds[i + 1].handle;
+                    gDelayedSounds[j] = gDelayedSounds[j + 1];
                 }
             } else {
                 i++;
@@ -343,19 +303,25 @@ void musicUpdate(u8 ticks) {
 
 /* @implements 0x80000FDC us soundPlayDelayed
    WHAT IT DOES: plays a sound after a time
-   HOW: musicUpdate counts it down; when eight wait already it is lost
+   HOW: musicUpdate counts it down
    WAITS: no
    entry: the sound, its owner's pointer, seconds; exit: nothing */
 void soundPlayDelayed(u16 id, SoundState **handle, f32 seconds) {
     if (netRaceIsTicking()) {
         return;
     }
-    if (gDelayedSoundCount < DELAYED_SOUNDS) {
-        gDelayedSounds[gDelayedSoundCount].soundId = id;
-        gDelayedSounds[gDelayedSoundCount].delay = seconds * TICKS_A_SECOND;
-        gDelayedSounds[gDelayedSoundCount].handle = handle;
-        gDelayedSoundCount++;
+    if (gDelayedSoundCount == gDelayedSoundRoom) {
+        gDelayedSoundRoom += DELAYED_SOUNDS;
+        gDelayedSounds = realloc(gDelayedSounds, gDelayedSoundRoom * sizeof(DelayedSound));
+        if (gDelayedSounds == NULL) {
+            fprintf(stderr, "dkr: no memory for the sounds that wait\n");
+            abort();
+        }
     }
+    gDelayedSounds[gDelayedSoundCount].soundId = id;
+    gDelayedSounds[gDelayedSoundCount].delay = seconds * TICKS_A_SECOND;
+    gDelayedSounds[gDelayedSoundCount].handle = handle;
+    gDelayedSoundCount++;
 }
 
 /* @implements 0x80001050 us soundCancelDelayed
@@ -872,7 +838,7 @@ u16 soundGetRange(u16 id) {
 
 /* @implements 0x80001D04 us soundPlay
    WHAT IT DOES: plays a sound of the table
-   HOW: its bank sound with the row's priority, volume and pitch
+   HOW: its bank sound with the row's volume and pitch
    WAITS: no
    entry: the sound, the owner's pointer or NULL; exit: the pointer is set, NULL for no sound */
 void soundPlay(u16 id, SoundState **handle) {
@@ -902,7 +868,7 @@ void soundPlay(u16 id, SoundState **handle) {
         handle = &unowned;
     }
     MachineSoundLock();
-    soundStartChain(gSoundBank, soundId, gSoundTable[id].priority, handle);
+    soundStartChain(gSoundBank, soundId, handle);
     if (*handle != NULL) {
         soundSend(*handle, SOUND_EVT_VOLUME, gSoundTable[id].volume << 8);
         soundSend(*handle, SOUND_EVT_PITCH, *(u32 *) &pitch);
@@ -1052,12 +1018,12 @@ u8 soundIsLooped(u16 id) {
    WHAT IT DOES: makes a sequence player
    HOW: with 16 channels and the music bank
    WAITS: no
-   entry: its voices; exit: the player */
-ALCSPlayer *musicNewPlayer(s32 voices) {
+   entry: nothing; exit: the player */
+ALCSPlayer *musicNewPlayer(void) {
     ALCSPlayer *seqp;
 
     seqp = memAllocOutside(sizeof(ALCSPlayer), AUDIO_COLOUR);
-    seqpNew(seqp, memAllocOutside(voices * sizeof(ALVoiceState), AUDIO_COLOUR), voices);
+    seqpNew(seqp);
     alCSPSetBank(seqp, gMusicBank);
     seqp->leastFxMix = 127;
     return seqp;

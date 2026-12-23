@@ -1,40 +1,56 @@
 /* seqvoice.c: the sequence player's voices and channels: which voice plays which note, how loud
- * and where, and what a channel starts with. The library's own code, changed for a limit on the
- * voices that sound and a second volume on each channel. The library could make a voice tremble; the
- * game never gave it anything to do that with, and it is gone.
+ * and where, and what a channel starts with. The library's own code, changed for a second volume on
+ * each channel. The library could make a voice tremble; the game never gave it anything to do that
+ * with, and it is gone. So is the console's limit on the voices that sound: it left notes out.
  */
+#include <stdio.h>
+#include <stdlib.h>
 #include "game.h"
 #include "alibrary.h"
 
 #define DEFAULT_BEND_RANGE 200
+#define VOICES 32               /* made at a time */
+
+/* more voices for a player: every note gets one, however many sound */
+static void voicesMake(ALCSPlayer *seqp) {
+    ALVoiceState *voices;
+    s32 i;
+
+    voices = calloc(VOICES, sizeof(ALVoiceState));
+    if (voices == NULL) {
+        fprintf(stderr, "dkr: no memory for the music's voices\n");
+        abort();
+    }
+    for (i = 0; i < VOICES; i++) {
+        voices[i].next = seqp->vFreeList;
+        seqp->vFreeList = &voices[i];
+    }
+}
 
 /* @implements 0x8000A71C us seqMapVoice
    WHAT IT DOES: takes a voice for a note
-   HOW: from the free ones to the end of the used ones, unless more than the limit sound
+   HOW: from the free ones to the end of the used ones; when none is free more are made
    WAITS: no
-   entry: the player, key, velocity, channel; exit: the voice's state or NULL */
+   entry: the player, key, velocity, channel; exit: the voice's state */
 ALVoiceState *seqMapVoice(ALCSPlayer *seqp, u8 key, u8 vel, u8 chan) {
     ALVoiceState *vs;
 
+    if (seqp->vFreeList == NULL) {
+        voicesMake(seqp);
+    }
     vs = seqp->vFreeList;
-    if (seqp->voiceLimit < seqp->voiceCount) {
-        return NULL;
+    seqp->vFreeList = vs->next;
+    vs->next = NULL;
+    if (seqp->vAllocHead == NULL) {
+        seqp->vAllocHead = vs;
+    } else {
+        seqp->vAllocTail->next = vs;
     }
-    if (vs != NULL) {
-        seqp->vFreeList = vs->next;
-        vs->next = NULL;
-        if (seqp->vAllocHead == NULL) {
-            seqp->vAllocHead = vs;
-        } else {
-            seqp->vAllocTail->next = vs;
-        }
-        seqp->vAllocTail = vs;
-        vs->channel = chan;
-        vs->key = key;
-        vs->velocity = vel;
-        vs->voice.clientPrivate = vs;
-        seqp->voiceCount++;
-    }
+    seqp->vAllocTail = vs;
+    vs->channel = chan;
+    vs->key = key;
+    vs->velocity = vel;
+    vs->voice.clientPrivate = vs;
     return vs;
 }
 
@@ -60,7 +76,6 @@ void seqUnmapVoice(ALCSPlayer *seqp, ALVoice *voice) {
             }
             vs->next = seqp->vFreeList;
             seqp->vFreeList = vs;
-            seqp->voiceCount--;
             return;
         }
         prev = vs;
@@ -281,15 +296,4 @@ void seqInitChannels(ALCSPlayer *seqp) {
         seqp->chanState[i].instrument = NULL;
         seqResetChannel(seqp, i);
     }
-}
-
-/* @implements 0x8000B010 us seqPlayerSetVoiceLimit
-   WHAT IT DOES: sets how many voices a sequence player may use
-   HOW: seqMapVoice looks at it
-   WAITS: no
-   entry: the player, voices; exit: nothing */
-void seqPlayerSetVoiceLimit(ALCSPlayer *seqp, u8 voices) {
-    MachineSoundLock();
-    seqp->voiceLimit = voices;
-    MachineSoundUnlock();
 }
