@@ -241,7 +241,8 @@ a file (its form: `os/touch.c`).
 
 **Phones.** The host has the process's own `main` and runs the game's as `dkr_main`. On Android `environment.txt` in
 the app's files may hold `NAME=VALUE` lines and `args ...` for the switches here. The game stands still while the app
-is in the background, and the window it draws into may go and come back.
+is in the background, and the window it draws into may go and come back. On iPhone the game is heard with the silent
+switch on too, beside the player's own music (`audio_session`, `host/ios/host_ios.m`).
 
 **The pause menu.** `src/menus/pausescreen.c`, over anything: ESCAPE or VIEW opens it, in a race START too, in place of the
 cartridge's (`pausemenu.c`, which a scripted run still has). While it is there no tick is run: the last frame's list is

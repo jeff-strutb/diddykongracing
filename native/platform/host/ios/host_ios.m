@@ -581,8 +581,10 @@ void host_message_box(const char *text, const char *caption)
 
 /* ---- sound out: an output unit pulling the platform's mixer ----------------------------------- */
 static AudioComponentInstance s_unit;
-static host_audio_fn s_afn;
+static host_audio_fn s_afn;             /* NULL: no sound is wanted */
 static void *s_auser;
+static int s_arate;
+static NSObject *s_alock;               /* the game's thread opens, the main thread starts again */
 
 static OSStatus render(void *ref, AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts,
                        UInt32 bus, UInt32 frames, AudioBufferList *io)
@@ -592,29 +594,49 @@ static OSStatus render(void *ref, AudioUnitRenderActionFlags *flags, const Audio
     return noErr;
 }
 
-int host_audio_open(int rate, host_audio_fn fn, void *user)
+static int audio_ok(OSStatus r, const char *what)
+{
+    if (r != noErr)
+        fprintf(stderr, "host: audio: %s: %d\n", what, (int)r);
+    return r == noErr;
+}
+
+static void audio_drop(void)
+{
+    if (s_unit) {
+        AudioOutputUnitStop(s_unit);
+        AudioUnitUninitialize(s_unit);
+        AudioComponentInstanceDispose(s_unit);
+        s_unit = NULL;
+    }
+}
+
+/* The session: a game is heard with the phone's silent switch on too, as a film is (the volume buttons are
+ * what turns it down), and the player's own music goes on beside it */
+static void audio_session(void)
+{
+    AVAudioSession *as = [AVAudioSession sharedInstance];
+    NSError *e = nil;
+    if (![as setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault
+                 options:AVAudioSessionCategoryOptionMixWithOthers error:&e])
+        fprintf(stderr, "host: audio: category: %s\n", e.localizedDescription.UTF8String);
+    [as setPreferredSampleRate:s_arate error:NULL];
+    [as setPreferredIOBufferDuration:512.0 / s_arate error:NULL];
+    if (![as setActive:YES error:&e])
+        fprintf(stderr, "host: audio: session: %s\n", e.localizedDescription.UTF8String);
+}
+
+static int audio_make(void)
 {
     AudioComponentDescription desc = { kAudioUnitType_Output, kAudioUnitSubType_RemoteIO,
                                        kAudioUnitManufacturer_Apple, 0, 0 };
     AudioStreamBasicDescription fmt;
     AURenderCallbackStruct cb = { render, NULL };
-    AudioComponent comp;
-    AudioComponentInstance unit = NULL;
-    if (s_unit)
-        return 1;
-    @autoreleasepool {
-        AVAudioSession *as = [AVAudioSession sharedInstance];
-        /* the player's own music goes on beside the game, and the silent switch silences it */
-        [as setCategory:AVAudioSessionCategoryAmbient error:NULL];
-        [as setPreferredSampleRate:rate error:NULL];
-        [as setPreferredIOBufferDuration:512.0 / rate error:NULL];
-        [as setActive:YES error:NULL];
-    }
-    comp = AudioComponentFindNext(NULL, &desc);
-    if (!comp || AudioComponentInstanceNew(comp, &unit) != noErr)
+    AudioComponent comp = AudioComponentFindNext(NULL, &desc);
+    if (!comp || !audio_ok(AudioComponentInstanceNew(comp, &s_unit), "unit"))
         return 0;
     memset(&fmt, 0, sizeof fmt);
-    fmt.mSampleRate = rate;
+    fmt.mSampleRate = s_arate;
     fmt.mFormatID = kAudioFormatLinearPCM;
     fmt.mFormatFlags = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked;
     fmt.mFramesPerPacket = 1;
@@ -622,40 +644,65 @@ int host_audio_open(int rate, host_audio_fn fn, void *user)
     fmt.mBitsPerChannel = 32;
     fmt.mBytesPerFrame = 8;
     fmt.mBytesPerPacket = 8;
+    if (audio_ok(AudioUnitSetProperty(s_unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &fmt, sizeof fmt), "format") &&
+        audio_ok(AudioUnitSetProperty(s_unit, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &cb, sizeof cb), "callback") &&
+        audio_ok(AudioUnitInitialize(s_unit), "initialize"))
+        return 1;
+    audio_drop();
+    return 0;
+}
+
+/* Starts the sound, or starts it again: when it opens, when the app is in front again, when an interruption has
+ * ended. What could not be had one time is asked for again the next */
+static void audio_again(void)
+{
+    if (!s_alock)
+        return;
+    @autoreleasepool {
+        @synchronized (s_alock) {
+            if (s_afn) {
+                audio_session();
+                if (s_unit || audio_make())
+                    audio_ok(AudioOutputUnitStart(s_unit), "start");
+            }
+        }
+    }
+}
+
+int host_audio_open(int rate, host_audio_fn fn, void *user)
+{
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    if (s_alock)
+        return 1;
     s_afn = fn;
     s_auser = user;
-    if (AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &fmt, sizeof fmt) != noErr ||
-        AudioUnitSetProperty(unit, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &cb, sizeof cb) != noErr ||
-        AudioUnitInitialize(unit) != noErr || AudioOutputUnitStart(unit) != noErr) {
-        AudioComponentInstanceDispose(unit);
-        return 0;
-    }
-    s_unit = unit;
+    s_arate = rate;
+    s_alock = [NSObject new];
+    audio_again();
     /* a call or an alarm stops the unit, and when it ends the app may have been in front all along */
-    [[NSNotificationCenter defaultCenter]
-        addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:[NSOperationQueue mainQueue]
+    [nc addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:[NSOperationQueue mainQueue]
                 usingBlock:^(NSNotification *n) {
                     if ([n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeEnded)
                         audio_again();
                 }];
-    return 1;
-}
-
-/* (main thread) the app is in front again, or an interruption has ended */
-static void audio_again(void)
-{
-    if (s_unit) {
-        [[AVAudioSession sharedInstance] setActive:YES error:NULL];
-        AudioOutputUnitStart(s_unit);
-    }
+    /* the system's sound server was started anew: nothing made before is any good */
+    [nc addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:[NSOperationQueue mainQueue]
+                usingBlock:^(NSNotification *n) {
+                    (void)n;
+                    @synchronized (s_alock) {
+                        audio_drop();
+                    }
+                    audio_again();
+                }];
+    return 1;                           /* (what fails now may work when the app is next in front) */
 }
 
 void host_audio_close(void)
 {
-    if (s_unit) {
-        AudioOutputUnitStop(s_unit);
-        AudioUnitUninitialize(s_unit);
-        AudioComponentInstanceDispose(s_unit);
-        s_unit = NULL;
+    if (!s_alock)
+        return;
+    @synchronized (s_alock) {
+        audio_drop();
+        s_afn = NULL;
     }
 }
