@@ -247,7 +247,10 @@ switch on too, beside the player's own music (`audio_session`, `host/ios/host_io
 **The pause menu.** `src/menus/pausescreen.c`, over anything: ESCAPE or VIEW opens it, in a race START too, in place of the
 cartridge's (`pausemenu.c`, which a scripted run still has). While it is there no tick is run: the last frame's list is
 drawn again with the menu over it (`pauseScreenRun`). A network game cannot wait: it goes on under the menu, with nothing
-pressed. All it draws with is loaded once at the start, so a race's memory is the same with it and without it. "Quit to
+pressed. "Restart Race" and "Quit Race" are there where the cartridge's menu has such a line and could be opened
+(`raceMayPause`, `pauseMenuHasWay`): the answer is the cartridge's own, and `raceUpdate` takes it from `pauseScreenAnswer`
+in the next tick as if its menu had given it. In a network game only the host has "Quit Race", which takes everybody back to
+the lobby (`netGameEndRace`). All it draws with is loaded once at the start, so a race's memory is the same with it and without it. "Quit to
 Title" closes whatever runs as it would close itself: a race in `raceUpdate`, a menu in `menuCloseOpen`, where a new menu
 needs its line. The keys and buttons are `platform/os/si.c`'s, named by what they do; each of the four players has buttons
 of his own, players 1 and 2 keys. A new one takes the place of the old, and what had it before gets the old one if it

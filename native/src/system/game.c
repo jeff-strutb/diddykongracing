@@ -126,6 +126,7 @@ extern s32 gTrophyWorld;                /* the world whose trophy race is on, 0 
 
 s32 gTickRate = 1;                      /* tick.h */
 s32 gTickWhole = 1;
+static s32 sMayPause;                   /* the race could be paused in this tick */
 OUTSIDE_RACE static s32 gGfxRoom[2] = { 0 };       /* commands there is room for */
 OUTSIDE_RACE static s8 gPictureStayed = 0;         /* the next list has none before it to be blended with */
 
@@ -338,6 +339,7 @@ void gameStartLevel(s32 players, s32 level, s32 vehicle) {
    WAITS: no
    entry: level, players less one, entrance, vehicle; the cutscene is gNextCutscene; exit: it runs */
 void gameLoadLevel(s32 level, s32 players, s32 entrance, s32 vehicle) {
+    sMayPause = FALSE;
     buffersMake();
     memSetFreeDelay(0);
     cameraInit();
@@ -378,7 +380,13 @@ void raceUpdate(s32 updateRate) {
     s32 i;
     s32 next;
     s32 again;
+    s32 answer;
 
+    sMayPause = FALSE;
+    answer = pauseScreenAnswer();
+    if (answer) {
+        gPaused = TRUE;                 /* for this tick, as it is under the cartridge's pause menu */
+    }
     next = 0;
     held = 0;
     pressed = 0;
@@ -388,7 +396,8 @@ void raceUpdate(s32 updateRate) {
     }
     if (!gPaused) {
         objectsTick(updateRate);
-        if ((!cameraInCutscene() || raceCountdown()) && (pressed & BUTTON_START) && !levelStackDepth() && gSceneTimer == 0 && gGameMode == MODE_RACE && !gAfterRace && gExitTimer == 0 && gPauseDelay == 0) {
+        sMayPause = (!cameraInCutscene() || raceCountdown()) && !levelStackDepth() && gSceneTimer == 0 && gGameMode == MODE_RACE && !gAfterRace && gExitTimer == 0 && gPauseDelay == 0;
+        if (sMayPause && (pressed & BUTTON_START)) {
             pressed = 0;
             for (i = 0; i < menuRacingPlayerCount() - 1 && !(joypadNew(i) & BUTTON_START); i++) {
             }
@@ -454,7 +463,7 @@ void raceUpdate(s32 updateRate) {
         }
     }
     if (gPaused) {
-        i = pauseMenuLoop(&gGfx, updateRate);
+        i = answer ? answer : pauseMenuLoop(&gGfx, updateRate);
         switch (i) {
             case 1:
                 gPaused = FALSE;
@@ -689,6 +698,11 @@ void raceUpdate(s32 updateRate) {
         saveRequestGameWrite(menuSaveSlot());
         gLoadRequest = FALSE;
     }
+}
+
+/* raceMayPause: whether the cartridge would let the race be paused now, and so be begun again or left */
+s32 raceMayPause(void) {
+    return sMayPause && gGameMode == MODE_RACE && textboxState() == 0;
 }
 
 /* @implements 0x8006D8A4 us raceStartScene

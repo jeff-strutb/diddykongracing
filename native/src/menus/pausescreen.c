@@ -1,8 +1,8 @@
 /* pausescreen.c: the menu that stops the game, wherever it is: in a race, on the title, in any menu. It
  * shows what each player's keys and controller buttons do and changes them, and has the lines for the
- * window, the counter of pictures, the title and the way out. ESCAPE or a controller's VIEW opens and
- * closes it, and in a race START as well, in place of the cartridge's pause menu. A scripted run has none
- * of this: its screens are the cartridge's.
+ * window, the counter of pictures, the title and the way out, and in a race those that begin it again and
+ * leave it. ESCAPE or a controller's VIEW opens and closes it, and in a race START as well, in place of the
+ * cartridge's pause menu. A scripted run has none of this: its screens are the cartridge's.
  *
  * While it is there no tick of the game is run: the last picture is drawn again with the menu over it
  * (pauseScreenRun). Only a game over the network goes on under it, whose other players cannot wait; the
@@ -25,19 +25,20 @@
 #define ITEM_ROWS 20
 #define ITEM_NONE -1
 
-#define BUTTONS 6
+#define BUTTONS 8
 #define ROWS 12
 
 /* what a button does */
-enum { DO_RESUME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_TITLE, DO_QUIT };
+enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_TITLE, DO_QUIT };
 
 /* where all is, in the 320 by 240 of the menus' picture */
 #define TITLE_Y 17
 #define BUTTON_X 2
 #define BUTTON_Y 35
 #define BUTTON_W 121
-#define BUTTON_H 25
-#define BUTTON_STEP 29
+#define BUTTON_STEP 29                  /* at most; many buttons stand closer */
+#define BUTTON_GAP 4
+#define BUTTONS_H 188                   /* all of them, down to the table's lower edge */
 #define TABLE_X 126
 #define TABLE_W 192
 #define TAB_Y 33
@@ -130,6 +131,8 @@ static s32 sBlink;
 static u32 sSerial;                     /* another each time it opens: gxKey */
 static s32 sButtons[BUTTONS];           /* what each does */
 static s32 sButtonCount;
+static s32 sButtonStep;                 /* from one to the next */
+static s32 sAnswer;                     /* what the race is to do, for pauseScreenAnswer */
 
 /* ---- what the rest of the game asks ---- */
 
@@ -166,6 +169,16 @@ s32 pauseScreenToTitle(void) {
 /* pauseScreenAtTitle: and it does */
 void pauseScreenAtTitle(void) {
     sToTitle = FALSE;
+}
+
+/* pauseScreenAnswer: what was chosen for the race that is on, once
+   exit: a number as pauseMenuLoop's, 0 for nothing */
+s32 pauseScreenAnswer(void) {
+    s32 answer;
+
+    answer = sAnswer;
+    sAnswer = 0;
+    return answer;
 }
 
 /* pauseScreenInit: loads what it draws with, for good */
@@ -208,6 +221,18 @@ static void menuOverOpen(void) {
     sSerial++;
     sButtonCount = 0;
     buttonAdd(DO_RESUME);
+    if (netRaceIsOn()) {
+        if (netGameIsHost()) {
+            buttonAdd(DO_LEAVE);        /* (his alone: it takes all players back to the lobby) */
+        }
+    } else if (raceMayPause()) {
+        if (pauseMenuHasWay(FALSE)) {
+            buttonAdd(DO_RESTART);
+        }
+        if (pauseMenuHasWay(TRUE)) {
+            buttonAdd(DO_LEAVE);
+        }
+    }
     buttonAdd(DO_DEFAULTS);
     if (dkr_full_screen() >= 0) {
         buttonAdd(DO_WINDOW);
@@ -219,6 +244,7 @@ static void menuOverOpen(void) {
     if (dkr_can_quit()) {
         buttonAdd(DO_QUIT);
     }
+    sButtonStep = MIN(BUTTON_STEP, BUTTONS_H / sButtonCount);
     dkr_menu_open(TRUE);
     soundPlay(SOUND_SELECT, NULL);
 }
@@ -253,9 +279,9 @@ static s32 boxOf(s32 item, Box *box) {
     }
     if (item >= ITEM_BUTTONS && item < ITEM_BUTTONS + sButtonCount) {
         box->x = BUTTON_X;
-        box->y = BUTTON_Y + (item - ITEM_BUTTONS) * BUTTON_STEP;
+        box->y = BUTTON_Y + (item - ITEM_BUTTONS) * sButtonStep;
         box->w = BUTTON_W;
-        box->h = BUTTON_H;
+        box->h = sButtonStep - (sButtonStep < BUTTON_STEP ? BUTTON_GAP / 2 : BUTTON_GAP);
         return TRUE;
     }
     return FALSE;
@@ -285,7 +311,7 @@ static s32 itemStep(s32 x, s32 y) {
             return n + y < 0 ? ITEM_TABS + sPlayer : n + y >= ROWS ? sItem : sItem + y;
         }
         if (x < 0) {                    /* to the button beside it */
-            n = (ROW_Y + n * ROW_H - BUTTON_Y) / BUTTON_STEP;
+            n = (ROW_Y + n * ROW_H - BUTTON_Y) / sButtonStep;
             return ITEM_BUTTONS + MIN(n, sButtonCount - 1);
         }
         return sItem;
@@ -302,7 +328,7 @@ static s32 itemStep(s32 x, s32 y) {
         return ITEM_BUTTONS + (n + y + sButtonCount) % sButtonCount;
     }
     if (x > 0) {
-        n = (BUTTON_Y + n * BUTTON_STEP + BUTTON_H / 2 - ROW_Y) / ROW_H;
+        n = (BUTTON_Y + n * sButtonStep + sButtonStep / 2 - ROW_Y) / ROW_H;
         return n < 0 ? ITEM_TABS + sPlayer : ITEM_ROWS + MIN(n, ROWS - 1);
     }
     return sItem;
@@ -332,7 +358,7 @@ static void buttonPress(s32 button) {
     s32 does;
 
     does = sButtons[button];
-    if ((does == DO_TITLE || does == DO_QUIT) && sSure != button) {
+    if ((does == DO_LEAVE || does == DO_TITLE || does == DO_QUIT) && sSure != button) {
         sSure = button;                 /* only the second press does it */
         soundPlay(SOUND_SELECT, NULL);
         return;
@@ -341,6 +367,15 @@ static void buttonPress(s32 button) {
     switch (does) {
         case DO_RESUME:
             menuOverClose();
+            break;
+        case DO_RESTART:
+        case DO_LEAVE:
+            menuOverClose();
+            if (sHolds) {
+                sAnswer = pauseMenuTakeWay(does == DO_LEAVE);
+            } else {
+                netGameEndRace();
+            }
             break;
         case DO_DEFAULTS:
             dkr_keys_reset(sPlayer);
@@ -469,10 +504,12 @@ static void wordsWithin(Gfx **dlist, s32 x, s32 y, const char *text, s32 width, 
 
 static const char *buttonText(s32 button) {
     if (sSure == button) {
-        return "ARE YOU SURE?";
+        return sButtons[button] == DO_LEAVE && netRaceIsOn() ? "END IT FOR ALL?" : "ARE YOU SURE?";
     }
     switch (sButtons[button]) {
         case DO_RESUME: return "RESUME";
+        case DO_RESTART: return "RESTART RACE";
+        case DO_LEAVE: return "QUIT RACE";
         case DO_DEFAULTS: return "DEFAULT CONTROLS";
         case DO_WINDOW: return dkr_full_screen() ? "WINDOWED" : "FULL SCREEN";
         case DO_FPS: return dkr_fps_shown() ? "FPS COUNTER: ON" : "FPS COUNTER: OFF";
@@ -733,6 +770,8 @@ void pauseScreenRun(Gfx *behind) {
         MachineFrameDraw(gGfxBuffers[gFrameIndex]);
     }
     rumbleEnable(rumble);
-    audioSetMuteMode(sToTitle ? 0 : mute);
+    if (sAnswer == 0) {                 /* (else the race is quiet until it is gone, as under the cartridge's menu) */
+        audioSetMuteMode(sToTitle ? 0 : mute);
+    }
     sHolds = FALSE;
 }

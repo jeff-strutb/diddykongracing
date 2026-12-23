@@ -88,11 +88,13 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **A pause menu for everything,** in a race, on the title and in any menu (Escape, a controller's View, or Start in a
   race). It names each control by what it does and changes the keys and buttons of each of the four players by
-  themselves, and it has Default Controls, Full Screen, an FPS counter, Quit to Title and Quit Game. It takes the
-  place of the original's pause menu.
+  themselves, and it has Default Controls, Full Screen, an FPS counter, Quit to Title and Quit Game. In a race it also
+  has Restart Race and Quit Race, which goes back to the track select or, in the adventure, to the lobby. It takes
+  the place of the original's pause menu.
 - **Network games** for two to four players on one local network, on any mix of the five systems, each with the whole
   screen. One hosts and picks the track, the others find the game in a list, everybody picks a character in the lobby
-  and says when they are ready, and after the race all are back there. Your own kart answers at once, whatever the network does: only the players'
+  and says when they are ready, and after the race all are back there. The host can end a race early with Quit Race,
+  which takes everybody back to the lobby. Your own kart answers at once, whatever the network does: only the players'
   inputs are sent, every machine runs the same race, and a wrong guess about another player is corrected before the
   next picture. [How it works](native/PORT.md#the-network-game).
 - **Nearby play** needs no network: phones and tablets close to each other also play by direct Wi-Fi, Apple's with each

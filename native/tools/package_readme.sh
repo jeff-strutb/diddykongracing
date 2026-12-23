@@ -28,7 +28,8 @@ Brake with down held is the reverse gear. In the menus Accelerate chooses and Br
 
 Escape, or a controller's view button, opens the pause menu anywhere. It changes the keys
 and the buttons of each of the four players, and has full screen, the FPS counter, the way
-to the title and the way out.
+to the title and the way out. In a race it also starts the race again or quits it; in a
+network game only the host can quit it, and all players go back to the lobby.
 
 The window takes any size and shape. Full screen: the pause menu, or $2.
 The game stands still while its window is in the background.

@@ -20,27 +20,14 @@ extern s32 gPausePlayer;                /* the controller that stopped the game 
 extern u8 gPauseColours[4][4];          /* the window's by player: red, green, blue, opacity */
 extern u8 gPauseTextColours[4][4];
 
-/* @implements 0x80093A40 us pauseMenuInit
-   WHAT IT DOES: finds who stopped the game and lists what the menu offers there
-   HOW: by the world, the kind of race and the mode; a trophy race can only be left
-   WAITS: no
+/* pauseListMake: what the menu offers here: by the world, the kind of race and the mode; a trophy race can
+   only be left
    entry: nothing; exit: gPauseOptions */
-void pauseMenuInit(void) {
+static void pauseListMake(void) {
     s32 raceType;
-    s32 i;
     GameState *state;
 
-    rumbleEnable(0);
     state = gameStateGet();
-    gPausePlayer = -1;
-    for (i = 0; i < menuRacingPlayerCount() && gPausePlayer < 0; i++) {
-        if (joypadHeld(i) & CONT_START) {
-            gPausePlayer = i;
-        }
-    }
-    if (gPausePlayer < 0) {
-        gPausePlayer = 0;
-    }
     gPauseOptions[0] = gMenuText[TEXT_CONTINUE];
     gPauseOptionCount = 1;
     if (gTrophyWorld == 0) {
@@ -78,6 +65,61 @@ void pauseMenuInit(void) {
     } else {
         gPauseOptions[gPauseOptionCount++] = gMenuText[TEXT_QUIT_TROPHY_RACE];
     }
+}
+
+/* pauseTrophyLeave: the trophy race is over; exit: what the game is to do */
+static s32 pauseTrophyLeave(void) {
+    gTrophyWorld = 0;
+    return gTracksMode == 0 ? PAUSE_LOBBY : PAUSE_TRACKS;
+}
+
+/* pauseAnswer: what the game is to do for a line that was chosen, other than the ones that ask first */
+static s32 pauseAnswer(char *option) {
+    if (option == gMenuText[TEXT_CONTINUE]) {
+        audioSetMuteMode(0);
+        return PAUSE_CONTINUE;
+    }
+    if (option == gMenuText[TEXT_RESTART_RACE] || option == gMenuText[TEXT_RESTART_CHALLENGE]) {
+        if (gTracksMode == 0 && levelNameSound(gameGetLevel()) != -1) {
+            soundPlayDelayed(levelNameSound(gameGetLevel()), NULL, 1.0f);
+        }
+        return PAUSE_RESTART;
+    }
+    if (option == gMenuText[TEXT_RETURN_TO_LOBBY]) {
+        return PAUSE_LOBBY;
+    }
+    if (option == gMenuText[TEXT_SELECT_TRACK]) {
+        return PAUSE_TRACKS;
+    }
+    if (option == gMenuText[TEXT_SELECT_CHARACTER]) {
+        return PAUSE_CHARACTERS;
+    }
+    if (option == gMenuText[TEXT_ABANDON_CHALLENGE]) {
+        audioSetMuteMode(0);
+        return PAUSE_ABANDON;
+    }
+    return PAUSE_CONTINUE;
+}
+
+/* @implements 0x80093A40 us pauseMenuInit
+   WHAT IT DOES: finds who stopped the game and lists what the menu offers there
+   HOW: by the world, the kind of race and the mode; a trophy race can only be left
+   WAITS: no
+   entry: nothing; exit: gPauseOptions */
+void pauseMenuInit(void) {
+    s32 i;
+
+    rumbleEnable(0);
+    gPausePlayer = -1;
+    for (i = 0; i < menuRacingPlayerCount() && gPausePlayer < 0; i++) {
+        if (joypadHeld(i) & CONT_START) {
+            gPausePlayer = i;
+        }
+    }
+    if (gPausePlayer < 0) {
+        gPausePlayer = 0;
+    }
+    pauseListMake();
     gPakController = 0;
     gMenuBlink = 0;
     gMenuDelay = 0;
@@ -255,38 +297,11 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
             pauseMenuClose();
             if (gMenuConfirm == CONFIRM_OK) {
                 if (gTrophyWorld != 0) {
-                    gTrophyWorld = 0;
-                    if (gTracksMode == 0) {
-                        return PAUSE_LOBBY;
-                    }
-                    return PAUSE_TRACKS;
+                    return pauseTrophyLeave();
                 }
                 return PAUSE_QUIT;
             }
-            if (option == gMenuText[TEXT_CONTINUE]) {
-                audioSetMuteMode(0);
-                return PAUSE_CONTINUE;
-            }
-            if (option == gMenuText[TEXT_RESTART_RACE] || option == gMenuText[TEXT_RESTART_CHALLENGE]) {
-                if (gTracksMode == 0 && levelNameSound(gameGetLevel()) != -1) {
-                    soundPlayDelayed(levelNameSound(gameGetLevel()), NULL, 1.0f);
-                }
-                return PAUSE_RESTART;
-            }
-            if (option == gMenuText[TEXT_RETURN_TO_LOBBY]) {
-                return PAUSE_LOBBY;
-            }
-            if (option == gMenuText[TEXT_SELECT_TRACK]) {
-                return PAUSE_TRACKS;
-            }
-            if (option == gMenuText[TEXT_SELECT_CHARACTER]) {
-                return PAUSE_CHARACTERS;
-            }
-            if (option == gMenuText[TEXT_ABANDON_CHALLENGE]) {
-                audioSetMuteMode(0);
-                return PAUSE_ABANDON;
-            }
-            return PAUSE_CONTINUE;
+            return pauseAnswer(option);
         }
     }
     pauseMenuDraw(updateRate);
@@ -313,4 +328,42 @@ void pauseMenuClose(void) {
    entry: nothing; exit: nothing */
 void pauseMenuCancel(void) {
     pauseMenuClose();
+}
+
+/* wayLine: the menu's line that starts the race again, or the one that leaves it
+   entry: whether it is to leave; exit: the line, NULL when there is none here */
+static char *wayLine(s32 leaves) {
+    char *line;
+    char *option;
+    s32 i;
+
+    pauseListMake();
+    line = NULL;
+    for (i = 0; i < gPauseOptionCount; i++) {
+        option = gPauseOptions[i];
+        if (leaves ? option == gMenuText[TEXT_RETURN_TO_LOBBY] || option == gMenuText[TEXT_SELECT_TRACK]
+                         || option == gMenuText[TEXT_ABANDON_CHALLENGE] || option == gMenuText[TEXT_QUIT_TROPHY_RACE]
+                   : option == gMenuText[TEXT_RESTART_RACE] || option == gMenuText[TEXT_RESTART_CHALLENGE]) {
+            line = option;
+        }
+    }
+    gPauseOptionCount = 0;              /* (this menu is not open) */
+    return line;
+}
+
+/* pauseMenuHasWay: whether this menu would offer to start the race again, or to leave it, for the menu
+   that takes its place (pausescreen.c) */
+s32 pauseMenuHasWay(s32 leaves) {
+    return wayLine(leaves) != NULL;
+}
+
+/* pauseMenuTakeWay: that was chosen; exit: a PAUSE_ number, as pauseMenuLoop's, 0 when it is not there */
+s32 pauseMenuTakeWay(s32 leaves) {
+    char *line;
+
+    line = wayLine(leaves);
+    if (line == NULL) {
+        return PAUSE_STAY;
+    }
+    return line == gMenuText[TEXT_QUIT_TROPHY_RACE] ? pauseTrophyLeave() : pauseAnswer(line);
 }
