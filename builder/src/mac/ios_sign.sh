@@ -34,6 +34,9 @@ find_signing() {
             plutil -extract Platform xml1 -o - "$p" 2>/dev/null | grep -q '<string>iOS</string>' || continue
             exp=$(plutil -extract ExpirationDate raw -o - "$p" 2>/dev/null) || continue
             [ "$exp" \> "$NOW" ] || continue
+            # (one that names no devices is the App Store's: a device does not take an app signed with it)
+            plutil -extract ProvisionedDevices raw -o - "$p" >/dev/null 2>&1 ||
+                plutil -extract ProvisionsAllDevices raw -o - "$p" >/dev/null 2>&1 || continue
             appid=$(plutil -extract Entitlements.application-identifier raw -o - "$p" 2>/dev/null) || continue
             team=${appid%%.*}
             bundle=${appid#*.}
