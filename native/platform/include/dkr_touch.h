@@ -2,10 +2,13 @@
  *
  * In a race there are a wheel and pedals over the picture, or a joystick for the plane. A menu has none
  * of that: it is swiped through, and what it shows is tapped. For that a menu says, as it draws, where
- * the things are that can be chosen and how far its cursor is from each. A tap on one is played as the
- * controller would do it: the stick moved a step at a time, the cursor looked at after each, until it is
- * there, and then A. So a menu needs no other way in than the one it has, and nothing here changes what
- * it does; where there is no touch, all of it does nothing.
+ * the things are that can be chosen (dkr_touch_pick). A tap on one is played as A, at once, and in that
+ * tick dkr_touch_picked gives its id: the menu puts its cursor there before it looks at the buttons, so
+ * that A is for the thing that was tapped, however far away the cursor was.
+ *
+ * Where a menu cannot do that it says how far its cursor is from each thing (dkr_touch_box). Then a tap is
+ * played as the controller would do it: the stick moved a step at a time, the cursor looked at after each,
+ * until it is there, and then A. Where there is no touch, all of it does nothing.
  *
  * What a menu says holds for the tick it says it in. All of it is called by the game's thread. */
 #ifndef DKR_TOUCH_H
@@ -30,10 +33,11 @@ enum {
  * id: its own in this menu; right and down: the steps the stick has still to take to it, 0 and 0 when
  * the cursor is on it */
 void dkr_touch_box(int x0, int y0, int x1, int y1, int id, int right, int down, int then);
+/* a thing the menu goes to at once: it asks dkr_touch_picked where it reads its buttons */
+void dkr_touch_pick_box(int x0, int y0, int x1, int y1, int id, int then);
+int  dkr_touch_picked(void);                        /* the id of the one a tap is played for in this tick, -1 none */
 /* the same for the next text that is drawn or put into a window */
-void dkr_touch_next(int id, int right, int down, int then);
-void dkr_touch_line(int line, int cursor);          /* the next text is a list's line, chosen with A */
-int  dkr_touch_going(void);                         /* the id of the thing a tap is on its way to, -1 none */
+void dkr_touch_pick(int id, int then);
 int  dkr_touch_named(void);                         /* (font.c: the next text is a thing) */
 void dkr_touch_text(int x0, int y0, int x1, int y1);/* (font.c: where a text is) */
 void dkr_touch_clear(void);     /* a question is drawn over it all: what was said in this tick is forgotten */

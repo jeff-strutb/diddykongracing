@@ -112,6 +112,12 @@ typedef struct PanelSet {
     s32 repeatU, repeatV;
 } PanelSet;
 
+/* the menus for a player who has touch (menuGrown, menuTouchText): so much larger is what he taps, and so far
+ * apart are the middles of two lines, in the picture's 240 */
+#define TOUCH_GROWS 1.5f
+#define TOUCH_STEP 26
+#define TOUCH_QUESTION 118              /* the height of a question with its two answers */
+
 /* A line of text in a text window, as textWindowAdd returns it */
 typedef struct WindowText {
     u8 order;                   /* drawn from the lowest; 255: free */
@@ -124,6 +130,7 @@ typedef struct WindowText {
     u8 opacity;
     u8 font;
     u16 windowFlags;
+    f32 size;                   /* fontSetSize's, as it was added */
     struct WindowText *next;
 } WindowText;
 

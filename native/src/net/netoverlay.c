@@ -42,6 +42,7 @@ void netOverlayStart(void) {
 void netOverlayTick(NetInput held) {
     u16 pressed;
     s32 stick;
+    s32 opens;
     s32 i;
 
     sBlink = (sBlink + 1) & 0x3F;
@@ -51,12 +52,18 @@ void netOverlayTick(NetInput held) {
     if (sFresh && held.buttons == 0) {
         sFresh = FALSE;
     }
+    opens = !sOpen;
     if (!sOpen) {
         if (pressed & CONT_START) {
             sOpen = TRUE;
             sLine = 0;
             soundPlay(SOUND_SELECT, NULL);
         }
+    } else if (dkr_touch_picked() >= 0) {
+        sLine = dkr_touch_picked();
+    }
+    if (!sOpen || opens) {
+        /* nothing else of this frame is for it */
     } else if (pressed & CONT_B) {
         sOpen = FALSE;
         sFresh = TRUE;
@@ -120,17 +127,18 @@ void netOverlayDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices) {
             glow = 511 - glow;
         }
         textWindowClear(WINDOW_MENU);
-        textWindowSetBox(WINDOW_MENU, 80, 82, 240, 158);
+        textWindowSetBox(WINDOW_MENU, 160 - menuGrown(80), 120 - menuGrown(38), 160 + menuGrown(80), 120 + menuGrown(38));
         textWindowSetFill(WINDOW_MENU, 64, 64, 255, 192);
         textWindowDraw(dlist, NULL, NULL, WINDOW_MENU);
         fontSelect(FONT_PLAIN);
+        menuTouchText();
         fontSetBackColour(0, 0, 0, 0);
         fontSetColour(255, 255, 128, 128, 255);
-        fontDrawAt(dlist, TEXT_CENTRE, 96, "THE RACE GOES ON!", ALIGN_CENTRE);
+        fontDrawAt(dlist, TEXT_CENTRE, 120 - menuGrown(24), "THE RACE GOES ON!", ALIGN_CENTRE);
         for (i = 0; i < LINES; i++) {
             fontSetColour(255, 255, 255, i == sLine ? glow : 0, 255);
-            dkr_touch_line(i, sLine);
-            fontDrawAt(dlist, TEXT_CENTRE, 118 + i * 20,
+            dkr_touch_pick(i, DKR_THEN_A);
+            fontDrawAt(dlist, TEXT_CENTRE, 120 - menuGrown(2) + i * menuGrown(20),
                        i == 0 ? gMenuText[TEXT_CONTINUE] : netGameIsHost() ? "END THE RACE" : "LEAVE THE GAME", ALIGN_CENTRE);
         }
         return;

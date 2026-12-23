@@ -31,6 +31,8 @@
 #define LOBBY_LEAVE 5
 #define LOBBY_LINES 6
 
+#define TO_STAGE -1                     /* sLeaving: not to a menu; the title's number is 0 */
+
 #define FONT_PLAIN 0
 #define FONT_SMALL 1
 #define FONT_LARGE 2
@@ -38,7 +40,7 @@
 #define SCENE LEVEL_GAME_SELECT         /* the level behind these screens */
 #define TUNE 24
 #define TRACK_START 5                   /* the level a new game begins with: the first of the first world */
-#define PANELS 8
+#define PANELS (NET_PLAYERS + 4)        /* the cards and the buttons */
 #define VOICE_START 414                 /* a character's voice number is added */
 #define SOUND_NOT_OPEN 106
 
@@ -54,6 +56,16 @@
 #define PORTRAIT 40
 #define LINE_TOP 184
 #define LINE_STEP 15
+
+/* with touch: larger lines, and the lobby's are buttons, two beside each other */
+#define TOUCH_FIRST_TOP 82
+#define TOUCH_FIRST_STEP 30
+#define BUTTON_WIDTH 146
+#define BUTTON_HEIGHT 27
+#define BUTTON_LEFT 12
+#define BUTTON_RIGHT 162
+#define BUTTON_TOP 179
+#define BUTTON_LOW 210
 
 #define THING_CHARACTER 20              /* to dkr_touch.h: the characters, the vehicle, the games */
 #define THING_VEHICLE 40
@@ -76,7 +88,7 @@ static char *sNames[CHARACTERS] = {
 static char sTitle[] = "NETWORK GAME";
 
 static s32 sAway;                       /* the screen has made room for a race */
-static s32 sLeaving;                    /* where the fade leads to: a menu number, or 0: a stage */
+static s32 sLeaving = TO_STAGE;                    /* where the fade leads to: a menu number, or TO_STAGE */
 static s32 sToStage;
 static s32 sTurnedAway;                /* why the last game that was asked could not be joined (NET_WHY_) */
 static s32 sTrackChosen = TRACK_START;
@@ -152,7 +164,7 @@ void netMenuInit(void) {
     gMenuBlink = 0;
     gMenuConfirm = CONFIRM_NONE;
     sAway = FALSE;
-    sLeaving = 0;
+    sLeaving = TO_STAGE;
     sVoice = NULL;
     state = netGameState();
     gMenuStage = state >= NET_LOBBY ? STAGE_LOBBY : STAGE_FIRST;
@@ -214,8 +226,34 @@ static void drawLine(s32 line, s32 x, s32 y, char *text, s32 then) {
     fontSelect(FONT_PLAIN);
     fontSetBackColour(0, 0, 0, 0);
     fontSetColour(255, 255, 255, line == gMenuCursor && gMenuConfirm == CONFIRM_NONE ? glowNow() : 0, 255);
-    dkr_touch_next(line, 0, line - gMenuCursor, then);
+    menuTouchText();
+    dkr_touch_pick(line, then);
     fontDrawAt(&gMenuDlist, x, y, text, ALIGN_CENTRE);
+    menuKey(gMenuDlist++, MENU_KEY_REST);
+}
+
+/* the wood of one of the lobby's buttons; with the cards', for all of them are drawn at once */
+static void buttonMake(s32 line, s32 x, s32 y) {
+    menuPanelMake(NULL, x - 160, 120 - y, BUTTON_WIDTH, BUTTON_HEIGHT, 4, 4, line == gMenuCursor ? 0xFFE080FF : 0xB0E0C0FF,
+                  gMenuTextures[TEXTURE_PANEL]);
+}
+
+/* and what is on it, as large as it has room for */
+static void buttonDraw(s32 line, s32 x, s32 y, char *text, s32 then) {
+    s32 width;
+
+    menuKey(gMenuDlist++, MENU_KEY_LINE + line);
+    fontSelect(FONT_PLAIN);
+    width = fontTextWidth(text, 0, FONT_PLAIN);
+    if (width * TOUCH_GROWS > BUTTON_WIDTH - 12) {
+        fontSetSize((BUTTON_WIDTH - 12.0f) / width);
+    } else {
+        fontSetSize(TOUCH_GROWS);
+    }
+    fontSetBackColour(0, 0, 0, 0);
+    fontSetColour(255, 255, 255, line == gMenuCursor && gMenuConfirm == CONFIRM_NONE ? glowNow() : 0, 255);
+    dkr_touch_pick_box(x, y, x + BUTTON_WIDTH, y + BUTTON_HEIGHT, line, then);
+    fontDrawAt(&gMenuDlist, x + BUTTON_WIDTH / 2, y + BUTTON_HEIGHT / 2 + 1, text, ALIGN_CENTRE);
     menuKey(gMenuDlist++, MENU_KEY_REST);
 }
 
@@ -258,15 +296,17 @@ static const char *nearbyTrouble(void) {
 
 static void firstDraw(void) {
     s32 y;
+    s32 step;
 
     drawTitle(sTitle, 34);
-    y = FIRST_TOP;
+    y = dkr_touch_shown() ? TOUCH_FIRST_TOP : FIRST_TOP;
+    step = dkr_touch_shown() ? TOUCH_FIRST_STEP : FIRST_STEP;
     drawLine(FIRST_HOST, TEXT_CENTRE, y, "HOST A GAME", DKR_THEN_A);
-    drawLine(FIRST_FIND, TEXT_CENTRE, y += FIRST_STEP, "FIND A GAME", DKR_THEN_A);
+    drawLine(FIRST_FIND, TEXT_CENTRE, y += step, "FIND A GAME", DKR_THEN_A);
     if (MachineNearbyCan()) {
-        drawLine(FIRST_NEARBY, TEXT_CENTRE, y += FIRST_STEP, netGameNearby() ? "NEARBY PLAY: ON" : "NEARBY PLAY: OFF", DKR_THEN_SIDE);
+        drawLine(FIRST_NEARBY, TEXT_CENTRE, y += step, netGameNearby() ? "NEARBY PLAY: ON" : "NEARBY PLAY: OFF", DKR_THEN_SIDE);
     }
-    drawLine(FIRST_RETURN, TEXT_CENTRE, y + FIRST_STEP, gMenuText[TEXT_RETURN], DKR_THEN_A);
+    drawLine(FIRST_RETURN, TEXT_CENTRE, y + step, gMenuText[TEXT_RETURN], DKR_THEN_A);
     if (whyText() != NULL) {
         drawSmall(TEXT_CENTRE, 200, whyText(), 255, 255, 128);
     } else if (netGameNearby()) {
@@ -300,7 +340,7 @@ static void findDraw(void) {
         found = searchGet(i);
         texturesDrawScaled(&gMenuDlist, gPortraits[found->character], 36, y + 2, 0.55f, 0.55f, 0xFFFFFFFF, 0);
         drawReset(&gMenuDlist);
-        dkr_touch_box(30, y, 290, y + 26, THING_GAME + i, 0, i - gMenuCursor, DKR_THEN_A);
+        dkr_touch_pick_box(30, y, 290, y + 26, THING_GAME + i, DKR_THEN_A);
         fontSelect(FONT_PLAIN);
         fontSetBackColour(0, 0, 0, 0);
         fontSetColour(255, 255, 255, i == gMenuCursor ? glowNow() : 0, 255);
@@ -316,9 +356,9 @@ static void findDraw(void) {
         drawSmall(243, y + 13, text, 255, 255, 255);
     }
     if (netGameState() == NET_JOINING) {
-        drawSmall(TEXT_CENTRE, 214, netGameWhy() == NET_WHY_RACING ? "WAITING FOR THE RACE TO END" : "JOINING...", 255, 255, 128);
+        drawSmall(TEXT_CENTRE, dkr_touch_shown() ? 206 : 214, netGameWhy() == NET_WHY_RACING ? "WAITING FOR THE RACE TO END" : "JOINING...", 255, 255, 128);
     } else if (whyText() != NULL) {
-        drawSmall(TEXT_CENTRE, 214, whyText(), 255, 255, 128);
+        drawSmall(TEXT_CENTRE, dkr_touch_shown() ? 206 : 214, whyText(), 255, 255, 128);
     }
     if (count == 0) {
         dots[17] = gMenuBlink & 0x10 ? '.' : ' ';
@@ -329,7 +369,7 @@ static void findDraw(void) {
         }
     }
     gMenuCursor = gMenuCursor > count ? count : gMenuCursor;
-    drawLine(count, TEXT_CENTRE, 228, gMenuText[TEXT_RETURN], DKR_THEN_A);
+    drawLine(count, TEXT_CENTRE, dkr_touch_shown() ? 226 : 228, gMenuText[TEXT_RETURN], DKR_THEN_A);
 }
 
 /* a player's card: his sign, the character and the vehicle; the one whose place is free is dark */
@@ -361,7 +401,7 @@ static void cardDraw(s32 player) {
             texturesDraw(&gMenuDlist, gArrowLeft, x + 7, CARD_TOP + 80, 255, 255, 255, 255);
             texturesDraw(&gMenuDlist, gArrowRight, x + CARD_WIDTH - 7, CARD_TOP + 80, 255, 255, 255, 255);
         }
-        dkr_touch_box(x, CARD_TOP + 67, x + CARD_WIDTH, CARD_TOP + CARD_HEIGHT, THING_VEHICLE, 0, LOBBY_VEHICLE - gMenuCursor, DKR_THEN_SIDE);
+        dkr_touch_pick_box(x, CARD_TOP + 67, x + CARD_WIDTH, CARD_TOP + CARD_HEIGHT, THING_VEHICLE, DKR_THEN_SIDE);
     }
     drawReset(&gMenuDlist);
     text[0] = 0;
@@ -395,8 +435,7 @@ static void rowDraw(void) {
         texturesDrawScaled(&gMenuDlist, gPortraits[sOpen[i]], x - grow, ROW_TOP - grow, ROW_SCALE + grow * 2.0f / PORTRAIT,
                            ROW_SCALE + grow * 2.0f / PORTRAIT, (u32) bright << 24 | bright << 16 | bright << 8 | 0xFF, 0);
         if (!taken) {
-            dkr_touch_box(x - 1, ROW_TOP - 2, x + 27, ROW_TOP + 28, THING_CHARACTER + i, i > own ? 1 : i < own ? -1 : 0,
-                          LOBBY_CHARACTER - gMenuCursor, DKR_THEN_NOTHING);
+            dkr_touch_pick_box(x - 1, ROW_TOP - 2, x + 27, ROW_TOP + 28, THING_CHARACTER + i, DKR_THEN_NOTHING);
         }
         if (i == own) {
             drawReset(&gMenuDlist);
@@ -413,46 +452,35 @@ static void rowDraw(void) {
 
 /* the question whether to leave, over everything else */
 static void confirmDraw(void) {
+    s32 step;
+
+    step = dkr_touch_shown() ? TOUCH_STEP : 18;
     dkr_touch_clear();
     textWindowClear(WINDOW_MENU);
-    textWindowSetBox(WINDOW_MENU, 70, 84, 250, 160);
+    if (dkr_touch_shown()) {
+        textWindowSetBox(WINDOW_MENU, 30, 120 - TOUCH_QUESTION / 2, 290, 120 + TOUCH_QUESTION / 2);
+    } else {
+        textWindowSetBox(WINDOW_MENU, 70, 84, 250, 160);
+    }
     textWindowSetFill(WINDOW_MENU, 64, 64, 255, 224);
     textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_MENU);
     fontSelect(FONT_PLAIN);
+    menuTouchText();
     fontSetBackColour(0, 0, 0, 0);
     fontSetColour(255, 255, 255, 0, 255);
-    fontDrawAt(&gMenuDlist, TEXT_CENTRE, 100, netGameIsHost() ? "CLOSE THE GAME?" : "LEAVE THE GAME?", ALIGN_CENTRE);
+    fontDrawAt(&gMenuDlist, TEXT_CENTRE, dkr_touch_shown() ? 88 : 100, netGameIsHost() ? "CLOSE THE GAME?" : "LEAVE THE GAME?", ALIGN_CENTRE);
     fontSetColour(255, 255, 255, gMenuConfirm == CONFIRM_OK ? glowNow() : 0, 255);
-    dkr_touch_line(CONFIRM_OK, gMenuConfirm);
+    dkr_touch_pick(CONFIRM_OK, DKR_THEN_A);
     fontDrawAt(&gMenuDlist, TEXT_CENTRE, 122, gMenuText[TEXT_OK], ALIGN_CENTRE);
     fontSetColour(255, 255, 255, gMenuConfirm == CONFIRM_CANCEL ? glowNow() : 0, 255);
-    dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
-    fontDrawAt(&gMenuDlist, TEXT_CENTRE, 140, gMenuText[TEXT_CANCEL], ALIGN_CENTRE);
+    dkr_touch_pick(CONFIRM_CANCEL, DKR_THEN_A);
+    fontDrawAt(&gMenuDlist, TEXT_CENTRE, 122 + step, gMenuText[TEXT_CANCEL], ALIGN_CENTRE);
 }
 
-static void lobbyDraw(void) {
+/* the lobby's lines */
+static void lobbyLines(void) {
     char text[64];
-    const char *name;
-    const char *password;
-    u8 *colour;
-    s32 there;
-    s32 i;
 
-    drawTitle("LOBBY", 17);
-    cameraDrawFlat(&gMenuDlist, &gMenuMtx);
-    for (i = 0; i < NET_PLAYERS; i++) {
-        colour = gPauseColours[i];
-        there = i < netGameCount();
-        menuPanelMake(NULL, CARD_LEFT + i * CARD_STEP - 160, 120 - CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 5, 5,
-                      there ? (u32) (colour[0] | 0x60) << 24 | (colour[1] | 0x60) << 16 | (colour[2] | 0x60) << 8 | 0xFF : 0x606060FF,
-                      gMenuTextures[TEXTURE_PANEL]);
-    }
-    menuPanelsDraw(&gMenuDlist);
-    for (i = 0; i < NET_PLAYERS; i++) {
-        cardDraw(i);
-    }
-    menuKey(gMenuDlist++, MENU_KEY_REST);
-    rowDraw();
     snprintf(text, sizeof(text), "TRACK: %s", levelGetName(netGameLevel()));
     if (netGameIsHost()) {
         drawLine(LOBBY_TRACK, TEXT_CENTRE, LINE_TOP, text, DKR_THEN_A);
@@ -472,6 +500,74 @@ static void lobbyDraw(void) {
         drawSmall(TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, "WAITING FOR PLAYER 1 TO START", 192, 224, 255);
     }
     drawLine(LOBBY_LEAVE, TEXT_CENTRE, LINE_TOP + LINE_STEP * 3, "LEAVE", DKR_THEN_A);
+}
+
+/* the same for a finger, on the buttons that lobbyDraw made */
+static void lobbyButtons(void) {
+    char text[64];
+    s32 middle;
+
+    middle = BUTTON_RIGHT + BUTTON_WIDTH / 2;
+    snprintf(text, sizeof(text), "TRACK: %s", levelGetName(netGameLevel()));
+    if (netGameIsHost()) {
+        buttonDraw(LOBBY_TRACK, BUTTON_LEFT, BUTTON_TOP, text, DKR_THEN_A);
+        buttonDraw(LOBBY_COMPUTERS, BUTTON_RIGHT, BUTTON_TOP, netGameComputers() ? "COMPUTERS: ON" : "COMPUTERS: OFF", DKR_THEN_RIGHT);
+        if (netGameCount() < 2) {
+            drawSmall(middle, BUTTON_LOW + 8, "WAITING FOR", 192, 224, 255);
+            drawSmall(middle, BUTTON_LOW + 20, "PLAYERS TO JOIN", 192, 224, 255);
+        } else {
+            buttonDraw(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW, "START", DKR_THEN_A);
+        }
+    } else {
+        fontSelect(FONT_PLAIN);
+        fontSetBackColour(0, 0, 0, 0);
+        fontSetColour(192, 224, 255, 0, 255);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, BUTTON_TOP + 5, text, ALIGN_CENTRE);
+        drawSmall(TEXT_CENTRE, BUTTON_TOP + 23, netGameComputers() ? "WITH COMPUTER RACERS" : "PLAYERS ONLY", 192, 224, 255);
+        drawSmall(middle, BUTTON_LOW + 8, "WAITING FOR", 192, 224, 255);
+        drawSmall(middle, BUTTON_LOW + 20, "PLAYER 1 TO START", 192, 224, 255);
+    }
+    buttonDraw(LOBBY_LEAVE, BUTTON_LEFT, BUTTON_LOW, "LEAVE", DKR_THEN_A);
+}
+
+static void lobbyDraw(void) {
+    char text[64];
+    const char *name;
+    const char *password;
+    u8 *colour;
+    s32 there;
+    s32 i;
+
+    drawTitle("LOBBY", 17);
+    cameraDrawFlat(&gMenuDlist, &gMenuMtx);
+    for (i = 0; i < NET_PLAYERS; i++) {
+        colour = gPauseColours[i];
+        there = i < netGameCount();
+        menuPanelMake(NULL, CARD_LEFT + i * CARD_STEP - 160, 120 - CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 5, 5,
+                      there ? (u32) (colour[0] | 0x60) << 24 | (colour[1] | 0x60) << 16 | (colour[2] | 0x60) << 8 | 0xFF : 0x606060FF,
+                      gMenuTextures[TEXTURE_PANEL]);
+    }
+    if (dkr_touch_shown()) {
+        if (netGameIsHost()) {
+            buttonMake(LOBBY_TRACK, BUTTON_LEFT, BUTTON_TOP);
+            buttonMake(LOBBY_COMPUTERS, BUTTON_RIGHT, BUTTON_TOP);
+            if (netGameCount() > 1) {
+                buttonMake(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW);
+            }
+        }
+        buttonMake(LOBBY_LEAVE, BUTTON_LEFT, BUTTON_LOW);
+    }
+    menuPanelsDraw(&gMenuDlist);
+    for (i = 0; i < NET_PLAYERS; i++) {
+        cardDraw(i);
+    }
+    menuKey(gMenuDlist++, MENU_KEY_REST);
+    rowDraw();
+    if (dkr_touch_shown()) {
+        lobbyButtons();
+    } else {
+        lobbyLines();
+    }
     if (netGameWhy() == NET_WHY_APART) {
         drawSmall(TEXT_CENTRE, 4, "THE RACE WAS STOPPED: THE MACHINES DID NOT AGREE", 255, 128, 128);
     } else if (netGameIsHost() && nearbyTrouble() != NULL) {
@@ -499,7 +595,11 @@ static void leaveTo(s32 menu, s32 stage) {
 static s32 firstInput(s32 buttons, s32 stickX, s32 stickY) {
     s32 by;
 
+    if (dkr_touch_picked() >= 0) {
+        gMenuCursor = dkr_touch_picked();
+    }
     if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMenuCursor == FIRST_RETURN)) {
+        musicFade(-128);
         leaveTo(MENU_TITLE, 0);
         return PRESS_BACK;
     }
@@ -512,13 +612,13 @@ static s32 firstInput(s32 buttons, s32 stickX, s32 stickY) {
             if (!netGameHost(sCharacterChosen, sTrackChosen)) {
                 return PRESS_WRONG;
             }
-            leaveTo(0, STAGE_LOBBY);
+            leaveTo(TO_STAGE, STAGE_LOBBY);
         } else {
             netGameSearch();
             if (netGameState() != NET_SEARCH) {
                 return PRESS_WRONG;
             }
-            leaveTo(0, STAGE_FIND);
+            leaveTo(TO_STAGE, STAGE_FIND);
         }
         return PRESS_SELECT;
     }
@@ -538,20 +638,25 @@ static s32 findInput(s32 buttons, s32 stickY) {
     s32 count;
 
     count = searchCount();
+    if (dkr_touch_picked() >= THING_GAME) {
+        gMenuCursor = MIN(dkr_touch_picked() - THING_GAME, count);
+    } else if (dkr_touch_picked() >= 0) {
+        gMenuCursor = count;            /* RETURN */
+    }
     if (netGameState() == NET_JOINING) {
-        if (buttons & CONT_B) {
+        if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMenuCursor >= count)) {
             netGameLeave();
             netGameSearch();
             return PRESS_BACK;
         }
-        return PRESS_NONE;
+        buttons = 0;                    /* the cursor can still go to RETURN */
     }
     if (buttons != 0 || stickY != 0) {
         sTurnedAway = NET_WHY_NOTHING;
     }
     if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMenuCursor >= count)) {
         netGameLeave();
-        leaveTo(0, STAGE_FIRST);
+        leaveTo(TO_STAGE, STAGE_FIRST);
         return PRESS_BACK;
     }
     if (buttons & BUTTONS_ACCEPT) {
@@ -596,29 +701,27 @@ static s32 lobbyMove(s32 by) {
     return PRESS_NONE;
 }
 
-static s32 lobbyCharacter(s32 by) {
-    const NetPlayer *own;
-    s32 place;
-    s32 tapped;
-
-    own = netGamePlayer(netGameLocal());
-    place = openPlace(own->character);
-    tapped = dkr_touch_going() - THING_CHARACTER;
-    if (tapped >= 0 && tapped < sOpenCount) {   /* at once, not over those between */
-        place = tapped - by;
+/* the player is another character now: the one at a place of the row */
+static s32 lobbyBecomes(s32 place) {
+    sCharacterChosen = sOpen[place];
+    netGameWish(sCharacterChosen, netGamePlayer(netGameLocal())->vehicle);
+    if (sVoice != NULL) {
+        soundStop(sVoice);
     }
+    soundPlay(sCharacterChosen + VOICE_START, &sVoice);
+    return PRESS_MOVE;
+}
+
+static s32 lobbyCharacter(s32 by) {
+    s32 place;
+
+    place = openPlace(netGamePlayer(netGameLocal())->character);
     if (place < 0) {
         place = by > 0 ? -1 : sOpenCount;
     }
     for (place += by; place >= 0 && place < sOpenCount; place += by) {
         if (!netGameIsTaken(sOpen[place])) {
-            sCharacterChosen = sOpen[place];
-            netGameWish(sCharacterChosen, own->vehicle);
-            if (sVoice != NULL) {
-                soundStop(sVoice);
-            }
-            soundPlay(sCharacterChosen + VOICE_START, &sVoice);
-            return PRESS_MOVE;
+            return lobbyBecomes(place);
         }
     }
     return PRESS_NONE;
@@ -647,11 +750,17 @@ static s32 lobbyVehicle(s32 by) {
 }
 
 static s32 lobbyInput(s32 buttons, s32 stickX, s32 stickY) {
+    s32 tapped;
+
+    tapped = dkr_touch_picked();
     if (gMenuConfirm != CONFIRM_NONE) {
+        if (tapped >= 0) {
+            gMenuConfirm = tapped;
+        }
         if ((buttons & BUTTONS_ACCEPT) && gMenuConfirm == CONFIRM_OK) {
             netGameLeave();
             gMenuConfirm = CONFIRM_NONE;
-            leaveTo(0, STAGE_FIRST);
+            leaveTo(TO_STAGE, STAGE_FIRST);
             return PRESS_BACK;
         }
         if (buttons & (BUTTONS_ACCEPT | CONT_B)) {
@@ -663,6 +772,15 @@ static s32 lobbyInput(s32 buttons, s32 stickX, s32 stickY) {
             return PRESS_MOVE;
         }
         return PRESS_NONE;
+    }
+    if (tapped >= THING_CHARACTER && tapped < THING_CHARACTER + sOpenCount) {
+        gMenuCursor = LOBBY_CHARACTER;
+        tapped -= THING_CHARACTER;
+        return !netGameIsTaken(sOpen[tapped]) && sOpen[tapped] != netGamePlayer(netGameLocal())->character ? lobbyBecomes(tapped)
+                                                                                                         : PRESS_NONE;
+    }
+    if (tapped >= 0) {
+        gMenuCursor = tapped == THING_VEHICLE ? LOBBY_VEHICLE : tapped;
     }
     if (!lobbyHas(gMenuCursor)) {
         gMenuCursor = LOBBY_CHARACTER;
@@ -710,8 +828,8 @@ static void netMenuGo(void) {
         return;
     }
     menu = sLeaving;
-    sLeaving = 0;
-    if (menu == 0) {
+    sLeaving = TO_STAGE;
+    if (menu == TO_STAGE) {
         gMenuStage = sToStage;
         if (gMenuStage == STAGE_LOBBY && !netGameIsOpen()) {
             gMenuStage = STAGE_FIRST;
@@ -758,10 +876,10 @@ s32 netMenuLoop(s32 updateRate) {
         gMenuConfirm = CONFIRM_NONE;
         soundPlay(SOUND_WHOOSH, NULL);
         musicFade(-128);
-        leaveTo(0, STAGE_LOBBY);
+        leaveTo(TO_STAGE, STAGE_LOBBY);
     } else if (gMenuStage == STAGE_FIND && state == NET_LOBBY) {
         soundPlay(SOUND_SELECT, NULL);
-        leaveTo(0, STAGE_LOBBY);
+        leaveTo(TO_STAGE, STAGE_LOBBY);
     } else if (gMenuStage == STAGE_FIND && state == NET_OFF && gMenuBlink < updateRate) {
         if (netGameWhy() != NET_WHY_NOTHING) {
             sTurnedAway = netGameWhy(); /* (it stays on the screen while the search goes on) */
@@ -770,7 +888,7 @@ s32 netMenuLoop(s32 updateRate) {
     } else if (gMenuStage == STAGE_LOBBY && !netGameIsOpen()) {
         soundPlay(SOUND_BACK, NULL);    /* (the host has closed it, or it was lost) */
         gMenuConfirm = CONFIRM_NONE;
-        leaveTo(0, STAGE_FIRST);
+        leaveTo(TO_STAGE, STAGE_FIRST);
     }
     if (gMenuDelay > 30) {
         netMenuGo();

@@ -11,6 +11,9 @@
 #define LETTER_OK 6
 #define CODE_LENGTH 19
 #define CODES 32
+#define LIST_ROWS 10
+#define LIST_ROWS_TOUCH 6
+#define LIST_TEXT_TOUCH 1.25f           /* the longest name still ends before ON */
 
 /* gMenuCursor of the code screen: a line of its menu, or */
 #define CODES_ENTER 0
@@ -23,6 +26,12 @@
 
 #define MESSAGE_TICKS 240
 #define SOUND_DELETE 174
+
+/* with touch the letters have the screen for themselves while they are typed, and the menu has it else */
+#define TOUCH_LETTER_X 52
+#define TOUCH_LETTER_STEP_X 36
+#define TOUCH_LETTER_Y 66
+#define TOUCH_LETTER_STEP_Y 28
 
 #define WINDOW_CLEAR 6
 #define WINDOW_CODES 7
@@ -69,37 +78,23 @@ void magicCodesInit(void) {
     fontLoad(2);
 }
 
-/* @implements 0x800896A4 us magicCodesDraw
-   WHAT IT DOES: draws the letters, the menu under them, what was typed or found, and the question
-        whether to clear all codes
-   HOW: the letters run from A in rows of seven; DEL and OK follow Z
-   WAITS: no
-   entry: frames since the last call; exit: the display list extended */
-void magicCodesDraw(s32 updateRate) {
+/* magicLettersDraw: the letters, DEL and OK, the one under the cursor glowing
+   entry: the first one's middle, the way to the next; exit: the display list extended */
+static void magicLettersDraw(s32 left, s32 top, s32 stepX, s32 stepY) {
     s32 row;
     s32 column;
     s32 x;
     s32 y;
-    s32 glow;
     s32 pulse;
-    s32 lineHeight;
-    s32 green;
     char letter[4];
     u8 character;
-    s32 lineY;
 
-    fontSetBackColour(0, 0, 0, 0);
-    textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_CODES);
-    fontSelect(2);
-    fontSetColour(0, 0, 0, 255, 128);
-    fontDrawAt(&gMenuDlist, 161, 35, gMenuText[17], 12);
-    fontSetColour(255, 255, 255, 0, 255);
-    fontDrawAt(&gMenuDlist, 160, 32, gMenuText[17], 12);
     character = 'A';
     fontSelect(0);
+    menuTouchText();
     fontSetColour(255, 255, 255, 0, 255);
-    for (row = 0, y = 60; row < LETTER_ROWS; row++, y += 22) {
-        for (column = 0, x = 64; column != LETTER_COLUMNS; column++, x += 32) {
+    for (row = 0, y = top; row < LETTER_ROWS; row++, y += stepY) {
+        for (column = 0, x = left; column != LETTER_COLUMNS; column++, x += stepX) {
             if (gMenuCursor == CODES_TYPING && column == gCodeColumn && row == gCodeRow) {
                 pulse = gMenuBlink * 8;
                 if (pulse >= 256) {
@@ -110,7 +105,7 @@ void magicCodesDraw(s32 updateRate) {
                 fontSetColour(128, 255, 192, pulse, 255);
             }
             if (gMenuCursor == CODES_TYPING) {
-                dkr_touch_box(x - 14, y - 9, x + 14, y + 9, character, column - gCodeColumn, row - gCodeRow, DKR_THEN_A);
+                dkr_touch_pick_box(x - stepX / 2, y - stepY / 2, x + stepX / 2, y + stepY / 2, character, DKR_THEN_A);
             }
             if (character <= 'Z') {
                 letter[0] = character;
@@ -127,22 +122,67 @@ void magicCodesDraw(s32 updateRate) {
             character++;
         }
     }
+}
+
+/* @implements 0x800896A4 us magicCodesDraw
+   WHAT IT DOES: draws the letters, the menu under them, what was typed or found, and the question
+        whether to clear all codes
+   HOW: the letters run from A in rows of seven; DEL and OK follow Z
+   WAITS: no
+   entry: frames since the last call; exit: the display list extended */
+void magicCodesDraw(s32 updateRate) {
+    s32 row;
+    s32 glow;
+    s32 pulse;
+    s32 lineHeight;
+    s32 green;
+    s32 lineY;
+    s32 messageY;
+    s32 touch;
+
+    touch = dkr_touch_shown();
+    fontSetBackColour(0, 0, 0, 0);
+    if (!touch) {
+        textWindowSetBox(WINDOW_CODES, 50, 50, 270, 132);
+    } else {
+        textWindowSetBox(WINDOW_CODES, 30, 48, 290, 168);
+    }
+    if (!touch || gMenuCursor == CODES_TYPING) {
+        textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_CODES);
+    }
+    fontSelect(2);
+    fontSetColour(0, 0, 0, 255, 128);
+    fontDrawAt(&gMenuDlist, 161, 35, gMenuText[17], 12);
+    fontSetColour(255, 255, 255, 0, 255);
+    fontDrawAt(&gMenuDlist, 160, 32, gMenuText[17], 12);
+    if (!touch) {
+        magicLettersDraw(64, 60, 32, 22);
+    } else if (gMenuCursor == CODES_TYPING) {
+        magicLettersDraw(TOUCH_LETTER_X, TOUCH_LETTER_Y, TOUCH_LETTER_STEP_X, TOUCH_LETTER_STEP_Y);
+    }
     pulse = gMenuBlink * 8;
     if (pulse >= 256) {
         pulse = 511 - pulse;
     }
     fontSelect(0);
+    menuTouchText();
     row = 0;
     lineY = 164;
     lineHeight = 16;
-    while (gMagicCodesLines[row] != NULL) {
+    messageY = 144;
+    if (touch) {
+        lineY = 80;
+        lineHeight = 32;
+        messageY = gMenuCursor == CODES_TYPING ? 186 : 214;
+    }
+    while (gMagicCodesLines[row] != NULL && !(touch && gMenuCursor == CODES_TYPING)) {
         glow = 0;
         if (row == gMenuCursor && gMenuStage == 0) {
             glow = pulse;
         }
         fontSetColour(255, 255, 255, glow, 255);
         if (gMenuCursor <= CODES_RETURN) {
-            dkr_touch_line(row, gMenuCursor);
+            dkr_touch_pick(row, DKR_THEN_A);
         }
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, lineY, gMagicCodesLines[row], 12);
         row++;
@@ -153,24 +193,25 @@ void magicCodesDraw(s32 updateRate) {
     fontSetBackColour(0, 0, 128, 128);
     if (gMenuCursor == CODES_RESULT) {
         if (gCodeFound == -1) {
-            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, gMenuText[18], 12);
+            fontDrawAt(&gMenuDlist, TEXT_CENTRE, messageY, gMenuText[18], 12);
         } else {
-            fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, (char *) codeText(gCodeFound >> 1, 1), 12);
+            fontDrawAt(&gMenuDlist, TEXT_CENTRE, messageY, (char *) codeText(gCodeFound >> 1, 1), 12);
         }
     } else if (gMenuCursor == CODES_TYPING) {
-        dkr_touch_box(80, 134, 240, 152, 0, 0, 0, DKR_THEN_TYPE);
-        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, gCodeTyped, 12);
+        dkr_touch_box(80, messageY - 10, 240, messageY + 8, 0, 0, 0, DKR_THEN_TYPE);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, messageY, gCodeTyped, 12);
     } else if (gMenuCursor == CODES_CLEARED) {
-        fontDrawAt(&gMenuDlist, TEXT_CENTRE, 144, gMenuText[19], 12);
+        fontDrawAt(&gMenuDlist, TEXT_CENTRE, messageY, gMenuText[19], 12);
     }
     if (gMenuStage != 0) {
         dkr_touch_clear();
         lineY = 120;
         textWindowClear(WINDOW_CLEAR);
         textWindowSetFont(WINDOW_CLEAR, 0);
-        textWindowSetBox(WINDOW_CLEAR, 76, lineY - 28, 244, lineY + 28);
-        textWindowSetFill(WINDOW_CLEAR, 0, 0, 0, 160);
+        textWindowSetBox(WINDOW_CLEAR, 160 - menuGrown(84), lineY - menuGrown(28), menuGrown(84) + 160, lineY + menuGrown(28));
+        textWindowSetFill(WINDOW_CLEAR, 0, 0, 0, touch ? 224 : 160);
         lineY = 4;
+        menuTouchText();
         for (row = 0; row != 3; row++) {
             green = 255;
             glow = 0;
@@ -182,13 +223,13 @@ void magicCodesDraw(s32 updateRate) {
             }
             textWindowSetColour(WINDOW_CLEAR, 255, green, 255, glow, 255);
             if (row != 0) {
-                dkr_touch_line(row, gMenuStage);
+                dkr_touch_pick(row, DKR_THEN_A);
             }
             textWindowAdd(WINDOW_CLEAR, TEXT_CENTRE, lineY, gMenuText[row + 148], 1, 4);
             if (row != 0) {
-                lineY += 16;
+                lineY += menuGrown(16);
             } else {
-                lineY += 20;
+                lineY += menuGrown(20);
             }
         }
         textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_CLEAR);
@@ -252,6 +293,17 @@ s32 magicCodesLoop(s32 updateRate) {
             buttons |= joypadNew(i);
             stickX += gMenuStickX[i];
             stickY += gMenuStickY[i];
+        }
+    }
+    i = dkr_touch_picked();
+    if (i >= 0 && gMenuDelay == 0) {
+        if (gMenuCursor == CODES_TYPING && i >= 'A' && i < 'A' + LETTER_ROWS * LETTER_COLUMNS) {
+            gCodeRow = (i - 'A') / LETTER_COLUMNS;
+            gCodeColumn = (i - 'A') % LETTER_COLUMNS;
+        } else if (gMenuStage != 0) {
+            gMenuStage = i;
+        } else if (gMenuCursor <= CODES_RETURN) {
+            gMenuCursor = i;
         }
     }
     if (gMenuCursor == CODES_RESULT) {
@@ -477,7 +529,7 @@ void magicListInit(void) {
     menuTextureLoad(63);
     menuSetArrowTextures();
     transitionBegin(gFadeMenuIn);
-    gCodeListRows = 10;
+    gCodeListRows = LIST_ROWS;
 }
 
 /* @implements 0x8008A56C us magicListDraw
@@ -491,7 +543,10 @@ void magicListDraw(s32 updateRate) {
     s32 y;
     s32 pulse;
     s32 bit;
+    s32 step;
 
+    gCodeListRows = dkr_touch_shown() ? LIST_ROWS_TOUCH : LIST_ROWS;
+    step = dkr_touch_shown() ? TOUCH_STEP : 16;
     fontSetBackColour(0, 0, 0, 0);
     fontSelect(2);
     fontSetColour(0, 0, 0, 255, 128);
@@ -511,13 +566,16 @@ void magicListDraw(s32 updateRate) {
         pulse = 511 - pulse;
     }
     fontSelect(0);
+    if (dkr_touch_shown()) {
+        fontSetSize(LIST_TEXT_TOUCH);
+    }
     fontSetColour(255, 255, 255, 0, 255);
     for (i = gMenuStage; i < gMenuStage + gCodeListRows && i < count; i++) {
         menuKey(gMenuDlist++, MENU_KEY_LINE + gCodeList[i]);
         if (i == gMenuCursor) {
             fontSetColour(255, 255, 255, pulse, 255);
         }
-        dkr_touch_box(40, y, 280, y + 14, i, 0, i - gMenuCursor, DKR_THEN_SIDE);
+        dkr_touch_pick_box(40, y, 280, y + step - 2, i, DKR_THEN_RIGHT);
         fontDrawAt(&gMenuDlist, 48, y, (char *) codeText(gCodeList[i], 1), 0);
         if ((1 << gCodeList[i]) & gCodesOn) {
             fontDrawAt(&gMenuDlist, 256, y, gMenuText[21], 0);
@@ -527,14 +585,14 @@ void magicListDraw(s32 updateRate) {
         if (i == gMenuCursor) {
             fontSetColour(255, 255, 255, 0, 255);
         }
-        y += 16;
+        y += step;
     }
     menuKey(gMenuDlist++, MENU_KEY_REST);
     if (i < gMenuStage + gCodeListRows) {
         if (count == gMenuCursor) {
             fontSetColour(255, 255, 255, pulse, 255);
         }
-        dkr_touch_line(count, gMenuCursor);
+        dkr_touch_pick(count, DKR_THEN_A);
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, gMenuText[5], 4);
     } else if (gMenuBlink & 8) {
         texturesDraw(&gMenuDlist, gArrowDown, 160, y + 8, 255, 255, 255, 255);
@@ -595,6 +653,9 @@ s32 magicListLoop(s32 updateRate) {
             count++;
         }
         bit <<= 1;
+    }
+    if (dkr_touch_picked() >= 0 && dkr_touch_picked() <= count && gMenuDelay == 0) {
+        gMenuCursor = dkr_touch_picked();
     }
     if ((stickX < 0 || stickX > 0) && count != gMenuCursor) {
         soundPlay(SOUND_SELECT, NULL);

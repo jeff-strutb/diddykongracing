@@ -113,41 +113,36 @@ void fileDrawSprite(s32 sprite, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity) 
     menuSpriteDraw(sprite);
 }
 
-/* filePanelTouch: a file's panel: what a tap on it does in what is going on */
+/* filePanelTouch: a file's panel, while a tap on it does something */
 static void filePanelTouch(s32 file) {
     MenuBox *panel;
-    s32 right;
-    s32 down;
 
-    down = 0;
-    if (gFileCopying) {
-        if (gFileStep > 1) {
-            return;
-        }
-        right = file - (gFileStep == 0 ? gFileFrom : gFileTo);
-    } else if (gFileErasing) {
-        if (gFileStep > 0) {
-            return;
-        }
-        right = file - gFileFrom;
-    } else if (gFileNaming) {
+    if ((gFileCopying && gFileStep > 1) || (gFileErasing && gFileStep > 0) || gFileNaming) {
         return;
-    } else {
-        right = file - gFileCursor;
-        if (gMenuStage != ON_FILES) {
-            down = -1;
-        }
     }
     panel = &gFilePanels[file];
-    dkr_touch_box(panel->x, panel->y, panel->x + panel->width, panel->y + panel->height, file, right, down, DKR_THEN_A);
+    dkr_touch_pick_box(panel->x, panel->y, panel->x + panel->width, panel->y + panel->height, file, DKR_THEN_A);
 }
 
-/* fileWordTouch: the next text is one of the two words under the files */
-static void fileWordTouch(s32 word) {
-    if (gMenuStage == ON_FILES) {
-        dkr_touch_next(FILES + word, 0, 1, DKR_THEN_A);
+/* fileTapped: puts the cursor on what a tap is for in this tick: a file, or one of the words under them */
+static void fileTapped(void) {
+    s32 thing;
+
+    thing = dkr_touch_picked();
+    if (thing < 0) {
+        return;
+    }
+    if (thing >= FILES) {
+        if (!gFileCopying && !gFileErasing && !gFileNaming) {
+            gMenuStage = thing - FILES;
+        }
+    } else if (gFileCopying && gFileStep == 1) {
+        gFileTo = thing;
+    } else if (gFileCopying || gFileErasing) {
+        gFileFrom = thing;
     } else {
-        dkr_touch_next(FILES + word, word - gMenuStage, 0, DKR_THEN_A);
+        gMenuStage = ON_FILES;
+        gFileCursor = thing;
     }
 }
 
@@ -274,14 +269,14 @@ void fileSelectDraw(s32 updateRate) {
         if (gMenuStage == ON_COPY) {
             fontSetColour(255, 255, 255, pulse, 255);
         }
-        fileWordTouch(ON_COPY);
+        dkr_touch_pick(FILES + ON_COPY, DKR_THEN_A);
         fontDrawAt(&gMenuDlist, 90, y, gMenuText[80], 12);
         if (gMenuStage == ON_ERASE) {
             fontSetColour(255, 255, 255, pulse, 255);
         } else {
             fontSetColour(255, 255, 255, 0, 255);
         }
-        fileWordTouch(ON_ERASE);
+        dkr_touch_pick(FILES + ON_ERASE, DKR_THEN_A);
         fontDrawAt(&gMenuDlist, 230, y, gMenuText[81], 12);
     }
 }
@@ -571,6 +566,7 @@ s32 fileSelectLoop(s32 updateRate) {
         fileSelectDraw(updateRate);
     }
     if (gMenuDelay == 0 && gMenuCounter == 0) {
+        fileTapped();
         if (gFileCopying) {
             fileSelectCopy(updateRate);
         } else if (gFileErasing) {

@@ -2,6 +2,7 @@
  * choose a file and delete it. paklist.c reads the pak and draws the list.
  */
 #include "menucalls.h"
+#include "dkr_touch.h"
 
 #define PAK_FILES 16
 #define PAK_LIST_TOP -1                 /* the cursor on the line above the files */
@@ -49,6 +50,14 @@ s32 pakListLoop(s32 updateRate) {
             buttons |= joypadNew(i);
             stickX += gMenuStickX[i];
             stickY += gMenuStickY[i];
+        }
+        i = dkr_touch_picked();
+        if (i >= 0 && gPakMessage == 0) {
+            if (gMenuStage != 0) {
+                gMenuStage = i;
+            } else if (i <= PAK_FILES) {
+                gMenuChoice = i;
+            }
         }
         if (gPakMessage != 0) {
             if (gPakMessage != 1 && (buttons & BUTTONS_ACCEPT)) {

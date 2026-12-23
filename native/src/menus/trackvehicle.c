@@ -149,6 +149,7 @@ s32 trackVehicleLoop(s32 updateRate) {
     s32 stage;
     GameState *state;
     s32 flags;
+    s32 i;
 
     if (gMenuStage < STAGE_CHOOSE) {
         return gTrackLevel | RESULT_LEVEL;
@@ -181,6 +182,12 @@ s32 trackVehicleLoop(s32 updateRate) {
     old = vehicle;
     menuReadControllers();
     if (gMenuDelay == 0) {
+        i = dkr_touch_picked();
+        if (gMenuStage == STAGE_CHOOSE && stage >= 2 && i >= 0 && i < 3 && (vehicles & (1 << i))) {
+            vehicle = i;
+            old = i;
+            gTrackVehicles[0] = i;
+        }
         if (gMenuStage != STAGE_CHOOSE || silverCoins || challenge) {
             if (gMenuButtons[0] & BUTTONS_ACCEPT) {
                 if (challenge) {

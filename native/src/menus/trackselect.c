@@ -716,8 +716,7 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
     }
     drawReset(&gMenuDlist);
     if (gMenuDelay == 0) {
-        dkr_touch_box(screenX - 80, screenY - 60, screenX + 80, screenY + 60, key, key % WORLD_TRACKS - gTrackColumn,
-                      key / WORLD_TRACKS - gTrackRow, DKR_THEN_A);
+        dkr_touch_pick_box(screenX - 80, screenY - 60, screenX + 80, screenY + 60, key, DKR_THEN_A);
         for (i = 0; i != 4; i++) {
             if ((arrows & (1 << i)) && key == gTrackRow * WORLD_TRACKS + gTrackColumn) {
                 dkr_touch_box(places[i << 1] + screenX - 14, places[(i << 1) + 1] + screenY - 14, places[i << 1] + screenX + 14,
@@ -877,6 +876,14 @@ void trackSelectScroll(s32 updateRate) {
     screenTurnOn(0, 0);
 }
 
+/* trackCursorMoved: the cursor is on another track: its level, and where the grid scrolls to */
+static void trackCursorMoved(void) {
+    gTrackLevel = gTrackGrid[gTrackRow][gTrackColumn];
+    gTrackWorld = gTrackRow + 1;
+    gTrackScrollToX = (f32) (gTrackColumn * COLUMN_WIDTH);
+    gTrackScrollToY = (f32) -(gTrackRow * gScreenHeight);
+}
+
 /* @implements 0x80090918 us trackSelectInput
    WHAT IT DOES: moves the cursor over the grid and takes a track
    HOW: gMenuDelay runs up once a track is taken, but not before the scrolling is done; the view then
@@ -891,6 +898,7 @@ void trackSelectInput(s32 updateRate) {
     s32 oldColumn;
     s32 oldRow;
     s32 delay;
+    s32 i;                      /* the window that was tapped */
 
     delay = gMenuDelay;
     if (gMenuDelay > 0) {
@@ -952,6 +960,12 @@ void trackSelectInput(s32 updateRate) {
         } else {
             rows = 4;
         }
+        i = dkr_touch_picked();
+        if (i >= 0 && i < TRACK_WORLDS * WORLD_TRACKS) {
+            gTrackRow = i / WORLD_TRACKS;
+            gTrackColumn = i % WORLD_TRACKS;
+            trackCursorMoved();
+        }
         if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
             if (gTrackLevel != -1 && netGameIsOpen()) {
                 netGameSetLevel(gTrackLevel);
@@ -997,10 +1011,7 @@ void trackSelectInput(s32 updateRate) {
             }
             if (oldColumn != gTrackColumn || oldRow != gTrackRow) {
                 soundPlay(SOUND_MOVE, NULL);
-                gTrackLevel = gTrackGrid[gTrackRow][gTrackColumn];
-                gTrackWorld = gTrackRow + 1;
-                gTrackScrollToX = (f32) (gTrackColumn * COLUMN_WIDTH);
-                gTrackScrollToY = (f32) -(gTrackRow * gScreenHeight);
+                trackCursorMoved();
             }
         }
     }

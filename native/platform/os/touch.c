@@ -15,7 +15,7 @@
  * instead: faint at first, and bright and beating in the half second in which the game gives the boost for
  * it. A touch before that costs the boost, as A does.
  *
- * In the menus. A tap on a thing chooses it (dkr_touch.h), a swipe is a step of the stick, the menu
+ * In the menus. A tap on a thing chooses it at once (dkr_touch.h), a swipe is a step of the stick, the menu
  * following the finger: to the left for what is at the right. The arrow at the upper left, in each menu
  * that B leads out of and never in a race, is B, and so is a tap with two fingers; from a text that is
  * typed it leads out at once. Where a menu has nothing to choose, a tap anywhere is A.
@@ -473,12 +473,14 @@ void dkr_touch_char(int c)
 typedef struct Thing {
     int x0, y0, x1, y1;
     int id, right, down, then;
+    int pick;                       /* the menu puts its cursor there itself (dkr_touch_picked) */
 } Thing;
 #define THINGS 96
 static Thing s_said[THINGS], s_thing[THINGS];   /* in this tick; in the last whole one */
 static int s_said_n, s_things;
 static int s_ask, s_asked;                      /* likewise: the game waits for a button */
-static struct { int on, id, right, down, then; } s_next;
+static struct { int on, id, then; } s_next;
+static int s_picked = -1;                       /* what a tap chose, in the tick it is played in */
 
 void dkr_touch_box(int x0, int y0, int x1, int y1, int id, int right, int down, int then)
 {
@@ -494,25 +496,32 @@ void dkr_touch_box(int x0, int y0, int x1, int y1, int id, int right, int down, 
     t->right = right;
     t->down = down;
     t->then = then;
+    t->pick = 0;
 }
 
-void dkr_touch_next(int id, int right, int down, int then)
+void dkr_touch_pick_box(int x0, int y0, int x1, int y1, int id, int then)
+{
+    int n = s_said_n;
+    dkr_touch_box(x0, y0, x1, y1, id, 0, 0, then);
+    if (s_said_n != n)
+        s_said[n].pick = 1;
+}
+
+void dkr_touch_pick(int id, int then)
 {
     s_next.on = 1;
     s_next.id = id;
-    s_next.right = right;
-    s_next.down = down;
     s_next.then = then;
 }
 
-void dkr_touch_line(int line, int cursor) { dkr_touch_next(line, 0, line - cursor, DKR_THEN_A); }
+int dkr_touch_picked(void) { return s_picked; }
 
 int dkr_touch_named(void) { return s_next.on; }
 
 void dkr_touch_text(int x0, int y0, int x1, int y1)
 {
     if (s_next.on)
-        dkr_touch_box(x0, y0, x1, y1, s_next.id, s_next.right, s_next.down, s_next.then);
+        dkr_touch_pick_box(x0, y0, x1, y1, s_next.id, s_next.then);
     s_next.on = 0;
 }
 
@@ -674,6 +683,7 @@ static void play_on(void)
         return;
     }
     s_play.going = 0;
+    s_picked = t->pick ? t->id : -1;
     switch (t->then) {
     case DKR_THEN_A: play_one(0, 0, 1u << DKR_IN_A); break;
     case DKR_THEN_B: play_one(0, 0, 1u << DKR_IN_B); break;
@@ -688,8 +698,6 @@ static void play_on(void)
         break;
     }
 }
-
-int dkr_touch_going(void) { return s_play.going ? s_play.id : -1; }
 
 /* (DKR_LOG) what a tap hit, of what there was */
 static void tap_log(const Thing *t, float x, float y)
@@ -855,6 +863,7 @@ void dkr_touch_read(DkrTouch *out)
     s_things = s_said_n;
     s_asked = s_ask;
     s_said_n = s_ask = s_next.on = 0;
+    s_picked = -1;
     if (!place(&p))
         return;
     memset(&g, 0, sizeof g);

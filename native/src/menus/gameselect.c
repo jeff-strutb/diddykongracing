@@ -107,8 +107,8 @@ void gameSelectInit(void) {
 
 /* gameSelectTouch: a choice's panel, which is placed by its upper left corner from the picture's middle */
 static void gameSelectTouch(s32 choice, MenuElement *panel) {
-    dkr_touch_box(panel->x + 160, 120 - panel->y, panel->x + 160 + panel->typeValue1, 120 - panel->y + panel->typeValue2, choice, 0,
-                  choice - gMenuChoice, DKR_THEN_A);
+    dkr_touch_pick_box(panel->x + 160, 120 - panel->y, panel->x + 160 + panel->typeValue1, 120 - panel->y + panel->typeValue2, choice,
+                       DKR_THEN_A);
 }
 
 /* @implements 0x8008C698 us gameSelectDraw
@@ -207,6 +207,9 @@ s32 gameSelectLoop(s32 updateRate) {
         if (gMenuControllers == 2) {
             buttons |= joypadNew(1);
             stickY += gMenuStickY[1];
+        }
+        if (dkr_touch_picked() >= 0) {
+            gMenuChoice = dkr_touch_picked();
         }
         if (buttons & BUTTONS_ACCEPT) {
             if (gMenuChoice == gMenuStage) {

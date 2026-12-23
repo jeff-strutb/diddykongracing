@@ -8,6 +8,8 @@
 #define STAGE_ERASE 1                   /* asked, on ERASE GHOST */
 #define STAGE_CANCEL 2                  /* asked, on CANCEL */
 
+#define THING_GHOST 10                  /* to dkr_touch.h: and the ghost; the question's are the stages */
+
 #define GHOST_NONE 255                  /* as the level of a file */
 #define GHOST_ROWS 3
 #define ROW_HEIGHT 54
@@ -233,7 +235,7 @@ void ghostMenuDraw(s32 updateRate) {
             menuKey(gMenuDlist++, MENU_KEY_OWN + (gGhostLevels[index] << 3) + gGhostVehicles[index]);
             texturesDrawScaled(&gMenuDlist, gGhostPanels[world], x, y, 0.75f, 0.8125f, 0xFFFFFFFF, 0);
             menuDrawBorder(&gMenuDlist, x, y, 240, 52, 4, 4, 32, 80, 176, 128);
-            dkr_touch_box(x, y, x + 240, y + 52, index, 0, index - gGhostCursor, DKR_THEN_A);
+            dkr_touch_pick_box(x, y, x + 240, y + 52, THING_GHOST + index, DKR_THEN_A);
             if (index == gGhostCursor) {
                 menuDrawBorder(&gMenuDlist, x, y, 240, 52, 4, 4, glow, glow, glow, glow);
             }
@@ -275,8 +277,9 @@ void ghostMenuDraw(s32 updateRate) {
             dkr_touch_clear();
             textWindowHideSprites(WINDOW_MENU);
             textWindowClear(WINDOW_MENU);
-            textWindowSetBox(WINDOW_MENU, 104, 102, 216, 138);
-            textWindowSetFill(WINDOW_MENU, 0, 0, 0, 192);
+            textWindowSetBox(WINDOW_MENU, 160 - menuGrown(56), 120 - menuGrown(18), 160 + menuGrown(56), 120 + menuGrown(18));
+            textWindowSetFill(WINDOW_MENU, 0, 0, 0, dkr_touch_shown() ? 224 : 192);
+            menuTouchText();
             textWindowSetFont(WINDOW_MENU, 0);
             textWindowSetBackColour(WINDOW_MENU, 0, 0, 0, 0);
             if (gMenuStage == STAGE_ERASE) {
@@ -284,15 +287,16 @@ void ghostMenuDraw(s32 updateRate) {
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
-            dkr_touch_line(STAGE_ERASE, gMenuStage);
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_ERASE_GHOST], 1, ALIGN_CENTRE);
+            dkr_touch_pick(STAGE_ERASE, DKR_THEN_A);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, dkr_touch_shown() ? 14 : 12, gMenuText[TEXT_ERASE_GHOST], 1, ALIGN_CENTRE);
             if (gMenuStage == STAGE_CANCEL) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
-            dkr_touch_line(STAGE_CANCEL, gMenuStage);
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 28, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+            dkr_touch_pick(STAGE_CANCEL, DKR_THEN_A);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, dkr_touch_shown() ? 14 + TOUCH_STEP : 28, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+            fontSetSize(1.0f);
             textWindowDraw(&gMenuDlist, NULL, NULL, WINDOW_MENU);
         }
         if (gMenuBlink & 0x10) {
@@ -341,6 +345,12 @@ s32 ghostMenuLoop(s32 updateRate) {
             buttons |= joypadNew(i);
             stickX += gMenuStickX[i];
             stickY += gMenuStickY[i];
+        }
+        i = dkr_touch_picked();
+        if (gMenuStage != STAGE_CHOOSE && (i == STAGE_ERASE || i == STAGE_CANCEL)) {
+            gMenuStage = i;
+        } else if (gMenuStage == STAGE_CHOOSE && i >= THING_GHOST && i < THING_GHOST + gGhostCount) {
+            gGhostCursor = i - THING_GHOST;
         }
     }
     switch (gMenuStage) {

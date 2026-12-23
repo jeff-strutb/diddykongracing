@@ -6,6 +6,8 @@
 
 #define PAKS 1                          /* only the first controller's pak is looked at */
 #define PAK_FILES 16
+#define PAK_ROWS 7                      /* how many of them the screen shows */
+#define PAK_ROWS_TOUCH 4
 #define PAK_NAME_LENGTH 32
 #define LIST_TOP -1                     /* gMenuChoice: on the line with the pak's free space */
 
@@ -316,7 +318,7 @@ void pakListInit(void) {
     gMenuCounter = 0;
     menuTextureLoad(63);
     menuSetArrowTextures();
-    gPakListRows = 7;
+    gPakListRows = PAK_ROWS;
     fontLoad(2);
 }
 
@@ -334,6 +336,8 @@ void pakListDraw(s32 updateRate) {
     char *name;
     char *size;
     s32 pages;
+    s32 step;
+    s32 lineY;
 
     fontSetBackColour(0, 0, 0, 0);
     glow = gMenuBlink * 8;
@@ -364,11 +368,13 @@ void pakListDraw(s32 updateRate) {
         textWindowAdd(6, TEXT_CENTRE, 16, gMenuText[114], gPakPagesFree, 4);
         textWindowDraw(&gMenuDlist, NULL, NULL, 6);
         y += 34;
+        gPakListRows = dkr_touch_shown() ? PAK_ROWS_TOUCH : PAK_ROWS;
+        step = dkr_touch_shown() ? TOUCH_STEP : 16;
         textWindowSetFont(6, 1);
         textWindowSetBackColour(6, 0, 0, 0, 0);
         for (i = -1; i < gPakListRows; i++) {
             textWindowClear(6);
-            textWindowSetBox(6, 28, y, 292, y + 14);
+            textWindowSetBox(6, 28, y, 292, y + (i < 0 ? 14 : step - 2));
             if (i < 0) {
                 textWindowSetFill(6, 224, 48, 48, 224);
                 textWindowSetColour(6, 224, 224, 48, 255, 255);
@@ -389,13 +395,14 @@ void pakListDraw(s32 updateRate) {
                 size = number;
             }
             if (i >= 0) {
-                dkr_touch_box(28, y, 292, y + 14, gMenuCounter + i, 0, gMenuCounter + i - gMenuChoice, DKR_THEN_A);
+                dkr_touch_pick_box(28, y, 292, y + step - 2, gMenuCounter + i, DKR_THEN_A);
             }
-            textWindowAdd(6, 26, 2, number, gMenuCounter + i + 1, 4);
-            textWindowAdd(6, 56, 2, name, 1, 0);
-            textWindowAdd(6, 240, 2, size, pages, 4);
+            lineY = i < 0 ? 2 : (step - 12) / 2;
+            textWindowAdd(6, 26, lineY, number, gMenuCounter + i + 1, 4);
+            textWindowAdd(6, 56, lineY, name, 1, 0);
+            textWindowAdd(6, 240, lineY, size, pages, 4);
             textWindowDraw(&gMenuDlist, NULL, NULL, 6);
-            y += 16;
+            y += i < 0 ? 16 : step;
         }
         if (gMenuCounter < PAK_FILES - gPakListRows) {
             if (gMenuBlink & 8) {
@@ -404,12 +411,13 @@ void pakListDraw(s32 updateRate) {
             }
         } else {
             fontSelect(0);
+            menuTouchText();
             if (gMenuChoice == PAK_FILES) {
                 fontSetColour(255, 255, 255, glow, 255);
             } else {
                 fontSetColour(255, 255, 255, 0, 255);
             }
-            dkr_touch_line(PAK_FILES, gMenuChoice);
+            dkr_touch_pick(PAK_FILES, DKR_THEN_A);
             fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, gMenuText[51], 4);
         }
         if (gMenuStage != 0 && gPakDeleteDelay == 0) {
@@ -417,9 +425,10 @@ void pakListDraw(s32 updateRate) {
             y = 120;
             textWindowClear(6);
             textWindowSetFont(6, 0);
-            textWindowSetBox(6, 76, y - 28, 244, y + 28);
-            textWindowSetFill(6, 0, 0, 0, 160);
+            textWindowSetBox(6, 160 - menuGrown(84), y - menuGrown(28), 160 + menuGrown(84), y + menuGrown(28));
+            textWindowSetFill(6, 0, 0, 0, dkr_touch_shown() ? 224 : 160);
             y = 4;
+            menuTouchText();
             for (i = 0; i < 3; i++) {
                 if (i == 0) {
                     textWindowSetColour(6, 255, 0, 255, 64, 255);
@@ -429,15 +438,16 @@ void pakListDraw(s32 updateRate) {
                     textWindowSetColour(6, 255, 255, 255, 0, 255);
                 }
                 if (i != 0) {
-                    dkr_touch_line(i, gMenuStage);
+                    dkr_touch_pick(i, DKR_THEN_A);
                 }
                 textWindowAdd(6, TEXT_CENTRE, y, gMenuText[i + 111], gMenuChoice + 1, 4);
                 if (i != 0) {
-                    y += 16;
+                    y += menuGrown(16);
                 } else {
-                    y += 20;
+                    y += menuGrown(20);
                 }
             }
+            fontSetSize(1.0f);
             textWindowDraw(&gMenuDlist, NULL, NULL, 6);
         }
         if (gPakDeleteDelay != 0) {

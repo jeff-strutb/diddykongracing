@@ -407,6 +407,18 @@ void menuElementsDraw(s32 state, MenuElement *elements, f32 progress) {
     }
 }
 
+/* menuGrown: a length of a menu's layout: larger for a player who has touch, for a finger is no cursor
+   entry: the length as it is with a controller; exit: the length now */
+s32 menuGrown(s32 length) {
+    return dkr_touch_shown() ? (s32) (length * TOUCH_GROWS) : length;
+}
+
+/* menuTouchText: the lines that follow are as much larger, until the next fontSelect
+   entry: nothing; exit: the text's size */
+void menuTouchText(void) {
+    fontSetSize(dkr_touch_shown() ? TOUCH_GROWS : 1.0f);
+}
+
 /* menuDrawOk
    WHAT IT DOES: draws the question OK?, and under it a small GO BACK for a player who has touch and so
         no B
@@ -417,15 +429,16 @@ void menuDrawOk(s32 x, s32 y, s32 under, s32 thing) {
     static const char *const words[] = { "GO BACK", "ZURUECK", "RETOUR", "GO BACK" };
     const char *back;
 
-    dkr_touch_next(thing, 0, 0, DKR_THEN_A);
+    dkr_touch_pick(thing, DKR_THEN_A);
     fontDrawAt(&gMenuDlist, x, y, "OK?", TEXT_MIDDLE);
     if (dkr_touch_shown()) {
         back = words[menuLanguage()];
         fontSelect(0);
+        menuTouchText();
         fontSetColour(0, 0, 0, 255, 128);
         fontDrawAt(&gMenuDlist, x + 1, y + under + 1, back, TEXT_MIDDLE);
         fontSetColour(255, 255, 255, 0, 255);
-        dkr_touch_next(THING_GO_BACK, 0, 0, DKR_THEN_B);
+        dkr_touch_pick(THING_GO_BACK, DKR_THEN_B);
         fontDrawAt(&gMenuDlist, x, y + under, back, TEXT_MIDDLE);
         fontSelect(2);
     }

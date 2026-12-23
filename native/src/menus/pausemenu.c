@@ -97,16 +97,23 @@ void pauseMenuDraw(s32 updateRate) {
     s32 lineWidth;
     s32 width;
     s32 glow;
+    s32 step;
     u8 *colour;
     u32 top;                    /* of the question */
 
-    for (i = 0, width = 160; i < gPauseOptionCount; i++) {
+    fontSetSize(1.0f);
+    menuTouchText();
+    step = dkr_touch_shown() ? TOUCH_STEP : 16;
+    for (i = 0, width = menuGrown(160); i < gPauseOptionCount; i++) {
         lineWidth = fontTextWidth(gPauseOptions[i], 0, 0) + 8;
         if (width < lineWidth) {
             width = lineWidth;
         }
     }
-    i = (gPauseOptionCount * 16) + 28;
+    i = (gPauseOptionCount * step) + menuGrown(28);
+    if (dkr_touch_shown() && i < TOUCH_QUESTION) {
+        i = TOUCH_QUESTION;
+    }
     y = 120;
     textWindowHideSprites(WINDOW_MENU);
     textWindowClear(WINDOW_MENU);
@@ -123,39 +130,40 @@ void pauseMenuDraw(s32 updateRate) {
     }
     if (gMenuConfirm != CONFIRM_NONE) {
         if (gTrophyWorld != 0) {
-            top = (i >> 1) - 26;
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
+            top = (i >> 1) - menuGrown(26);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(8), gMenuText[TEXT_QUIT_TROPHY_RACE_SURE], 1, ALIGN_CENTRE);
         } else {
-            top = (i >> 1) - 26;
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
+            top = (i >> 1) - menuGrown(26);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(8), gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
         }
         if (gMenuConfirm == CONFIRM_OK) {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
-        dkr_touch_line(CONFIRM_OK, gMenuConfirm);
-        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 28, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
+        dkr_touch_pick(CONFIRM_OK, DKR_THEN_A);
+        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(28), gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
         if (gMenuConfirm == CONFIRM_CANCEL) {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
         } else {
             textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
         }
-        dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
-        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 44, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+        dkr_touch_pick(CONFIRM_CANCEL, DKR_THEN_A);
+        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(28) + step, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
     } else {
-        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, 12, gMenuText[TEXT_PAUSE_OPTIONS], gPausePlayer + 1, ALIGN_CENTRE);
-        for (i = 0, y = 32; i < gPauseOptionCount; i++) {
+        textWindowAdd(WINDOW_MENU, TEXT_CENTRE, menuGrown(12), gMenuText[TEXT_PAUSE_OPTIONS], gPausePlayer + 1, ALIGN_CENTRE);
+        for (i = 0, y = menuGrown(32); i < gPauseOptionCount; i++) {
             if (i == gPakController) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, glow, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
-            dkr_touch_line(i, gPakController);
+            dkr_touch_pick(i, DKR_THEN_A);
             textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y, gPauseOptions[i], 1, ALIGN_CENTRE);
-            y += 16;
+            y += step;
         }
     }
+    fontSetSize(1.0f);
     textWindowShow(WINDOW_MENU);
 }
 
@@ -182,6 +190,13 @@ s32 pauseMenuLoop(Gfx **dlist, s32 updateRate) {
     if (!gMenuIgnoreInput) {
         player = gPausePlayer;
         buttons = joypadNew(player);
+    }
+    if (dkr_touch_picked() >= 0 && gMenuDelay == 0) {
+        if (gMenuConfirm != CONFIRM_NONE) {
+            gMenuConfirm = dkr_touch_picked();
+        } else {
+            gPakController = dkr_touch_picked();
+        }
     }
     if (gMenuDelay == 0) {
         if (gMenuConfirm != CONFIRM_NONE) {

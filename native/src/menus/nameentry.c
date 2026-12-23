@@ -126,21 +126,11 @@ void nameEntryStart(s32 y, s32 nameX, s32 nameY, s32 font, s32 *letter, char *na
     fontLoad(2);
 }
 
-/* nameLetterTouch: a letter of the row; the row turns the shorter way to it. With a full name only the
-   last two do something: OK as A, DEL as B */
+/* nameLetterTouch: a letter of the row. With a full name only the last two do something: OK as A, DEL as B */
 static void nameLetterTouch(s32 letter, s32 x, s32 y) {
-    s32 right;
-
-    right = letter - *gNameEntryChosen;
-    if (right > ALPHABET_SIZE / 2) {
-        right -= ALPHABET_SIZE;
-    } else if (right < -(ALPHABET_SIZE / 2)) {
-        right += ALPHABET_SIZE;
-    }
-    if (gNameEntryCount < gNameEntryLength) {
-        dkr_touch_box(x - 18, y - 14, x + 18, y + 14, letter, right, 0, DKR_THEN_A);
-    } else if (letter == LETTER_OK || letter == LETTER_DELETE) {
-        dkr_touch_box(x - 18, y - 14, x + 18, y + 14, letter, 0, 0, letter == LETTER_OK ? DKR_THEN_A : DKR_THEN_B);
+    if (gNameEntryCount < gNameEntryLength || letter == LETTER_OK || letter == LETTER_DELETE) {
+        dkr_touch_pick_box(x - 18, y - 14, x + 18, y + 14, letter,
+                           gNameEntryCount >= gNameEntryLength && letter == LETTER_DELETE ? DKR_THEN_B : DKR_THEN_A);
     }
 }
 
@@ -360,6 +350,10 @@ s32 nameEntryLoop(s32 updateRate) {
         while (gNameEntryScroll < 0.0f) {
             gNameEntryScroll += 31.0f;
         }
+    }
+    letter = dkr_touch_picked();
+    if (gNameEntryCount < gNameEntryLength && letter >= 0 && letter <= LETTER_OK) {
+        *gNameEntryChosen = letter;     /* (the row turns to it afterwards) */
     }
     if (gNameEntryCount < gNameEntryLength) {
         if (buttons & BUTTONS_ACCEPT) {

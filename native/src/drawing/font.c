@@ -32,6 +32,20 @@ extern s32 gPowersOfTen[POWERS];        /* 1000000000 to 10 */
 extern BorderRow gWindowBorder[];
 
 static u32 windowTextSerial;            /* of the last line of text added to a window */
+OUTSIDE_RACE static f32 sSize = 1.0f;   /* how large text is, fontSetSize */
+
+/* fontSetSize
+   WHAT IT DOES: text is drawn, measured and put into windows so many times as large
+   HOW: until the next fontSelect. The menus' lines are larger for fingers (menuTouchText)
+   entry: the size, 1 is the font's own; exit: nothing */
+void fontSetSize(f32 size) {
+    sSize = size;
+}
+
+/* a length of a font at the size that is set */
+static s32 fontSized(s32 length) {
+    return sSize == 1.0f ? length : (s32) (length * sSize + 0.5f);
+}
 
 /* @implements 0x800C3C00 us fontInit
    WHAT IT DOES: takes the fonts and makes the windows
@@ -155,10 +169,11 @@ void fontFree(s32 font) {
 
 /* @implements 0x800C42EC us fontSelect
    WHAT IT DOES: chooses the font for text drawn at once
-   HOW: that of window 0
+   HOW: that of window 0, at its own size
    WAITS: no
    entry: font; exit: nothing */
 void fontSelect(s32 font) {
+    sSize = 1.0f;
     if (font < gFontCount) {
         gTextWindows->font = font;
     }
@@ -305,6 +320,8 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
     s32 offsetX;
     s32 offsetY;
     s32 left;
+    s32 step;                   /* in the texture, for each pixel: 1024 is one */
+    f32 across;                 /* the place, with what is less than a pixel at another size */
     s32 glyphHeight;
     s32 top;
     s32 right;
@@ -341,15 +358,15 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
             }
         }
         if (align & ALIGN_BOTTOM) {
-            y = y - font->lineHeight + 1;
+            y = y - fontSized(font->lineHeight) + 1;
         }
         if (align & ALIGN_MIDDLE_Y) {
-            y -= font->lineHeight >> 1;
+            y -= fontSized(font->lineHeight) >> 1;
         }
         if (dkr_touch_named()) {
             left = window == gTextWindows ? x : window->x1 + x;
             top = window == gTextWindows ? y : window->y1 + y;
-            dkr_touch_text(left, top, left + fontTextWidth(text, x, window->font), top + font->lineHeight);
+            dkr_touch_text(left, top, left + fontTextWidth(text, x, window->font), top + fontSized(font->lineHeight));
         }
         if (window->backA) {
             gDPSetEnvColor((*dlist)++, window->backR, window->backG, window->backB, window->backA);
@@ -357,7 +374,7 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
                 width = fontTextWidth(text, x, window->font);
             }
             right = x + width;
-            bottom = font->lineHeight + y - 1;
+            bottom = fontSized(font->lineHeight) + y - 1;
             gSPShortList((*dlist)++, gTextFillMode, 2);
             gDPFillRectangle((*dlist)++, window->x1 + x, y + window->y1, window->x1 + right - 1, bottom + window->y1);
         }
@@ -366,6 +383,8 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
         gSPShortList((*dlist)++, gTextMode, 2);
         x += window->scrollX;
         y += window->scrollY;
+        across = x;
+        step = 1024.0f / sSize + 0.5f;
         i = 0;
         while (text[i] != '\0' && y <= lowest) {
             letter = text[i];
@@ -374,23 +393,23 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
             if (letter <= ' ' || letter >= 128) {
                 switch (letter) {
                     case ' ':
-                        x += font->spaceWidth;
+                        across += font->spaceWidth * sSize;
                         break;
                     case '\n':
-                        x = window->scrollX;
-                        y += font->lineHeight;
+                        across = window->scrollX;
+                        y += fontSized(font->lineHeight);
                         break;
                     case '\t':
-                        x += font->tabWidth - (x - window->scrollX) % font->tabWidth;
+                        across += font->tabWidth - ((s32) across - window->scrollX) % font->tabWidth;
                         break;
                     case '\v':
-                        y += font->lineHeight;
+                        y += fontSized(font->lineHeight);
                         break;
                     case '\r':
-                        x = window->scrollX;
+                        across = window->scrollX;
                         break;
                     default:
-                        x += font->spaceWidth;
+                        across += font->spaceWidth * sSize;
                         break;
                 }
             } else {
@@ -417,23 +436,21 @@ void fontDrawText(Gfx **dlist, TextWindow *window, const char *text, s32 align, 
                 }
             }
             if (draw) {
-                left = window->x1 + x + offsetX;
-                left <<= 2;
-                top = window->y1 + y + offsetY;
-                top <<= 2;
-                right = (width << 2) + left;
-                bottom = (glyphHeight << 2) + top;
+                left = (window->x1 + across + offsetX * sSize) * 4.0f;
+                top = (window->y1 + y + offsetY * sSize) * 4.0f;
+                right = (s32) (width * sSize * 4.0f) + left;
+                bottom = (s32) (glyphHeight * sSize * 4.0f) + top;
                 u <<= 5;
                 v <<= 5;
-                gSPTextureRectangle((*dlist)++, left, top, right, bottom, 0, u, v, 1024, 1024);
+                gSPTextureRectangle((*dlist)++, left, top, right, bottom, 0, u, v, step, step);
             }
             if (gFontTight && advance != 0) {
                 advance--;
             }
-            x += advance;
+            across += advance * sSize;
             i++;
         }
-        window->x = x - window->scrollX;
+        window->x = (s32) across - window->scrollX;
         window->y = y - window->scrollY;
         if (window != gTextWindows) {
             cameraScissor(dlist);
@@ -488,7 +505,7 @@ s32 fontTextWidth(const char *text, s32 x, s32 font) {
             end--;
         }
     }
-    return end - x;
+    return fontSized(end - x);
 }
 
 /* @implements 0x800C4EDC us textWindowSetBox
@@ -674,14 +691,14 @@ WindowText *textWindowAdd(s32 window, s32 x, s32 y, const char *text, s32 order,
                 }
             }
             if (align & ALIGN_BOTTOM) {
-                y = y - font->lineHeight + 1;
+                y = y - fontSized(font->lineHeight) + 1;
             }
             if (align & ALIGN_MIDDLE_Y) {
-                y -= font->lineHeight >> 1;
+                y -= fontSized(font->lineHeight) >> 1;
             }
             if (dkr_touch_named()) {
                 textPutNumber(text, buffer, order);
-                dkr_touch_text(box->x1 + x, box->y1 + y, box->x1 + x + fontTextWidth(buffer, x, box->font), box->y1 + y + font->lineHeight);
+                dkr_touch_text(box->x1 + x, box->y1 + y, box->x1 + x + fontTextWidth(buffer, x, box->font), box->y1 + y + fontSized(font->lineHeight));
             }
         }
         link = &box->texts;
@@ -702,6 +719,7 @@ WindowText *textWindowAdd(s32 window, s32 x, s32 y, const char *text, s32 order,
         line->text = text;
         line->x = x;
         line->y = y;
+        line->size = sSize;
         line->movedX = 0;
         line->movedY = 0;
         line->r = box->r;
@@ -937,6 +955,7 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
     char buffer[256];
     s32 y1;
     s32 y2;
+    f32 size;
 
     box = &gTextWindows[window];
     gxKey((*dlist)++, box, 0, 0);
@@ -972,7 +991,9 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
     if (mtx != NULL && vertices != NULL) {
         dialogueDraw(window, dlist, mtx, vertices);
     }
+    size = sSize;
     for (line = box->texts; line != NULL; line = line->next) {
+        sSize = line->size;
         box->x = line->x + line->movedX;
         box->y = line->y + line->movedY;
         box->r = line->r;
@@ -989,6 +1010,7 @@ void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window) {
         gxKey((*dlist)++, line, line->serial, 0);
         fontDrawText(dlist, box, buffer, 0, 1.0f);
     }
+    sSize = size;
 }
 
 /* @implements 0x800C5F60 us textPutNumber

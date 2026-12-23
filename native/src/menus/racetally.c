@@ -19,6 +19,8 @@
 #define KEY_NAME (MENU_KEY_OWN + 0x10)  /* and the place */
 #define KEY_COUNT (MENU_KEY_OWN + 0x20) /* and the place times 8 and the player */
 
+#define TOUCH_STEP_TALLY 24             /* the menu is under the table */
+
 extern char *gPlaceNames[];              /* 1ST to 8TH */
 
 /* @implements 0x80096848 us raceTallyInit
@@ -72,6 +74,8 @@ void raceTallyDraw(s32 updateRate, f32 away) {
     s32 count;
     s32 hundreds;
     s32 tens;
+    s32 step;
+    s32 middle;                 /* of the menu */
     f32 shown;
     f32 wide;
     f32 tall;
@@ -167,10 +171,13 @@ void raceTallyDraw(s32 updateRate, f32 away) {
     }
     menuKey(gMenuDlist++, MENU_KEY_REST);
     if (gMenuStage > STAGE_SLIDE) {
-        y = gPostRaceOptionCount * 8;
+        step = dkr_touch_shown() ? TOUCH_STEP_TALLY : 16;
+        y = (gMenuConfirm != CONFIRM_NONE && dkr_touch_shown() ? 3 : gPostRaceOptionCount) * step / 2;
+        middle = dkr_touch_shown() ? 236 - y : 200;
         textWindowHideSprites(WINDOW_MENU);
         textWindowClear(WINDOW_MENU);
-        textWindowSetBox(WINDOW_MENU, 80, 196 - y, 240, y + 204);
+        textWindowSetBox(WINDOW_MENU, 160 - menuGrown(80), middle - 4 - y, 160 + menuGrown(80), y + middle + 4);
+        menuTouchText();
         textWindowSetFill(WINDOW_MENU, 64, 64, 255, 0);
         textWindowSetFont(WINDOW_MENU, 0);
         textWindowSetBackColour(WINDOW_MENU, 0, 0, 0, 0);
@@ -179,22 +186,22 @@ void raceTallyDraw(s32 updateRate, f32 away) {
             value = 511 - value;
         }
         if (gMenuConfirm != CONFIRM_NONE) {
-            y -= 24;
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
+            y -= menuGrown(24);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + menuGrown(8), gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
             if (gMenuConfirm == CONFIRM_OK) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, value, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
-            dkr_touch_line(CONFIRM_OK, gMenuConfirm);
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 26, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
+            dkr_touch_pick(CONFIRM_OK, DKR_THEN_A);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + menuGrown(26), gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
             if (gMenuConfirm == CONFIRM_CANCEL) {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, value, 255);
             } else {
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
             }
-            dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
-            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + 42, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+            dkr_touch_pick(CONFIRM_CANCEL, DKR_THEN_A);
+            textWindowAdd(WINDOW_MENU, TEXT_CENTRE, y + menuGrown(26) + step, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
         } else {
             y = 12;
             for (i = 0; i < gPostRaceOptionCount; i++) {
@@ -203,11 +210,12 @@ void raceTallyDraw(s32 updateRate, f32 away) {
                 } else {
                     textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
                 }
-                dkr_touch_line(i, gPakController);
-                textWindowAdd(WINDOW_MENU, 80, y, gPostRaceOptions[i], 1, ALIGN_CENTRE);
-                y += 16;
+                dkr_touch_pick(i, DKR_THEN_A);
+                textWindowAdd(WINDOW_MENU, menuGrown(80), y, gPostRaceOptions[i], 1, ALIGN_CENTRE);
+                y += step;
             }
         }
+        fontSetSize(1.0f);
         textWindowShow(WINDOW_MENU);
     }
 }
@@ -247,6 +255,13 @@ s32 raceTallyLoop(s32 updateRate) {
         }
     }
     if (gMenuDelay == 0) {
+        if (dkr_touch_picked() >= 0 && gMenuStage > STAGE_SLIDE) {
+            if (gMenuConfirm != CONFIRM_NONE) {
+                gMenuConfirm = dkr_touch_picked();
+            } else {
+                gPakController = dkr_touch_picked();
+            }
+        }
         if (gMenuStage == STAGE_SLIDE) {
             if (gMenuButtonsAll[0] & BUTTONS_ACCEPT) {
                 gMenuStage = STAGE_MENU;

@@ -419,6 +419,7 @@ void cameraShakeNear(f32 x, f32 y, f32 z, f32 radius, f32 strength);
 void cameraShakeAll(f32 strength);
 
 /* drawing/font.c */
+void fontSetSize(f32 size);
 void fontInit(void);
 void fontSetTight(s32 on);
 void fontLoad(s32 font);
@@ -763,6 +764,8 @@ void menuDrawNumber(s32 number, s32 x, s32 y, s32 r, s32 g, s32 b, s32 opacity, 
 void menuElementsStart(struct MenuElement *elements, f32 secondsIn, f32 secondsShown, f32 secondsOut, s32 offsetY, s32 spriteOffsetY);
 s32 menuElementsUpdate(s32 updateRate);
 void menuElementsDraw(s32 state, struct MenuElement *elements, f32 progress);
+s32 menuGrown(s32 length);
+void menuTouchText(void);
 void menuDrawOk(s32 x, s32 y, s32 under, s32 thing);
 
 /* menus/menupanel.c */
@@ -1089,6 +1092,8 @@ s32 netGameLevel(void);
 s32 netGameComputers(void);
 const struct NetPlayer *netGamePlayer(s32 player);
 s32 netGameIsOpen(void);
+s32 netGameNearby(void);
+void netGameSetNearby(s32 on);
 void netGameSearch(void);
 s32 netGameHost(s32 character, s32 level);
 void netGameJoin(const struct NetFound *found, s32 character);
@@ -1097,8 +1102,6 @@ void netGameWish(s32 character, s32 vehicle);
 s32 netGameIsTaken(s32 character);
 void netGameSetLevel(s32 level);
 void netGameSetComputers(s32 on);
-s32 netGameNearby(void);
-void netGameSetNearby(s32 on);
 s32 netGameCanBegin(void);
 void netGameBegin(void);
 void netGameLoad(void);
@@ -1160,9 +1163,9 @@ s32 netRaceFrame(void);
 void netRaceShown(void);
 
 /* net/netsearch.c */
+void searchAsk(NetAddress at);
 void searchStart(void);
 void searchTick(void);
-void searchAsk(NetAddress at);
 void searchTake(struct NetPacket *packet, NetAddress from, s32 version);
 s32 searchCount(void);
 const struct NetFound *searchGet(s32 i);

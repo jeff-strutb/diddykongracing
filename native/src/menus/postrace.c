@@ -400,9 +400,17 @@ void postRaceDraw(s32 updateRate) {
                 gap = 0;
                 size = 16;
             }
+            if (dkr_touch_shown()) {
+                gap = 0;
+                size = TOUCH_STEP;
+                if (gPostRaceSaving == 0 && gPostRaceMessage == NULL && gMenuConfirm != CONFIRM_NONE) {
+                    count = 3;
+                }
+            }
             top = ((count * size) + 1) >> 1;
-            count = 192;
+            count = dkr_touch_shown() ? 234 - top : 192;
             textWindowSetBox(WINDOW_MENU, 0, count - top - gap - 4, 320, count + top + gap + 4);
+            menuTouchText();
             textWindowSetFill(WINDOW_MENU, 64, 64, 255, 0);
             textWindowSetColour(WINDOW_MENU, 255, 0, 255, 64, 255);
             if (gPostRaceSaving != 0) {
@@ -414,22 +422,22 @@ void postRaceDraw(s32 updateRate) {
                     top += size;
                 }
             } else if (gMenuConfirm != CONFIRM_NONE) {
-                top -= 24;
-                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 8, gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
+                top -= menuGrown(24);
+                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(8), gMenuText[TEXT_QUIT_GAME_SURE], 1, ALIGN_CENTRE);
                 count = 0;
                 if (gMenuConfirm == CONFIRM_OK) {
                     count = glow;
                 }
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
                 count = 0;
-                dkr_touch_line(CONFIRM_OK, gMenuConfirm);
-                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 26, gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
+                dkr_touch_pick(CONFIRM_OK, DKR_THEN_A);
+                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(26), gMenuText[TEXT_OK], 1, ALIGN_CENTRE);
                 if (gMenuConfirm == CONFIRM_CANCEL) {
                     count = glow;
                 }
                 textWindowSetColour(WINDOW_MENU, 255, 255, 255, count, 255);
-                dkr_touch_line(CONFIRM_CANCEL, gMenuConfirm);
-                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + 42, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
+                dkr_touch_pick(CONFIRM_CANCEL, DKR_THEN_A);
+                textWindowAdd(WINDOW_MENU, TEXT_CENTRE, top + menuGrown(26) + size, gMenuText[TEXT_CANCEL], 1, ALIGN_CENTRE);
             } else {
                 top = 12;
                 for (count = 0; count < gPostRaceOptionCount; count++) {
@@ -438,11 +446,12 @@ void postRaceDraw(s32 updateRate) {
                     } else {
                         textWindowSetColour(WINDOW_MENU, 255, 255, 255, 0, 255);
                     }
-                    dkr_touch_line(count, gPakController);
+                    dkr_touch_pick(count, DKR_THEN_A);
                     textWindowAdd(WINDOW_MENU, 160, top, gPostRaceOptions[count], 1, ALIGN_CENTRE);
                     top += size;
                 }
             }
+            fontSetSize(1.0f);
             textWindowShow(WINDOW_MENU);
             break;
     }
@@ -540,6 +549,13 @@ s32 postRaceLoop(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
     if (!gMenuIgnoreInput && gPostRaceLoadStep < 0) {
         for (i = 0; i < players; i++) {
             buttons |= joypadNew(i);
+        }
+    }
+    if (dkr_touch_picked() >= 0 && gMenuStage == STAGE_MENU && gPostRaceSaving == 0 && gPostRaceMessage == NULL) {
+        if (gMenuConfirm != CONFIRM_NONE) {
+            gMenuConfirm = dkr_touch_picked();
+        } else {
+            gPakController = dkr_touch_picked();
         }
     }
     switch (gMenuStage) {

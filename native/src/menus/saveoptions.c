@@ -275,9 +275,9 @@ void saveOptionsDrawEntry(SaveEntry *entry, s32 x, s32 y) {
 }
 
 /* saveEntryTouch: an entry of one of the rows: a tap on the one that is not asked for now goes back */
-static void saveEntryTouch(s32 i, s32 x, s32 y, s32 first, s32 chosen, s32 stage) {
+static void saveEntryTouch(s32 i, s32 x, s32 y, s32 first, s32 stage) {
     if (gMenuStage == stage) {
-        dkr_touch_box(x, y, x + 160, y + 64, first + i, i - chosen, 0, DKR_THEN_A);
+        dkr_touch_pick_box(x, y, x + 160, y + 64, first + i, DKR_THEN_A);
     } else if (gMenuStage > stage && (gMenuStage == STAGE_CHOOSE_TARGET || gMenuStage == STAGE_CONFIRM)) {
         dkr_touch_box(x, y, x + 160, y + 64, first + i, 0, 0, DKR_THEN_BACK);
     }
@@ -364,7 +364,7 @@ void saveOptionsDraw(s32 updateRate) {
         while (x < rightEdge && i < gSaveSourceCount) {
             menuKey(gMenuDlist++, KEY_SOURCES + i);
             saveOptionsDrawEntry(&gSaveSources[i], x, 64);
-            saveEntryTouch(i, x, 64, 0, gSaveSource, STAGE_CHOOSE_SOURCE);
+            saveEntryTouch(i, x, 64, 0, STAGE_CHOOSE_SOURCE);
             x += ENTRY_SPACING;
             i++;
         }
@@ -375,7 +375,7 @@ void saveOptionsDraw(s32 updateRate) {
             x -= ENTRY_SPACING;
             menuKey(gMenuDlist++, KEY_SOURCES + i);
             saveOptionsDrawEntry(&gSaveSources[i], x, 64);
-            saveEntryTouch(i, x, 64, 0, gSaveSource, STAGE_CHOOSE_SOURCE);
+            saveEntryTouch(i, x, 64, 0, STAGE_CHOOSE_SOURCE);
         }
     }
     if (showTargets) {
@@ -386,7 +386,7 @@ void saveOptionsDraw(s32 updateRate) {
         while (x < rightEdge && i < gSaveTargetCount) {
             menuKey(gMenuDlist++, KEY_TARGETS + i);
             saveOptionsDrawEntry(&gSaveTargets[i], x, 144);
-            saveEntryTouch(i, x, 144, THING_TARGETS, gSaveTarget, STAGE_CHOOSE_TARGET);
+            saveEntryTouch(i, x, 144, THING_TARGETS, STAGE_CHOOSE_TARGET);
             x += ENTRY_SPACING;
             i++;
         }
@@ -397,7 +397,7 @@ void saveOptionsDraw(s32 updateRate) {
             x -= ENTRY_SPACING;
             menuKey(gMenuDlist++, KEY_TARGETS + i);
             saveOptionsDrawEntry(&gSaveTargets[i], x, 144);
-            saveEntryTouch(i, x, 144, THING_TARGETS, gSaveTarget, STAGE_CHOOSE_TARGET);
+            saveEntryTouch(i, x, 144, THING_TARGETS, STAGE_CHOOSE_TARGET);
         }
     }
     menuKey(gMenuDlist++, MENU_KEY_REST);
@@ -801,6 +801,9 @@ void saveOptionsOpenMessage(s32 error) {
     gMessageAnswer = gMessageAnswerCount - 1;
     textWindowClear(7);
     height = i * 16 + 44;
+    if (dkr_touch_shown()) {
+        height += gMessageAnswerCount * (TOUCH_STEP - 16) + 4;
+    }
     height >>= 1;
     textWindowSetBox(7, 40, 120 - height, 280, height + 120);
     sMessageTop = 120 - height;
@@ -824,14 +827,16 @@ void saveOptionsOpenMessage(s32 error) {
         y += 16;
     }
     j++;
-    y += 16;
+    y += dkr_touch_shown() ? 20 : 16;
     answer = 0;
+    menuTouchText();
     while (gMessageText[j] != NULL) {
         gMessageAnswerLines[answer] = textWindowAdd(7, TEXT_CENTRE, y, gMessageText[j], 1, 12);
         answer++;
         j++;
-        y += 16;
+        y += dkr_touch_shown() ? TOUCH_STEP : 16;
     }
+    fontSetSize(1.0f);
     gMenuStage |= STAGE_MESSAGE;
 }
 
@@ -844,6 +849,9 @@ s32 saveOptionsChooseSource(s32 buttons, s32 stickX) {
     s32 delay;
 
     delay = 0;
+    if (dkr_touch_picked() >= 0 && dkr_touch_picked() < gSaveSourceCount) {
+        gSaveSource = dkr_touch_picked();
+    }
     if (buttons & CONT_B) {
         gMenuStage = STAGE_LEAVE;
         if (gSavePakWasMissing != gSavePakMissing) {
@@ -871,6 +879,9 @@ s32 saveOptionsChooseSource(s32 buttons, s32 stickX) {
    WAITS: no
    entry: the buttons, the sticks to the side; exit: 0, the new gMenuDelay */
 s32 saveOptionsChooseTarget(s32 buttons, s32 stickX) {
+    if (dkr_touch_picked() >= THING_TARGETS && dkr_touch_picked() < THING_TARGETS + gSaveTargetCount) {
+        gSaveTarget = dkr_touch_picked() - THING_TARGETS;
+    }
     if (buttons & CONT_B) {
         soundPlay(SOUND_BACK, NULL);
         gMenuStage = STAGE_CHOOSE_SOURCE;
@@ -921,6 +932,9 @@ s32 saveOptionsAnswerMessage(s32 buttons, s32 stickY) {
     }
     stage = gMenuStage;
     stage &= STAGE_MASK;
+    if (dkr_touch_picked() >= 0 && dkr_touch_picked() < gMessageAnswerCount) {
+        gMessageAnswer = dkr_touch_picked();
+    }
     dkr_touch_clear();
     for (i = 0; i < gMessageAnswerCount; i++) {
         if (i == gMessageAnswer) {
@@ -928,7 +942,7 @@ s32 saveOptionsAnswerMessage(s32 buttons, s32 stickY) {
         } else {
             gMessageAnswerLines[i]->a = 0;
         }
-        dkr_touch_box(60, sMessageTop + gMessageAnswerLines[i]->y, 260, sMessageTop + gMessageAnswerLines[i]->y + 14, i, 0, i - gMessageAnswer, DKR_THEN_A);
+        dkr_touch_pick_box(60, sMessageTop + gMessageAnswerLines[i]->y, 260, sMessageTop + gMessageAnswerLines[i]->y + menuGrown(14), i, DKR_THEN_A);
     }
     if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMessageAnswer == gMessageAnswerCount - 1)) {
         soundPlay(SOUND_BACK, NULL);

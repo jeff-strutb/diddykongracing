@@ -78,10 +78,8 @@ s32 setUpVehicleLine(s32 vehicles, s32 vehicle) {
    entry: the line's number for the touch, the line, the chosen one, whether it is asked for now, whether
    there is a choice; exit: nothing */
 void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choice) {
-    if (line == chosen) {
-        dkr_touch_box(x - 4, y, x + 44, y + 22, id, 0, 0, DKR_THEN_A);
-    } else if (choice) {
-        dkr_touch_box(x - 4, y, x + 44, y + 22, id, 0, asked ? line - chosen : 0, asked ? DKR_THEN_A : DKR_THEN_BACK);
+    if (line == chosen || choice) {
+        dkr_touch_pick_box(x - 4, y, x + 44, y + 22, id, line == chosen || asked ? DKR_THEN_A : DKR_THEN_BACK);
     }
 }
 
@@ -102,6 +100,7 @@ void trackSetUpDraw(s32 updateRate) {
     s32 choosingRaces;
     GameState *state;
     s32 place;                  /* in a table; the shadow or the text */
+    s32 higher;                 /* the panel of two lines, with touch */
     char *title;
 
     offsetY = 0;
@@ -148,6 +147,9 @@ void trackSetUpDraw(s32 updateRate) {
         }
         textWindowSetFill(WINDOW_MENU, 255, glow, 0, gMenuSpriteOpacity);
         if (gMenuStage == SET_UP_ADVENTURE || (gMenuStage == SET_UP_CONFIRM && gTrackColumn == COLUMN_TROPHY && menuSettingBit0())) {
+            fontSelect(0);
+            menuTouchText();
+            higher = dkr_touch_shown() ? TOUCH_STEP - 16 : 0;
             j = fontTextWidth(gMenuText[TEXT_FIRST_ADVENTURE], 0, 0);
             i = fontTextWidth(gMenuText[TEXT_FIRST_ADVENTURE + 1], 0, 0);
             if (j < i) {
@@ -158,10 +160,11 @@ void trackSetUpDraw(s32 updateRate) {
             } else {
                 j += 12;
             }
-            menuPanelMake(&gMenuDlist, -(j >> 1), 120 - gTrackAdventureBox.y, j, gTrackAdventureBox.height, gTrackAdventureBox.borderWidth,
+            menuPanelMake(&gMenuDlist, -(j >> 1), 120 - gTrackAdventureBox.y, j, gTrackAdventureBox.height + higher, gTrackAdventureBox.borderWidth,
                           gTrackAdventureBox.borderHeight, gMenuSpriteOpacity + 0xB0E0C000, gMenuTextures[TEXTURE_PANEL]);
             menuPanelsSwap();
             fontSelect(0);
+            menuTouchText();
             y = gTrackAdventureBox.textY + gTrackAdventureBox.y + offsetY + 1;
             for (j = 0; j != 2; j++) {
                 for (place = 0, lineY = y; place != 4; place += 2, lineY -= 2) {
@@ -175,11 +178,11 @@ void trackSetUpDraw(s32 updateRate) {
                         fontSetColour(255, 255, 255, i, gMenuSpriteOpacity);
                     }
                     if (place != 0 && gMenuStage == SET_UP_ADVENTURE) {
-                        dkr_touch_line(j, gTrackSecondAdventure);
+                        dkr_touch_pick(j, DKR_THEN_A);
                     }
                     fontDrawAt(&gMenuDlist, 161 - place, lineY, gMenuText[TEXT_FIRST_ADVENTURE + j], ALIGN_CENTRE);
                 }
-                y += 16;
+                y += 16 + higher;
             }
         }
         if (gTrackColumn < COLUMN_TROPHY) {
@@ -303,10 +306,9 @@ void trackSetUpDraw(s32 updateRate) {
                     spriteSetFrameDirect(TRUE);
                     spriteSetMode(FALSE);
                     for (j = 0; j != 3; j++) {
-                        dkr_touch_box(gTrackRacesBox.places[j << 1] + gTrackRacesBox.box.x - 16, gTrackRacesBox.places[(j << 1) + 1] + gTrackRacesBox.box.y - 16,
+                        dkr_touch_pick_box(gTrackRacesBox.places[j << 1] + gTrackRacesBox.box.x - 16, gTrackRacesBox.places[(j << 1) + 1] + gTrackRacesBox.box.y - 16,
                                       gTrackRacesBox.places[j << 1] + gTrackRacesBox.box.x + 16, gTrackRacesBox.places[(j << 1) + 1] + gTrackRacesBox.box.y + 16,
-                                      j, gMenuStage == SET_UP_CONFIRM ? j - gTrackRaces : 0, 0,
-                                      gMenuStage == SET_UP_CONFIRM ? DKR_THEN_A : DKR_THEN_BACK);
+                                      j, gMenuStage == SET_UP_CONFIRM ? DKR_THEN_A : DKR_THEN_BACK);
                         if (j == gTrackRaces) {
                             if (gMenuStage < SET_UP_CONFIRM_RACES) {
                                 gMenuSpriteG = 255 - glow;
@@ -381,6 +383,7 @@ void trackSetUpInput(s32 updateRate) {
     s32 chosen;
     s32 moved;
     s32 delay;
+    s32 picked;                 /* what a tap is for: the stage's own number for it */
     GameState *state;
 
     delay = gMenuDelay;
@@ -427,8 +430,12 @@ void trackSetUpInput(s32 updateRate) {
         back = FALSE;
         chosen = FALSE;
         moved = FALSE;
+        picked = dkr_touch_picked();
         switch (gMenuStage) {
             case SET_UP_ADVENTURE:
+                if (picked == 0 || picked == 1) {
+                    gTrackSecondAdventure = picked;
+                }
                 if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
                     if (gTrackColumn == COLUMN_TROPHY) {
                         gMenuStage = SET_UP_CONFIRM;
@@ -448,6 +455,10 @@ void trackSetUpInput(s32 updateRate) {
                 }
                 break;
             case SET_UP_VEHICLES:
+                if (picked >= 0 && picked < VEHICLES && !gTrackReady[0] && (vehicles & (1 << picked)) &&
+                    (state->courseFlags[gTrackLevel] & COURSE_WON)) {
+                    gTrackVehicles[0] = picked;
+                }
                 for (i = 0; i < gMenuControllers; i++) {
                     if (gMenuButtons[i] & CONT_B) {
                         back = TRUE;
@@ -501,6 +512,10 @@ void trackSetUpInput(s32 updateRate) {
                 }
                 break;
             case SET_UP_KIND:
+                step = gMenuStickNewY[0];
+                if ((picked == 0 || picked == 1) && picked != gTrackTimeTrial) {
+                    step = gTrackTimeTrial - picked;    /* (as the stick would, for its voice) */
+                }
                 if (gMenuButtons[0] & BUTTONS_ACCEPT) {
                     gMenuStage = SET_UP_CONFIRM;
                     chosen = TRUE;
@@ -510,14 +525,14 @@ void trackSetUpInput(s32 updateRate) {
                     gMenuStage = SET_UP_VEHICLES;
                     back = TRUE;
                 }
-                if (gMenuStickNewY[0] > 0 && gTrackTimeTrial > 0) {
+                if (step > 0 && gTrackTimeTrial > 0) {
                     if (gTrackTimeTrialVoice != NULL) {
                         soundStop(gTrackTimeTrialVoice);
                     }
                     gTrackTimeTrial--;
                     moved = TRUE;
                 }
-                if (gMenuStickNewY[0] < 0 && gTrackTimeTrial <= 0) {
+                if (step < 0 && gTrackTimeTrial <= 0) {
                     moved = TRUE;
                     if (gTrackRaceVoice != NULL) {
                         soundStop(gTrackRaceVoice);
@@ -533,6 +548,9 @@ void trackSetUpInput(s32 updateRate) {
             case SET_UP_CONFIRM:
             case SET_UP_CONFIRM_RACES:
                 if (gMenuStage == SET_UP_CONFIRM && gMenuControllers == 2 && gTrackColumn < COLUMN_TROPHY) {
+                    if (picked >= 0 && picked < 3) {
+                        gTrackRaces = picked;
+                    }
                     if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
                         gMenuStage = SET_UP_CONFIRM_RACES;
                         chosen = TRUE;

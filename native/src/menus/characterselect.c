@@ -251,6 +251,30 @@ void selectAllTaken(void) {
     }
 }
 
+/* selectTuneOf: the music goes on to the character a player has moved to */
+static void selectTuneOf(s32 player) {
+    gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[player]].character;
+    gSelectTuneNext.volume = 0;
+    gSelectTuneNext.timer = TUNE_FADE_TICKS;
+}
+
+/* selectTapped: puts the first player on the character a tap is for in this tick, at once
+   entry: nothing; exit: 1: what he is on now can be taken, 0: another player is on the one he tapped */
+static s32 selectTapped(void) {
+    s8 tapped[1];
+
+    tapped[0] = dkr_touch_picked();
+    if (dkr_touch_picked() < 0 || dkr_touch_picked() >= PLACES || tapped[0] == gSelectPlayerPlace[0]) {
+        return TRUE;
+    }
+    selectMovePlayer(0, tapped, 1, SOUND_CURSOR, SOUND_NO_PLACE);
+    if (tapped[0] != gSelectPlayerPlace[0]) {
+        return FALSE;
+    }
+    selectTuneOf(0);
+    return TRUE;
+}
+
 /* @implements 0x8008B758 us selectPlayers
    WHAT IT DOES: while players still choose: A takes the character, B gives it back or leaves the
         game, the stick moves on
@@ -264,7 +288,6 @@ void selectPlayers(s8 *joined) {
     s32 j;
     s32 found;
     SelectPlace *place;
-    s8 tapped[1];
 
     for (i = 0; i < PLAYERS; i++) {
         if (joined[i]) {
@@ -298,7 +321,7 @@ void selectPlayers(s8 *joined) {
                     gMenuDelay = -1;
                     transitionBegin(gFadeMenuOut);
                 }
-            } else if (gMenuButtons[i] & BUTTONS_ACCEPT) {
+            } else if ((gMenuButtons[i] & BUTTONS_ACCEPT) && (i != 0 || selectTapped())) {
                 gSelectTaken[i] = 1;
                 gPlayersReady++;
                 if (gMenuVoices[i] != NULL) {
@@ -307,10 +330,7 @@ void selectPlayers(s8 *joined) {
                 soundPlay(gSelectPlaces[gSelectPlayerPlace[i]].character + VOICE_TAKEN, &gMenuVoices[i]);
             } else {
                 place = &gSelectPlaces[gSelectPlayerPlace[i]];
-                tapped[0] = i == 0 && gMenuStickNewX[0] != 0 ? dkr_touch_going() : -1;
-                if (tapped[0] >= 0 && tapped[0] < PLACES) {     /* at once, not over those between */
-                    selectMovePlayer(i, tapped, 1, SOUND_CURSOR, SOUND_NO_PLACE);
-                } else if (gMenuStickNewY[i] > 0) {
+                if (gMenuStickNewY[i] > 0) {
                     selectMovePlayer(i, place->up, 2, SOUND_CURSOR, SOUND_NO_PLACE);
                 } else if (gMenuStickNewY[i] < 0) {
                     selectMovePlayer(i, place->down, 2, SOUND_CURSOR, SOUND_NO_PLACE);
@@ -320,9 +340,7 @@ void selectPlayers(s8 *joined) {
                     selectMovePlayer(i, place->right, 4, SOUND_CURSOR, SOUND_NO_PLACE);
                 }
                 if (place->character != gSelectPlaces[gSelectPlayerPlace[i]].character) {
-                    gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[i]].character;
-                    gSelectTuneNext.volume = 0;
-                    gSelectTuneNext.timer = TUNE_FADE_TICKS;
+                    selectTuneOf(i);
                 }
             }
         }
@@ -346,8 +364,8 @@ void selectTouch(s32 place, s32 x, s32 top, s32 bottom) {
         top = bottom - (bottom - top) * seen[gSelectPlaces[place].character] / 100;
     }
     there = place == gSelectPlayerPlace[0];
-    dkr_touch_box(x - 16, top, x + 16, bottom, place, !there && !gSelectTaken[0], 0,
-                  !gSelectTaken[0] ? DKR_THEN_A : there ? DKR_THEN_NOTHING : DKR_THEN_BACK);
+    dkr_touch_pick_box(x - 16, top, x + 16, bottom, place,
+                       !gSelectTaken[0] ? DKR_THEN_A : there ? DKR_THEN_NOTHING : DKR_THEN_BACK);
 }
 
 /* @implements 0x8008BB3C us selectComputerRacers

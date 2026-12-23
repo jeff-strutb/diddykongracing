@@ -181,6 +181,11 @@ differs from the others, and nothing the race computes may read it (`netRaceLoca
 says so. Two programs play together only if they are made from the same source and lay the pack's records out the same way
 (`MachineNetBuild`: `tools/globals.py` writes both hashes).
 
+**Computer racers.** The cartridge lets a computer racer that no camera sees slide along its path, without the
+ground and without being hit. What a camera sees is not the same on every machine, so in a network game
+`racerSeenInNetRace` (`racing/racerai.c`) decides it by the race's own state: a racer near any player, or before any
+player's camera, is driven in full.
+
 **Somebody is gone.** Who leaves, or is silent for four seconds, is driven by the computer from a tick on that the
 host names. When the host is gone the game is over. The race ends when all players are through, or all racers but one.
 
@@ -225,9 +230,11 @@ seconds after one comes or goes the top left corner says whose is whose (`platfo
 
 **Touch.** `platform/os/touch.c` turns fingers into player 1's controller, `platform/gfx/touchpad.c` draws the
 wheel, the pedals and the arrow, and `src/system/touchgame.c` says what the game is doing. A menu says as it draws
-where its things are and how far its cursor is from each (`dkr_touch.h`); a tap is then played as a controller would
-do it, so a menu's own logic is untouched, and a new menu needs only those lines. Text that names a button goes through
-`dkr_touch_words`. The arrow is for menus that B leads out of, never for a race. All of it does nothing where there is
+where its things are and what a tap on each does (`dkr_touch_pick`); the tap is played as that button, and in the same
+tick `dkr_touch_picked` tells the menu's input which thing it is for, so that it puts its cursor there at once and the
+rest of its logic is untouched. While there is touch the menus' lines are larger and further apart (`menuTouchText`,
+`menuGrown`, `TOUCH_STEP`); a controller, a keyboard or a scripted run has the cartridge's layout. Text that names a
+button goes through `dkr_touch_words`. The arrow is for menus that B leads out of, never for a race. All of it does nothing where there is
 no touch. `DKR_TOUCH=SCALE` shows it on any system, SCALE pixels to a point, `DKR_SAFE=LEFT,TOP,RIGHT,BOTTOM` with it
 takes so many points from the edges as a phone's camera does (the race display keeps clear of them: `hudSafe`), and `DKR_TOUCHES=FILE` plays fingers from
 a file (its form: `os/touch.c`).
@@ -251,4 +258,5 @@ the counter in `display.cfg` (`settings.c`); a `keys.cfg` from before, with the 
 (`AT/X/Y`, `CLICK/X/Y`).
 
 Extras, on top of the original: "Controls" in the options, which opens the pause menu, "Exit Game" and "Network Game" on
-the title; a scripted run (`--script`) has none of them, nor the pause menu or the controllers' names.
+the title; a scripted run (`--script`) has none of them, nor the pause menu or the controllers' names. A button or a tap
+ends the makers' names at the start (`logosSkip`), and another the title's first scene; not in a scripted run either.

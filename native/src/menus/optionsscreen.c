@@ -97,7 +97,12 @@ void optionsDraw(s32 updateRate) {
     i = 0;
     y = 76;
     step = OPTION_COUNT > 6 ? 23 : 28;  /* the last of seven lines stands as low as the last of six */
+    if (dkr_touch_shown()) {
+        y = 66;
+        step = OPTION_COUNT > 6 ? TOUCH_STEP : 30;
+    }
     fontSelect(0);
+    menuTouchText();
     while (optionLine(i) != NULL) {
         if (i == gMenuChoice) {
             glow = gMenuBlink * 8;
@@ -108,7 +113,7 @@ void optionsDraw(s32 updateRate) {
             glow = 0;
         }
         fontSetColour(255, 255, 255, glow, 255);
-        dkr_touch_next(i, 0, i - gMenuChoice, i == OPTION_LANGUAGE || i == OPTION_SUBTITLES ? DKR_THEN_SIDE : DKR_THEN_A);
+        dkr_touch_pick(i, i == OPTION_LANGUAGE || i == OPTION_SUBTITLES ? DKR_THEN_SIDE : DKR_THEN_A);
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, optionLine(i), 12);
         i++;
         y += step;
@@ -148,6 +153,9 @@ s32 optionsLoop(s32 updateRate) {
             buttons |= joypadNew(i);
             stickX += gMenuStickX[i];
             stickY += gMenuStickY[i];
+        }
+        if (dkr_touch_picked() >= 0) {
+            gMenuChoice = dkr_touch_picked();
         }
     }
     if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMenuChoice == optionReturn())) {
@@ -264,11 +272,11 @@ void audioOptionsInit(void) {
 /* audioLineTouch: what a tap on a line does, when there is something to it */
 static void audioLineTouch(s32 line) {
     if (line == 0) {
-        dkr_touch_next(line, 0, AUDIO_STEREO - gMenuCursor, DKR_THEN_SIDE);
+        dkr_touch_pick(AUDIO_STEREO, DKR_THEN_SIDE);
     } else if (line == AUDIO_LINE_RETURN) {
-        dkr_touch_next(line, 0, gMenuStage - 1 - gMenuCursor, DKR_THEN_A);
+        dkr_touch_pick(gMenuStage - 1, DKR_THEN_A);
     } else if (line == AUDIO_LINE_MUSIC_TEST) {
-        dkr_touch_next(line, 0, AUDIO_MUSIC_TEST - gMenuCursor, DKR_THEN_A);
+        dkr_touch_pick(AUDIO_MUSIC_TEST, DKR_THEN_A);
     }
 }
 
@@ -354,6 +362,9 @@ void audioOptionsDraw(s32 updateRate) {
         } else {
             fontSetColour(gAudioLines[i].r, gAudioLines[i].g, gAudioLines[i].b, gAudioLines[i].a, gAudioLines[i].opacity);
         }
+        if (gAudioLines[i].font == 0) {
+            menuTouchText();
+        }
         audioLineTouch(i);
         fontDrawAt(&gMenuDlist, gAudioLines[i].x, gAudioLines[i].y, gAudioLines[i].text, gAudioLines[i].align);
         i++;
@@ -411,6 +422,9 @@ s32 audioOptionsLoop(s32 updateRate) {
             }
         }
         turn = tickSplit(turn >> 2);
+        if (dkr_touch_picked() >= 0) {
+            gMenuCursor = dkr_touch_picked();
+        }
         slide = dkr_touch_slide(BAR_LEFT, 113, BAR_LEFT + AUDIO_MAX_VOLUME / 2, 127);
         if (slide >= 0.0f) {
             gMenuCursor = AUDIO_SOUND_VOLUME;

@@ -5,6 +5,8 @@
 #include "racerinput.h"
 #include "level.h"
 #include "assets.h"
+#include "netgame.h"
+#include "netrace.h"
 
 #define PATH_POINTS 5
 #define RACE_FAR_DISTANCE 160000.0      /* 400 squared */
@@ -13,6 +15,7 @@
 extern Transition gDoorFade;            /* the fade when a racer drives into a door */
 extern const WheelPoint *gRacerWheels;
 extern f32 gRacerUnusedStat;
+extern Camera gCameras[8];
 extern s8 gCameraFliesOut;
 extern s8 gRacerSurfaceCount;           /* how many heights of water */
 extern SurfaceHeight **gRacerSurfaces;  /* and where they are */
@@ -89,6 +92,58 @@ void racerDriveIntoDoor(Racer *racer, s32 updateRate) {
     }
 }
 
+/* racerSeenInNetRace
+   WHAT IT DOES: tells whether a player of a race over the network may have a computer racer in his picture
+   HOW: objectDrawPrepare says so elsewhere, but here what drawing changes is put back before the next
+   tick, and each machine draws another player's picture. So it is asked of the race: near a player, or
+   before his camera and not beyond where it is hidden. Neither the window's shape nor walls count: a
+   racer out of sight may be driven, but none in sight may slide
+   entry: the racer; exit: 1 or 0, the same on every machine */
+static s32 racerSeenInNetRace(Object *obj) {
+    const Camera *camera;
+    Object **racers;
+    Object *other;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 flat;
+    f32 depth;
+    f32 far;
+    s32 count;
+    s32 player;
+    s32 i;
+    s16 pitch;
+
+    far = obj->header->hideDistance;
+    racers = racersGet(&count);
+    for (i = 0; i < count; i++) {
+        other = racers[i];
+        player = other->data.racer->playerIndex;
+        if (player < 0 || player >= NET_PLAYERS) {
+            continue;
+        }
+        dx = other->trans.x - obj->trans.x;
+        dz = other->trans.z - obj->trans.z;
+        if (dx * dx + dz * dz < RACE_FAR_DISTANCE) {
+            return TRUE;
+        }
+        camera = &gCameras[player];
+        dx = obj->trans.x - camera->trans.x;
+        dy = obj->trans.y - camera->trans.y;
+        dz = obj->trans.z - camera->trans.z;
+        if (far != 0.0f && dx * dx + dy * dy + dz * dz > far * far) {
+            continue;
+        }
+        pitch = camera->trans.pitch + camera->pitch;
+        flat = mathCosf(pitch);
+        depth = dx * mathSinf(camera->trans.yaw) * flat + dy * mathSinf(pitch) - dz * mathCosf(camera->trans.yaw) * flat;
+        if (depth < obj->radius) {      /* the depth in his view: negative ahead (mtxFromInverse) */
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /* racerUpdateComputer
    WHAT IT DOES: everything a computer racer does in a frame
    HOW: with a player near, or for 30 ticks after, its driver makes buttons and its vehicle's own
@@ -152,6 +207,8 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
     racer->frameCount += gTickWhole;
     if (challengeGet() != 0 || bossRaceGet() != 0 || racer->vehicle == 4 || gRaceOpeningTime > 120.0f
         || gRacerCountdown != 0 || (level->raceType & 0x40)) {
+        racer->fullUpdateTime = 30;
+    } else if (netRaceIsOn() && racerSeenInNetRace(obj)) {
         racer->fullUpdateTime = 30;
     }
     nearest = 1000000.0f;

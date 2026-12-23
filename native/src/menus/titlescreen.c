@@ -52,6 +52,35 @@ extern Transition gFadeLogosOut[1];
 extern Transition gFadeDemoOut[1];
 extern char gCopyrightText[];               /* "(C) COPYRIGHT RARE 1997" */
 
+#define LOGOS_SKIP_SECONDS 0.6f         /* gFadeMenuOut has covered the picture by then */
+#define BUTTONS_SKIP (CONT_A | CONT_B | CONT_G | CONT_START)
+
+OUTSIDE_RACE static s32 sLogosNoLine = FALSE;  /* they were ended before the copyright line came */
+
+/* logosSkip
+   WHAT IT DOES: ends the makers' names early when anybody presses a button; a tap is A
+   HOW: covers the picture and leaves the names' time only as much as that takes; once their own end has
+        begun it goes on. Not in a scripted run, which has the cartridge's timing
+   WAITS: no
+   entry: nothing; exit: gLogosTimer, gMenuDelay, sLogosNoLine */
+static void logosSkip(void) {
+    s32 i;
+    s32 buttons;
+
+    if (gMenuDelay != 0 || keysText() == NULL) {
+        return;
+    }
+    for (i = 0, buttons = 0; i < 4; i++) {
+        buttons |= joypadNew(i);
+    }
+    if (buttons & BUTTONS_SKIP) {
+        sLogosNoLine = gLogosTimer >= 8.5f;
+        transitionBegin(gFadeMenuOut);
+        gMenuDelay = 1;
+        gLogosTimer = LOGOS_SKIP_SECONDS;
+    }
+}
+
 /* @implements 0x80082AAC us logosInit
    WHAT IT DOES: starts the makers' names: 16 seconds on a black screen
    HOW: a scene of the game draws the picture; here only its window and the time are set
@@ -60,6 +89,7 @@ extern char gCopyrightText[];               /* "(C) COPYRIGHT RARE 1997" */
 void logosInit(void) {
     gMenuDelay = 0;
     gLogosTimer = 16.0f;
+    sLogosNoLine = FALSE;
     backgroundSetFill(0, 0, 0);
     screenSetWhole(0);
     screenSetViewport(0, 0x8000, 0x8000, 320, 240);
@@ -82,6 +112,7 @@ s32 logosLoop(s32 updateRate) {
 
     MachineView(&wide, &tall);
     y = 120 + 92 * tall;
+    logosSkip();
     if (gLogosTimer < 2.17f && gMenuDelay == 0) {
         transitionBegin(gFadeLogosOut);
         gMenuDelay = 1;
@@ -93,7 +124,7 @@ s32 logosLoop(s32 updateRate) {
         logosSetUpGame();
         menuOpen(MENU_TITLE);
     }
-    if (gLogosTimer < 8.5) {
+    if (gLogosTimer < 8.5 && !sLogosNoLine) {
         fontSelect(1);
         fontSetBackColour(0, 0, 0, 0);
         if (gLogosTimer < 8.0 && gLogosTimer >= 7.5) {
@@ -328,6 +359,7 @@ static char *titleLine(s32 line) {
 void titleDraw(s32 updateRate, f32 seconds) {
     s32 i;
     s32 y;
+    s32 step;
     s32 glow;
     f32 scale;
 
@@ -345,7 +377,13 @@ void titleDraw(s32 updateRate, f32 seconds) {
         if (gameNoJoypads() == 0) {
             i = 0;
             y = titleLine(3) != NULL ? 184 : 192;
+            step = titleLine(3) != NULL ? 14 : 16;
+            if (dkr_touch_shown()) {
+                y = titleLine(3) != NULL ? 138 : 152;
+                step = TOUCH_STEP;
+            }
             fontSelect(0);
+            menuTouchText();
             fontSetBackColour(0, 0, 0, 0);
             while (titleLine(i) != NULL) {
                 if (i == gTitleCursor) {
@@ -359,9 +397,9 @@ void titleDraw(s32 updateRate, f32 seconds) {
                 }
                 menuKey(gMenuDlist++, MENU_KEY_LINE + i);
                 fontSetColour(255, 255, 255, glow, gMenuSpriteOpacity);
-                dkr_touch_line(i, gTitleCursor);
+                dkr_touch_pick(i, DKR_THEN_A);
                 fontDrawAt(&gMenuDlist, TEXT_CENTRE, y, titleLine(i), 12);
-                y += titleLine(3) != NULL ? 14 : 16;
+                y += step;
                 i++;
             }
         }
@@ -470,6 +508,9 @@ s32 titleLoop(s32 updateRate) {
             gTitleLogoTimer = 1;
         }
     } else if (gMenuDelay == 0 && gameNoJoypads() == 0) {
+        if (dkr_touch_picked() >= 0) {
+            gTitleCursor = dkr_touch_picked();
+        }
         cursor = gTitleCursor;
         if (gMenuStickNewY[ALL_PLAYERS] < 0 && titleLine(gTitleCursor + 1) != NULL) {
             gTitleCursor++;

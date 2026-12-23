@@ -161,6 +161,10 @@ s32 dialogueLoop(s32 dialogue) {
     }
     result = 0;
     menuInputUpdate();
+    if (dkr_touch_picked() >= 0 && dialogue != TALK_TEXTBOX) {
+        gDialogueCursor = dkr_touch_picked();   /* before the lines are written: they tell what is chosen */
+    }
+    fontSetSize(1.0f);
     textWindowClear(WINDOW_TALK);
     textWindowShow(WINDOW_TALK);
     textWindowSetFill(WINDOW_TALK, 0, 0, 0, 128);
@@ -182,6 +186,7 @@ s32 dialogueLoop(s32 dialogue) {
             result = dialogueBossAgain();
             break;
     }
+    fontSetSize(1.0f);
     if (dialogue != TALK_TEXTBOX && dialogue != TALK_TROPHY && gDialogueLines == 0) {
         dkr_touch_ask();
     }
@@ -216,13 +221,25 @@ void dialogueAddLine(char *text, s32 height, s32 answer) {
         gDialogueChosen = answer;
     }
     if (text == gMenuText[TEXT_TIME_TRIAL_ON] || text == gMenuText[TEXT_TIME_TRIAL_OFF]) {
-        dkr_touch_next(gDialogueLines, 0, gDialogueLines - gDialogueCursor, timeTrialIsChosen() ? DKR_THEN_LEFT : DKR_THEN_RIGHT);
+        dkr_touch_pick(gDialogueLines, timeTrialIsChosen() ? DKR_THEN_LEFT : DKR_THEN_RIGHT);
     } else {
-        dkr_touch_line(gDialogueLines, gDialogueCursor);
+        dkr_touch_pick(gDialogueLines, DKR_THEN_A);
     }
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, gDialogueNextY, text, 1, ALIGN_TOP);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(gDialogueNextY), text, 1, ALIGN_TOP);
     gDialogueNextY += height;
     gDialogueLines++;
+}
+
+/* talkBox: the window of a talk's page. One with lines to choose is larger for a finger, its text as well
+   entry: its right and lower edge, whether there are lines to choose; exit: the window, the text's size */
+static void talkBox(s32 right, s32 bottom, s32 choose) {
+    if (choose) {
+        right = 24 + menuGrown(right - 24);
+        bottom = 16 + menuGrown(bottom - 16);
+        menuTouchText();
+    }
+    textWindowSetBox(WINDOW_TALK, 24, 16, right, bottom);
+    textWindowSetFont(WINDOW_TALK, 0);
 }
 
 /* @implements 0x8009D26C us dialogueMoveCursor
@@ -293,8 +310,7 @@ s32 dialogueTaj(void) {
         gDialoguePage = TAJ_MAIN;
     }
     if (gDialoguePage > 0 && gDialoguePage < TAJ_RESULT) {
-        textWindowSetBox(WINDOW_TALK, 24, 16, 184, 124);
-        textWindowSetFont(WINDOW_TALK, 0);
+        talkBox(184, 124, TRUE);
     }
     result = 0;
     buttons = joypadNew(0);
@@ -302,7 +318,7 @@ s32 dialogueTaj(void) {
     switch (gDialoguePage) {
         case TAJ_VEHICLES:
         case TAJ_VEHICLE_CHOSEN:
-            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_CHOOSE_VEHICLE], 1, ALIGN_TOP);
+            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_CHOOSE_VEHICLE], 1, ALIGN_TOP);
             gDialogueNextY = 30;
             dialogueAddLine(gMenuText[TEXT_CAR], 20, 0);
             dialogueAddLine(gMenuText[TEXT_HOVERCRAFT], 20, 1);
@@ -311,7 +327,7 @@ s32 dialogueTaj(void) {
             break;
         case TAJ_CHALLENGES:
         case TAJ_CHALLENGE_CHOSEN:
-            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_CHOOSE_CHALLENGE], 1, ALIGN_TOP);
+            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_CHOOSE_CHALLENGE], 1, ALIGN_TOP);
             gDialogueNextY = 30;
             if (state->challengeFlags & 1) {
                 gDialogueDone = state->challengeFlags & 8;
@@ -336,7 +352,7 @@ s32 dialogueTaj(void) {
             break;
         case TAJ_MAIN:
             gDialogueResult = 0;
-            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_OPTIONS], 1, ALIGN_TOP);
+            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_OPTIONS], 1, ALIGN_TOP);
             gDialogueNextY = 30;
             dialogueAddLine(gMenuText[TEXT_CHANGE_VEHICLE], 20, 0);
             if (state->challengeFlags & 7) {
@@ -455,14 +471,13 @@ s32 dialogueBossAgain(void) {
     s32 result;
     s32 buttons;
 
-    textWindowSetBox(WINDOW_TALK, 24, 16, 184, 135);
-    textWindowSetFont(WINDOW_TALK, 0);
+    talkBox(184, 135, TRUE);
     result = 0;
     buttons = joypadNew(0);
     gDialogueLines = 0;
     gDialogueResult = 0;
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_BOSS_AGAIN], 1, ALIGN_TOP);
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 20, gMenuText[TEXT_BOSS_AGAIN_2], 1, ALIGN_TOP);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_BOSS_AGAIN], 1, ALIGN_TOP);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(20), gMenuText[TEXT_BOSS_AGAIN_2], 1, ALIGN_TOP);
     gDialogueNextY = 50;
     dialogueAddLine(gMenuText[TEXT_TRY_AGAIN], 20, 0);
     dialogueAddLine(gMenuText[TEXT_LEAVE], 20, 1);
@@ -507,11 +522,10 @@ s32 dialogueTT(void) {
         if (ghostCanBeSaved()) {
             result = 136;
         }
-        textWindowSetBox(WINDOW_TALK, 24, 16, 192, result);
+        talkBox(192, result, gDialoguePage == TT_MAIN || gDialoguePage == TT_LEAVE);
     } else {
-        textWindowSetBox(WINDOW_TALK, 24, 16, 184, 220);
+        talkBox(184, 220, FALSE);
     }
-    textWindowSetFont(WINDOW_TALK, 0);
     result = 0;
     buttons = joypadNew(0);
     gDialogueLines = 0;
@@ -519,7 +533,7 @@ s32 dialogueTT(void) {
     switch (gDialoguePage) {
         case TT_MAIN:
         case TT_LEAVE:
-            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_OPTIONS], 1, ALIGN_TOP);
+            textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_OPTIONS], 1, ALIGN_TOP);
             dialogueAddLine(gMenuText[TEXT_STATUS], 20, 3);
             if (!menuIsTwoPlayerAdventure()) {
                 if (timeTrialIsChosen()) {
@@ -793,11 +807,10 @@ s32 dialogueTrophy(void) {
     s32 result;
     s32 buttons;
 
-    textWindowSetBox(WINDOW_TALK, 24, 16, 184, 120);
-    textWindowSetFont(WINDOW_TALK, 0);
+    talkBox(184, 120, TRUE);
     result = 0;
     buttons = joypadNew(0);
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 6, gMenuText[TEXT_TROPHY_RACE], 1, ALIGN_TOP);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(6), gMenuText[TEXT_TROPHY_RACE], 1, ALIGN_TOP);
     if (gMenuStickY[0] < 0) {
         gDialogueCursor++;
     } else if (gMenuStickY[0] > 0) {
@@ -810,11 +823,11 @@ s32 dialogueTrophy(void) {
         gDialogueCursor = 1;
     }
     dialogueSetLineColour(gDialogueCursor == 0);
-    dkr_touch_line(0, gDialogueCursor);
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 30, gMenuText[TEXT_ENTER_TROPHY], 1, ALIGN_TOP);
+    dkr_touch_pick(0, DKR_THEN_A);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(30), gMenuText[TEXT_ENTER_TROPHY], 1, ALIGN_TOP);
     dialogueSetLineColour(gDialogueCursor == 1);
-    dkr_touch_line(1, gDialogueCursor);
-    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, 50, gMenuText[TEXT_LEAVE], 1, ALIGN_TOP);
+    dkr_touch_pick(1, DKR_THEN_A);
+    textWindowAdd(WINDOW_TALK, TEXT_CENTRE, menuGrown(50), gMenuText[TEXT_LEAVE], 1, ALIGN_TOP);
     if (buttons & CONT_A) {
         result = gDialogueCursor + 1;
     }
