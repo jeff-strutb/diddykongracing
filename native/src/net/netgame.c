@@ -27,6 +27,7 @@
 #define INPUTS 60                       /* the most of a player in a packet */
 #define KEEP_INPUTS 128                 /* that many of the last can still be sent (netrace.c) */
 #define HASH_EVERY 30                   /* ticks from one comparison of the races to the next */
+#define NEARBY_KEEP (10 * SECOND)       /* the link stays that long without a game: the next may follow at once */
 #define CHARACTERS 10
 #define CHARACTER_ROOSTER 6             /* two that have to be found first: nobody is given one */
 #define CHARACTER_CLOCK 8
@@ -85,6 +86,7 @@ static s32 sAheadKnown;
 static u64 sBase;
 static s32 sEndRace;
 static s32 sLeave;
+static s32 sNearby = NONE;              /* played without a network in common; NONE: not looked at yet */
 
 extern s8 gRacerCharacters[8];
 
@@ -822,10 +824,30 @@ s32 netGameIsOpen(void) {
     return sState >= NET_LOBBY;
 }
 
+/* whether devices nearby are reached without a network in common. It begins as what is needed: on where this
+   device is in no network */
+s32 netGameNearby(void) {
+    u32 ip;
+    u32 mask;
+
+    if (!MachineNearbyCan()) {
+        return FALSE;
+    }
+    if (sNearby == NONE) {
+        sNearby = getenv("DKR_NEARBY") != NULL || !MachineNetNetwork(0, &ip, &mask);
+    }
+    return sNearby;
+}
+
+void netGameSetNearby(s32 on) {
+    sNearby = on;
+}
+
 /* looks for games */
 void netGameSearch(void) {
     sHost = FALSE;
     sWhy = NET_WHY_NOTHING;
+    MachineNearby(netGameNearby() ? NET_NEAR_FIND : NET_NEAR_OFF);
     if (!MachineNetOpen(0)) {
         sWhy = NET_WHY_NO_NETWORK;
         stateSet(NET_OFF);
@@ -865,6 +887,7 @@ s32 netGameHost(s32 character, s32 level) {
         stateSet(NET_OFF);
         return FALSE;
     }
+    MachineNearby(netGameNearby() ? NET_NEAR_HOST : NET_NEAR_OFF);
     gameNew(character);
     sHost = TRUE;
     sGame = MachineNetRandom();
@@ -1076,6 +1099,9 @@ void netGameTick(void) {
     s32 all;
 
     if (sState == NET_OFF) {
+        if (MachineTime() - sSince > NEARBY_KEEP) {
+            MachineNearby(NET_NEAR_OFF);
+        }
         return;
     }
     takeAll();

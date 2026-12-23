@@ -95,6 +95,8 @@ The window's shape sets how much of the game is seen. This is 21:9:
   and after the race all are back there. Your own kart answers at once, whatever the network does: only the players'
   inputs are sent, every machine runs the same race, and a wrong guess about another player is corrected before the
   next picture. [How it works](native/PORT.md#the-network-game).
+- **Nearby play** without a shared Wi-Fi network: iPhones and iPads with each other, and Android 10 or later with each
+  other. An iPhone also joins an Android host, through the Wi-Fi name and password in the host's lobby.
 - **Touch controls on phones and tablets.** In a race there are a steering wheel that is also the gas, a brake,
   slide and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
   typed on the system's keyboard. [How it works](#touch-controls).
@@ -108,8 +110,9 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **Controllers and rumble** are written but have not been tried with a real controller.
 - **Sound** has been checked in recordings, not yet through speakers.
 - **Network games** have been run between programs on one computer, the iPhone Simulator and the Android emulator
-  included, with lag and losses made up. They have not been tried over real Wi-Fi or between real devices. Their texts are
-  in English only, and nobody can join while a race runs.
+  included, with lag and losses made up. They have not been tried over real Wi-Fi or between real devices. Nearby play
+  has been run between two iPhone Simulators only, and on Android not at all. The network game's
+  texts are in English only, and nobody can join while a race runs.
 - **Platforms:** in a window it has run on macOS and Windows 11. On Ubuntu a race has been drawn on a graphics card without
   a window. iOS has been run in the Simulator and Android in the
   emulator. On an iPhone the game starts and runs; it has not been played through there, and not yet run on an Android

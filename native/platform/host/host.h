@@ -167,6 +167,27 @@ int  host_udp_send(int s, uint32_t ip, uint16_t port, const void *data, int size
 int  host_udp_receive(int s, uint32_t *ip, uint16_t *port, void *data, int room);
 int  host_net_ifs(host_net_if *ifs, int most);  /* the networks this machine is in, without its own loop */
 
+/* Nearby play: phones that share no network. There are two kinds. On iOS the system's link between two
+ * devices has packets of its own (host_near_send, host_near_receive), and who is at the other end has a
+ * made-up address, HOST_NEAR_NET and a number. On Android the host makes a small Wi-Fi network and the
+ * others come into it; there host_udp_... reach everybody as in any other. */
+#define HOST_NEAR_NET 0xF0000000u       /* 240.0.0.0/8: no machine has such an address */
+enum { HOST_NEAR_OFF, HOST_NEAR_HOST, HOST_NEAR_FIND };         /* what is asked for */
+enum {                                                          /* how it stands */
+    HOST_NEAR_IDLE,
+    HOST_NEAR_STARTING,                 /* or, for who looks: no host is near yet */
+    HOST_NEAR_READY,
+    HOST_NEAR_REFUSED,                  /* the player has to allow it in the system */
+    HOST_NEAR_NO_WIFI                   /* Wi-Fi is turned off */
+};
+int  host_near_can(void);               /* 1 where there is such a thing */
+void host_near(int mode);               /* HOST_NEAR_OFF, _HOST or _FIND; the same again changes nothing */
+int  host_near_state(void);
+/* 1 when the host's network is one that any device can come into, by this name and password */
+int  host_near_network(const char **name, const char **password);
+void host_near_send(uint32_t ip, const void *data, int size);           /* 0xFFFFFFFF: to all */
+int  host_near_receive(uint32_t *ip, void *data, int room);             /* its size; 0 when there is none */
+
 /* ---- process ------------------------------------------------------------------------- */
 void host_init(int argc, char **argv);
 void host_shutdown(void);               /* the sound, the motors and the window closed */

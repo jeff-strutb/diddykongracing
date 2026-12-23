@@ -101,7 +101,7 @@ case $HOST in
   macos) OSSRC="$OSSRC $P/host/macos/*.m $P/host/apple/*.m $P/host/desktop/*.c"; OSINC="$OSINC -I$P/host/apple"
          LIBS="$MAC -framework Cocoa -framework AudioToolbox -framework CoreAudio -framework GameController -framework CoreHaptics -framework AVFoundation";;
   ios)   OSSRC="$OSSRC $P/host/ios/*.m $P/host/apple/*.m"; OSINC="$OSINC -I$P/host/apple"
-         LIBS="$MAC -framework UIKit -framework CoreGraphics -framework AudioToolbox -framework GameController -framework CoreHaptics -framework AVFoundation";;
+         LIBS="$MAC -framework UIKit -framework Network -framework CoreGraphics -framework AudioToolbox -framework GameController -framework CoreHaptics -framework AVFoundation";;
   android) OSSRC="$OSSRC $P/host/android/*.c"
          NDKGLUE=$("$CC" --glue)
          OSINC="$OSINC -I$NDKGLUE -Wno-unused-parameter"

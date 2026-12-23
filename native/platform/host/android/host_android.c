@@ -11,7 +11,7 @@
  * (host_window_take), and the system is held up until that thread has let go of one that goes.
  *
  * What no C interface gives is asked of the system's Java classes: the controllers' names and motors, the
- * bars hidden, the camera's cutout, the display's rates.
+ * bars hidden, the camera's cutout, the display's rates, nearby play.
  *
  * environment.txt in the save folder, where only the app itself and a debugger can write, may hold lines
  * NAME=VALUE for the environment, and "args ..." for the command line: there is no other way to give them. */
@@ -24,12 +24,16 @@
 #include <android/window.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <ifaddrs.h>
 #include <jni.h>
+#include <net/if.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
 #define VK_USE_PLATFORM_ANDROID_KHR
@@ -231,6 +235,208 @@ static void dress(ANativeActivity *a)
     (*e)->PopLocalFrame(e, NULL);
 }
 
+/* ---- nearby play -------------------------------------------------------------------------------- */
+/* Wi-Fi Direct: the host's device makes a small network, the others come into it, and from then on the
+ * sockets of host/posix reach everybody in it. Its name and password are the same in every copy of the game,
+ * so nothing has to be looked for, chosen or typed; any other device can come in with them as into any
+ * Wi-Fi. (Android 10: before that a network could not be given a name.)
+ *
+ * The system answers through Java classes an app writes itself, and this one has none. So it is asked
+ * without wanting an answer, and twice a second the activity's thread looks how it stands: whether the player has
+ * allowed it, and whether the network's interface is there. */
+#define NEAR_NAME "DIRECT-DK-RACING"    /* (it has to begin with DIRECT- and two characters) */
+#define NEAR_PASSWORD "DKRACING64"
+#define NEAR_AGAIN 15000000000ull       /* ns: one attempt is given so long */
+#define NEAR_CLEAR 5000000000ull        /* and the last network so long to go */
+#define P2P "Landroid/net/wifi/p2p/WifiP2pManager"
+#define P2P_LISTENER P2P "$ActionListener;"
+
+static _Atomic int s_near_mode, s_near_state;
+static int s_near_pipe[2] = { -1, -1 };
+static jobject s_p2p, s_channel;        /* WifiP2pManager and its Channel */
+
+int host_near_can(void)
+{
+    static int can = -1;
+    JNIEnv *e;
+    if (can >= 0)
+        return can;
+    can = 0;
+    if (s_app->activity->sdkVersion >= 29 && (e = java()) != NULL && (*e)->PushLocalFrame(e, 16) == 0) {
+        can = call_int(e, call_object(e, s_app->activity->clazz, "getPackageManager", "()Landroid/content/pm/PackageManager;"),
+                       "hasSystemFeature", "(Ljava/lang/String;)Z", (*e)->NewStringUTF(e, "android.hardware.wifi.direct"));
+        (*e)->PopLocalFrame(e, NULL);
+    }
+    return can;
+}
+
+/* the network's interface is there and has an address */
+static int near_up(void)
+{
+    struct ifaddrs *list, *i;
+    int up = 0;
+    if (getifaddrs(&list) != 0)
+        return 0;
+    for (i = list; i; i = i->ifa_next)
+        if (i->ifa_addr && i->ifa_addr->sa_family == AF_INET && (i->ifa_flags & IFF_UP) && !strncmp(i->ifa_name, "p2p", 3))
+            up = 1;
+    freeifaddrs(list);
+    return up;
+}
+
+/* whether the player has allowed it; ask: the system asks him */
+static int near_allowed(ANativeActivity *a, int ask)
+{
+    /* (before Android 13 it was a part of the permission for the place where one is, which is not looked at) */
+    static const char *const now[] = { "android.permission.NEARBY_WIFI_DEVICES" };
+    static const char *const then[] = { "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION" };
+    const char *const *names = a->sdkVersion >= 33 ? now : then;
+    int i, n = a->sdkVersion >= 33 ? 1 : 2;
+    JNIEnv *e = a->env;
+    jobjectArray list;
+    if (call_int(e, a->clazz, "checkSelfPermission", "(Ljava/lang/String;)I", (*e)->NewStringUTF(e, names[0])) == 0)
+        return 1;
+    if (ask) {
+        list = (*e)->NewObjectArray(e, n, (*e)->FindClass(e, "java/lang/String"), NULL);
+        for (i = 0; i < n; i++)
+            (*e)->SetObjectArrayElement(e, list, i, (*e)->NewStringUTF(e, names[i]));
+        call_void(e, a->clazz, "requestPermissions", "([Ljava/lang/String;I)V", list, 1);
+    }
+    return 0;
+}
+
+static void near_leave(JNIEnv *e)
+{
+    call_void(e, s_p2p, "cancelConnect", "(" P2P "$Channel;" P2P_LISTENER ")V", s_channel, (jobject)NULL);
+    call_void(e, s_p2p, "removeGroup", "(" P2P "$Channel;" P2P_LISTENER ")V", s_channel, (jobject)NULL);
+}
+
+/* the host makes the network, the others come into it */
+static void near_enter(ANativeActivity *a, int mode)
+{
+    static const char kind[] = "android/net/wifi/p2p/WifiP2pConfig$Builder";
+    static const char set[] = "(Ljava/lang/String;)Landroid/net/wifi/p2p/WifiP2pConfig$Builder;";
+    JNIEnv *e = a->env;
+    jclass c;
+    jmethodID make;
+    jobject b, config, o;
+    if (!s_channel) {
+        o = call_object(e, a->clazz, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", (*e)->NewStringUTF(e, "wifip2p"));
+        s_p2p = o ? (*e)->NewGlobalRef(e, o) : NULL;
+        o = call_object(e, s_p2p, "initialize", "(Landroid/content/Context;Landroid/os/Looper;" P2P "$ChannelListener;)" P2P "$Channel;",
+                        a->clazz, call_object(e, a->clazz, "getMainLooper", "()Landroid/os/Looper;"), (jobject)NULL);
+        s_channel = o ? (*e)->NewGlobalRef(e, o) : NULL;
+        if (!s_channel)
+            return;
+    }
+    c = (*e)->FindClass(e, kind);
+    if (threw(e) || !c)
+        return;
+    make = (*e)->GetMethodID(e, c, "<init>", "()V");
+    b = threw(e) ? NULL : (*e)->NewObject(e, c, make);
+    if (threw(e))
+        return;
+    call_object(e, b, "setNetworkName", set, (*e)->NewStringUTF(e, NEAR_NAME));
+    call_object(e, b, "setPassphrase", set, (*e)->NewStringUTF(e, NEAR_PASSWORD));
+    config = call_object(e, b, "build", "()Landroid/net/wifi/p2p/WifiP2pConfig;");
+    if (config)
+        call_void(e, s_p2p, mode == HOST_NEAR_HOST ? "createGroup" : "connect",
+                  "(" P2P "$Channel;Landroid/net/wifi/p2p/WifiP2pConfig;" P2P_LISTENER ")V", s_channel, config, (jobject)NULL);
+}
+
+/* on the activity's thread */
+static void near_look(ANativeActivity *a)
+{
+    static int mode, entered, asked;
+    static uint64_t tried, clear;
+    JNIEnv *e = a->env;
+    uint64_t now = host_ticks_ns();
+    int want = atomic_load(&s_near_mode), up;
+    if (want != mode) {
+        if (entered) {
+            near_leave(e);
+            clear = now + NEAR_CLEAR;
+        }
+        mode = want;
+        entered = asked = 0;
+    }
+    if (mode == HOST_NEAR_OFF)
+        return;
+    if (!near_allowed(a, !asked)) {
+        asked = 1;
+        atomic_store(&s_near_state, HOST_NEAR_REFUSED);
+        return;
+    }
+    if (!call_int(e, call_object(e, a->clazz, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
+                                 (*e)->NewStringUTF(e, "wifi")), "isWifiEnabled", "()Z")) {
+        entered = 0;
+        atomic_store(&s_near_state, HOST_NEAR_NO_WIFI);
+        return;
+    }
+    up = near_up();
+    atomic_store(&s_near_state, up && entered ? HOST_NEAR_READY : HOST_NEAR_STARTING);
+    if (up && (entered || now < clear))
+        return;                         /* (or the last one is still going) */
+    if (!entered || now - tried > NEAR_AGAIN) {
+        if (entered)
+            near_leave(e);
+        near_enter(a, mode);
+        entered = 1;
+        tried = now;
+    }
+}
+
+static int near_called(int fd, int events, void *data)
+{
+    ANativeActivity *a = data;
+    char c[16];
+    (void)events;
+    while (read(fd, c, sizeof c) > 0)
+        ;
+    if ((*a->env)->PushLocalFrame(a->env, 64) == 0) {
+        near_look(a);
+        (*a->env)->PopLocalFrame(a->env, NULL);
+    } else {
+        threw(a->env);
+    }
+    return 1;
+}
+
+/* the activity's thread is to look */
+static void near_call(void)
+{
+    if (s_near_pipe[1] >= 0)
+        (void)!write(s_near_pipe[1], "", 1);
+}
+
+static void near_open(ANativeActivity *a)
+{
+    if (s_near_pipe[0] < 0 && pipe2(s_near_pipe, O_NONBLOCK | O_CLOEXEC) == 0)
+        ALooper_addFd(ALooper_forThread(), s_near_pipe[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, near_called, a);
+}
+
+void host_near(int mode)
+{
+    if (atomic_exchange(&s_near_mode, mode) == mode)
+        return;
+    atomic_store(&s_near_state, mode == HOST_NEAR_OFF ? HOST_NEAR_IDLE : HOST_NEAR_STARTING);
+    near_call();
+}
+
+int host_near_state(void) { return atomic_load(&s_near_mode) == HOST_NEAR_OFF ? HOST_NEAR_IDLE : atomic_load(&s_near_state); }
+
+int host_near_network(const char **name, const char **password)
+{
+    *name = NEAR_NAME;
+    *password = NEAR_PASSWORD;
+    return atomic_load(&s_near_mode) == HOST_NEAR_HOST && host_near_state() == HOST_NEAR_READY;
+}
+
+/* (the sockets do it) */
+void host_near_send(uint32_t ip, const void *data, int size) { (void)ip; (void)data; (void)size; }
+int host_near_receive(uint32_t *ip, void *data, int room) { (void)ip; (void)data; (void)room; return 0; }
+
+/* ---- the activity's beginning ---- */
 static void (*s_glue_focus)(ANativeActivity *, int);
 static void (*s_glue_resized)(ANativeActivity *, ANativeWindow *);
 static void (*s_glue_config)(ANativeActivity *);
@@ -257,6 +463,7 @@ JNIEXPORT void ANativeActivity_onCreate(ANativeActivity *a, void *saved, size_t 
 {
     ANativeActivity_setWindowFlags(a, AWINDOW_FLAG_KEEP_SCREEN_ON | AWINDOW_FLAG_FULLSCREEN, 0);
     glue_on_create(a, saved, size);
+    near_open(a);
     s_glue_focus = a->callbacks->onWindowFocusChanged;
     s_glue_resized = a->callbacks->onNativeWindowResized;
     s_glue_config = a->callbacks->onConfigurationChanged;
@@ -1026,6 +1233,8 @@ void android_main(struct android_app *a)
                 looked = now;
                 pads_look();
                 text_look();
+                if (atomic_load(&s_near_mode) != HOST_NEAR_OFF)
+                    near_call();
             }
         }
         if (s_win && !started) {

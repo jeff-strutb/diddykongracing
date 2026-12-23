@@ -1,7 +1,8 @@
 /* net.c: the local network, as the game asks for it (include/machine.h), over the host's sockets.
  *
  * For tests DKR_NETLAG=MS[,JITTER[,LOSS]] makes the network worse than it is: what arrives is held back
- * that many milliseconds and up to JITTER more, and LOSS of a hundred packets never come. */
+ * that many milliseconds and up to JITTER more, and LOSS of a hundred packets never come.
+ * DKR_NEARBY=only sends nothing but over the link between nearby devices (iOS). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +44,14 @@ static u16 group_port(u16 port)
     return port >= NET_PORT && port < NET_PORT + NET_PORTS ? (u16)(port + group() * 8) : port;
 }
 
+static int near_only(void)
+{
+    static int only = -1;
+    if (only < 0)
+        only = getenv("DKR_NEARBY") && !strcmp(getenv("DKR_NEARBY"), "only");
+    return only;
+}
+
 s32 MachineNetOpen(u16 port)
 {
     port = group_port(port);
@@ -75,6 +84,14 @@ void MachineNetSend(NetAddress to, const u8 *data, s32 size)
 {
     if (group() && to.ip != 0x7F000001)
         return;
+    if (to.ip >> 24 == HOST_NEAR_NET >> 24) {
+        host_near_send(to.ip, data, size);
+        return;
+    }
+    if (to.ip == 0xFFFFFFFF && to.port == NET_PORT)
+        host_near_send(to.ip, data, size);
+    if (near_only())
+        return;
     if (s_socket >= 0)
         host_udp_send(s_socket, to.ip, group_port(to.port), data, size);
 }
@@ -89,7 +106,12 @@ static int receive(NetAddress *from, u8 *data)
     if (n < 0) {
         host_udp_close(s_socket);
         s_socket = host_udp_open(s_port);
-        return 0;
+        n = 0;
+    }
+    if (n == 0) {
+        n = host_near_receive(&from->ip, data, NET_PACKET);
+        if (n)
+            from->port = NET_PORT;
     }
     return n;
 }
@@ -140,6 +162,11 @@ s32 MachineNetNetwork(s32 i, u32 *ip, u32 *mask)
     *mask = s_ifs[i].mask;
     return TRUE;
 }
+
+s32 MachineNearbyCan(void) { return host_near_can(); }
+void MachineNearby(s32 mode) { host_near(mode); }
+s32 MachineNearbyState(void) { return host_near_state(); }
+s32 MachineNearbyNetwork(const char **name, const char **password) { return host_near_network(name, password); }
 
 u32 MachineNetRandom(void)
 {

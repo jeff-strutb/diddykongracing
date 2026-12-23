@@ -1097,6 +1097,8 @@ void netGameWish(s32 character, s32 vehicle);
 s32 netGameIsTaken(s32 character);
 void netGameSetLevel(s32 level);
 void netGameSetComputers(s32 on);
+s32 netGameNearby(void);
+void netGameSetNearby(s32 on);
 s32 netGameCanBegin(void);
 void netGameBegin(void);
 void netGameLoad(void);

@@ -145,6 +145,16 @@ Windows, one for all others).
 | `src/net/netoverlay.c` | the menu over a race that goes on, and who is waited for |
 | `src/net/nettest.c` | the tests' player |
 
+**Nearby play** (`host_near...` in `host.h`, `MachineNearby...` in `machine.h`) is for phones that share no network. It is a line of
+the network menu on iOS and on Android 10 and later, and is on by itself where the device is in no network. Wi-Fi has to be turned on.
+
+- iPhone and iPad (`host/ios/near_ios.m`): the system's own link between two devices, through the Network framework.
+  Each device at the other end has a made-up address in 240.0.0.0/8, so `src/net` sees no difference. It reaches Apple's devices only.
+- Android (`host_android.c`): Wi-Fi Direct. The host makes a Wi-Fi network with a fixed name and password, the others come into it by
+  themselves, and the ordinary sockets do the rest. Its lobby shows both: an iPhone or a computer joins that network in its
+  own settings and then finds the game. The name is the same for all, so of two hosts close by a device finds one.
+- An iPhone as host for Android: its Personal Hotspot, which the others join, and nearby play off.
+
 **Only inputs are sent.** The same inputs from the same start give the same race on every machine (the random numbers
 are the race's own, the C has `-fwrapv`, and floats are computed the same way everywhere), so nothing about a kart's
 place ever crosses the network. Everybody sends his inputs to the host, who passes them on. A packet holds all inputs the other
@@ -176,6 +186,7 @@ Switches for tests, none of them needed to play:
 | `DKR_NETPLAY=host:PLAYERS[:LEVEL[:RACES]]`, `join`, `menu` | goes into a network game by itself, or to its menu |
 | `DKR_NETAUTO=1` | the player here is driven, towards the next checkpoint |
 | `DKR_NETLAG=MS[,JITTER[,LOSS]]` | what arrives comes so much later, up to JITTER more, and LOSS in a hundred never |
+| `DKR_NEARBY=1`, `only` | nearby play is on; `only`: and nothing is sent in any other way (iOS) |
 | `DKR_NETGROUP=N` | several test games on one machine that do not see each other |
 | `DKR_REALTIME=N` | a headless run by the clock, N times as fast |
 | `DKR_NETHASH=FILE` | the hash of every tick that is certain, to compare two players' |

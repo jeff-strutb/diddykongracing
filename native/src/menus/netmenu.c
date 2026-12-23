@@ -17,7 +17,10 @@
 /* the lines of the first screen */
 #define FIRST_HOST 0
 #define FIRST_FIND 1
-#define FIRST_RETURN 2
+#define FIRST_NEARBY 2                  /* only where there is such a thing */
+#define FIRST_RETURN 3
+#define FIRST_TOP 96
+#define FIRST_STEP 24
 
 /* what can be chosen in the lobby, from the top down; the host has all of them */
 #define LOBBY_VEHICLE 0
@@ -242,13 +245,33 @@ static const char *whyText(void) {
     return NULL;
 }
 
+/* what stands in the way of nearby play; NULL: nothing, or it is off */
+static const char *nearbyTrouble(void) {
+    switch (MachineNearbyState()) {
+        case NET_NEAR_REFUSED:
+            return "ALLOW NEARBY PLAY IN THE SYSTEM'S SETTINGS";
+        case NET_NEAR_NO_WIFI:
+            return "TURN WI-FI ON: NO NETWORK IS NEEDED";
+    }
+    return NULL;
+}
+
 static void firstDraw(void) {
+    s32 y;
+
     drawTitle(sTitle, 34);
-    drawLine(FIRST_HOST, TEXT_CENTRE, 100, "HOST A GAME", DKR_THEN_A);
-    drawLine(FIRST_FIND, TEXT_CENTRE, 126, "FIND A GAME", DKR_THEN_A);
-    drawLine(FIRST_RETURN, TEXT_CENTRE, 152, gMenuText[TEXT_RETURN], DKR_THEN_A);
+    y = FIRST_TOP;
+    drawLine(FIRST_HOST, TEXT_CENTRE, y, "HOST A GAME", DKR_THEN_A);
+    drawLine(FIRST_FIND, TEXT_CENTRE, y += FIRST_STEP, "FIND A GAME", DKR_THEN_A);
+    if (MachineNearbyCan()) {
+        drawLine(FIRST_NEARBY, TEXT_CENTRE, y += FIRST_STEP, netGameNearby() ? "NEARBY PLAY: ON" : "NEARBY PLAY: OFF", DKR_THEN_SIDE);
+    }
+    drawLine(FIRST_RETURN, TEXT_CENTRE, y + FIRST_STEP, gMenuText[TEXT_RETURN], DKR_THEN_A);
     if (whyText() != NULL) {
         drawSmall(TEXT_CENTRE, 200, whyText(), 255, 255, 128);
+    } else if (netGameNearby()) {
+        drawSmall(TEXT_CENTRE, 196, "2 TO 4 PLAYERS CLOSE TO EACH OTHER", 192, 224, 255);
+        drawSmall(TEXT_CENTRE, 208, "NO NETWORK NEEDED, BUT WI-FI TURNED ON", 192, 224, 255);
     } else {
         drawSmall(TEXT_CENTRE, 200, "2 TO 4 PLAYERS ON THE SAME NETWORK", 192, 224, 255);
     }
@@ -301,6 +324,9 @@ static void findDraw(void) {
         dots[17] = gMenuBlink & 0x10 ? '.' : ' ';
         dots[18] = gMenuBlink & 0x20 ? '.' : ' ';
         drawSmall(TEXT_CENTRE, 110, dots, 192, 224, 255);
+        if (nearbyTrouble() != NULL) {
+            drawSmall(TEXT_CENTRE, 130, nearbyTrouble(), 255, 255, 128);
+        }
     }
     gMenuCursor = gMenuCursor > count ? count : gMenuCursor;
     drawLine(count, TEXT_CENTRE, 228, gMenuText[TEXT_RETURN], DKR_THEN_A);
@@ -406,6 +432,8 @@ static void confirmDraw(void) {
 
 static void lobbyDraw(void) {
     char text[64];
+    const char *name;
+    const char *password;
     u8 *colour;
     s32 there;
     s32 i;
@@ -446,6 +474,12 @@ static void lobbyDraw(void) {
     drawLine(LOBBY_LEAVE, TEXT_CENTRE, LINE_TOP + LINE_STEP * 3, "LEAVE", DKR_THEN_A);
     if (netGameWhy() == NET_WHY_APART) {
         drawSmall(TEXT_CENTRE, 4, "THE RACE WAS STOPPED: THE MACHINES DID NOT AGREE", 255, 128, 128);
+    } else if (netGameIsHost() && nearbyTrouble() != NULL) {
+        drawSmall(TEXT_CENTRE, 4, nearbyTrouble(), 255, 255, 128);
+    } else if (netGameIsHost() && netGameCount() < NET_PLAYERS && MachineNearbyNetwork(&name, &password)) {
+        /* (for an iPhone or a computer: its own search finds the game once it is in this network) */
+        snprintf(text, sizeof(text), "WI-FI: %s  PASSWORD: %s", name, password);
+        drawSmall(TEXT_CENTRE, 4, text, 192, 224, 255);
     }
     if (gMenuConfirm != CONFIRM_NONE) {
         confirmDraw();
@@ -462,10 +496,16 @@ static void leaveTo(s32 menu, s32 stage) {
     transitionBegin(gFadeMenuOut);
 }
 
-static s32 firstInput(s32 buttons, s32 stickY) {
+static s32 firstInput(s32 buttons, s32 stickX, s32 stickY) {
+    s32 by;
+
     if ((buttons & CONT_B) || ((buttons & BUTTONS_ACCEPT) && gMenuCursor == FIRST_RETURN)) {
         leaveTo(MENU_TITLE, 0);
         return PRESS_BACK;
+    }
+    if (gMenuCursor == FIRST_NEARBY && (stickX != 0 || (buttons & BUTTONS_ACCEPT))) {
+        netGameSetNearby(!netGameNearby());
+        return PRESS_MOVE;
     }
     if (buttons & BUTTONS_ACCEPT) {
         if (gMenuCursor == FIRST_HOST) {
@@ -482,12 +522,12 @@ static s32 firstInput(s32 buttons, s32 stickY) {
         }
         return PRESS_SELECT;
     }
-    if (stickY < 0 && gMenuCursor < FIRST_RETURN) {
-        gMenuCursor++;
-        return PRESS_MOVE;
+    by = stickY < 0 ? 1 : stickY > 0 ? -1 : 0;
+    if (gMenuCursor + by == FIRST_NEARBY && !MachineNearbyCan()) {
+        by *= 2;
     }
-    if (stickY > 0 && gMenuCursor > FIRST_HOST) {
-        gMenuCursor--;
+    if (by != 0 && gMenuCursor + by >= FIRST_HOST && gMenuCursor + by <= FIRST_RETURN) {
+        gMenuCursor += by;
         return PRESS_MOVE;
     }
     return PRESS_NONE;
@@ -756,7 +796,7 @@ s32 netMenuLoop(s32 updateRate) {
             stickY += gMenuStickY[i];
         }
         if (gMenuStage == STAGE_FIRST) {
-            press = firstInput(buttons, stickY);
+            press = firstInput(buttons, stickX, stickY);
         } else if (gMenuStage == STAGE_FIND) {
             press = findInput(buttons, stickY);
         } else {

@@ -95,6 +95,15 @@ void MachineNetSend(NetAddress to, const u8 *data, s32 size);
 s32 MachineNetReceive(NetAddress *from, u8 *data);      /* its size; 0 when none has come */
 /* the i-th of this machine's networks: its own address there, and the bits that are the network's */
 s32 MachineNetNetwork(s32 i, u32 *ip, u32 *mask);
+/* Nearby play: devices that share no network, where the system has a way for that (host.h). It carries the
+ * same packets: those to all, and those to the addresses that came with an answer */
+enum { NET_NEAR_OFF, NET_NEAR_HOST, NET_NEAR_FIND };
+enum { NET_NEAR_IDLE, NET_NEAR_STARTING, NET_NEAR_READY, NET_NEAR_REFUSED, NET_NEAR_NO_WIFI };
+s32 MachineNearbyCan(void);
+void MachineNearby(s32 mode);               /* NET_NEAR_OFF, _HOST or _FIND */
+s32 MachineNearbyState(void);               /* NET_NEAR_IDLE ... */
+/* TRUE when any device can come into the host's own network, by this name and password */
+s32 MachineNearbyNetwork(const char **name, const char **password);
 u32 MachineNetRandom(void);                 /* a number nobody foresees */
 /* what two machines must have alike to run the same race: the layout of the game's data */
 u32 MachineNetBuild(void);
