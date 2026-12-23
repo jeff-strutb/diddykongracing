@@ -12,6 +12,9 @@
 #include "racestate.h"
 #include "netrace.h"
 #include <stdlib.h>
+#if __has_feature(address_sanitizer)
+#include <sanitizer/asan_interface.h>
+#endif
 
 /* ---- the race's own memory ---- */
 
@@ -43,6 +46,28 @@ static Piece *gPiecesFree[LISTS];
 static Piece *gPiecesWaiting;           /* freed, and not given back yet */
 extern s32 gFreeDelay;                  /* the console's frames freed memory waits; 0 frees at once */
 
+/* A build that looks for reads and writes in the wrong place (-fsanitize=address) is told what of the
+ * stretch may be touched: what was asked for and is not given back yet, and no byte beside it. UNWATCHED
+ * are the functions here that read what lies in front of the pieces; in every other build all this is nothing.
+ * It stands on a line of its own: tools/fork.py --protos leaves out a function whose line begins with it */
+#if __has_feature(address_sanitizer)
+#define UNWATCHED __attribute__((no_sanitize("address")))
+
+OUTSIDE_RACE static size_t gStretchMost;    /* the most that was ever in use */
+
+static void stretchForbid(const void *from, size_t size) {
+    __asan_poison_memory_region(from, size);
+}
+
+static void stretchAllow(const void *from, size_t size) {
+    __asan_unpoison_memory_region(from, size);
+}
+#else
+#define UNWATCHED
+#define stretchForbid(from, size) ((void) 0)
+#define stretchAllow(from, size) ((void) 0)
+#endif
+
 /* the list a free piece of that many bytes is in */
 static s32 pieceList(size_t room) {
     s32 list;
@@ -54,10 +79,12 @@ static s32 pieceList(size_t room) {
     return list;
 }
 
+UNWATCHED
 static Piece *pieceAfter(Piece *piece) {
     return piece == gPieceLast ? NULL : (Piece *) ((u8 *) piece + piece->room);
 }
 
+UNWATCHED
 static void pieceTake(Piece *piece) {
     if (piece->prev != NULL) {
         piece->prev->next = piece->next;
@@ -69,6 +96,7 @@ static void pieceTake(Piece *piece) {
     }
 }
 
+UNWATCHED
 static void piecePut(Piece *piece) {
     Piece **list;
 
@@ -82,7 +110,15 @@ static void piecePut(Piece *piece) {
     *list = piece;
 }
 
+/* a piece in use: what was asked for may be touched, what lies in front of it and behind it may not */
+UNWATCHED
+static void pieceFence(Piece *piece) {
+    stretchForbid(piece, PIECE_HEAD);
+    stretchForbid(PIECE_DATA(piece) + piece->size, piece->room - PIECE_HEAD - piece->size);
+}
+
 /* the piece that begins there, NULL when none in use does */
+UNWATCHED
 static Piece *pieceFind(const u8 *data) {
     Piece *piece;
 
@@ -95,6 +131,7 @@ static Piece *pieceFind(const u8 *data) {
 }
 
 /* room for size bytes, cut from the first free piece that is large enough, or behind the last */
+UNWATCHED
 static Piece *pieceNew(size_t size) {
     Piece *piece;
     Piece *rest;
@@ -119,6 +156,11 @@ static Piece *pieceNew(size_t size) {
         piece->room = room;
         gPieceLast = piece;
         gStretchUsed += room;
+#if __has_feature(address_sanitizer)
+        if (gStretchUsed > gStretchMost) {
+            gStretchMost = gStretchUsed;
+        }
+#endif
     } else {
         pieceTake(piece);
         if (piece->room >= room + PIECE_HEAD + PIECE_LEAST) {
@@ -135,6 +177,7 @@ static Piece *pieceNew(size_t size) {
             piecePut(rest);
         }
     }
+    stretchAllow(piece, piece->room);
     memset(PIECE_DATA(piece), 0, piece->room - PIECE_HEAD);
     piece->mark = USED;
     piece->next = NULL;
@@ -144,10 +187,12 @@ static Piece *pieceNew(size_t size) {
 }
 
 /* gives a piece back, as one with what is free beside it; behind the last one there is nothing */
+UNWATCHED
 static void pieceRelease(Piece *piece) {
     Piece *other;
 
     soundForget(PIECE_DATA(piece), piece->size);    /* the mixer writes to it no more */
+    stretchForbid(piece, piece->room);
     piece->mark = 0;
     other = pieceAfter(piece);
     if (other != NULL && other->mark == FREE) {
@@ -188,6 +233,35 @@ static void pieceRelease(Piece *piece) {
 u8 *memStretch(size_t *used) {
     *used = gStretchUsed;
     return gStretch;
+}
+
+/* memStretchWatch
+   WHAT IT DOES: lets the stretch be copied as a whole in a build that watches each piece of it
+   HOW: a copy that was put back has other pieces, so all are fenced in anew. Nothing in every other build
+   entry: FALSE before the copying, TRUE after it; exit: what may be touched */
+UNWATCHED
+void memStretchWatch(s32 watch) {
+#if __has_feature(address_sanitizer)
+    Piece *piece;
+
+    if (gStretch == NULL) {
+        return;
+    }
+    if (!watch) {
+        stretchAllow(gStretch, gStretchMost);
+        return;
+    }
+    stretchForbid(gStretch + gStretchUsed, gStretchMost - gStretchUsed);
+    for (piece = gPieceLast; piece != NULL; piece = piece->before) {
+        if (piece->mark == USED) {
+            pieceFence(piece);
+        } else {
+            stretchForbid(piece, piece->room);
+        }
+    }
+#else
+    (void) watch;
+#endif
 }
 
 /* ---- memory outside of it ---- */
@@ -291,12 +365,18 @@ static void memRelease(MemoryBlock *block) {
 /* @implements 0x80070B30 us memInit
    WHAT IT DOES: sets the allocator up
    HOW: the stretch is the host's, and as long as nothing is written to it takes no memory. A build that
-   looks for reads and writes in the wrong place (-fsanitize=address) has none: there each piece is the
-   host's own
+   looks for reads and writes in the wrong place (-fsanitize=address) has it only in a run that is for the
+   network game (DKR_NETTEST, DKR_NETPLAY), which cannot go back without it. In all others each piece is
+   the host's own there, for the host also notices a use long after the free
    WAITS: no
    entry: nothing; exit: the stretch, the free delay (2 frames) */
 void memInit(void) {
-#if !__has_feature(address_sanitizer)
+#if __has_feature(address_sanitizer)
+    if (getenv("DKR_NETTEST") != NULL || getenv("DKR_NETPLAY") != NULL) {
+        gStretch = calloc(1, STRETCH);
+        stretchForbid(gStretch, STRETCH);
+    }
+#else
     gStretch = calloc(1, STRETCH);
 #endif
     memSetFreeDelay(2);
@@ -314,6 +394,7 @@ void *memAllocSafe(size_t size, u32 colour) {
 /* memWhose
    WHAT IT DOES: which piece of the race's memory a byte lies in, for finding faults
    entry: how far the byte is into the stretch; exit: how far it is into the piece, and who asked for that */
+UNWATCHED
 size_t memWhose(size_t at, u32 *colour, size_t *size) {
     Piece *piece;
 
@@ -367,6 +448,7 @@ void memFreeShown(void) {
    HOW: from the stretch. What is asked for while a network race is only being drawn is not of its state
    WAITS: no
    entry: size, colour; exit: the memory, zero, on a multiple of 16 */
+UNWATCHED
 void *memAlloc(size_t size, u32 colour) {
     Piece *piece;
 
@@ -382,6 +464,7 @@ void *memAlloc(size_t size, u32 colour) {
     }
     piece->size = size;
     piece->colour = colour;
+    pieceFence(piece);
     return PIECE_DATA(piece);
 }
 
@@ -408,6 +491,7 @@ void *memAllocOutside(size_t size, u32 colour) {
    HOW: code may look at an object it freed until the frame is over, so frees usually wait
    WAITS: no
    entry: the console's frames; exit: gFreeDelay */
+UNWATCHED
 void memSetFreeDelay(s32 frames) {
     MemoryBlock *block;
     Piece *piece;
@@ -432,6 +516,7 @@ void memSetFreeDelay(s32 frames) {
    HOW: by gFreeDelay. What was never given, what waits already and NULL are left alone
    WAITS: no
    entry: the memory; exit: nothing */
+UNWATCHED
 void memFree(void *data) {
     MemoryBlock *block;
     Piece *piece;
@@ -464,6 +549,7 @@ void memFree(void *data) {
 }
 
 /* gives back what of the race's memory has waited long enough */
+UNWATCHED
 static void piecesTickFrees(void) {
     Piece **link;
     Piece *piece;

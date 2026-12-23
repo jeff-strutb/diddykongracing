@@ -58,13 +58,16 @@ void raceStateSave(RaceState *to) {
     memcpy(to->bytes, sZeroStart, zero);
     memcpy(to->bytes + zero, sDataStart, data);
     if (stretch != 0) {
+        memStretchWatch(FALSE);
         memcpy(to->bytes + zero + data, memory, stretch);
+        memStretchWatch(TRUE);
     }
     to->stretch = stretch;
 }
 
 /* raceStateRestore
    WHAT IT DOES: puts a copy of the race's state back
+   HOW: the variables and the memory they point into, always both: one without the other is no state
    entry: the copy; exit: the race as it was */
 void raceStateRestore(const RaceState *from) {
     size_t zero;
@@ -74,13 +77,20 @@ void raceStateRestore(const RaceState *from) {
 
     stateFind();
     memory = memStretch(&stretch);
+    if (memory == NULL) {
+        fprintf(stderr, "dkr: no memory of the race's own to put back; a build with -fsanitize=address has it "
+                        "only with DKR_NETTEST or DKR_NETPLAY\n");
+        abort();
+    }
     zero = sZeroSize;
     data = sDataSize;
+    memStretchWatch(FALSE);
     memcpy(sZeroStart, from->bytes, zero);
     memcpy(sDataStart, from->bytes + zero, data);
     if (from->stretch != 0) {
         memcpy(memory, from->bytes + zero + data, from->stretch);
     }
+    memStretchWatch(TRUE);
 }
 
 void raceStateFree(RaceState *state) {
@@ -155,8 +165,10 @@ s32 raceStateCompare(const RaceState *with, const char *why) {
     memory = memStretch(&stretch);
     zero = sZeroSize;
     data = sDataSize;
+    memStretchWatch(FALSE);
     if (memcmp(sZeroStart, with->bytes, zero) == 0 && memcmp(sDataStart, with->bytes + zero, data) == 0 &&
         stretch == with->stretch && memcmp(memory, with->bytes + zero + data, stretch) == 0) {
+        memStretchWatch(TRUE);
         return 0;
     }
     fprintf(stderr, "dkr: the race's state differs (%s), sections at %p and %p, memory %zu and %zu\n", why,
@@ -167,6 +179,7 @@ s32 raceStateCompare(const RaceState *with, const char *why) {
         stretch = with->stretch;
     }
     count += stateTell("memory", memory, with->bytes + zero + data, stretch);
+    memStretchWatch(TRUE);
     return count + 1;
 }
 

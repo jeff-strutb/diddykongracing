@@ -203,6 +203,11 @@ Switches for tests, none of them needed to play:
 | `DKR_NETTEST=...`, `DKR_NETCHECK=1` | a race with made-up players in one program that goes back all the time (`nettest.c`) |
 | `DKR_NETWORK=1` | the line on the title in a scripted run too |
 
+A build with `-fsanitize=address` takes each piece of the race's memory from the host, which finds more faults, but a race cannot go back
+so: the variables would be put back without what they point to. With `DKR_NETTEST` or `DKR_NETPLAY` (`menu` to play by hand) it uses the
+stretch as every other build does, and has it watched piece by piece (`memStretchWatch`, `system/memory.c`). Any other network race stops
+there with a message.
+
 ## The run
 
 `platform/os` starts the game (`gameThread`) on a thread of its own. The display's thread draws the

@@ -2028,6 +2028,7 @@ void joypadIgnoreNew(void);
 
 /* system/memory.c */
 u8 *memStretch(size_t *used);
+void memStretchWatch(s32 watch);
 void memInit(void);
 void *memAllocSafe(size_t size, u32 colour);
 size_t memWhose(size_t at, u32 *colour, size_t *size);
