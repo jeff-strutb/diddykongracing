@@ -49,6 +49,7 @@ typedef struct NetPlayer {
     u8 place;                           /* in the last race, from 1; 0: none */
     u8 wins;
     u8 gone;                            /* left while a race runs */
+    u8 ready;                           /* for the next race; the host is when he begins it */
     u16 ping;                           /* milliseconds there and back; the host's is 0 */
 } NetPlayer;
 

@@ -22,7 +22,7 @@
 #define FIRST_TOP 96
 #define FIRST_STEP 24
 
-/* what can be chosen in the lobby, from the top down; the host has all of them */
+/* what can be chosen in the lobby, from the top down; the host has all of them, the others READY where he has START */
 #define LOBBY_VEHICLE 0
 #define LOBBY_CHARACTER 1
 #define LOBBY_TRACK 2
@@ -372,6 +372,21 @@ static void findDraw(void) {
     drawLine(count, TEXT_CENTRE, dkr_touch_shown() ? 226 : 228, gMenuText[TEXT_RETURN], DKR_THEN_A);
 }
 
+/* a list of textures with its middle at x, wherever the list itself has it */
+static void drawMiddle(MenuTexture *list, s32 x, s32 y) {
+    s32 left;
+    s32 right;
+    s32 i;
+
+    left = 0x7FFF;
+    right = -0x7FFF;
+    for (i = 0; list[i].texture != NULL; i++) {
+        left = list[i].x < left ? list[i].x : left;
+        right = list[i].x + list[i].texture->width > right ? list[i].x + list[i].texture->width : right;
+    }
+    texturesDraw(&gMenuDlist, list, x - (left + right) / 2, y, 255, 255, 255, 255);
+}
+
 /* a player's card: his sign, the character and the vehicle; the one whose place is free is dark */
 static void cardDraw(s32 player) {
     const NetPlayer *who;
@@ -392,26 +407,25 @@ static void cardDraw(s32 player) {
         return;
     }
     texturesDraw(&gMenuDlist, gPortraits[who->character], x + 16, CARD_TOP + 27, 255, 255, 255, 255);
-    texturesDraw(&gMenuDlist, gVehiclePictures[who->vehicle * 3 + (own && gMenuCursor == LOBBY_VEHICLE ? 1 : 2)], x + 14, CARD_TOP + 69,
-                 255, 255, 255, 255);
+    drawMiddle(gVehiclePictures[who->vehicle * 3 + (own && gMenuCursor == LOBBY_VEHICLE ? 1 : 2)], x + CARD_WIDTH / 2, CARD_TOP + 69);
     if (own) {
         drawReset(&gMenuDlist);
         menuDrawBorder(&gMenuDlist, x, CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 2, 2, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
-        if (gMenuCursor == LOBBY_VEHICLE && (gMenuBlink & 0x10)) {
-            texturesDraw(&gMenuDlist, gArrowLeft, x + 7, CARD_TOP + 80, 255, 255, 255, 255);
-            texturesDraw(&gMenuDlist, gArrowRight, x + CARD_WIDTH - 7, CARD_TOP + 80, 255, 255, 255, 255);
-        }
+        drawMiddle(gArrowLeft, x + 7, CARD_TOP + 80);
+        drawMiddle(gArrowRight, x + CARD_WIDTH - 7, CARD_TOP + 80);
         dkr_touch_pick_box(x, CARD_TOP + 67, x + CARD_WIDTH, CARD_TOP + CARD_HEIGHT, THING_VEHICLE, DKR_THEN_SIDE);
     }
     drawReset(&gMenuDlist);
     text[0] = 0;
-    if (who->place != 0) {              /* in the last race */
+    if (who->ready) {
+        snprintf(text, sizeof(text), "READY");
+    } else if (who->place != 0) {       /* in the last race */
         snprintf(text, sizeof(text), who->wins != 0 ? "%s, " : "%s", gPlaceNames[who->place - 1]);
     }
-    if (who->wins != 0) {
+    if (who->wins != 0 && !who->ready) {
         snprintf(text + strlen(text), sizeof(text) - strlen(text), "WON %d", who->wins);
     }
-    drawSmall(x + CARD_WIDTH / 2, CARD_TOP + CARD_HEIGHT + 10, text, 255, 255, 128);
+    drawSmall(x + CARD_WIDTH / 2, CARD_TOP + CARD_HEIGHT + 10, text, who->ready ? 128 : 255, 255, 128);
 }
 
 /* the row of characters: those of others are dark, one's own stands out */
@@ -477,6 +491,22 @@ static void confirmDraw(void) {
     fontDrawAt(&gMenuDlist, TEXT_CENTRE, 122 + step, gMenuText[TEXT_CANCEL], ALIGN_CENTRE);
 }
 
+/* whether a line of the lobby is there now */
+static s32 lobbyHas(s32 line) {
+    if (line == LOBBY_TRACK || line == LOBBY_COMPUTERS) {
+        return netGameIsHost();
+    }
+    if (line == LOBBY_START) {
+        return netGameCount() > 1;
+    }
+    return TRUE;
+}
+
+/* the line of who is not the host: a choice, and what it is now */
+static char *readyText(void) {
+    return netGamePlayer(netGameLocal())->ready ? "READY: YES" : "READY: NO";
+}
+
 /* the lobby's lines */
 static void lobbyLines(void) {
     char text[64];
@@ -489,7 +519,7 @@ static void lobbyLines(void) {
         if (netGameCount() < 2) {
             drawSmall(TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, "WAITING FOR PLAYERS TO JOIN", 192, 224, 255);
         } else {
-            drawLine(LOBBY_START, TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, "START THE RACE", DKR_THEN_A);
+            drawLine(LOBBY_START, TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, netGameAllReady() ? "START THE RACE" : "NOT ALL ARE READY", DKR_THEN_A);
         }
     } else {
         fontSelect(FONT_PLAIN);
@@ -497,7 +527,7 @@ static void lobbyLines(void) {
         fontSetColour(192, 224, 255, 0, 255);
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, LINE_TOP, text, ALIGN_CENTRE);
         drawSmall(TEXT_CENTRE, LINE_TOP + LINE_STEP, netGameComputers() ? "WITH COMPUTER RACERS" : "PLAYERS ONLY", 192, 224, 255);
-        drawSmall(TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, "WAITING FOR PLAYER 1 TO START", 192, 224, 255);
+        drawLine(LOBBY_START, TEXT_CENTRE, LINE_TOP + LINE_STEP * 2, readyText(), DKR_THEN_A);
     }
     drawLine(LOBBY_LEAVE, TEXT_CENTRE, LINE_TOP + LINE_STEP * 3, "LEAVE", DKR_THEN_A);
 }
@@ -516,7 +546,7 @@ static void lobbyButtons(void) {
             drawSmall(middle, BUTTON_LOW + 8, "WAITING FOR", 192, 224, 255);
             drawSmall(middle, BUTTON_LOW + 20, "PLAYERS TO JOIN", 192, 224, 255);
         } else {
-            buttonDraw(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW, "START", DKR_THEN_A);
+            buttonDraw(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW, netGameAllReady() ? "START" : "NOT ALL ARE READY", DKR_THEN_A);
         }
     } else {
         fontSelect(FONT_PLAIN);
@@ -524,8 +554,7 @@ static void lobbyButtons(void) {
         fontSetColour(192, 224, 255, 0, 255);
         fontDrawAt(&gMenuDlist, TEXT_CENTRE, BUTTON_TOP + 5, text, ALIGN_CENTRE);
         drawSmall(TEXT_CENTRE, BUTTON_TOP + 23, netGameComputers() ? "WITH COMPUTER RACERS" : "PLAYERS ONLY", 192, 224, 255);
-        drawSmall(middle, BUTTON_LOW + 8, "WAITING FOR", 192, 224, 255);
-        drawSmall(middle, BUTTON_LOW + 20, "PLAYER 1 TO START", 192, 224, 255);
+        buttonDraw(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW, readyText(), DKR_THEN_A);
     }
     buttonDraw(LOBBY_LEAVE, BUTTON_LEFT, BUTTON_LOW, "LEAVE", DKR_THEN_A);
 }
@@ -551,9 +580,9 @@ static void lobbyDraw(void) {
         if (netGameIsHost()) {
             buttonMake(LOBBY_TRACK, BUTTON_LEFT, BUTTON_TOP);
             buttonMake(LOBBY_COMPUTERS, BUTTON_RIGHT, BUTTON_TOP);
-            if (netGameCount() > 1) {
-                buttonMake(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW);
-            }
+        }
+        if (lobbyHas(LOBBY_START)) {
+            buttonMake(LOBBY_START, BUTTON_RIGHT, BUTTON_LOW);
         }
         buttonMake(LOBBY_LEAVE, BUTTON_LEFT, BUTTON_LOW);
     }
@@ -678,17 +707,6 @@ static s32 findInput(s32 buttons, s32 stickY) {
     return PRESS_NONE;
 }
 
-/* whether a line of the lobby is there now */
-static s32 lobbyHas(s32 line) {
-    if (line == LOBBY_TRACK || line == LOBBY_COMPUTERS) {
-        return netGameIsHost();
-    }
-    if (line == LOBBY_START) {
-        return netGameIsHost() && netGameCount() > 1;
-    }
-    return TRUE;
-}
-
 static s32 lobbyMove(s32 by) {
     s32 line;
 
@@ -805,6 +823,10 @@ static s32 lobbyInput(s32 buttons, s32 stickX, s32 stickY) {
                 }
                 return PRESS_NONE;
             case LOBBY_START:
+                if (!netGameIsHost()) {
+                    netGameSetReady(!netGamePlayer(netGameLocal())->ready);
+                    return PRESS_MOVE;
+                }
                 if (buttons & BUTTONS_ACCEPT) {
                     if (!netGameCanBegin()) {
                         return PRESS_WRONG;

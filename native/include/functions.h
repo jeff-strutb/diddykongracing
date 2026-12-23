@@ -1100,6 +1100,8 @@ void netGameJoin(const struct NetFound *found, s32 character);
 void netGameLeave(void);
 void netGameWish(s32 character, s32 vehicle);
 s32 netGameIsTaken(s32 character);
+void netGameSetReady(s32 ready);
+s32 netGameAllReady(void);
 void netGameSetLevel(s32 level);
 void netGameSetComputers(s32 on);
 s32 netGameCanBegin(void);

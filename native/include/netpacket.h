@@ -4,7 +4,7 @@
 #include "game.h"
 #include "netgame.h"
 
-#define NET_VERSION 1                   /* of what follows, and of the race itself: up with any change to how a race runs */
+#define NET_VERSION 2                   /* of what follows, and of the race itself: up with any change to how a race runs */
 
 enum {
     PACKET_ASK,                         /* is there a game? */

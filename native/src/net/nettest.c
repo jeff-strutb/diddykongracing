@@ -305,5 +305,7 @@ void netTestPlay(void) {
         opened = TRUE;
     } else if (now == NET_LOBBY && gMenuStage != 2) {
         menuOpen(MENU_NETWORK);
+    } else if (now == NET_LOBBY) {
+        netGameSetReady(TRUE);
     }
 }

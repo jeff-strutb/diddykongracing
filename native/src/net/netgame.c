@@ -81,6 +81,7 @@ static s32 sOver;                       /* it is over here */
 static u64 sOverAt;
 static s32 sWantCharacter;
 static s32 sWantVehicle;
+static s32 sWantReady;                  /* a player: ready for the next race, on the track that is set now */
 static s32 sChosen;                     /* a vehicle was chosen for this track */
 static u64 sSince;                      /* when sState began */
 static u32 sFrame;
@@ -213,6 +214,7 @@ static void sendLobby(s32 player) {
         packetPut8(&packet, sPlayers[i].place);
         packetPut8(&packet, sPlayers[i].wins);
         packetPut8(&packet, sPlayers[i].gone);
+        packetPut8(&packet, sPlayers[i].ready);
         packetPut16(&packet, sPlayers[i].ping);
     }
     packetPut8(&packet, sPeers[player].racer);
@@ -237,6 +239,8 @@ static void sendHere(void) {
     packetPut32(&packet, sId);
     packetPut8(&packet, sWantCharacter);
     packetPut8(&packet, sWantVehicle);
+    packetPut8(&packet, sWantReady);
+    packetPut8(&packet, sLevel);
     packetPut8(&packet, sLoaded);
     packetPut8(&packet, sOver ? sLoaded : 0);
     packetSend(&packet, wayOut());
@@ -465,6 +469,8 @@ static void takeHere(NetPacket *packet, NetAddress from) {
     u32 id;
     s32 character;
     s32 vehicle;
+    s32 ready;
+    s32 level;
     s32 loaded;
     s32 over;
     s32 i;
@@ -472,6 +478,8 @@ static void takeHere(NetPacket *packet, NetAddress from) {
     id = packetGet32(packet);
     character = packetGet8(packet);
     vehicle = packetGet8(packet);
+    ready = packetGet8(packet);
+    level = packetGet8(packet);
     loaded = packetGet8(packet);
     over = packetGet8(packet);
     i = playerOf(id);
@@ -487,6 +495,7 @@ static void takeHere(NetPacket *packet, NetAddress from) {
             sPlayers[i].character = character;
         }
         sPlayers[i].vehicle = vehicleFits(vehicle);
+        sPlayers[i].ready = ready && level == sLevel;   /* (not when he has yet to hear of another track) */
     }
 }
 
@@ -538,6 +547,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
         players[i].place = packetGet8(packet);
         players[i].wins = packetGet8(packet);
         players[i].gone = packetGet8(packet);
+        players[i].ready = packetGet8(packet);
         players[i].ping = packetGet16(packet);
         if (players[i].character >= CHARACTERS || players[i].vehicle > 2 || players[i].place > MAX_RACERS) {
             return;
@@ -576,6 +586,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
     if (level != sLevel) {
         sLevel = level;
         sWantVehicle = levelGetVehicle(level);
+        sWantReady = FALSE;
     }
     sLocal = local;
     sCount = count;
@@ -590,6 +601,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
         }
         sPlayers[local].character = sWantCharacter;
         sPlayers[local].vehicle = vehicleFits(sWantVehicle);
+        sPlayers[local].ready = sWantReady;
     }
     if (race != 0 && race == sLoaded && (sState == NET_RACING || sState == NET_LOADING)) {
         if (ended == race) {
@@ -615,6 +627,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
         if (sState == NET_LOBBY) {
             sSetup = setup;
             sRace = race;
+            sWantReady = FALSE;         /* (it was for this one) */
             stateSet(NET_STARTING);
         }
     }
@@ -908,6 +921,7 @@ static void gameNew(s32 character) {
     sWhy = NET_WHY_NOTHING;
     sWantCharacter = character;
     sWantVehicle = 0;
+    sWantReady = FALSE;
 }
 
 /* opens a game of one's own; exit: FALSE when that cannot be */
@@ -988,12 +1002,34 @@ void netGameWish(s32 character, s32 vehicle) {
     sFrame = 0;                         /* (it is told at once) */
 }
 
+/* a player: whether he is ready for the race; the host begins it when all are */
+void netGameSetReady(s32 ready) {
+    if (sHost || sState != NET_LOBBY) {
+        return;
+    }
+    sWantReady = ready;
+    sPlayers[sLocal].ready = ready;
+    sFrame = 0;
+}
+
+/* whether all players but the host have said that they are ready */
+s32 netGameAllReady(void) {
+    s32 i;
+
+    for (i = 1; i < sCount; i++) {
+        if (!sPlayers[i].ready) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 /* whether a character is another player's */
 s32 netGameIsTaken(s32 character) {
     return characterTaken(character, sLocal);
 }
 
-/* the host: the track; everybody gets the vehicle it is made for */
+/* the host: the track; everybody gets the vehicle it is made for, and says anew that he is ready */
 void netGameSetLevel(s32 level) {
     s32 i;
 
@@ -1004,6 +1040,7 @@ void netGameSetLevel(s32 level) {
         sLevel = level;
         for (i = 0; i < sCount; i++) {
             sPlayers[i].vehicle = levelGetVehicle(level);
+            sPlayers[i].ready = FALSE;
         }
         sWantVehicle = levelGetVehicle(level);
         sFrame = 0;
@@ -1018,11 +1055,11 @@ void netGameSetComputers(s32 on) {
     }
 }
 
-/* whether the host may begin a race: somebody is there, and all are back from the last */
+/* whether the host may begin a race: somebody is there, all are back from the last and ready for this one */
 s32 netGameCanBegin(void) {
     s32 i;
 
-    if (!sHost || sState != NET_LOBBY || sCount < 2) {
+    if (!sHost || sState != NET_LOBBY || sCount < 2 || !netGameAllReady()) {
         return FALSE;
     }
     for (i = 1; i < sCount; i++) {
@@ -1050,6 +1087,7 @@ void netGameBegin(void) {
         sSetup.characters[i] = sPlayers[i].character;
         sSetup.vehicles[i] = sPlayers[i].vehicle;
         sPlayers[i].place = 0;
+        sPlayers[i].ready = FALSE;
     }
     for (i = 0; i < sCount; i++) {
         gRacerCharacters[i] = sPlayers[i].character;
