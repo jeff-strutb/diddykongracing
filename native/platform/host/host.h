@@ -167,26 +167,32 @@ int  host_udp_send(int s, uint32_t ip, uint16_t port, const void *data, int size
 int  host_udp_receive(int s, uint32_t *ip, uint16_t *port, void *data, int room);
 int  host_net_ifs(host_net_if *ifs, int most);  /* the networks this machine is in, without its own loop */
 
-/* Nearby play: phones that share no network. There are two kinds. On iOS the system's link between two
- * devices has packets of its own (host_near_send, host_near_receive), and who is at the other end has a
- * made-up address, HOST_NEAR_NET and a number. On Android the host makes a small Wi-Fi network and the
- * others come into it; there host_udp_... reach everybody as in any other. */
-#define HOST_NEAR_NET 0xF0000000u       /* 240.0.0.0/8: no machine has such an address */
-enum { HOST_NEAR_OFF, HOST_NEAR_HOST, HOST_NEAR_FIND };         /* what is asked for */
-enum {                                                          /* how it stands */
+/* ---- phones near each other, by Bluetooth or directly by Wi-Fi, without a network (host/near) ----
+ * One is the host and the others look for it: every one in reach is linked to it by itself. A link carries
+ * packets and has a number, never 0; one by Wi-Fi has bit 23 set, and is the better one. On Android the direct Wi-Fi
+ * is a small network that the host makes: whoever is in it is reached by UDP, not by a link. */
+enum { HOST_NEAR_MAX = 1400, HOST_NEAR_ALL = 0, HOST_NEAR_WIFI = 0x800000 };
+enum {
+    HOST_NEAR_OFF,                      /* the links go too, a moment later */
+    HOST_NEAR_HOST,                     /* can be found */
+    HOST_NEAR_SEARCH,                   /* finds hosts and links to them */
+    HOST_NEAR_KEEP                      /* neither: the links there are stay, and the radio has nothing else to do */
+};
+enum {
     HOST_NEAR_IDLE,
-    HOST_NEAR_STARTING,                 /* or, for who looks: no host is near yet */
-    HOST_NEAR_READY,
+    HOST_NEAR_ON,
     HOST_NEAR_REFUSED,                  /* the player has to allow it in the system */
-    HOST_NEAR_NO_WIFI                   /* Wi-Fi is turned off */
+    HOST_NEAR_NO_RADIO                  /* Wi-Fi and Bluetooth are turned off */
 };
 int  host_near_can(void);               /* 1 where there is such a thing */
-void host_near(int mode);               /* HOST_NEAR_OFF, _HOST or _FIND; the same again changes nothing */
+/* The first time, the system asks the player for permission. Without it there is never a link. */
+void host_near_set(int mode);
 int  host_near_state(void);
-/* 1 when the host's network is one that any device can come into, by this name and password */
+/* 1 when the host's network is there (Android): any device can come into it, by this name and password */
 int  host_near_network(const char **name, const char **password);
-void host_near_send(uint32_t ip, const void *data, int size);           /* 0xFFFFFFFF: to all */
-int  host_near_receive(uint32_t *ip, void *data, int room);             /* its size; 0 when there is none */
+/* to a link or to all: n, or -1 when there is none, or no room for a large one now */
+int  host_near_send(uint32_t to, const void *p, int n);
+int  host_near_recv(uint32_t *from, void *p, int cap);          /* its size, or -1: none waits */
 
 /* ---- process ------------------------------------------------------------------------- */
 void host_init(int argc, char **argv);

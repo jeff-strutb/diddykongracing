@@ -1162,6 +1162,7 @@ void netRaceShown(void);
 /* net/netsearch.c */
 void searchStart(void);
 void searchTick(void);
+void searchAsk(NetAddress at);
 void searchTake(struct NetPacket *packet, NetAddress from, s32 version);
 s32 searchCount(void);
 const struct NetFound *searchGet(s32 i);

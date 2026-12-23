@@ -1,4 +1,4 @@
-/* netsearch.c: finds the games on the local network.
+/* netsearch.c: finds the games on the local network, and those of phones close by (host/near).
  *
  * A host only answers; who looks for games asks. He asks all at once where that is allowed (a broadcast),
  * and also every address of his network one by one, for a phone must not always broadcast, and does not
@@ -51,6 +51,11 @@ static s32 searchNetwork(void) {
     sNext = (ip & mask) + 1;
     sLast = (ip | ~mask) - 1;
     return TRUE;
+}
+
+/* whoever is at that address is asked; a host answers also in a race */
+void searchAsk(NetAddress at) {
+    ask(at.ip, at.port);
 }
 
 /* begins to look for games: none are known */
@@ -128,6 +133,9 @@ void searchTake(NetPacket *packet, NetAddress from, s32 version) {
             found.ways = sFound[i].ways;
             for (j = 0; j < found.ways && (found.at[j].ip != from.ip || found.at[j].port != from.port); j++) {}
             if (j == found.ways && j < NET_WAYS) {
+                for (; j > 0 && MachineNetRank(from) > MachineNetRank(found.at[j - 1]); j--) {
+                    found.at[j] = found.at[j - 1];      /* (the best is asked first) */
+                }
                 found.at[j] = from;
                 found.ways++;
             }

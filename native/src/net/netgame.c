@@ -27,6 +27,9 @@
 #define INPUTS 60                       /* the most of a player in a packet */
 #define KEEP_INPUTS 128                 /* that many of the last can still be sent (netrace.c) */
 #define HASH_EVERY 30                   /* ticks from one comparison of the races to the next */
+#define WAY_DOUBT (SECOND / 2)          /* nothing came by the way to the host for so long: the other is tried too */
+#define WAY_SILENT SECOND               /* and for so long: the other is taken, if he is heard there */
+#define WAY_KEEP (3 * SECOND)           /* the other way is used that often, or a link would be closed (near.c) */
 #define NEARBY_KEEP (10 * SECOND)       /* the link stays that long without a game: the next may follow at once */
 #define CHARACTERS 10
 #define CHARACTER_ROOSTER 6             /* two that have to be found first: nobody is given one */
@@ -86,7 +89,10 @@ static s32 sAheadKnown;
 static u64 sBase;
 static s32 sEndRace;
 static s32 sLeave;
-static s32 sNearby = NONE;              /* played without a network in common; NONE: not looked at yet */
+static s32 sNearby = TRUE;              /* phones close by are reached without a network too */
+static NetAddress sOtherWay;            /* another way to the host, for when that one is lost; port 0: none */
+static u64 sOtherAsked;
+static u64 sWayHeard;                   /* when the host was last heard by the way that is taken to him */
 
 extern s8 gRacerCharacters[8];
 
@@ -162,6 +168,17 @@ static void sendLeave(NetAddress to) {
     }
 }
 
+/* where a player sends to: the host, by the way he was last heard, and when nothing comes by it any more by the
+   other in turn */
+static NetAddress wayOut(void) {
+    static s32 turn;
+
+    if (sOtherWay.port != 0 && MachineTime() - sWayHeard > WAY_DOUBT && (turn++ & 1)) {
+        return sOtherWay;
+    }
+    return sPeers[0].at;
+}
+
 /* asks the host for a place, by each address he is known under in turn: not every one that a question
    reached him by has to go on working. The one he answers from is kept (takeLobby) */
 static void sendJoin(void) {
@@ -222,7 +239,7 @@ static void sendHere(void) {
     packetPut8(&packet, sWantVehicle);
     packetPut8(&packet, sLoaded);
     packetPut8(&packet, sOver ? sLoaded : 0);
-    packetSend(&packet, sPeers[0].at);
+    packetSend(&packet, wayOut());
 }
 
 /* a player's inputs from the first the other side does not have */
@@ -295,7 +312,7 @@ static void sendRace(Peer *peer) {
         packetPut8(&packet, 1);
         putInputs(&packet, sSetup.local, peer->has[sSetup.local]);
     }
-    packetSend(&packet, peer->at);
+    packetSend(&packet, sHost ? peer->at : wayOut());
 }
 
 /* ---- who plays ---- */
@@ -473,6 +490,24 @@ static void takeHere(NetPacket *packet, NetAddress from) {
     }
 }
 
+/* a player: the host was heard from there. The way to him is changed for a better one, or when nothing comes by it
+   any more; he answers by the way he was last asked (takeHere) */
+static void wayHeard(NetAddress from) {
+    u64 now;
+
+    now = MachineTime();
+    if (from.ip != sPeers[0].at.ip || from.port != sPeers[0].at.port) {
+        if (MachineNetRank(from) <= MachineNetRank(sPeers[0].at) && now - sWayHeard < WAY_SILENT) {
+            sOtherWay = from;
+            return;
+        }
+        sOtherWay = sPeers[0].at;
+        sPeers[0].at = from;
+        sFrame = 0;                     /* (he is told at once) */
+    }
+    sWayHeard = now;
+}
+
 /* a player: how the game stands, from the host */
 static void takeLobby(NetPacket *packet, NetAddress from) {
     NetPlayer players[NET_PLAYERS];
@@ -528,7 +563,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
     if (packet->bad || count > NET_PLAYERS || local >= count || !levelFits(level)) {
         return;
     }
-    sPeers[0].at = from;
+    wayHeard(from);
     sPeers[0].heard = MachineTime();
     if (sState == NET_JOINING) {
         sWantCharacter = players[local].character;
@@ -643,7 +678,11 @@ static void takeRace(NetPacket *packet, NetAddress from) {
             stateSet(NET_RACING);
         }
     }
-    peer->at = from;
+    if (sHost) {
+        peer->at = from;
+    } else {
+        wayHeard(from);
+    }
     peer->heard = now;
     if (sState != NET_RACING) {
         if (sOver) {                    /* (only what it still needs is of interest) */
@@ -756,6 +795,11 @@ static void takeAll(void) {
         if (kind == PACKET_ANSWER) {
             if (sState == NET_SEARCH) {
                 searchTake(&packet, from, version);
+            } else if (sState == NET_LOBBY && !sHost) {
+                packetGet32(&packet);
+                if (packetGet32(&packet) == sGame && !packet.bad) {
+                    wayHeard(from);
+                }
             }
             continue;
         }
@@ -824,19 +868,9 @@ s32 netGameIsOpen(void) {
     return sState >= NET_LOBBY;
 }
 
-/* whether devices nearby are reached without a network in common. It begins as what is needed: on where this
-   device is in no network */
+/* whether phones close by are reached without a network in common, too */
 s32 netGameNearby(void) {
-    u32 ip;
-    u32 mask;
-
-    if (!MachineNearbyCan()) {
-        return FALSE;
-    }
-    if (sNearby == NONE) {
-        sNearby = getenv("DKR_NEARBY") != NULL || !MachineNetNetwork(0, &ip, &mask);
-    }
-    return sNearby;
+    return sNearby && MachineNearbyCan();
 }
 
 void netGameSetNearby(s32 on) {
@@ -847,7 +881,6 @@ void netGameSetNearby(s32 on) {
 void netGameSearch(void) {
     sHost = FALSE;
     sWhy = NET_WHY_NOTHING;
-    MachineNearby(netGameNearby() ? NET_NEAR_FIND : NET_NEAR_OFF);
     if (!MachineNetOpen(0)) {
         sWhy = NET_WHY_NO_NETWORK;
         stateSet(NET_OFF);
@@ -887,7 +920,6 @@ s32 netGameHost(s32 character, s32 level) {
         stateSet(NET_OFF);
         return FALSE;
     }
-    MachineNearby(netGameNearby() ? NET_NEAR_HOST : NET_NEAR_OFF);
     gameNew(character);
     sHost = TRUE;
     sGame = MachineNetRandom();
@@ -917,6 +949,11 @@ void netGameJoin(const NetFound *found, s32 character) {
     sGame = sJoin.game;
     sId = MachineNetRandom();
     sPeers[0].at = sJoin.at[0];
+    sWayHeard = 0;
+    memset(&sOtherWay, 0, sizeof(sOtherWay));
+    if (sJoin.ways > 1) {
+        sOtherWay = sJoin.at[1];
+    }
     sPeers[0].trip = NONE;
     sPeers[0].heard = MachineTime();
     sFrame = 0;
@@ -1090,6 +1127,32 @@ static void checkSilence(void) {
     }
 }
 
+/* what the links to phones close by are to do now. All ways to a host are tried at once, and a player in the lobby
+   goes on looking until he has the best: direct Wi-Fi takes some seconds more than Bluetooth. In a race nobody
+   looks, for that takes the radio's time */
+static void nearbyTick(void) {
+    if (!netGameNearby()) {
+        MachineNearby(NET_NEAR_OFF);
+    } else if (sState == NET_OFF) {
+        if (MachineTime() - sSince > NEARBY_KEEP) {
+            MachineNearby(NET_NEAR_OFF);
+        }
+    } else if (sHost) {
+        MachineNearby(NET_NEAR_HOST);
+    } else if (sState <= NET_JOINING || (sState == NET_LOBBY && MachineNetRank(sPeers[0].at) < 2)) {
+        MachineNearby(NET_NEAR_FIND);
+        if (sState == NET_LOBBY) {
+            searchTick();
+        }
+    } else {
+        MachineNearby(NET_NEAR_KEEP);
+    }
+    if (!sHost && sState >= NET_LOBBY && sOtherWay.port != 0 && MachineTime() - sOtherAsked > WAY_KEEP) {
+        sOtherAsked = MachineTime();
+        searchAsk(sOtherWay);
+    }
+}
+
 /* netGameTick
    WHAT IT DOES: a sixtieth of a second of the connection: takes what came, sends what is due
    HOW: called before each tick, in the menus as in a race; in a race netGameSend sends the inputs
@@ -1098,10 +1161,8 @@ void netGameTick(void) {
     s32 i;
     s32 all;
 
+    nearbyTick();
     if (sState == NET_OFF) {
-        if (MachineTime() - sSince > NEARBY_KEEP) {
-            MachineNearby(NET_NEAR_OFF);
-        }
         return;
     }
     takeAll();

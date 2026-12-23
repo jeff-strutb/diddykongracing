@@ -25,8 +25,8 @@
 #                   check, and for check_payload.py
 #        PYTHON, DKR_TOOLCHAINS, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh and package_android.sh
 #
-# Needs what those builds need: Xcode with the iOS SDK, the Android SDK and NDK with a Java for its
-# signer, mingw-w64 and SDL 3 for Windows; for Linux the sysroot, SDL 3 and the AppImage runtime of
+# Needs what those builds need: Xcode with the iOS SDK, the Android SDK and NDK with a JDK for its
+# few classes and its signer, mingw-w64 and SDL 3 for Windows; for Linux the sysroot, SDL 3 and the AppImage runtime of
 # the toolchains' folder (its linux/setup.sh), lld and squashfs.
 set -e
 DO_MAC=1 DO_WIN=1 DO_LINUX=1

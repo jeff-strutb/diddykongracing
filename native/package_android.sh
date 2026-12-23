@@ -1,7 +1,8 @@
 #!/bin/sh
 # package_android.sh: build DiddyKongRacing.apk: the native game (link.sh, Android host, Vulkan
 # renderer), for Android 8 and later on 64-bit ARM. The game's data is made from your cartridge's ROM
-# while it builds and is part of the library, so the app needs no ROM. It has no Java of its own.
+# while it builds and is part of the library, so the app needs no ROM. Its few
+# classes (platform/host/android/java: nearby play) need a JDK's javac.
 #
 #   build/native/android-vulkan/DiddyKongRacing.apk
 #
@@ -95,7 +96,15 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <!-- nearby play (Wi-Fi Direct); before Android 13 it went by the permission for the place -->
+    <!-- nearby play: Wi-Fi Direct and Bluetooth. Up to Android 11 a search by Bluetooth counts as asking for the place,
+         and up to Android 12 direct Wi-Fi does -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation"/>
@@ -105,9 +114,9 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-feature android:name="android.hardware.wifi.direct" android:required="false"/>
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
-    <application android:label="DKR" android:hasCode="false" android:appCategory="game" android:isGame="true"
+    <application android:label="DKR" android:hasCode="true" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:theme="@style/Game" $ICONKEY>
-        <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
+        <activity android:name=".GameActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="fullUser" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale">
             <meta-data android:name="android.app.lib_name" android:value="diddykongracing"/>
@@ -124,6 +133,10 @@ EOF
 if [ "$BUILD" = 1 ] && ! nm "$OUT/libdiddykongracing.so" 2>/dev/null | grep -q ' dkr_pack_blob$'; then
     echo "package_android: the library has no data in it (ROMDATA=embed)" >&2; exit 1
 fi
+mkdir -p "$D/classes"
+javac --release 11 -Xlint:all,-options -Werror -cp "$JAR" -d "$D/classes" $(find native/platform/host/android/java -name '*.java')
+find "$D/classes" -name '*.class' -exec "$TOOLS/d8" --release --min-api 26 --lib "$JAR" --output "$D" {} +
+(cd "$D" && zip -q -X ../unsigned.apk classes.dex)
 (cd "$D" && zip -q -0 -r ../unsigned.apk lib)          # (as it is: the system maps the library from the file)
 KEY=${ANDROID_KEYSTORE:-$OUT/debug.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-debug}

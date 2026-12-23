@@ -100,9 +100,9 @@ case $HOST in
   null)  OSSRC="$OSSRC $P/host/null/*.c $P/host/desktop/*.c"; [ $RENDER = metal ] && LIBS=$MAC;;
   macos) OSSRC="$OSSRC $P/host/macos/*.m $P/host/apple/*.m $P/host/desktop/*.c"; OSINC="$OSINC -I$P/host/apple"
          LIBS="$MAC -framework Cocoa -framework AudioToolbox -framework CoreAudio -framework GameController -framework CoreHaptics -framework AVFoundation";;
-  ios)   OSSRC="$OSSRC $P/host/ios/*.m $P/host/apple/*.m"; OSINC="$OSINC -I$P/host/apple"
-         LIBS="$MAC -framework UIKit -framework Network -framework CoreGraphics -framework AudioToolbox -framework GameController -framework CoreHaptics -framework AVFoundation";;
-  android) OSSRC="$OSSRC $P/host/android/*.c"
+  ios)   OSSRC="$OSSRC $P/host/ios/*.m $P/host/apple/*.m $P/host/near/*.c"; OSINC="$OSINC -I$P/host/apple"
+         LIBS="$MAC -framework UIKit -framework Network -framework CoreBluetooth -framework CoreGraphics -framework AudioToolbox -framework GameController -framework CoreHaptics -framework AVFoundation";;
+  android) OSSRC="$OSSRC $P/host/android/*.c $P/host/near/*.c"
          NDKGLUE=$("$CC" --glue)
          OSINC="$OSINC -I$NDKGLUE -Wno-unused-parameter"
          LIBS="-landroid -llog -laaudio -shared -Wl,-soname,libdiddykongracing.so -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,-u,ANativeActivity_onCreate";;

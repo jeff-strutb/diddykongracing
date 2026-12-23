@@ -97,10 +97,11 @@ s32 MachineNetReceive(NetAddress *from, u8 *data);      /* its size; 0 when none
 s32 MachineNetNetwork(s32 i, u32 *ip, u32 *mask);
 /* Nearby play: devices that share no network, where the system has a way for that (host.h). It carries the
  * same packets: those to all, and those to the addresses that came with an answer */
-enum { NET_NEAR_OFF, NET_NEAR_HOST, NET_NEAR_FIND };
-enum { NET_NEAR_IDLE, NET_NEAR_STARTING, NET_NEAR_READY, NET_NEAR_REFUSED, NET_NEAR_NO_WIFI };
+enum { NET_NEAR_OFF, NET_NEAR_HOST, NET_NEAR_FIND, NET_NEAR_KEEP };     /* KEEP: finds nobody new */
+enum { NET_NEAR_IDLE, NET_NEAR_ON, NET_NEAR_REFUSED, NET_NEAR_NO_RADIO };
+s32 MachineNetRank(NetAddress a);           /* how good a way it is: 2 a network, 1 direct Wi-Fi, 0 Bluetooth */
 s32 MachineNearbyCan(void);
-void MachineNearby(s32 mode);               /* NET_NEAR_OFF, _HOST or _FIND */
+void MachineNearby(s32 mode);               /* NET_NEAR_OFF ... */
 s32 MachineNearbyState(void);               /* NET_NEAR_IDLE ... */
 /* TRUE when any device can come into the host's own network, by this name and password */
 s32 MachineNearbyNetwork(const char **name, const char **password);

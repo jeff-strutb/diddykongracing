@@ -2,7 +2,7 @@
  *
  * For tests DKR_NETLAG=MS[,JITTER[,LOSS]] makes the network worse than it is: what arrives is held back
  * that many milliseconds and up to JITTER more, and LOSS of a hundred packets never come.
- * DKR_NEARBY=only sends nothing but over the link between nearby devices (iOS). */
+ * DKR_NEARBY=only sends nothing over the network, only over the links between phones (host.h). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +13,7 @@
 
 #define NETWORKS 8
 #define HELD 1024
+#define NEAR_NET 0xF0000000u            /* a link's address is this and its number: no machine has such a one */
 
 typedef struct Held {
     uint64_t when;                      /* host ns; 0: nothing here */
@@ -84,12 +85,12 @@ void MachineNetSend(NetAddress to, const u8 *data, s32 size)
 {
     if (group() && to.ip != 0x7F000001)
         return;
-    if (to.ip >> 24 == HOST_NEAR_NET >> 24) {
-        host_near_send(to.ip, data, size);
+    if (to.ip >> 24 == NEAR_NET >> 24) {
+        host_near_send(to.ip & 0xFFFFFF, data, size);
         return;
     }
     if (to.ip == 0xFFFFFFFF && to.port == NET_PORT)
-        host_near_send(to.ip, data, size);
+        host_near_send(HOST_NEAR_ALL, data, size);
     if (near_only())
         return;
     if (s_socket >= 0)
@@ -109,9 +110,11 @@ static int receive(NetAddress *from, u8 *data)
         n = 0;
     }
     if (n == 0) {
-        n = host_near_receive(&from->ip, data, NET_PACKET);
-        if (n)
-            from->port = NET_PORT;
+        n = host_near_recv(&from->ip, data, NET_PACKET);
+        if (n < 0)
+            return 0;
+        from->ip |= NEAR_NET;
+        from->port = NET_PORT;
     }
     return n;
 }
@@ -163,8 +166,10 @@ s32 MachineNetNetwork(s32 i, u32 *ip, u32 *mask)
     return TRUE;
 }
 
+s32 MachineNetRank(NetAddress a) { return a.ip >> 24 != NEAR_NET >> 24 ? 2 : a.ip & HOST_NEAR_WIFI ? 1 : 0; }
+
 s32 MachineNearbyCan(void) { return host_near_can(); }
-void MachineNearby(s32 mode) { host_near(mode); }
+void MachineNearby(s32 mode) { host_near_set(mode); }
 s32 MachineNearbyState(void) { return host_near_state(); }
 s32 MachineNearbyNetwork(const char **name, const char **password) { return host_near_network(name, password); }
 

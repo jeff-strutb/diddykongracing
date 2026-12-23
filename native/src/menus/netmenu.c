@@ -250,8 +250,8 @@ static const char *nearbyTrouble(void) {
     switch (MachineNearbyState()) {
         case NET_NEAR_REFUSED:
             return "ALLOW NEARBY PLAY IN THE SYSTEM'S SETTINGS";
-        case NET_NEAR_NO_WIFI:
-            return "TURN WI-FI ON: NO NETWORK IS NEEDED";
+        case NET_NEAR_NO_RADIO:
+            return "TURN ON WI-FI OR BLUETOOTH";
     }
     return NULL;
 }
@@ -270,8 +270,8 @@ static void firstDraw(void) {
     if (whyText() != NULL) {
         drawSmall(TEXT_CENTRE, 200, whyText(), 255, 255, 128);
     } else if (netGameNearby()) {
-        drawSmall(TEXT_CENTRE, 196, "2 TO 4 PLAYERS CLOSE TO EACH OTHER", 192, 224, 255);
-        drawSmall(TEXT_CENTRE, 208, "NO NETWORK NEEDED, BUT WI-FI TURNED ON", 192, 224, 255);
+        drawSmall(TEXT_CENTRE, 196, "2 TO 4 PLAYERS, CLOSE BY OR ON THE SAME NETWORK", 192, 224, 255);
+        drawSmall(TEXT_CENTRE, 208, "CLOSE BY: ANY PHONES, WITH WI-FI OR BLUETOOTH ON", 192, 224, 255);
     } else {
         drawSmall(TEXT_CENTRE, 200, "2 TO 4 PLAYERS ON THE SAME NETWORK", 192, 224, 255);
     }
@@ -477,7 +477,7 @@ static void lobbyDraw(void) {
     } else if (netGameIsHost() && nearbyTrouble() != NULL) {
         drawSmall(TEXT_CENTRE, 4, nearbyTrouble(), 255, 255, 128);
     } else if (netGameIsHost() && netGameCount() < NET_PLAYERS && MachineNearbyNetwork(&name, &password)) {
-        /* (for an iPhone or a computer: its own search finds the game once it is in this network) */
+        /* (for a computer, or an iPhone that is to have more than Bluetooth) */
         snprintf(text, sizeof(text), "WI-FI: %s  PASSWORD: %s", name, password);
         drawSmall(TEXT_CENTRE, 4, text, 192, 224, 255);
     }

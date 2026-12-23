@@ -20,8 +20,8 @@ int host_rumble(int on) { (void)on; return 0; }
 int host_can_quit(void) { return 1; }
 
 int host_near_can(void) { return 0; }
-void host_near(int mode) { (void)mode; }
+void host_near_set(int mode) { (void)mode; }
 int host_near_state(void) { return HOST_NEAR_IDLE; }
 int host_near_network(const char **name, const char **password) { (void)name; (void)password; return 0; }
-void host_near_send(uint32_t ip, const void *data, int size) { (void)ip; (void)data; (void)size; }
-int host_near_receive(uint32_t *ip, void *data, int room) { (void)ip; (void)data; (void)room; return 0; }
+int host_near_send(uint32_t to, const void *p, int n) { (void)to; (void)p; (void)n; return -1; }
+int host_near_recv(uint32_t *from, void *p, int cap) { (void)from; (void)p; (void)cap; return -1; }

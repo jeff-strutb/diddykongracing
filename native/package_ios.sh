@@ -92,6 +92,7 @@ cat > "$APP/Info.plist" <<EOF
     <dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
     <key>NSLocalNetworkUsageDescription</key><string>To find and play games with others on your network, or nearby without one.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>To play with others nearby when there is no network.</string>
     <key>NSBonjourServices</key><array><string>_dkrace._udp</string></array>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>BuildMachineOSBuild</key><string>$(sw_vers -buildVersion)</string>
