@@ -105,27 +105,6 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
 
-### Not done
-
-- **Testing by hand.** The game has been run and compared by machine, not played through. Taj's challenges, the trophy
-  races, the silver coins and the ghost menu have not been tried in play.
-- **Controllers and rumble** are written but have not been tried with a real controller.
-- **Sound** has been checked in recordings, not yet through speakers.
-- **Network games** have been run between programs on one computer, the iPhone Simulator and the Android emulator
-  included, with lag and losses made up. They have not been tried over real Wi-Fi or between real devices. Nearby play
-  has been run between two iPhone Simulators and over an imitated Bluetooth link, not yet between real phones; its Android
-  part is built but has not been run. The network game's
-  texts are in English only, and nobody can join while a race runs.
-- **Platforms:** in a window it has run on macOS and Windows 11. On Ubuntu a race has been drawn on a graphics card without
-  a window. iOS has been run in the Simulator and Android in the
-  emulator. On an iPhone the game starts and runs; it has not been played through there, and not yet run on an Android
-  device.
-- **On the Android emulator** the edges of cut-out pictures (leaves, wheels, bananas) are hard, where the Mac draws them
-  soft. Whether a real device does this is not known.
-- **Known faults:** a black area can show at the left when the camera is inside a wall.
-- **The Builder** has made every one of its games on macOS, Windows 11 and Ubuntu. The Mac, Windows and Linux ones were
-  started, and the `.apk` in the Android emulator; the `.ipa` has not been installed on a device yet.
-
 ### Getting it: Diddy Kong Racing Builder
 
 [Diddy Kong Racing Builder](builder/README.md) makes the game from your own ROM of Diddy Kong Racing (USA) in a few
