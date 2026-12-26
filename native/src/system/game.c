@@ -17,6 +17,7 @@
 #define COLOUR_BUFFERS 0xFF0000FF
 #define INTRO_FRAMES 8
 #define BUFFER_ROOM 32                  /* times what the console had for four players */
+#define TRIANGLE_ROOM 1024              /* the same for the triangles: each of several views has its own of what mirrors */
 #define TILE 32                         /* pixels of the picture: a background's textures */
 #define TILE_COMMANDS 32                /* for each of them that fits into the window */
 
@@ -298,7 +299,7 @@ void gameFrame(void) {
     frameCheckRoom("drawing commands", gGfx - gGfxBuffers[gFrameIndex], gGfxRoom[gFrameIndex]);
     frameCheckRoom("matrices", gMtx - gMtxBuffers[gFrameIndex], gMtxCounts[3] * BUFFER_ROOM);
     frameCheckRoom("vertices", gVertices - gVertexBuffers[gFrameIndex], gVertexCounts[3] * BUFFER_ROOM);
-    frameCheckRoom("triangles", gTriangles - gTriangleBuffers[gFrameIndex], gTriangleCounts[3] * BUFFER_ROOM);
+    frameCheckRoom("triangles", gTriangles - gTriangleBuffers[gFrameIndex], gTriangleCounts[3] * TRIANGLE_ROOM);
     if (gSkipFrames != 0) {
         gSkipFrames--;
         gPictureStayed = TRUE;
@@ -1390,7 +1391,7 @@ void buffersInit(void) {
     for (i = 0; i < 2; i++) {
         gMtxBuffers[i] = memAllocOutside(gMtxCounts[3] * BUFFER_ROOM * sizeof(Mtx), COLOUR_BUFFERS);
         gVertexBuffers[i] = memAllocOutside(gVertexCounts[3] * BUFFER_ROOM * sizeof(Vertex), COLOUR_BUFFERS);
-        gTriangleBuffers[i] = memAllocOutside(gTriangleCounts[3] * BUFFER_ROOM * sizeof(Triangle), COLOUR_BUFFERS);
+        gTriangleBuffers[i] = memAllocOutside(gTriangleCounts[3] * TRIANGLE_ROOM * sizeof(Triangle), COLOUR_BUFFERS);
     }
     for (gFrameIndex = 1; gFrameIndex >= 0; gFrameIndex--) {
         frameMakeRoom();

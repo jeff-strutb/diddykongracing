@@ -37,7 +37,8 @@
 #define SCREEN_HAS_HEIGHT 0x40
 
 #define LAYOUT_ONE 0
-#define LAYOUT_TWO_ROWS 1               /* 2: three views, in four parts; 3: four */
+#define LAYOUT_TWO_ROWS 1
+#define LAYOUT_THREE_AND_TRACK 2        /* the players' in three of four parts, the camera beside the track; 3: four */
 
 #define SPRITE_FACE_CAMERA 1
 #define SPRITE_NO_COLOUR 0x100
@@ -119,8 +120,6 @@ extern MtxF gModelMatrix;
 extern MtxF gModelViewMatrix;
 extern Vertex gSpriteVertex[1];
 extern Vp gViewports[20];               /* the first is what a new one starts as */
-extern Transform gFlatCamera;
-extern Transform gFlatModel;
 extern MtxF gFlatMatrix;
 extern u8 gCameraZooms[CAMERAS];
 
@@ -277,6 +276,31 @@ f32 cameraDistance(f32 x, f32 y, f32 z) {
     dx = x - gCameras[index].trans.x;
     dy = y - gCameras[index].trans.y;
     return sqrtf(dz * dz + (dx * dx + dy * dy));
+}
+
+/* cameraNearest: how far a point is from the nearest camera of those that show a part of the screen
+   For what is made once in a tick and drawn in every view. The camera beside the track counts too
+   Entry: the point; exit: the distance */
+f32 cameraNearest(f32 x, f32 y, f32 z) {
+    s32 saved;
+    s32 views;
+    s32 i;
+    f32 distance;
+    f32 nearest;
+
+    if (gViewLayout == LAYOUT_ONE) {
+        return cameraDistance(x, y, z);
+    }
+    saved = gActiveCamera;
+    views = gViewLayout == LAYOUT_THREE_AND_TRACK ? CAMERAS : gViewLayout + 1;
+    nearest = CAMERA_FAR;
+    for (i = 0; i < views; i++) {
+        gActiveCamera = i;
+        distance = cameraDistance(x, y, z);
+        nearest = MIN(nearest, distance);
+    }
+    gActiveCamera = saved;
+    return nearest;
 }
 
 /* cameraPlace: puts the active camera at a place, at rest
@@ -1003,21 +1027,22 @@ void cameraDrawFlat(Gfx **dlist, Mtx **mtx) {
     memcpy(gViewProjection, gFlatMatrix, sizeof(MtxF));
 }
 
-/* cameraDrawFixed: sets up drawing for a camera that never moves
-   From the two transforms gFlatCamera and gFlatModel. The perspective is the 4:3 picture's: what fills
-   that fills the view, whatever the window's shape, as a sky of plain colours has to
-   Entry: display list, matrices; exit: both moved on, the matrix stack empty */
-void cameraDrawFixed(Gfx **dlist, Mtx **mtx) {
-    MtxF perspective;
+/* cameraDrawFlatView: the same for the active camera's part of the screen
+   160 to each side and 120 up and down are its picture as large as it is drawn there; of two rows each
+   shows the middle of it. The scissor stays
+   Entry: display list, matrices, where to; exit: both moved on, the matrix stack empty; how many times
+   160 to each side and 120 up and down are seen */
+void cameraDrawFlatView(Gfx **dlist, Mtx **mtx, f32 *wide, f32 *tall) {
+    Pane pane;
 
-    perspectiveMake(perspective, gCameraFov, 1.0f, 1.0f);
-    mtxFromInverse(gModelMatrix, &gFlatCamera);
-    mtxMultiply(gModelMatrix, perspective, gViewProjection);
-    mtxFromInverse(gMatrixStackData[0], &gFlatModel);
-    mtxMultiply(gMatrixStackData[0], gViewProjection, gModelMatrix);
-    matrixPut(dlist, mtx, gModelMatrix, 0);
-    gMatrixDepth = 0;
-    gMatrixSlot = 0;
+    cameraDrawFlat(dlist, mtx);
+    paneFromLayout(&pane, gActiveCamera);
+    if (gViewLayout != LAYOUT_ONE) {
+        gSPViewport((*dlist)++, viewportNew(across(&pane, pane.middleX), down(&pane, pane.middleY), pane.halfWidth,
+                                            pane.halfWidth));
+    }
+    *wide = pane.stretchX * MAX(pane.middleX - pane.left, pane.right - pane.middleX) / pane.halfWidth;
+    *tall = pane.stretchY * MAX(pane.middleY - pane.top, pane.bottom - pane.middleY) / pane.halfHeight;
 }
 
 /* cameraDrawFullScreen: sets scissor and viewport to the whole window

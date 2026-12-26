@@ -65,24 +65,30 @@ typedef struct WeatherDepth {
     s32 limit;                  /* drawn to here, by the opacity */
 } WeatherDepth;
 
+/* What one view has of the snow. The list is read at the tick's end, so its vertices are its own too */
+typedef struct SnowView {
+    SnowFlake *flakes;          /* gSnowCount, for all views in one piece of memory */
+    Vertex *vertices;           /* four for each flake that is seen */
+    SnowSeen *seen;
+    s32 seenCount;
+    s32 seenRoom;
+} SnowView;
+
 extern WeatherKind gWeatherKinds[WEATHER_KINDS];
-extern SnowFlake *gSnowFlakes;
+extern SnowFlake *gSnowFlakes;          /* the first view's, then the other ones' */
 extern Object *gFlareObject;
 extern s32 gFlareHidden;
 extern s32 gFlareBlockerCount;
 extern s32 gSnowCount;
 extern s32 gSnowActive;
-extern Weather gWeather;
+extern Weather gWeather[WEATHER_VIEWS];
 extern WeatherDepth gWeatherDepth;
 
 static const WeatherKind *sSnow;        /* the kind that falls */
 static SnowSway *sSway;                 /* sSnow->swayCount steps */
 static Texture *sFlakeTexture;
 static Triangle sFlakeTriangles[FLAKE_TRIANGLES];
-static Vertex *sSeenVertices;           /* four for each flake that is seen */
-static SnowSeen *sSeen;
-static s32 sSeenCount;
-static s32 sSeenRoom;
+static SnowView sViews[WEATHER_VIEWS];
 
 /* weatherInit: sets the weather and the lens flare to nothing and finds the list of pictures
    Entry: nothing; exit: the state cleared, gWeatherAssets set */
@@ -110,19 +116,29 @@ void weatherSetDepth(s16 a, s16 b) {
     }
 }
 
+/* weatherView: whose weather belongs to the view that is being drawn
+   Entry: nothing; exit: its number; with one view 0, whoever's it is */
+s32 weatherView(void) {
+    return cameraGetLayout() == 0 ? 0 : cameraGetActive();
+}
+
 /* seenFree: frees the room for the flakes that are seen
    Entry: nothing; exit: the pointers cleared */
 static void seenFree(void) {
-    if (sSeenVertices != NULL) {
-        memFree(sSeenVertices);
-        sSeenVertices = NULL;
+    s32 i;
+
+    for (i = 0; i < WEATHER_VIEWS; i++) {
+        if (sViews[i].vertices != NULL) {
+            memFree(sViews[i].vertices);
+            sViews[i].vertices = NULL;
+        }
+        if (sViews[i].seen != NULL) {
+            memFree(sViews[i].seen);
+            sViews[i].seen = NULL;
+        }
+        sViews[i].seenRoom = 0;
+        sViews[i].seenCount = 0;
     }
-    if (sSeen != NULL) {
-        memFree(sSeen);
-        sSeen = NULL;
-    }
-    sSeenRoom = 0;
-    sSeenCount = 0;
 }
 
 /* weatherFree: frees all the weather has allocated and forgets the lens flare
@@ -184,32 +200,35 @@ static void flakeTriangle(Triangle *triangle, s32 a, s32 b, s32 c, s16 maxU, s16
     triangle->v2 = c >= 2 ? maxV : 0;
 }
 
+/* valueSet: sets a value that does not change for now
+   Entry: the value, the number; exit: the value */
+static void valueSet(WeatherValue *value, s32 now) {
+    value->now = now;
+    value->step = 0;
+    value->target = now;
+}
+
 /* weatherStart: starts a level's weather
-   Rain goes to rainInit; for snow it allocates the flakes and gives each a random place and step
+   Rain goes to rainInit; for snow it allocates the flakes and gives each a random place and step,
+   the same in every view
    Entry: the kind, how many flakes, the wind, the intensity and opacity; exit: the weather runs */
 void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity) {
     s32 i;
     s32 j;
     s16 maxU;
     s16 maxV;
+    Weather *weather;
 
     weatherFree();
-    gWeather.velX.now = velX;
-    gWeather.velX.step = 0;
-    gWeather.velX.target = velX;
-    gWeather.velY.now = velY;
-    gWeather.velY.step = 0;
-    gWeather.velY.target = velY;
-    gWeather.velZ.now = velZ;
-    gWeather.velZ.step = 0;
-    gWeather.velZ.target = velZ;
-    gWeather.intensity.now = intensity;
-    gWeather.intensity.step = 0;
-    gWeather.intensity.target = intensity;
-    gWeather.opacity.now = opacity;
-    gWeather.opacity.step = 0;
-    gWeather.opacity.target = opacity;
-    gWeather.timer = 0;
+    for (i = 0; i < WEATHER_VIEWS; i++) {
+        weather = &gWeather[i];
+        valueSet(&weather->velX, velX);
+        valueSet(&weather->velY, velY);
+        valueSet(&weather->velZ, velZ);
+        valueSet(&weather->intensity, intensity);
+        valueSet(&weather->opacity, opacity);
+        weather->timer = 0;
+    }
     if (kind >= WEATHER_KINDS) {
         kind = WEATHER_KINDS - 1;
     }
@@ -221,7 +240,7 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
     snowMakeSway();
     sFlakeTexture = textureLoad(gWeatherAssets[0]);
     gSnowCount = count;
-    gSnowFlakes = memAllocOutside(count * sizeof(SnowFlake), COLOUR_WEATHER);
+    gSnowFlakes = memAllocOutside(WEATHER_VIEWS * count * sizeof(SnowFlake), COLOUR_WEATHER);
     for (i = 0; i < gSnowCount; i++) {
         gSnowFlakes[i].x = randomRange(0, sSnow->maskX);
         gSnowFlakes[i].y = randomRange(0, sSnow->maskY);
@@ -231,6 +250,12 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
         }
         gSnowFlakes[i].phase = randomRange(0, sSnow->swayCount - 1);
     }
+    for (i = 0; i < WEATHER_VIEWS; i++) {
+        sViews[i].flakes = gSnowFlakes + i * gSnowCount;
+        if (i != 0) {
+            memcpy(sViews[i].flakes, gSnowFlakes, gSnowCount * sizeof(SnowFlake));
+        }
+    }
     if (sFlakeTexture != NULL) {
         maxU = (sFlakeTexture->width << 5) - 1;
         maxV = (sFlakeTexture->height << 5) - 1;
@@ -239,40 +264,43 @@ void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensi
     }
 }
 
-/* weatherChange: lets the weather change to other values in a given time
+/* weatherChange: lets a view's weather change to other values in a given time
    Works out each value's step for a tick; the rain takes only the last two
-   Entry: the wind, the intensity and opacity, the ticks; exit: the steps, targets and timer set */
-void weatherChange(s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity, s32 time) {
+   Entry: the view, the wind, the intensity and opacity, the ticks; exit: the steps, targets and timer set */
+void weatherChange(s32 view, s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity, s32 time) {
+    Weather *weather;
+
+    weather = &gWeather[view];
     if (time > 0) {
-        if (velX != gWeather.velX.target || velY != gWeather.velY.target || velZ != gWeather.velZ.target ||
-            intensity != gWeather.intensity.now || opacity != gWeather.opacity.now) {
-            gWeather.velX.target = velX;
-            gWeather.velX.step = (velX - gWeather.velX.now) / time;
-            gWeather.velY.target = velY;
-            gWeather.velY.step = (velY - gWeather.velY.now) / time;
-            gWeather.velZ.target = velZ;
-            gWeather.velZ.step = (velZ - gWeather.velZ.now) / time;
+        if (velX != weather->velX.target || velY != weather->velY.target || velZ != weather->velZ.target ||
+            intensity != weather->intensity.now || opacity != weather->opacity.now) {
+            weather->velX.target = velX;
+            weather->velX.step = (velX - weather->velX.now) / time;
+            weather->velY.target = velY;
+            weather->velY.step = (velY - weather->velY.now) / time;
+            weather->velZ.target = velZ;
+            weather->velZ.step = (velZ - weather->velZ.now) / time;
             if (gRainOn == FALSE) {
-                gWeather.intensity.step = (intensity - gWeather.intensity.now) / time;
-                gWeather.intensity.target = intensity;
-                gWeather.opacity.target = opacity;
-                gWeather.opacity.step = (opacity - gWeather.opacity.now) / time;
-                gWeather.timer = time;
+                weather->intensity.step = (intensity - weather->intensity.now) / time;
+                weather->intensity.target = intensity;
+                weather->opacity.target = opacity;
+                weather->opacity.step = (opacity - weather->opacity.now) / time;
+                weather->timer = time;
             } else {
-                gWeather.intensity.now = intensity;
-                gWeather.opacity.now = opacity;
-                gWeather.timer = 0;
-                rainChange(intensity + 1, opacity + 1, time / 60.0f);
+                weather->intensity.now = intensity;
+                weather->opacity.now = opacity;
+                weather->timer = 0;
+                rainChange(view, intensity + 1, opacity + 1, time / 60.0f);
             }
         }
     }
 }
 
-/* snowMove: moves every flake by its sway and the wind
+/* snowMove: moves every flake of a view by its sway and the wind
    The masks keep it in the box. Its step in the sway goes on by one when one of the console's frames is
    over, so that both ticks of a frame move it by half of the same step
-   Entry: the ticks; exit: gSnowFlakes moved */
-static void snowMove(s32 updateRate) {
+   Entry: the view, its weather, the ticks; exit: its flakes moved */
+static void snowMove(SnowView *view, const Weather *weather, s32 updateRate) {
     s32 i;
     s32 x;
     s32 y;
@@ -283,11 +311,11 @@ static void snowMove(s32 updateRate) {
 
     frameOver = gTickRate == 2 || !gTickWhole;
     for (i = 0; i < gSnowCount; i++) {
-        flake = &gSnowFlakes[i];
+        flake = &view->flakes[i];
         sway = &sSway[flake->phase];
-        x = flake->x + (((sway->x + (gWeather.velX.now << 1)) * updateRate) >> 1);
-        y = flake->y + (((sway->y + (gWeather.velY.now << 1)) * updateRate) >> 1);
-        z = flake->z + (((sway->z + (gWeather.velZ.now << 1)) * updateRate) >> 1);
+        x = flake->x + (((sway->x + (weather->velX.now << 1)) * updateRate) >> 1);
+        y = flake->y + (((sway->y + (weather->velY.now << 1)) * updateRate) >> 1);
+        z = flake->z + (((sway->z + (weather->velZ.now << 1)) * updateRate) >> 1);
         flake->x = x & sSnow->maskX;
         flake->y = y & sSnow->maskY;
         flake->z = z & sSnow->maskZ;
@@ -304,27 +332,27 @@ static void snowMove(s32 updateRate) {
 }
 
 /* seenAdd: makes room for one more flake that is seen
-   Entry: nothing; exit: its record; its vertices are at the same place, times four, in sSeenVertices */
-static SnowSeen *seenAdd(void) {
+   Entry: the view; exit: its record; its vertices are at the same place, times four, in the view's */
+static SnowSeen *seenAdd(SnowView *view) {
     Vertex *vertices;
     SnowSeen *seen;
     s32 room;
 
-    if (sSeenCount == sSeenRoom) {
-        room = sSeenRoom == 0 ? 1024 : sSeenRoom * 2;
+    if (view->seenCount == view->seenRoom) {
+        room = view->seenRoom == 0 ? 1024 : view->seenRoom * 2;
         vertices = memAllocOutside(room * FLAKE_VERTICES * sizeof(Vertex), COLOUR_WEATHER);
         seen = memAllocOutside(room * sizeof(SnowSeen), COLOUR_WEATHER);
-        if (sSeenCount != 0) {
-            memcpy(vertices, sSeenVertices, sSeenCount * FLAKE_VERTICES * sizeof(Vertex));
-            memcpy(seen, sSeen, sSeenCount * sizeof(SnowSeen));
-            memFree(sSeenVertices);
-            memFree(sSeen);
+        if (view->seenCount != 0) {
+            memcpy(vertices, view->vertices, view->seenCount * FLAKE_VERTICES * sizeof(Vertex));
+            memcpy(seen, view->seen, view->seenCount * sizeof(SnowSeen));
+            memFree(view->vertices);
+            memFree(view->seen);
         }
-        sSeenVertices = vertices;
-        sSeen = seen;
-        sSeenRoom = room;
+        view->vertices = vertices;
+        view->seen = seen;
+        view->seenRoom = room;
     }
-    return &sSeen[sSeenCount++];
+    return &view->seen[view->seenCount++];
 }
 
 /* flakeCorner: one vertex of a flake
@@ -343,9 +371,9 @@ static void flakeCorner(Vertex *vertex, f32 x, f32 y, f32 z, s32 fineness) {
    The box is as large as what the console's picture shows. It repeats without end, so whatever the
    window shows is filled: all boxes that what is seen reaches into are gone through. A flake's place is
    turned into the view, where its square is laid out flat
-   Entry: gWeatherCamera and its matrix; exit: sSeen, sSeenVertices; how many steps a unit of the
-   vertices has */
-static s32 snowBuild(void) {
+   Entry: the view, how many of its flakes there are now, gWeatherCamera and its matrix; exit: what is
+   seen in the view; how many steps a unit of the vertices has */
+static s32 snowBuild(SnowView *view, s32 active) {
     f32 wide;
     f32 tall;
     f32 depth;
@@ -374,7 +402,7 @@ static s32 snowBuild(void) {
     f32 halfWidth;
     f32 halfHeight;
 
-    sSeenCount = 0;
+    view->seenCount = 0;
     halfWidth = sSnow->halfWidth;
     halfHeight = sSnow->halfHeight;
     cameraViewShape(&wide, &tall);
@@ -427,8 +455,8 @@ static s32 snowBuild(void) {
                     fabsf(place.y) + place.z * tall > (radius + halfHeight) * sqrtf(1.0f + tall * tall)) {
                     continue;
                 }
-                for (i = 0; i < gSnowActive; i++) {
-                    flake = &gSnowFlakes[i];
+                for (i = 0; i < active; i++) {
+                    flake = &view->flakes[i];
                     fromX = (flake->x - cameraX) & sSnow->maskX;
                     fromY = (flake->y - cameraY) & sSnow->maskY;
                     fromZ = (flake->z - cameraZ) & sSnow->maskZ;
@@ -441,7 +469,7 @@ static s32 snowBuild(void) {
                         fabsf(place.x) + halfWidth > VERTEX_ROOM || fabsf(place.y) + halfHeight > VERTEX_ROOM) {
                         continue;
                     }
-                    seen = seenAdd();
+                    seen = seenAdd(view);
                     seen->flake = flake;
                     seen->serial = (u32) (u16) ((s32) (((s64) cameraX + fromX - flake->x) / ((s64) sSnow->maskX + 1)) +
                                                 box[0] - flake->aroundX) << 16 |
@@ -449,7 +477,7 @@ static s32 snowBuild(void) {
                                           box[2] - flake->aroundZ);
                     seen->part = (u16) ((s32) (((s64) cameraY + fromY - flake->y) / ((s64) sSnow->maskY + 1)) + box[1] -
                                         flake->aroundY);
-                    vertex = &sSeenVertices[(sSeenCount - 1) * FLAKE_VERTICES];
+                    vertex = &view->vertices[(view->seenCount - 1) * FLAKE_VERTICES];
                     flakeCorner(&vertex[0], place.x - halfWidth, place.y + halfHeight, place.z, fineness);
                     flakeCorner(&vertex[1], place.x + halfWidth, place.y + halfHeight, place.z, fineness);
                     flakeCorner(&vertex[2], place.x + halfWidth, place.y - halfHeight, place.z, fineness);
@@ -464,72 +492,78 @@ static s32 snowBuild(void) {
 /* snowDraw: draws the flakes that are in view
    They are already turned, so with the perspective alone. Each has a key of its own, by which it goes
    on from where it was the tick before
-   Entry: sSeen and sSeenVertices, how many steps a unit of the vertices has; exit: gWeatherDL and
-   gWeatherMtx moved on */
-static void snowDraw(s32 fineness) {
-    MtxF view;
+   Entry: the view with what is seen in it, how many steps a unit of the vertices has; exit: gWeatherDL
+   and gWeatherMtx moved on */
+static void snowDraw(SnowView *view, s32 fineness) {
+    MtxF matrix;
     Mtx *kept;
     s32 i;
     s32 j;
 
-    if (sFlakeTexture == NULL || sSeenCount == 0) {
+    if (sFlakeTexture == NULL || view->seenCount == 0) {
         return;
     }
-    memcpy(view, *cameraGetPerspective(), sizeof(MtxF));
+    memcpy(matrix, *cameraGetPerspective(), sizeof(MtxF));
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 4; j++) {
-            view[i][j] /= fineness;
+            matrix[i][j] /= fineness;
         }
     }
     kept = gWeatherMtx++;
-    mtxToRsp(view, kept);
+    mtxToRsp(matrix, kept);
     gSPMatrix(gWeatherDL++, kept, 0);
     gSelectMatrix(gWeatherDL++, 0);
     textureSet(&gWeatherDL, sFlakeTexture, 2);
-    for (i = 0; i < sSeenCount; i++) {
-        gxKey(gWeatherDL++, sSeen[i].flake, sSeen[i].serial, sSeen[i].part);
-        gSPVertices(gWeatherDL++, &sSeenVertices[i * FLAKE_VERTICES], FLAKE_VERTICES);
+    for (i = 0; i < view->seenCount; i++) {
+        gxKey(gWeatherDL++, view->seen[i].flake, view->seen[i].serial, view->seen[i].part);
+        gSPVertices(gWeatherDL++, &view->vertices[i * FLAKE_VERTICES], FLAKE_VERTICES);
         gSPTriangles(gWeatherDL++, sFlakeTriangles, FLAKE_TRIANGLES, 1);
     }
 }
 
-/* weatherUpdate: moves the weather on and draws it for one view
+/* weatherUpdate: moves a view's weather on and draws it
    Brings the values nearer to their targets, moves the flakes, builds the vertices of those in view and
-   draws them; the rain does all that itself. Only a level with one view has weather, so it comes once a
-   tick
+   draws them; the rain does all that itself. It comes once a tick for each view
    Entry: the lists to draw to, the ticks; exit: the lists moved on */
 void weatherUpdate(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateRate) {
+    s32 index;
+    SnowView *view;
+    Weather *weather;
+
     gWeatherDL = *dList;
     gWeatherMtx = *mtx;
     gWeatherVtx = *vtx;
     gWeatherTri = *tri;
     gWeatherCamera = cameraGet();
     gWeatherView = cameraGetViewMatrix();
+    index = weatherView();
+    view = &sViews[index];
+    weather = &gWeather[index];
     if (gRainOn) {
-        rainUpdate(updateRate);
+        rainUpdate(index, updateRate);
     } else if (gSnowCount > 0) {
-        if (gWeather.timer > 0) {
-            if (updateRate < gWeather.timer) {
-                gWeather.intensity.now += gWeather.intensity.step * updateRate;
-                gWeather.velX.now += gWeather.velX.step * updateRate;
-                gWeather.velY.now += gWeather.velY.step * updateRate;
-                gWeather.velZ.now += gWeather.velZ.step * updateRate;
-                gWeather.opacity.now += gWeather.opacity.step * updateRate;
-                gWeather.timer -= updateRate;
+        if (weather->timer > 0) {
+            if (updateRate < weather->timer) {
+                weather->intensity.now += weather->intensity.step * updateRate;
+                weather->velX.now += weather->velX.step * updateRate;
+                weather->velY.now += weather->velY.step * updateRate;
+                weather->velZ.now += weather->velZ.step * updateRate;
+                weather->opacity.now += weather->opacity.step * updateRate;
+                weather->timer -= updateRate;
             } else {
-                gWeather.intensity.now = gWeather.intensity.target;
-                gWeather.velX.now = gWeather.velX.target;
-                gWeather.velY.now = gWeather.velY.target;
-                gWeather.velZ.now = gWeather.velZ.target;
-                gWeather.opacity.now = gWeather.opacity.target;
-                gWeather.timer = 0;
+                weather->intensity.now = weather->intensity.target;
+                weather->velX.now = weather->velX.target;
+                weather->velY.now = weather->velY.target;
+                weather->velZ.now = weather->velZ.target;
+                weather->opacity.now = weather->opacity.target;
+                weather->timer = 0;
             }
         }
-        gSnowActive = (gSnowCount * gWeather.intensity.now) >> 16;
-        gWeatherDepth.limit = (gWeatherDepth.nearest + (gWeatherDepth.farthest - gWeatherDepth.nearest) * gWeather.opacity.now) >> 16;
-        snowMove(updateRate);
+        gSnowActive = (gSnowCount * weather->intensity.now) >> 16;
+        gWeatherDepth.limit = (gWeatherDepth.nearest + (gWeatherDepth.farthest - gWeatherDepth.nearest) * weather->opacity.now) >> 16;
+        snowMove(view, weather, updateRate);
         if (gSnowActive > 0 && gWeatherDepth.limit < gWeatherDepth.nearest) {
-            snowDraw(snowBuild());
+            snowDraw(view, snowBuild(view, gSnowActive));
         }
     }
     *dList = gWeatherDL;

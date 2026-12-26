@@ -7,6 +7,8 @@
 
 #define BATCH_TRIANGLE_FIXED 0x80       /* Triangle.vi.s.flags: its texture does not move */
 #define RUMBLE_LOG 18
+#define LAYOUT_THREE 2                  /* cameraGetLayout: three players and */
+#define TT_VIEW 3                       /* the camera beside the track */
 
 /* @implements 0x800400A4 us texScrollInit
    WHAT IT DOES: sets up what moves one of the level's textures
@@ -244,23 +246,50 @@ void weatherZoneInit(Object *obj, WeatherEntry *entry) {
     obj->prop0.f = radius;
 }
 
+/* weatherZoneEnter: changes a view's weather to the zone's when a place is in it
+   Entry: the object, the view, the place; exit: the weather */
+static void weatherZoneEnter(Object *obj, s32 view, const Transform *trans) {
+    f32 dx;
+    f32 dz;
+    WeatherEntry *entry;
+
+    dx = obj->trans.x - trans->x;
+    dz = obj->trans.z - trans->z;
+    entry = (WeatherEntry *) obj->entry;
+    if (dx * dx + dz * dz <= obj->prop0.f) {
+        weatherChange(view, entry->velX << 8, entry->velY << 8, entry->velZ << 8, entry->intensity * 257,
+                      entry->opacity * 257, entry->time);
+    }
+}
+
 /* @implements 0x80040820 us weatherZoneUpdate
-   WHAT IT DOES: changes the weather when the player of the running viewport is near
-   HOW: looks him up among the racers; the last one is taken when none is he
+   WHAT IT DOES: changes the weather of a view whose player is near
+   HOW: with one view looks him up among the racers; the last one is taken when none is he. With more
+   each player's racer changes his view's, and the camera beside the track its own
    WAITS: no
    entry: the object, the frame's ticks; exit: the weather */
 void weatherZoneUpdate(Object *obj, s32 updateRate) {
+    s32 layout;
     s32 player;
     s32 count;
     s32 i;
     Object **racers;
     Object *racerObj;
     Racer *racer;
-    WeatherEntry *entry;
-    f32 dx;
-    f32 dz;
-    f32 radius;
 
+    layout = cameraGetLayout();
+    if (layout != 0) {
+        for (i = 0; i <= layout; i++) {
+            racerObj = racerGetByPlayer(i);
+            if (racerObj != NULL) {
+                weatherZoneEnter(obj, i, &racerObj->trans);
+            }
+        }
+        if (layout == LAYOUT_THREE) {
+            weatherZoneEnter(obj, TT_VIEW, &cameraGetAll()[TT_VIEW].trans);
+        }
+        return;
+    }
     player = cameraGetActive();
     racers = racersGet(&count);
     i = -1;
@@ -269,15 +298,7 @@ void weatherZoneUpdate(Object *obj, s32 updateRate) {
             i++;
             racer = racers[i]->data.racer;
         } while (i < count - 1 && player != racer->playerIndex);
-        racerObj = racers[i];
-        dx = obj->trans.x - racerObj->trans.x;
-        dz = obj->trans.z - racerObj->trans.z;
-        radius = obj->prop0.f;
-        entry = (WeatherEntry *) obj->entry;
-        if (dx * dx + dz * dz <= radius) {
-            weatherChange(entry->velX << 8, entry->velY << 8, entry->velZ << 8, entry->intensity * 257,
-                          entry->opacity * 257, entry->time);
-        }
+        weatherZoneEnter(obj, 0, &racers[i]->trans);
     }
 }
 

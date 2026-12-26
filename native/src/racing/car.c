@@ -312,7 +312,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     } else {
         carFollowMove(racer, dx, dz, sideways, dy);
     }
-    if (racer->boostTime == 0 && gRacerViews < 2) {
+    if (racer->boostTime == 0) {
         boost = assetOwn(ASSET_BOOSTS);
         boost = &boost[racer->racerIndex];
         angle = ((racer->boostKind & 4) >> 2) + 16;
@@ -326,7 +326,7 @@ void carUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             obj->particleFlags |= 1 << angle;
         }
     }
-    if (gRacerPlayer != COMPUTER && gRacerViews < 2) {
+    if (gRacerPlayer != COMPUTER) {
         if (racer->waterDepth > 14.0f) {
             if (randomRange(0, 1)) {
                 obj->particleFlags |= 0x300000;
@@ -455,7 +455,6 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     s32 surface;
     s32 skidding;
     Object *wheel;
-    s32 smoke;
     s8 stuckWheels;
     f32 dragSpeed;
     f32 scale;
@@ -471,7 +470,6 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     f32 keep;                   /* what a frame leaves of a speed's way to its end value */
     f32 before;
 
-    smoke = FALSE;
     dragSpeed = racer->forwardSpeed * racer->forwardSpeed;
     if (racer->forwardSpeed < 0.0f) {
         dragSpeed = -dragSpeed;
@@ -518,16 +516,12 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         }
         skidding = TRUE;
         if (gRacerPlayer >= 0) {
-            if (gRacerViews < 3) {
-                if (racer->slideSide > 0) {
-                    obj->particleFlags |= 0x1400;
-                } else if (racer->slideSide < 0) {
-                    obj->particleFlags |= 0x2800;
-                } else {
-                    obj->particleFlags |= 0x3000;
-                }
+            if (racer->slideSide > 0) {
+                obj->particleFlags |= 0x1400;
+            } else if (racer->slideSide < 0) {
+                obj->particleFlags |= 0x2800;
             } else {
-                smoke = TRUE;
+                obj->particleFlags |= 0x3000;
             }
         }
         if ((racer->frameCount & 7) < 2 && gTickWhole) {
@@ -547,11 +541,7 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         gRacerButtons |= PAD_B;
         gRacerStickY = -70;
         skidding = TRUE;
-        if (gRacerViews < 3) {
-            obj->particleFlags |= 0x3C00;
-        } else {
-            smoke = TRUE;
-        }
+        obj->particleFlags |= 0x3C00;
         i = racer->bodyYaw;
         racer->bodyYaw += updateRate * 0x600 * racer->turnRoundSide;
         if (racer->turnRoundSide > 0) {
@@ -573,14 +563,10 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         }
     }
     if (racer->slideSide != 0 && gRacerPlayer >= 0) {
-        if (gRacerViews < 3) {
-            if (racer->slideSide > 0) {
-                obj->particleFlags |= 0x1400;
-            } else {
-                obj->particleFlags |= 0x2800;
-            }
+        if (racer->slideSide > 0) {
+            obj->particleFlags |= 0x1400;
         } else {
-            smoke = TRUE;
+            obj->particleFlags |= 0x2800;
         }
     }
     if (racer->slideSide == 0 && (gRacerButtons & PAD_R) && racer->forwardSpeed < -3.0 && (gRacerStickX > 15 || gRacerStickX < -15)) {
@@ -778,22 +764,20 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     } else {
         racer->skidFrames = 0;
     }
-    if (cameraGetLayout() < 2) {
-        if ((skidding && racer->forwardSpeed < -2.0) || smoke || racer->hopPause != 0) {
-            if (racer->wheelSurfaces[2] < NO_SURFACE) {
-                obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[2]];
-            }
-            if (racer->wheelSurfaces[3] < NO_SURFACE) {
-                obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[3]] << 1;
-            }
+    if ((skidding && racer->forwardSpeed < -2.0) || racer->hopPause != 0) {
+        if (racer->wheelSurfaces[2] < NO_SURFACE) {
+            obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[2]];
         }
-        if (racer->forwardSpeed < -2.0) {
-            if (racer->wheelSurfaces[2] < NO_SURFACE) {
-                obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[2]];
-            }
-            if (racer->wheelSurfaces[3] < NO_SURFACE) {
-                obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[3]] << 1;
-            }
+        if (racer->wheelSurfaces[3] < NO_SURFACE) {
+            obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[3]] << 1;
+        }
+    }
+    if (racer->forwardSpeed < -2.0) {
+        if (racer->wheelSurfaces[2] < NO_SURFACE) {
+            obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[2]];
+        }
+        if (racer->wheelSurfaces[3] < NO_SURFACE) {
+            obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[3]] << 1;
         }
     }
     surface = gSurfaceSounds[surface];
@@ -1041,12 +1025,10 @@ void carUpdateAnimation(Object *obj, Racer *racer, s32 updateRate) {
         racer->animationFlags |= 4;
     }
     if (racer->animationFlags & 8) {
-        if (gRacerViews < 3) {
-            if (gRacerPlayer >= 0) {
-                obj->particleFlags |= 0x100000;
-            } else {
-                obj->particleFlags |= 0x80000;
-            }
+        if (gRacerPlayer >= 0) {
+            obj->particleFlags |= 0x100000;
+        } else {
+            obj->particleFlags |= 0x80000;
         }
         racer->animationState = 4;
     }
@@ -1210,16 +1192,7 @@ void carSpin(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     }
     angle = racer->bodyYaw;
     if (gRacerPlayer >= 0) {
-        if (gRacerViews < 3) {
-            obj->particleFlags |= 0x4FC00;
-        } else {
-            if (racer->wheelSurfaces[2] < NO_SURFACE) {
-                obj->particleFlags |= 1 << (racer->wheelSurfaces[2] * 2 & 31);
-            }
-            if (racer->wheelSurfaces[3] < NO_SURFACE) {
-                obj->particleFlags |= 2 << (racer->wheelSurfaces[3] * 2 & 31);
-            }
-        }
+        obj->particleFlags |= 0x4FC00;
     }
     if (racer->spins > 0) {
         racer->bodyYaw += updateRate * 0x500;
@@ -1902,7 +1875,7 @@ void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF
     } else {
         racer->skidFrames = 0;
     }
-    if (cameraGetLayout() < 2 && skidding && racer->forwardSpeed < -2.0) {
+    if (skidding && racer->forwardSpeed < -2.0) {
         if (racer->wheelSurfaces[2] < NO_SURFACE) {
             obj->particleFlags |= 1 << (racer->wheelSurfaces[2] * 2 & 31);
         }

@@ -11,7 +11,6 @@
 #define KIND_FEW 1                      /* uses the second pair of buffers */
 #define KIND_NEAR 2                     /* only made near the camera */
 #define BEHAVIOR_RACER 1
-#define BEHAVIOR_5 5
 #define FLAG_NO_DRAW 0x8000
 #define FLAG_NO_SHADOW 0x4000
 #define BATCH_NO_SHADOW 0x6900
@@ -272,17 +271,15 @@ void waterEffectDraw(Object *obj, ShadowData *effect) {
 
 /* shadowsUpdate
    WHAT IT DOES: makes the meshes of all shadows and water effects of one kind
-   HOW: a shadow of the near kind fades out with the distance; with several players only racers and
-        the objects of behaviour 5 have one, but at any distance
+   HOW: a shadow of the near kind fades out with the distance; with several players with that from the
+        nearest of their cameras, for all views are drawn with the same meshes
    entry: the kind of shadow, the kind of water effect, retraces passed, 0 when a level is set up; exit: the buffers, and each
           object's first and last batch */
 void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
     s32 i;
     s32 count;
-    s32 viewports;
     s32 made;
     f32 distance;
-    s32 playerIndex;
     Object *obj;
     Object **objects;
     ObjectHeader *header;
@@ -300,7 +297,6 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
     gShadowBatchCount = 0;
     gShadowTriangleCount = 0;
     gShadowVertexCount = 0;
-    viewports = cameraGetLayout();
     objects = objectList(&i, &count);
     while (i < count) {
         obj = objects[i];
@@ -317,7 +313,7 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
             }
             if ((shadow != NULL && header->shadowGroup == KIND_NEAR)
                 || (effect != NULL && header->waterEffectGroup == KIND_NEAR)) {
-                distance = cameraDistance(obj->trans.x, obj->trans.y, obj->trans.z);
+                distance = cameraNearest(obj->trans.x, obj->trans.y, obj->trans.z);
             } else {
                 distance = 0;
             }
@@ -325,18 +321,7 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
                 gShadowOpacity = 1.0f;
                 shadow->meshStart = NO_MESH;
                 made = FALSE;
-                if (header->shadowGroup == KIND_NEAR && viewports > 0 && viewports < 4) {
-                    if (obj->behaviorId == BEHAVIOR_RACER) {
-                        playerIndex = obj->data.racer->playerIndex;
-                        if (playerIndex != -1) {
-                            shadowBuild(obj, FALSE);
-                            made = TRUE;
-                        }
-                    } else if (obj->behaviorId == BEHAVIOR_5) {
-                        shadowBuild(obj, FALSE);
-                        made = TRUE;
-                    }
-                } else if (distance < header->shadowFadeEnd) {
+                if (distance < header->shadowFadeEnd) {
                     if (distance > header->shadowFadeStart) {
                         gShadowOpacity = (header->shadowFadeEnd - distance) / (header->shadowFadeEnd - header->shadowFadeStart);
                     }
@@ -357,16 +342,7 @@ void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate) {
                         effect->frame -= texture->frames;
                     }
                 }
-                if (header->shadowGroup == KIND_NEAR && viewports > 0 && viewports < 4) {
-                    if (obj->behaviorId == BEHAVIOR_RACER) {
-                        playerIndex = obj->data.racer->playerIndex;
-                        if (playerIndex != -1) {
-                            shadowBuild(obj, TRUE);
-                        }
-                    } else if (obj->behaviorId == BEHAVIOR_5) {
-                        shadowBuild(obj, TRUE);
-                    }
-                } else if (distance < header->shadowFadeEnd) {
+                if (distance < header->shadowFadeEnd) {
                     if (distance > header->shadowFadeStart) {
                         gShadowOpacity = (header->shadowFadeEnd - distance) / (header->shadowFadeEnd - header->shadowFadeStart);
                     }
@@ -479,9 +455,7 @@ void shadowBuild(Object *obj, s32 isWater) {
         gShadowTexture = textureFrame(obj->waterEffect->texture, obj->waterEffect->frame << 8);
         gShadowYMax = obj->header->waterEffectHighest + y;
         gShadowYMin = obj->header->waterEffectLowest + y;
-        if (gWaveBlockCount == 0 || cameraGetLayout() <= 0) {
-            gShadowLift = 0.0f;
-        }
+        gShadowLift = 0.0f;
         gShadowSize = obj->waterEffect->scale * size;
         gShadowHalfX = gShadowSize * 10.0f;
         gShadowHalfZ = gShadowSize * 10.0f;

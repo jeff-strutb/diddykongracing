@@ -21,7 +21,6 @@
 #define SPAWN_LISTED 0x01               /* put it in the list of objects */
 #define SPAWN_KIND 0x02                 /* the entry's number is the kind itself */
 #define SPAWN_NO_MODEL_0 0x04
-#define SPAWN_NO_MODEL_1 0x08
 #define SPAWN_ONE_MODEL 0x10
 
 /* what a kind asks for besides its models (kindParts); modelNew is given the same bits */

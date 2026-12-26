@@ -2,6 +2,7 @@
  * characters' faces and the arrows over the computer's racers.
  */
 #include "kinds.h"
+#include "racer.h"
 
 #define CHARACTERS 10
 #define SEEN_FROM_BOTH 0x40             /* Triangle.vi.s.flags */
@@ -113,7 +114,8 @@ void positionArrowInit(Object *obj, ObjectEntry *entry) {
 
 /* @implements 0x8003763C us positionArrowLoop
    WHAT IT DOES: gives the arrow to the racer in its position
-   HOW: only a computer's racer shows it
+   HOW: only a computer's racer shows it. How large it is hangs on the camera: the racer sees to that, or
+   with more than one view positionArrowInView
    WAITS: no
    entry: the object (prop0: the position), frames; exit: positionArrow the arrow, its picture */
 void positionArrowLoop(Object *obj, s32 updateRate) {
@@ -133,4 +135,15 @@ void positionArrowLoop(Object *obj, s32 updateRate) {
         }
         obj->animFrame = obj->prop0.i * 127;
     }
+}
+
+/* positionArrowInView: makes an arrow as large as the view that is drawn next needs it
+   The same size on the screen however far it is, and none over a racer that is near
+   Entry: the arrow; exit: its scale; 1 when it is seen, else 0 */
+s32 positionArrowInView(Object *obj) {
+    f32 depth;
+
+    depth = -cameraDepthOf(obj->trans.x, obj->trans.y, obj->trans.z);
+    obj->trans.scale = MAX(depth / ARROW_DEPTH, 1.0f);
+    return depth >= ARROW_NEAREST;
 }

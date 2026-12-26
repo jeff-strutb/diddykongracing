@@ -86,7 +86,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         updateRateF *= 1.15;
     }
     bumped = FALSE;
-    if (racer->playerIndex >= 0 && gRacerViews < 2) {
+    if (racer->playerIndex >= 0) {
         obj->particleFlags |= 0x100;
     }
     gRacerSurfaceSound = 0;
@@ -668,7 +668,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 
     /* Spray and flames */
-    if (gRacerViews < 2 && obj->header->particleCount >= 9) {
+    if (obj->header->particleCount >= 9) {
         if ((gRacerButtons & (BUTTON_A | BUTTON_R)) == (BUTTON_A | BUTTON_R)
             && (gRacerStickX < -30 || gRacerStickX > 30)) {
             emitterRaiseOpacity(obj, 8, updateRate << 10, 128);
@@ -677,32 +677,18 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         }
     }
     if (gRacerPlayer >= 0 && racer->waterDepth > 0.0) {
-        if (gRacerViews < 3) {
-            amount = obj->velX * obj->velX + obj->velY * obj->velY + obj->velZ * obj->velZ;
-            if (amount > 16.0f) {
-                if (amount < 80.0f) {
-                    obj->particleFlags |= 0xC;
-                }
-                if (amount > 28.0f) {
-                    obj->particleFlags |= 3;
-                }
-                if (gRacerViews == 1 && amount > 10.25f) {
-                    obj->particleFlags |= 0x40;
-                }
-            }
-        } else {
-            speed = racer->forwardSpeed;
-            if (speed < 0.0f) {
-                amount = -speed;
-            } else {
-                amount = speed;
-            }
-            if (amount > 4.0f) {
+        amount = obj->velX * obj->velX + obj->velY * obj->velY + obj->velZ * obj->velZ;
+        if (amount > 16.0f) {
+            if (amount < 80.0f) {
                 obj->particleFlags |= 0xC;
             }
+            if (amount > 28.0f) {
+                obj->particleFlags |= 3;
+            }
+            obj->particleFlags |= 0x40;
         }
     }
-    if (gRacerPlayer != -1 && racer->boostTime == 0 && gRacerViews < 2) {
+    if (gRacerPlayer != -1 && racer->boostTime == 0) {
         flame = assetOwn(ASSET_BOOSTS);
         flame = &flame[racer->racerIndex];
         steer = ((racer->boostKind & 4) >> 2) + 10;

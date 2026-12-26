@@ -1,5 +1,5 @@
-/* rain.c: rain and thunder. Two sheets of texture slide over the whole screen, turned with the
- * camera; splashes stand on the ground about the first racer; and when it rains hard, thunder.
+/* rain.c: rain and thunder. Two sheets of texture slide over each view, turned with its camera;
+ * splashes stand on the ground about each player's racer; and when it rains hard, thunder.
  */
 #include "weather.h"
 #include "audio.h"
@@ -12,6 +12,8 @@
 #define SOUND_LIGHTNING 39
 #define SOUND_RAIN 574
 #define SOUND_THUNDER 575
+#define RAIN_SEEN 256                   /* no sheets in lighter rain */
+#define SPLASH_DENSITY 0x4000           /* no splashes in thinner rain */
 #define THUNDER_INTENSITY 48000         /* no thunder in lighter rain */
 #define COORDINATE_ROOM 32000           /* a texture coordinate has 16 bits */
 
@@ -40,43 +42,61 @@ typedef struct RainPlace {
     u32 serial;                 /* another when it had to go back */
 } RainPlace;
 
+/* How hard it rains in a view */
+typedef struct RainView {
+    s32 intensity;              /* 0x10000 is full */
+    s32 intensityStep;
+    s32 intensityTarget;
+    s32 opacity;
+    s32 opacityStep;
+    s32 opacityTarget;
+    s32 timer;                  /* ticks left of the change */
+    s32 splashTimer;            /* till the next splash about its player's racer */
+    RainPlace places[RAIN_LAYERS];
+    RainSplash *splashes;       /* RAIN_SPLASHES, seen in every view */
+    u32 serials[RAIN_SPLASHES];
+} RainView;
+
 extern f32 gRainCorners[8];             /* x and y of four: a square a sheet of rain is made of */
-extern RainSplash gRainSplashes[RAIN_SPLASHES];
+extern RainSplash gRainSplashes[RAIN_SPLASHES]; /* the first player's; what the others' begin as */
 extern RainLayer gRainLayers[RAIN_LAYERS];
-extern s32 gRainIntensity;              /* 0x10000 is full */
-extern s32 gRainIntensityStep;
-extern s32 gRainIntensityTarget;
-extern s32 gRainOpacity;
-extern s32 gRainOpacityStep;
-extern s32 gRainOpacityTarget;
-extern s32 gRainTimer;
 extern s32 gThunderTimer;
 extern s32 gLightningTimer;
-extern s32 gRainSplashTimer;
 extern Sprite *gRainSplashSprite;
 extern SoundPoint *gRainSound;
 extern Transition gLightningTransition[1];
 
-static RainPlace gRainPlaces[RAIN_LAYERS];
-static u32 gRainSplashSerials[RAIN_SPLASHES];
+static RainView sViews[WEATHER_VIEWS];
+static RainSplash sMoreSplashes[WEATHER_VIEWS - 1][RAIN_SPLASHES];
 static u32 gRainSplashSerial;           /* one more for each splash */
 
 /* @implements 0x800AD144 us rainInit
    WHAT IT DOES: starts the rain
-   HOW: sets the values, loads the one texture twice, once for each sheet, and the splash
+   HOW: sets every view's values, loads the one texture twice, once for each sheet, and the splash
    WAITS: for the pictures
    entry: the intensity and the opacity; exit: gRainOn set */
 void rainInit(s32 intensity, s32 opacity) {
-    gRainIntensity = intensity;
-    gRainIntensityStep = 0;
-    gRainIntensityTarget = gRainIntensity;
-    gRainOpacity = opacity;
-    gRainOpacityStep = 0;
-    gRainOpacityTarget = gRainOpacity;
-    gRainTimer = 0;
+    s32 i;
+    RainView *view;
+
+    for (i = 0; i < WEATHER_VIEWS; i++) {
+        view = &sViews[i];
+        view->intensity = intensity;
+        view->intensityStep = 0;
+        view->intensityTarget = intensity;
+        view->opacity = opacity;
+        view->opacityStep = 0;
+        view->opacityTarget = opacity;
+        view->timer = 0;
+        view->splashTimer = 0;
+        view->splashes = gRainSplashes;
+        if (i != 0) {
+            view->splashes = sMoreSplashes[i - 1];
+            memcpy(view->splashes, gRainSplashes, sizeof(gRainSplashes));
+        }
+    }
     gThunderTimer = 0;
     gLightningTimer = 0;
-    gRainSplashTimer = 0;
     gRainLayers[0].texture = textureLoad(gWeatherAssets[1]);
     gRainLayers[1].texture = textureLoad(gWeatherAssets[1]);
     gRainSplashSprite = spriteLoad(gWeatherAssets[3], 0);
@@ -109,118 +129,176 @@ void rainFree(void) {
 }
 
 /* @implements 0x800AD2C4 us rainChange
-   WHAT IT DOES: lets the rain change to another strength in a given time
+   WHAT IT DOES: lets a view's rain change to another strength in a given time
    HOW: turns the seconds into ticks and works out the steps; in no time at all it changes at once
    WAITS: no
-   entry: the intensity, the opacity, the seconds; exit: the targets, steps and timer set */
-void rainChange(s32 intensity, s32 opacity, f32 seconds) {
-    gRainTimer = seconds * 60.0;
-    gRainIntensityTarget = intensity;
-    if (gRainTimer <= 0) {
-        gRainTimer = 0;
-        gRainIntensity = intensity;
-        gRainOpacity = opacity;
-        gRainOpacityTarget = opacity;
+   entry: the view, the intensity, the opacity, the seconds; exit: the targets, steps and timer set */
+void rainChange(s32 index, s32 intensity, s32 opacity, f32 seconds) {
+    RainView *view;
+
+    view = &sViews[index];
+    view->timer = seconds * 60.0;
+    view->intensityTarget = intensity;
+    if (view->timer <= 0) {
+        view->timer = 0;
+        view->intensity = intensity;
+        view->opacity = opacity;
+        view->opacityTarget = opacity;
         return;
     }
-    gRainIntensityStep = (gRainIntensityTarget - gRainIntensity) / gRainTimer;
-    gRainOpacityTarget = opacity;
-    gRainOpacityStep = (gRainOpacityTarget - gRainOpacity) / gRainTimer;
+    view->intensityStep = (view->intensityTarget - view->intensity) / view->timer;
+    view->opacityTarget = opacity;
+    view->opacityStep = (view->opacityTarget - view->opacity) / view->timer;
+}
+
+/* rainViews: how many views have rain that is moved on
+   Entry: nothing; exit: the players' and the camera's beside the track, or 1 */
+static s32 rainViews(void) {
+    return cameraGetLayout() == 0 ? 1 : WEATHER_VIEWS;
 }
 
 /* @implements 0x800AD40C us rainFog
    WHAT IT DOES: sets the fog for the rain
    HOW: the harder it rains the nearer it comes
    WAITS: no
-   entry: nothing; exit: the first view's fog set */
+   entry: nothing; exit: each view's fog set */
 void rainFog(void) {
+    s32 i;
     s32 nearest;
     s32 farthest;
 
-    if (gRainOn && cameraGetLayout() == 0) {
-        nearest = ((gRainIntensity * -38) >> 16) + 1018;
-        farthest = ((gRainIntensity * -20) >> 16) + 1023;
-        fogSet(0, nearest, farthest, 28, 15, 36);
+    if (gRainOn) {
+        for (i = 0; i < rainViews(); i++) {
+            nearest = ((sViews[i].intensity * -38) >> 16) + 1018;
+            farthest = ((sViews[i].intensity * -20) >> 16) + 1023;
+            fogSet(i, nearest, farthest, 28, 15, 36);
+        }
     }
 }
 
 /* @implements 0x800AD4AC us rainSetOpacity
    WHAT IT DOES: sets the rain's opacity (unreached)
-   HOW: stores it
+   HOW: stores it for every view
    WAITS: no
-   entry: the opacity; exit: gRainOpacity set */
+   entry: the opacity; exit: the views' opacity set */
 void rainSetOpacity(s32 opacity) {
-    gRainOpacity = opacity;
+    s32 i;
+
+    for (i = 0; i < WEATHER_VIEWS; i++) {
+        sViews[i].opacity = opacity;
+    }
+}
+
+/* rainDensity: how dense a view's rain is, by its opacity and its intensity
+   Entry: the view; exit: 0x10000 at most */
+static s32 rainDensity(const RainView *view) {
+    return ((view->opacity >> 2) * view->intensity) >> 14;
+}
+
+/* rainMove: moves on what all the views' rain has in common, and their values
+   Sound and thunder go by where it rains the hardest
+   Entry: the ticks; exit: the views, the splashes, the sheets' textures */
+static void rainMove(s32 updateRate) {
+    s32 i;
+    s32 intensity;
+    s32 opacity;
+    RainView *view;
+
+    intensity = 0;
+    opacity = 0;
+    for (i = 0; i < rainViews(); i++) {
+        view = &sViews[i];
+        if (view->timer > 0) {
+            if (updateRate < view->timer) {
+                view->timer -= updateRate;
+                view->intensity += view->intensityStep * updateRate;
+                view->opacity += view->opacityStep * updateRate;
+            } else {
+                view->timer = 0;
+                view->intensity = view->intensityTarget;
+                view->opacity = view->opacityTarget;
+            }
+        }
+        intensity = MAX(intensity, view->intensity);
+        opacity = MAX(opacity, view->opacity);
+    }
+    rainPlaySound(intensity);
+    for (i = 0; i < rainViews(); i++) {
+        rainSplashes(i, updateRate);
+    }
+    rainThunder(intensity, opacity, updateRate);
+    if (intensity >= RAIN_SEEN) {
+        for (i = 0; i < RAIN_LAYERS; i++) {
+            rainMoveLayer(&gRainLayers[i], updateRate);
+        }
+    }
 }
 
 /* @implements 0x800AD4B8 us rainUpdate
-   WHAT IT DOES: moves the rain on and draws it
-   HOW: brings the values nearer to their targets, then sound, splashes, thunder and the two sheets
+   WHAT IT DOES: moves the rain on and draws it in a view
+   HOW: with the tick's first view the values go nearer to their targets, then sound, splashes and
+   thunder; each view draws the splashes and the two sheets
    WAITS: no
-   entry: the ticks; exit: gWeatherDL and the others moved on */
-void rainUpdate(s32 updateRate) {
+   entry: the view, the ticks; exit: gWeatherDL and the others moved on */
+void rainUpdate(s32 index, s32 updateRate) {
     s32 i;
+    f32 wide;
+    f32 tall;
+    RainView *view;
 
-    if (cameraGetLayout() == 0 && gRainOn) {
-        if (gRainTimer > 0) {
-            if (updateRate < gRainTimer) {
-                gRainTimer -= updateRate;
-                gRainIntensity += gRainIntensityStep * updateRate;
-                gRainOpacity += gRainOpacityStep * updateRate;
-            } else {
-                gRainTimer = 0;
-                gRainIntensity = gRainIntensityTarget;
-                gRainOpacity = gRainOpacityTarget;
-            }
+    view = &sViews[index];
+    if (index == 0) {
+        rainMove(updateRate);
+    }
+    rainDrawSplashes(index);
+    if (view->intensity >= RAIN_SEEN) {
+        cameraDrawFlatView(&gWeatherDL, &gWeatherMtx, &wide, &tall);
+        for (i = 0; i < RAIN_LAYERS; i++) {
+            rainDrawLayer(&gRainLayers[i], &view->places[i], rainDensity(view), wide, tall);
         }
-        rainPlaySound(updateRate);
-        rainSplashes(updateRate);
-        rainThunder(updateRate);
-        if (gRainIntensity >= 256) {
-            cameraDrawFlat(&gWeatherDL, &gWeatherMtx);
-            for (i = 0; i < RAIN_LAYERS; i++) {
-                rainDrawLayer(&gRainLayers[i], &gRainPlaces[i], updateRate);
-            }
-            gDPSetPrimColor(gWeatherDL++, 0, 0, 255, 255, 255, 255);
-            gDPSetEnvColor(gWeatherDL++, 255, 255, 255, 0);
-            drawReset(&gWeatherDL);
+        gDPSetPrimColor(gWeatherDL++, 0, 0, 255, 255, 255, 255);
+        gDPSetEnvColor(gWeatherDL++, 255, 255, 255, 0);
+        drawReset(&gWeatherDL);
+        if (cameraGetLayout() == 0) {
             cameraDrawFullScreen(&gWeatherDL);
+        } else {
+            cameraDrawView(&gWeatherDL, NULL);
         }
     }
 }
 
 /* @implements 0x800AD658 us rainSplashes
-   WHAT IT DOES: makes splashes on the ground about the first racer and draws them
+   WHAT IT DOES: makes splashes on the ground about a player's racer and moves them on
    HOW: only in hard rain, one at most every second tick. A place 50 to 500 off, half a turn from the way he faces give or take an
         eighth; of the ground heights there the nearest to his own, if less than 200 from it
    WAITS: no
-   entry: the ticks; exit: gRainSplashes moved on and drawn */
-void rainSplashes(s32 updateRate) {
+   entry: the player's view, the ticks; exit: its splashes moved on */
+void rainSplashes(s32 player, s32 updateRate) {
     s32 density;
     s32 i;
     s32 index;
     s32 count;
     s32 angle;
-    s32 noEnvironment;
     f32 below;
     f32 above;
     f32 distance;
     f32 x;
     f32 z;
     Object *racer;
+    RainView *view;
     SurfaceHeight **heights;
 
-    noEnvironment = TRUE;
+    view = &sViews[player];
     if (gRainSplashSprite != NULL) {
-        density = ((gRainOpacity >> 2) * gRainIntensity) >> 14;
-        if (density > 0x4000) {
-            racer = racerGetByPlayer(0);
-            gRainSplashTimer -= updateRate;
-            if (gTickWhole && gRainSplashTimer <= 0 && racer != NULL) {
+        density = rainDensity(view);
+        if (density > SPLASH_DENSITY) {
+            racer = racerGetByPlayer(player);
+            view->splashTimer -= updateRate;
+            if (gTickWhole && view->splashTimer <= 0 && racer != NULL) {
                 i = 0;
                 index = -1;
                 while (i < RAIN_SPLASHES && index < 0) {
-                    if (gRainSplashes[i].trans.flags == 0) {
+                    if (view->splashes[i].trans.flags == 0) {
                         index = i;
                     }
                     i++;
@@ -261,16 +339,16 @@ void rainSplashes(s32 updateRate) {
                             }
                         }
                         if (index >= 0) {
-                            gRainSplashes[index].trans.x = x;
-                            gRainSplashes[index].trans.y = heights[i]->y;
-                            gRainSplashes[index].trans.z = z;
-                            gRainSplashes[index].frame = 0;
-                            gRainSplashes[index].trans.flags = 1;
-                            gRainSplashSerials[index] = ++gRainSplashSerial;
-                            gRainSplashes[index].opacity = randomRange(128, (density >> 10) + 191);
-                            gRainSplashTimer = gRainSplashTimer - (density >> 10) + 64;
-                            if (gRainSplashTimer < 0) {
-                                gRainSplashTimer = 0;
+                            view->splashes[index].trans.x = x;
+                            view->splashes[index].trans.y = heights[i]->y;
+                            view->splashes[index].trans.z = z;
+                            view->splashes[index].frame = 0;
+                            view->splashes[index].trans.flags = 1;
+                            view->serials[index] = ++gRainSplashSerial;
+                            view->splashes[index].opacity = randomRange(128, (density >> 10) + 191);
+                            view->splashTimer = view->splashTimer - (density >> 10) + 64;
+                            if (view->splashTimer < 0) {
+                                view->splashTimer = 0;
                             }
                         }
                     }
@@ -278,22 +356,50 @@ void rainSplashes(s32 updateRate) {
             }
         }
         for (i = 0; i < RAIN_SPLASHES; i++) {
-            if (gRainSplashes[i].trans.flags != 0) {
-                gRainSplashes[i].frame += updateRate * 16;
-                if (gRainSplashes[i].frame >= SPLASH_FRAMES) {
-                    gRainSplashes[i].trans.flags = 0;
-                } else {
-                    if (noEnvironment) {
-                        gDPSetEnvColor(gWeatherDL++, 255, 255, 255, 0);
-                        noEnvironment = FALSE;
-                    }
-                    gDPSetPrimColor(gWeatherDL++, 0, 0, 192, 192, 255, gRainSplashes[i].opacity);
-                    gxKey(gWeatherDL++, &gRainSplashes[i], gRainSplashSerials[i], 0);
-                    spriteDraw(&gWeatherDL, &gWeatherMtx, &gWeatherVtx, &gRainSplashes[i].trans, gRainSplashes[i].frame,
-                               gRainSplashSprite, SPLASH_SPRITE_FLAGS);
+            if (view->splashes[i].trans.flags != 0) {
+                view->splashes[i].frame += updateRate * 16;
+                if (view->splashes[i].frame >= SPLASH_FRAMES) {
+                    view->splashes[i].trans.flags = 0;
                 }
             }
         }
+    }
+}
+
+/* rainDrawSplashes: draws the splashes about all the players' racers in one view
+   Entry: the view; exit: gWeatherDL and the others moved on */
+void rainDrawSplashes(s32 index) {
+    s32 i;
+    s32 j;
+    s32 drawn;
+    s32 environmentIsSet;
+    RainSplash *splash;
+
+    if (gRainSplashSprite == NULL) {
+        return;
+    }
+    drawn = FALSE;
+    environmentIsSet = FALSE;
+    for (i = 0; i < rainViews(); i++) {
+        if (rainDensity(&sViews[i]) <= SPLASH_DENSITY) {
+            continue;
+        }
+        drawn = TRUE;
+        for (j = 0; j < RAIN_SPLASHES; j++) {
+            splash = &sViews[i].splashes[j];
+            if (splash->trans.flags != 0) {
+                if (!environmentIsSet) {
+                    gDPSetEnvColor(gWeatherDL++, 255, 255, 255, 0);
+                    environmentIsSet = TRUE;
+                }
+                gDPSetPrimColor(gWeatherDL++, 0, 0, 192, 192, 255, splash->opacity);
+                gxKey(gWeatherDL++, splash, sViews[i].serials[j], index);
+                spriteDraw(&gWeatherDL, &gWeatherMtx, &gWeatherVtx, &splash->trans, splash->frame, gRainSplashSprite,
+                           SPLASH_SPRITE_FLAGS);
+            }
+        }
+    }
+    if (drawn) {
         gDPSetPrimColor(gWeatherDL++, 0, 0, 255, 255, 255, 255);
     }
 }
@@ -303,12 +409,12 @@ void rainSplashes(s32 updateRate) {
    HOW: in hard rain a sound every 15 to 19 seconds, sooner the harder it rains; ten seconds or
         less after it the flash, a screen transition, if the rain is dense and none is running
    WAITS: no
-   entry: the ticks; exit: the two timers moved on */
-void rainThunder(s32 updateRate) {
+   entry: how hard and how dense it rains, the ticks; exit: the two timers moved on */
+void rainThunder(s32 intensity, s32 opacity, s32 updateRate) {
     if (gLightningTimer > 0) {
         gLightningTimer -= updateRate;
         if (gLightningTimer <= 0) {
-            if (gRainOpacity > 0x8000) {
+            if (opacity > 0x8000) {
                 if (transitionActive() == 0) {
                     transitionBegin(gLightningTransition);
                 }
@@ -316,13 +422,13 @@ void rainThunder(s32 updateRate) {
             soundPlay(SOUND_LIGHTNING, NULL);
             gLightningTimer = 0;
         }
-    } else if (gRainIntensity >= THUNDER_INTENSITY) {
+    } else if (intensity >= THUNDER_INTENSITY) {
         if (gThunderTimer > 0) {
             gThunderTimer -= updateRate;
         } else {
             soundPlay(SOUND_THUNDER, NULL);
-            gLightningTimer = 600 - ((gRainIntensity - THUNDER_INTENSITY) >> 5);
-            gThunderTimer = randomRange(900, 1140) - ((gRainIntensity - THUNDER_INTENSITY) >> 5);
+            gLightningTimer = 600 - ((intensity - THUNDER_INTENSITY) >> 5);
+            gThunderTimer = randomRange(900, 1140) - ((intensity - THUNDER_INTENSITY) >> 5);
         }
     }
 }
@@ -331,8 +437,8 @@ void rainThunder(s32 updateRate) {
    WHAT IT DOES: keeps the sound of the rain by the camera
    HOW: behind it to one side, 1152 off and nearer the harder it rains; starts it the first time
    WAITS: no
-   entry: the ticks (not used); exit: gRainSound set and moved */
-void rainPlaySound(s32 updateRate) {
+   entry: how hard it rains; exit: gRainSound set and moved */
+void rainPlaySound(s32 intensity) {
     f32 x;
     f32 y;
     f32 z;
@@ -340,7 +446,7 @@ void rainPlaySound(s32 updateRate) {
     f32 across;
     f32 along;
 
-    distance = 1152.0f - (gRainIntensity >> 6);
+    distance = 1152.0f - (intensity >> 6);
     across = mathSinf(gWeatherCamera->trans.yaw) * distance;
     along = mathCosf(gWeatherCamera->trans.yaw) * distance;
     x = gWeatherCamera->trans.x + (along - across);
@@ -370,14 +476,24 @@ static s32 rainPlaceNext(s32 before, s32 now, s32 period, s32 reach, u32 *serial
     return place;
 }
 
+/* rainMoveLayer: slides the texture of one sheet of rain
+   Entry: the sheet, the ticks; exit: its place, within the texture's period */
+void rainMoveLayer(RainLayer *layer, s32 updateRate) {
+    if (layer->texture != NULL) {
+        layer->u = (layer->speedU * updateRate + layer->u) & ((layer->texture->width << 6) - 1);
+        layer->v = (layer->speedV * updateRate + layer->v) & ((layer->texture->height << 6) - 1);
+    }
+}
+
 /* @implements 0x800ADCBC us rainDrawLayer
-   WHAT IT DOES: moves one sheet of rain on and draws it
-   HOW: slides its texture, and sideways again by the camera's yaw; a square larger than the 4:3 picture
+   WHAT IT DOES: draws one sheet of rain in a view
+   HOW: its texture has been slid, and goes sideways again by the camera's yaw; a square larger than the 4:3 picture
         is turned by the camera's roll. The texture fits into the square a whole number of times, so in
-        a window of another shape more of the same squares lie around it, as many as are seen
+        a view of another shape more of the same squares lie around it, as many as are seen
    WAITS: no
-   entry: the sheet, where it was drawn last, the ticks; exit: the sheet, gWeatherDL and the others moved on */
-void rainDrawLayer(RainLayer *layer, struct RainPlace *place, s32 updateRate) {
+   entry: the sheet, where the view drew it last, how dense it rains, how many times 160 to each side and
+   120 up and down are seen; exit: gWeatherDL and the others moved on */
+void rainDrawLayer(RainLayer *layer, struct RainPlace *place, s32 density, f32 wide, f32 tall) {
     s32 u0;
     s32 v0;
     s32 u1;
@@ -392,8 +508,6 @@ void rainDrawLayer(RainLayer *layer, struct RainPlace *place, s32 updateRate) {
     s32 i;
     f32 cosine;
     f32 sine;
-    f32 wide;
-    f32 tall;
     f32 side;
     f32 reach;
     f32 x;
@@ -410,12 +524,9 @@ void rainDrawLayer(RainLayer *layer, struct RainPlace *place, s32 updateRate) {
         v1 <<= 5;
         maskU = (u1 << 1) - 1;
         maskV = (v1 << 1) - 1;
-        layer->u = (layer->speedU * updateRate + layer->u) & maskU;
-        layer->v = (layer->speedV * updateRate + layer->v) & maskV;
         u1 = (layer->repeatU * u1) >> 8;
         v1 = (layer->repeatV * v1) >> 8;
-        opacity = ((gRainOpacity >> 2) * gRainIntensity) >> 14;
-        opacity = (layer->opacity * opacity) >> 16;
+        opacity = (layer->opacity * density) >> 16;
         if (opacity > 0) {
             u0 = (layer->u + ((u1 * 6 * gWeatherCamera->trans.yaw) >> 16)) & maskU;
             v0 = layer->v;
@@ -448,11 +559,10 @@ void rainDrawLayer(RainLayer *layer, struct RainPlace *place, s32 updateRate) {
             drawColoured(&gWeatherDL, 0, (layer->r << 24) | (layer->g << 16) | (layer->b << 8) | opacity,
                           (layer->envR << 24) | (layer->envG << 16) | (layer->envB << 8));
             gSPShortDisplayList(gWeatherDL++, texture->cmd, texture->cmdCount);
-            MachineView(&wide, &tall);
             sine = mathSinf(gWeatherCamera->trans.roll);
             cosine = mathCosf(gWeatherCamera->trans.roll);
             side = gRainCorners[2] - gRainCorners[0];
-            /* from its middle to a corner: how far a square is seen, and the window */
+            /* from its middle to a corner: how far a square is seen, and the view */
             reach = side * 0.5f * sqrtf(2.0f);
             squares = ceilf((sqrtf(wide * wide * 160.0f * 160.0f + tall * tall * 120.0f * 120.0f) / side) - 0.5f);
             for (row = -squares; row <= squares; row++) {

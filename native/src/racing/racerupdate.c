@@ -631,8 +631,8 @@ void racerUpdate(Object *obj, s32 updateRate) {
         heights = assetGet(ASSET_ARROW_HEIGHTS);
         racer->positionArrow->trans.y = heights[racer->characterId] + obj->trans.y;
         racer->positionArrow->trans.z = obj->trans.z;
-        racer->positionArrow->trans.scale = obj->cameraDistance / 265.0f;
-        if (obj->cameraDistance < 1500.0 || (menuActiveCodes() & CHEAT_MIRROR_STICK)) {
+        racer->positionArrow->trans.scale = obj->cameraDistance / ARROW_DEPTH;
+        if ((cameraGetLayout() == 0 && obj->cameraDistance < ARROW_NEAREST) || (menuActiveCodes() & CHEAT_MIRROR_STICK)) {
             racer->positionArrow->trans.flags |= 0x4000;
         }
         if (racer->positionArrow->trans.scale < 1.0) {

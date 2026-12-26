@@ -4,6 +4,7 @@
 
 #define CULL_FRONT 0x1000
 #define TT_VIEW 3                       /* the camera beside the track, with three players */
+#define TT_LAYOUT 2                     /* and that is this layout */
 #define VOID_VIEWS 4                    /* the three players' and that one */
 
 /* what trackDraw draws itself, by its keys: the owner is gLevelModel's place, the view times 256 is added */
@@ -52,7 +53,7 @@ s32 trackSetViewportLayout(s32 layout) {
 
 /* trackInit
    WHAT IT DOES: loads a level: its model, waves, sky, objects, and the buffers its drawing needs
-   HOW: waves move only for one player; the void's walls are made when the header asks for them
+   HOW: the void's walls are made when the header asks for them
    entry: the model, the sky's object, players, vehicle, entrance, two object maps; exit: nothing */
 void trackInit(s32 modelId, s32 skyId, s32 layout, s32 vehicle, s32 entrance, s32 mapId, s32 secondMapId) {
     s32 i;
@@ -69,16 +70,16 @@ void trackInit(s32 modelId, s32 skyId, s32 layout, s32 vehicle, s32 entrance, s3
     }
     trackLoadLevel(modelId);
     gWaveBlockCount = 0;
-    if (views < 2) {
-        for (i = 0; i < gLevelModel->blockCount; i++) {
-            if (gLevelModel->blocks[i].hasWaves) {
-                gWaveBlockCount++;
-                gLevelModel->blocks[i].hasWaves = 1;
-            }
+    for (i = 0; i < gLevelModel->blockCount; i++) {
+        if (gLevelModel->blocks[i].hasWaves) {
+            gWaveBlockCount++;
+            gLevelModel->blocks[i].hasWaves = 1;
         }
     }
     if (menuIsTwoPlayerAdventure() && (gTrackHeader->raceType == 0 || (gTrackHeader->raceType & 0x40))) {
         i = 2;
+    } else if (views == TT_LAYOUT) {
+        i = TT_VIEW + 1;
     } else {
         i = views + 1;
     }
@@ -161,13 +162,44 @@ void trackAdvance(s32 viewports, s32 tickRate) {
     }
 }
 
+/* viewDraw
+   WHAT IT DOES: draws the level in one view: sky, blocks, objects, weather and the lens flare
+   HOW: the same for one player's view and for each of several: nothing is simpler for there being more.
+        A view whose camera jumped is not blended with the tick before: cameraDrawView sees to that
+   entry: gTrackView, whose camera is in place, whether all is drawn from behind, retraces passed, the
+          same but 0 while the game is paused; exit: commands added */
+static void viewDraw(s32 cullFront, s32 updateRate, s32 tickRate) {
+    if (cullFront) {
+        gSPSetGeometryMode(gTrackDL++, CULL_FRONT);
+    }
+    trackKey(KEY_VIEW);
+    fogDraw(gTrackView);
+    cameraSetActive(gTrackView);
+    cameraDrawView(&gTrackDL, &gTrackMtx);
+    viewPlanesUpdate();
+    trackKey(KEY_SKY);
+    matrixDrawWorld(&gTrackDL, &gTrackMtx);
+    if (gTrackHeader->skyDome == -1) {
+        skyDrawPlane();
+    } else {
+        skyDrawObject();
+    }
+    trackDrawView(updateRate);
+    weatherSetDepth(-1, -512);
+    trackKey(KEY_WEATHER);
+    if (gTrackHeader->weatherOn > 0) {
+        weatherUpdate(&gTrackDL, &gTrackMtx, &gTrackVtx, &gTrackTri, tickRate);
+    }
+    flareCheckBlockers(cameraGet());
+    trackKey(KEY_FLARE);
+    flareDraw(&gTrackDL, &gTrackMtx, &gTrackVtx, cameraGet());
+}
+
 /* trackDraw
    WHAT IT DOES: draws a tick of the level: sky, blocks, objects, weather and the race's display
-   HOW: once for each viewport; with three players the fourth is the camera beside the track. A view
-        whose camera jumped is not blended with the tick before: cameraDrawView sees to that
+   HOW: once for each viewport; with three players the fourth is the camera beside the track
    entry: where to write commands, matrices, vertices and triangles, retraces passed; exit: moved on */
 void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateRate) {
-    s32 i;
     s32 viewports;
     s32 tickRate;
     s8 cullFront;
@@ -210,70 +242,23 @@ void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateR
     if (netRaceIsShowing()) {
         rainFog();
     }
+    objectsOwnLight(viewports > 1);
     for (gTrackView = 0; gTrackView < viewports; gTrackView++) {
         if (gTrackView == 0 && sharedTurnShowsSecond() && viewports == 1) {
             gTrackView = 1;
         }
-        if (cullFront) {
-            gSPSetGeometryMode(gTrackDL++, CULL_FRONT);
-        }
-        trackKey(KEY_VIEW);
-        fogDraw(gTrackView);
-        cameraSetActive(gTrackView);
-        cameraDrawView(&gTrackDL, &gTrackMtx);
-        viewPlanesUpdate();
-        trackKey(KEY_SKY);
-        if (viewports < 2) {
-            matrixDrawWorld(&gTrackDL, &gTrackMtx);
-            if (gTrackHeader->skyDome == -1) {
-                skyDrawPlane();
-            } else {
-                skyDrawObject();
-            }
-        } else {
-            cameraDrawFixed(&gTrackDL, &gTrackMtx);
-            skyDrawColours();
-            cameraLoadMatrices(&gTrackDL, &gTrackMtx);
-            trackKey(KEY_WORLD);
-            matrixDrawWorld(&gTrackDL, &gTrackMtx);
-        }
-        trackDrawView(updateRate);
-        weatherSetDepth(-1, -512);
-        trackKey(KEY_WEATHER);
-        if (gTrackHeader->weatherOn > 0 && viewports < 2) {
-            weatherUpdate(&gTrackDL, &gTrackMtx, &gTrackVtx, &gTrackTri, tickRate);
-        }
-        flareCheckBlockers(cameraGet());
-        trackKey(KEY_FLARE);
-        flareDraw(&gTrackDL, &gTrackMtx, &gTrackVtx, cameraGet());
+        viewDraw(cullFront, updateRate, tickRate);
         trackKey(KEY_DISPLAY);
         hudDrawView(&gTrackDL, &gTrackMtx, &gTrackVtx, racerGetByPlayer(gTrackView), updateRate);
     }
     if (viewports == 3 && levelGetType() != 66 && levelGetType() != 64 && levelGetType() != 65) {
         if (hudGetMapMode() == 0) {
-            if (cullFront) {
-                gSPSetGeometryMode(gTrackDL++, CULL_FRONT);
-            }
-            trackKey(KEY_VIEW);
-            fogDraw(TT_VIEW);
             cameraSetActive(TT_VIEW);
             cameraEndCutscene();
             if (ttCamUpdate(updateRate)) {
                 cameraMarkCut(TT_VIEW);
             }
-            cameraDrawView(&gTrackDL, &gTrackMtx);
-            viewPlanesUpdate();
-            trackKey(KEY_SKY);
-            cameraDrawFixed(&gTrackDL, &gTrackMtx);
-            skyDrawColours();
-            cameraLoadMatrices(&gTrackDL, &gTrackMtx);
-            trackKey(KEY_WORLD);
-            matrixDrawWorld(&gTrackDL, &gTrackMtx);
-            trackDrawView(updateRate);
-            weatherSetDepth(-1, -512);
-            flareCheckBlockers(cameraGet());
-            trackKey(KEY_FLARE);
-            flareDraw(&gTrackDL, &gTrackMtx, &gTrackVtx, cameraGet());
+            viewDraw(cullFront, updateRate, tickRate);
             fontSelect(0);
             trackKey(KEY_NAME);
             fontDrawAt(&gTrackDL, 170, 125, "TT CAM", 0);
@@ -284,6 +269,7 @@ void trackDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateR
             }
         }
     }
+    objectsOwnLight(FALSE);
     gTrackView = 0;
     trackKey(KEY_SCREEN);
     cameraDrawFullScreen(&gTrackDL);

@@ -106,7 +106,7 @@ void fishInit(Object *obj, FishEntry *entry, s32 again) {
 }
 
 /* @implements 0x800370D4 us fishLoop
-   WHAT IT DOES: swims a fish on; it goes away when a cutscene or menu camera is on
+   WHAT IT DOES: swims a fish on
    HOW: along the figure of eight, one time in eight, 30 times a second, choosing to rise or sink to a new height; it
    looks where it goes, and its tail beats faster the further it moved
    WAITS: no
@@ -131,10 +131,6 @@ void fishLoop(Object *obj, s32 updateRate) {
     Fish *fish;
     Vertex *vertices;
 
-    if (cameraGetLayout() > 0) {
-        objectFree(obj);
-        return;
-    }
     fish = obj->data.any;
     y = obj->trans.y;
     if (fish->riseTime != 0) {

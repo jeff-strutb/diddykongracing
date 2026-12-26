@@ -1,5 +1,6 @@
-/* sky.c: the level's moving textures and its three kinds of sky: an object around the camera, a plane
- * with a texture that moves, or two colours.
+/* sky.c: the level's moving textures and its two kinds of sky: an object around the camera, or a plane
+ * with a texture that moves. The cartridge has a third for more than one player, two colours, which is
+ * not used: every view has the level's own.
  */
 #include <stdlib.h>
 #include "level.h"
@@ -255,98 +256,6 @@ void skyDrawPlane(void) {
         corners += 3;
         triangle++;
     }
-    gTrackVtx = vertex;
-    gTrackTri = triangle;
-}
-
-/* skyDrawColours
-   WHAT IT DOES: draws the sky as one rectangle that runs from one colour into another
-   HOW: 300 high, half of it with two viewports, for the camera that never moves (cameraDrawFixed),
-        whose picture fills the view; and one more at each side, or a sharp picture shows its edge
-   entry: nothing; exit: commands added */
-void skyDrawColours(void) {
-    s16 z;
-    s16 alpha;
-    s16 bottom;
-    s16 top;
-    u8 bottomR;
-    u8 bottomG;
-    u8 bottomB;
-    u8 topR;
-    u8 topG;
-    u8 topB;
-    Vertex *vertex;
-    Triangle *triangle;
-
-    vertex = gTrackVtx;
-    triangle = gTrackTri;
-    bottomR = gTrackHeader->skyBottomR;
-    bottomG = gTrackHeader->skyBottomG;
-    bottomB = gTrackHeader->skyBottomB;
-    topR = gTrackHeader->skyTopR;
-    topG = gTrackHeader->skyTopG;
-    topB = gTrackHeader->skyTopB;
-    z = 20;
-    alpha = 255;
-    drawReset(&gTrackDL);
-    textureSet(&gTrackDL, NULL, 8);
-    gSPVertices(gTrackDL++, vertex, 4);
-    gSPTriangles(gTrackDL++, triangle, 2, 0);
-    top = 151;
-    if (cameraGetLayout() == 1) {
-        top = 76;
-    }
-    bottom = -top;
-    vertex[0].x = -201;
-    vertex[0].y = bottom;
-    vertex[0].z = z;
-    vertex[0].r = bottomR;
-    vertex[0].g = bottomG;
-    vertex[0].b = bottomB;
-    vertex[0].a = alpha;
-    vertex[1].x = 201;
-    vertex[1].y = bottom;
-    vertex[1].z = z;
-    vertex[1].r = bottomR;
-    vertex[1].g = bottomG;
-    vertex[1].b = bottomB;
-    vertex[1].a = alpha;
-    vertex[2].x = -201;
-    vertex[2].y = top;
-    vertex[2].z = z;
-    vertex[2].r = topR;
-    vertex[2].g = topG;
-    vertex[2].b = topB;
-    vertex[2].a = alpha;
-    vertex[3].x = 201;
-    vertex[3].y = top;
-    vertex[3].z = z;
-    vertex[3].r = topR;
-    vertex[3].g = topG;
-    vertex[3].b = topB;
-    vertex[3].a = alpha;
-    vertex += 4;
-    triangle[0].vi.s.flags = 0x40;
-    triangle[0].vi.s.vi0 = 2;
-    triangle[0].vi.s.vi1 = 1;
-    triangle[0].vi.s.vi2 = 0;
-    triangle[0].u0 = 0;
-    triangle[0].v0 = 0;
-    triangle[0].u1 = 0;
-    triangle[0].v1 = 0;
-    triangle[0].u2 = 0;
-    triangle[0].v2 = 0;
-    triangle[1].vi.s.flags = 0x40;
-    triangle[1].vi.s.vi0 = 3;
-    triangle[1].vi.s.vi1 = 2;
-    triangle[1].vi.s.vi2 = 1;
-    triangle[1].u0 = 0;
-    triangle[1].v0 = 0;
-    triangle[1].u1 = 0;
-    triangle[1].v1 = 0;
-    triangle[1].u2 = 0;
-    triangle[1].v2 = 0;
-    triangle += 2;
     gTrackVtx = vertex;
     gTrackTri = triangle;
 }

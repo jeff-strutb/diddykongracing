@@ -71,6 +71,20 @@ in the middle, their backgrounds, fades and bars out to the window's edges (a re
 The race display's elements go out to their side of their view (`hudAnchor`, menus/racehuddraw.c).
 What scrolls its texture coordinates in the vertices' triangles draws them with `gxTrianglesTurning`, so that they are blended too.
 
+**Split screen.** Every view is drawn as one player's is (`viewDraw`, tracks/trackdraw.c), the camera beside the
+track with three players too. Not used are the console's cuts for more players: scenery that is removed, the sky of
+two colours, still water, no weather and no flare, shadows and particles for few or none, the nearer distances for simpler
+models and for hiding, light that does not go with the camera. The camera's distance, the race display, the number of
+computers and the sound by the number of players are the game's and stay. The display list is read when the tick is
+over, so what depends on the camera has a place of its own for each view until then:
+- the waves' vertices (`WAVE_BUFFER`) and how they fade at the edge;
+- the weather's values and flakes, and the rain's sheets (`WEATHER_VIEWS`): a weather zone changes only the view whose
+  player is in it. Sound, thunder and what the views share move on once a tick, with the first view;
+- models that are lit or mirror by the camera (`modelOwnLight`, objects/objectdraw.c): copies in the tick's buffers;
+- the size of the arrow over a computer's racer (`positionArrowInView`).
+A key (`gxKey`) of such a thing has the view in it. What is made once for all views goes by the nearest of their
+cameras (`cameraNearest`).
+
 ## Data
 
 **Variables.** Every variable the game declares `extern` and nobody defines is given a native object

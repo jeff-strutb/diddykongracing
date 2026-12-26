@@ -4,6 +4,9 @@
 
 #include "objectparts.h"
 
+/* each view has a weather of its own: a player who drives through a zone changes his alone */
+#define WEATHER_VIEWS 4                 /* with three players the last is the camera beside the track */
+
 /* where the weather is drawn to, kept by weatherUpdate for the functions it calls */
 extern Gfx *gWeatherDL;                 /* 0x80127C0C */
 extern Mtx *gWeatherMtx;

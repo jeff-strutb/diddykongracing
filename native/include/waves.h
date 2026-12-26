@@ -7,6 +7,8 @@
 
 #include "level.h"
 
+#define WAVE_VIEWS 4
+#define WAVE_BUFFER(view) ((view) * 2 + gWaveBuffer)
 #define WAVE_VIEW_MAX 26                /* parts of the water near a camera, and the end */
 #define WAVE_ROWS_MAX 64                /* rows of blocks: a bit for each column with water */
 #define WAVE_VISIBLE_MAX 512            /* blocks seen in one viewport */
@@ -61,7 +63,7 @@ typedef struct WavePatch {
     s32 cell;                   /* into gWaveCells */
     s16 gridZ;                  /* where it starts in the grid of phases */
     s16 gridX;
-    u8 fade[2][4];              /* for each view and quarter: 0 seen, 128 hidden */
+    u8 fade[WAVE_VIEWS][4];     /* for each view and quarter: 0 seen, 128 hidden */
 } WavePatch;
 
 /* A part of the water that is seen */
@@ -113,8 +115,8 @@ extern f32 *gWaveHeights;
 extern WavePhase *gWavePhases;
 extern WaveTexCoord *gWaveTexCoords;
 extern f32 *gWaveEdges[9];              /* how much of the waves is left at each corner */
-extern Vertex *gWaveVertices[4];        /* two buffers, for each of two views */
-extern Triangle *gWaveTriangles[4];
+extern Vertex *gWaveViewVertices[2 * WAVE_VIEWS]; /* two buffers for each view: WAVE_BUFFER */
+extern Triangle *gWaveTriangles[4];     /* two buffers, the same for all views; the last two are not used */
 extern Triangle gWaveFlatTriangles[4];
 extern Vertex gWaveFlatVertices[2][4];
 extern Texture *gWaveTexture;

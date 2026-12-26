@@ -201,4 +201,9 @@ typedef struct Racer {
     struct SoundState *bumpSound;
 } Racer;
 
+/* Racer.positionArrow: as deep as this in the view it has the scale 1, and farther away a larger one; over a
+ * racer that is nearer than the second there is none */
+#define ARROW_DEPTH 265.0f
+#define ARROW_NEAREST 1500.0f
+
 #endif

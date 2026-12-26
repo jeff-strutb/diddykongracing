@@ -88,6 +88,7 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
 void wavesPlacePatches(LevelModel *model) {
     s32 i;
     s32 j;
+    s32 view;
     s32 y;
     s32 x;
     s32 z;
@@ -201,8 +202,9 @@ void wavesPlacePatches(LevelModel *model) {
             gWaveRowMasks[patch->row] |= 1 << (patch->column & 31);
         }
         for (j = 0; j < 4; j++) {
-            patch->fade[0][j] = WAVE_FADE_MAX;
-            patch->fade[1][j] = WAVE_FADE_MAX;
+            for (view = 0; view < WAVE_VIEWS; view++) {
+                patch->fade[view][j] = WAVE_FADE_MAX;
+            }
         }
     }
 }

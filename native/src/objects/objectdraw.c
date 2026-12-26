@@ -57,11 +57,13 @@ extern f32 gRacerLift;
 extern Gfx *gObjectDL;
 extern Mtx *gObjectMtx;
 extern Vertex *gObjectVtx;
+extern Triangle *gTrackTri;
 extern u8 gShieldPhases[];
 extern u8 gBoostShapes[];
 extern u8 gBoostLooks[];
 extern MagnetState gMagnetStates[];
 
+OUTSIDE_RACE static s32 sOwnLight = 0;  /* objectsOwnLight */
 static s32 sBelow;                      /* objectDrawBelow: the model is drawn upside down */
 static f32 sBelowRim;                   /* about this height of its own */
 
@@ -218,10 +220,48 @@ void objectDrawSprite(Object *obj) {
     }
 }
 
+/* objectsOwnLight: says whether each view lights the models for itself
+   The light that goes with the camera and the pictures on mirroring surfaces are other ones in each view,
+   but a model's vertices and triangles are the same for all until the tick's list has been drawn. With one
+   view they are changed in place; with more each view changes a copy of its own (modelOwnLight)
+   Entry: 1 while trackDraw draws more than one view, else 0; exit: sOwnLight */
+void objectsOwnLight(s32 on) {
+    sOwnLight = on;
+}
+
+/* modelOwnLight: lights a model for the view that is being drawn, in copies that stay as long as the list
+   Entry: the model, the object with the vertices as they are for all views, whether the light goes with
+   the camera; exit: the object's vertices are the copy; the triangles to draw with */
+static Triangle *modelOwnLight(ObjectModel *model, Object *obj, s32 withCamera) {
+    s32 i;
+    Vertex *vertices;
+    Triangle *shared;
+    Triangle *triangles;
+
+    vertices = gObjectVtx;
+    gObjectVtx += model->numberOfVertices;
+    memcpy(vertices, obj->vertices, model->numberOfVertices * sizeof(Vertex));
+    obj->vertices = vertices;
+    shared = model->triangles;
+    triangles = shared;
+    for (i = 0; i < model->numberOfBatches && triangles == shared; i++) {
+        if (model->batches[i].flags & MODEL_BATCH_MIRROR) {
+            triangles = gTrackTri;
+            gTrackTri += model->numberOfTriangles;
+            memcpy(triangles, shared, model->numberOfTriangles * sizeof(Triangle));
+        }
+    }
+    model->triangles = triangles;
+    modelShade(model, obj, withCamera, gObjectTint);
+    model->triangles = shared;
+    return triangles;
+}
+
 /* @implements 0x800120C8 us objectDrawModel
    WHAT IT DOES: draws an object that is a model, with its parts and what it carries
    HOW: the vertices are lit when the model needs it; the solid batches are drawn, then the parts,
    then the batches one can see through. A part that lights up is kept for later in a list of its own.
+   With several views each has the light and the mirrored pictures as its own camera sees them.
    The console worked a computer's racer's vertices out every second frame, here it is every tick
    WAITS: no
    entry: the object; exit: the display list, the colours put back to white */
@@ -240,6 +280,9 @@ void objectDrawModel(Object *obj) {
     f32 y;
     f32 z;
     s8 glows;
+    s32 still;                          /* its light does not go with the camera, nor does it mirror */
+    s32 ownLight;
+    Triangle *shared;                   /* the model's own triangles */
     Object *part;
     Racer *racer;
     ModelInstance *instance;
@@ -265,23 +308,18 @@ void objectDrawModel(Object *obj) {
     } else {
         racer = NULL;
     }
+    still = racer != NULL && racer->vehicle < CAR_VEHICLES && racer->playerIndex == -1;
+    ownLight = sOwnLight && !still && instance->animUpdateTimer != 0 && model->normals != NULL;
     if (instance->modelType <= 0) {
         obj->vertices = instance->vertices[instance->vertexBuffer];
         if (instance->animUpdateTimer == 2) {
             objectAnimate(obj);
         }
-        if (instance->animUpdateTimer != 0 && model->normals != NULL) {
-            flags = TRUE;
-            if (racer != NULL && racer->vehicle < CAR_VEHICLES && racer->playerIndex == -1) {
-                flags = FALSE;
-            }
-            if (cameraGetLayout() != 0) {
-                flags = FALSE;
-            }
+        if (instance->animUpdateTimer != 0 && model->normals != NULL && !ownLight) {
             obj->vertices = instance->vertices[instance->vertexBuffer];
             if (obj->behaviorId == KIND_63) {
                 modelShade(model, obj, 0, gObjectTint);
-            } else if (flags) {
+            } else if (!still) {
                 modelShade(model, obj, -1, gObjectTint);
             } else {
                 objShadeStill(model, obj, gObjectTint);
@@ -296,6 +334,10 @@ void objectDrawModel(Object *obj) {
     obj->vertices = instance->vertices[instance->vertexBuffer];
     if (obj->behaviorId == KIND_DOOR) {
         objectShowNumber(model, obj);
+    }
+    shared = model->triangles;
+    if (ownLight) {
+        model->triangles = modelOwnLight(model, obj, obj->behaviorId == KIND_63 ? 0 : -1);
     }
     if (model->animationTicks != 0 && model->animatedBatches > 0) {
         objectAnimateTextures(obj, model->animationTicks);
@@ -433,6 +475,10 @@ void objectDrawModel(Object *obj) {
         gDPSetEnvColor(gObjectDL++, 255, 255, 255, 0);
     }
     matrixPop(&gObjectDL);
+    if (ownLight) {
+        model->triangles = shared;
+        obj->vertices = instance->vertices[instance->vertexBuffer];
+    }
 }
 
 /* @implements 0x80012C30 us laterListsReset
@@ -608,8 +654,9 @@ void racerPoseClear(Object *obj) {
 
 /* @implements 0x80012F94 us objectDrawPrepare
    WHAT IT DOES: readies a racer for drawing: which of its models, how big and dark, which lamps shine
-   HOW: the farther from the camera the simpler the model, by a table for the vehicle and the number of
-   players. A player's own is always the best one, a ghost the second
+   HOW: the farther from the camera the simpler the model, by a table for the vehicle. The table has
+   shorter distances for more players, which are not used: each view gets what one player's has. A
+   player's own is always the best one, a ghost the second
    WAITS: no
    entry: the object; exit: Object.modelIndex, gObjectStretch, gObjectTint */
 void objectDrawPrepare(Object *obj) {
@@ -618,7 +665,7 @@ void objectDrawPrepare(Object *obj) {
     s32 distance;
     s32 first;
     s32 last;
-    const u8 *limits;                   /* of each model but the last: five for a layout and whose racer */
+    const u8 *limits;                   /* of each model but the last: five for the view's own racer, five for others */
     const f32 *scales;
     f32 stretch;
     f32 away;
@@ -649,7 +696,6 @@ void objectDrawPrepare(Object *obj) {
                     i = 0;
                 }
                 limits = assetGet(ASSET_MODEL_DISTANCES + i);
-                limits += cameraGetLayout() * 10;
                 if (racer->playerIndex != cameraGetActive()) {
                     limits += 5;
                 }

@@ -5,6 +5,8 @@
 #include "gamestate.h"
 #include "actor.h"
 
+#define LAYOUT_THREE 2
+#define TT_VIEW 3                       /* of these the one of the camera beside the track, which has no racer */
 #define VIEW_PLANES 3
 #define MAX_BLOCKS 128
 #define VIEW_MARGIN 1.1f               /* the planes at the sides stand this much outside the view */
@@ -14,6 +16,7 @@
 #define OBJECT_HIDDEN_FROM 0x200        /* shifted up by the odd or even viewport */
 #define OBJECT_NO_MODEL 0x8000
 #define KIND_RACER 1
+#define KIND_POSITION_ARROW 69
 #define LEVEL_CHARACTER_SELECT 22
 #define LAWN_BATCH 3                    /* of its only block: the lawn the characters stand on */
 #define KEY_LAWN_BEFORE 3
@@ -40,7 +43,6 @@ extern Plane gViewPlanes[VIEW_PLANES];
 extern f32 gTrackCameraX;
 extern f32 gTrackCameraY;
 extern f32 gTrackCameraZ;
-extern s32 gViewportLayout;
 extern f32 gBlockDistance;
 extern s32 gWaveBlockCount;
 extern s32 gViewDirection[3];
@@ -75,7 +77,8 @@ void trackDrawView(s32 updateRate) {
     if (gWaveBlockCount) {
         wavesClearView();
         racers = racersGet(&count);
-        if (gTrackCamera->mode != CAMERA_FINISH && count > 0 && !cameraInCutscene()) {
+        if (gTrackCamera->mode != CAMERA_FINISH && count > 0 && !cameraInCutscene()
+            && !(viewport == TT_VIEW && cameraGetLayout() == LAYOUT_THREE)) {
             i = -1;
             do {
                 i++;
@@ -797,7 +800,7 @@ s32 blockInView(BoundingBox *box) {
 
 /* trackObjectInView
    WHAT IT DOES: tells whether an object is near enough and in view, and sets how solid it is drawn
-   HOW: it fades over the last fifth of its distance; half the distance with four viewports; some
+   HOW: it fades over the last fifth of its distance, which is the same for any number of viewports; some
         kinds have an opacity of their own
    entry: the object; exit: 1 or 0; its opacity */
 s32 trackObjectInView(Object *obj) {
@@ -813,12 +816,12 @@ s32 trackObjectInView(Object *obj) {
     Racer *racer;
 
     if (!(obj->trans.flags & OBJECT_NO_MODEL)) {
+        if (obj->behaviorId == KIND_POSITION_ARROW && cameraGetLayout() != 0 && !positionArrowInView(obj)) {
+            return 0;
+        }
         alpha = 255;
         distance = obj->header->hideDistance;
         if (distance != 0) {
-            if (gViewportLayout == 3) {
-                distance *= 0.5;
-            }
             toCamera = cameraDistance(obj->trans.x, obj->trans.y, obj->trans.z);
             if (distance < toCamera) {
                 return 0;

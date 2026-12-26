@@ -35,6 +35,13 @@ void wavesClearView(void) {
     }
 }
 
+/* waveViewOf: which view's waves a camera has
+   In a level with one view the second of two adventurers' camera can stand in the first one's place
+   Entry: the camera; exit: the view */
+static s32 waveViewOf(s32 camera) {
+    return camera < gWaveViewports ? camera : 0;
+}
+
 /* wavesFindView
    WHAT IT DOES: finds the parts of the water around the camera, which get waves
    HOW: 3 by 3 or 5 by 5 parts; each cell in there gets the part's number, and each part a place in
@@ -156,7 +163,7 @@ void wavesFindView(s32 x, s32 y, s32 z, s32 view, s32 updateRate) {
             row++;
         }
     }
-    wavesFade(view, updateRate);
+    wavesFade(waveViewOf(view), updateRate);
 }
 
 /* wavesAddBlock
@@ -185,7 +192,7 @@ s32 wavesAddBlock(LevelBlock *block) {
    HOW: two heights of the table and the swells, less at the edge of the view and near the shore.
         The shade grows with depth and height; its top quarter darkens the colour and its lowest
         fades the alpha
-   entry: the patch, the first buffer of the view: 0 or 2; exit: gWaveVertices */
+   entry: the patch, the view; exit: gWaveViewVertices */
 void wavePatchShade(s32 patch, s32 view) {
     s32 i;
     s32 j;
@@ -219,7 +226,7 @@ void wavePatchShade(s32 patch, s32 view) {
                 tileX = 0;
                 tileZ = 0;
             }
-            vertices = &gWaveVertices[gWaveBuffer + view][perPart * piece];
+            vertices = &gWaveViewVertices[WAVE_BUFFER(view)][perPart * piece];
             piece = gWaveViewEdges[piece];
             gridZ = gWaveView[part].gridZ;
             for (i = 0, n = 0; i <= gWaves.tiles; i++) {
@@ -241,7 +248,7 @@ void wavePatchShade(s32 patch, s32 view) {
                     } else if (shade < 0) {
                         shade = 0;
                     }
-                    shade += ((255 - shade) * water->fade[view >> 1][gWaveView[part].quarter]) >> 7;
+                    shade += ((255 - shade) * water->fade[view][gWaveView[part].quarter]) >> 7;
                     vertices[n].y = height;
                     if (shade < 192) {
                         grey = 255;
@@ -281,7 +288,7 @@ void wavePatchShade(s32 patch, s32 view) {
    WHAT IT DOES: makes the vertices of one patch's parts for the plain water
    HOW: heights as the shaded water has them, but depth does not matter. The colour would follow the
         height, but its darkest and brightest are both white
-   entry: the patch, the first buffer of the view: 0 or 2; exit: gWaveVertices */
+   entry: the patch, the view; exit: gWaveViewVertices */
 void wavePatchPlain(s32 patch, s32 view) {
     s32 i;
     s32 j;
@@ -321,7 +328,7 @@ void wavePatchPlain(s32 patch, s32 view) {
                 tileX = 0;
                 tileZ = 0;
             }
-            vertices = &gWaveVertices[gWaveBuffer + view][perPart * piece];
+            vertices = &gWaveViewVertices[WAVE_BUFFER(view)][perPart * piece];
             piece = gWaveViewEdges[piece];
             gridZ = gWaveView[part].gridZ;
             for (i = 0, n = 0; i <= gWaves.tiles; i++) {
@@ -373,13 +380,11 @@ void wavePatchPlain(s32 patch, s32 view) {
 void wavesUpdate(s32 updateRate) {
     s32 i;
     s32 j;
-    s32 k;
     s32 n;
     s32 near;
     s32 far;
     s32 u;
     s32 v;
-    s32 views;
     s32 row;
     s32 column;
     s32 phase;
@@ -419,29 +424,22 @@ void wavesUpdate(s32 updateRate) {
         }
         v += gWaveTileV;
     }
-    if (gWaveViewports != 2) {
-        views = 1;
-    } else {
-        views = 2;
-    }
     near = 0;
     far = gWaves.tiles + 1;
     for (i = 0, n = 0; i < gWaves.tiles; i++) {
         for (j = 0; j < gWaves.tiles; j++) {
-            for (k = 0; k < views; k++) {
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].u0 = gWaveTexCoords[near].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].v0 = gWaveTexCoords[near + 1].v;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].u1 = gWaveTexCoords[far].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].v1 = gWaveTexCoords[far].v;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].u2 = gWaveTexCoords[near + 1].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n].v2 = gWaveTexCoords[near + 1].v;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].u0 = gWaveTexCoords[near + 1].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].v0 = gWaveTexCoords[near + 1].v;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].u1 = gWaveTexCoords[far].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].v1 = gWaveTexCoords[far + 1].v;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].u2 = gWaveTexCoords[far + 1].u;
-                gWaveTriangles[gWaveBuffer + (k << 1)][n + 1].v2 = gWaveTexCoords[far + 1].v;
-            }
+            gWaveTriangles[gWaveBuffer][n].u0 = gWaveTexCoords[near].u;
+            gWaveTriangles[gWaveBuffer][n].v0 = gWaveTexCoords[near + 1].v;
+            gWaveTriangles[gWaveBuffer][n].u1 = gWaveTexCoords[far].u;
+            gWaveTriangles[gWaveBuffer][n].v1 = gWaveTexCoords[far].v;
+            gWaveTriangles[gWaveBuffer][n].u2 = gWaveTexCoords[near + 1].u;
+            gWaveTriangles[gWaveBuffer][n].v2 = gWaveTexCoords[near + 1].v;
+            gWaveTriangles[gWaveBuffer][n + 1].u0 = gWaveTexCoords[near + 1].u;
+            gWaveTriangles[gWaveBuffer][n + 1].v0 = gWaveTexCoords[near + 1].v;
+            gWaveTriangles[gWaveBuffer][n + 1].u1 = gWaveTexCoords[far].u;
+            gWaveTriangles[gWaveBuffer][n + 1].v1 = gWaveTexCoords[far + 1].v;
+            gWaveTriangles[gWaveBuffer][n + 1].u2 = gWaveTexCoords[far + 1].u;
+            gWaveTriangles[gWaveBuffer][n + 1].v2 = gWaveTexCoords[far + 1].v;
             near++;
             far++;
             n += 2;
@@ -568,11 +566,7 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
     Texture *moving;
 
     key = view << 8;
-    if (view != 1 || gWaveViewports != 2) {
-        view = 0;
-    } else {
-        view = 2;
-    }
+    view = waveViewOf(view);
     if (gWaveVisibleCount > 0) {
         gWaveDL = *dList;
         gWaveMtx = *mtx;
@@ -587,7 +581,7 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
             waveTextureLoad(moving, 1);
             waveTextureLoad(still, 0);
             gDPSetCombine(gWaveDL++, COMBINE_TWO_0, COMBINE_TWO_1);
-            if ((moving->format & 0xF) == 0 && cameraGetLayout() <= 0) {
+            if ((moving->format & 0xF) == 0) {
                 GX_CMD(gWaveDL++, GX_SETOTHERMODE, 0, 0, 0, OTHER_MODE, RENDER_TWO_SOLID, NULL);
             } else {
                 GX_CMD(gWaveDL++, GX_SETOTHERMODE, 0, 0, 0, OTHER_MODE, RENDER_TWO, NULL);
@@ -641,8 +635,8 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
                             n = ((pieces & PIECE_MASK) - 1) * (gWaves.tiles + 1) * (gWaves.tiles + 1);
                             triangleCount = gWaves.tiles << 1;
                             for (k = 0; k < gWaves.tiles; k++) {
-                                vertices = &gWaveVertices[gWaveBuffer + view][n];
-                                triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles << 1)];
+                                vertices = &gWaveViewVertices[WAVE_BUFFER(view)][n];
+                                triangles = &gWaveTriangles[gWaveBuffer][k * (gWaves.tiles << 1)];
                                 gSPVertices(gWaveDL++, vertices, vertexCount);
                                 gSPTriangles(gWaveDL++, triangles, triangleCount, 1);
                                 n += gWaves.tiles + 1;
@@ -664,8 +658,8 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
                 n = ((pieces & PIECE_MASK) - 1) * (gWaves.tiles + 1) * (gWaves.tiles + 1);
                 triangleCount = gWaves.tiles << 1;
                 for (k = 0; k < gWaves.tiles; k++) {
-                    vertices = &gWaveVertices[gWaveBuffer + view][n];
-                    triangles = &gWaveTriangles[gWaveBuffer + view][k * (gWaves.tiles << 1)];
+                    vertices = &gWaveViewVertices[WAVE_BUFFER(view)][n];
+                    triangles = &gWaveTriangles[gWaveBuffer][k * (gWaves.tiles << 1)];
                     gSPVertices(gWaveDL++, vertices, vertexCount);
                     gSPTriangles(gWaveDL++, triangles, triangleCount, 1);
                     n += gWaves.tiles + 1;

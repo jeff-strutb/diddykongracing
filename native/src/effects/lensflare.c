@@ -123,7 +123,7 @@ void flareSet(Object *obj) {
 }
 
 /* @implements 0x800ACA20 us flareDraw
-   WHAT IT DOES: draws the lens flare and lights the whole screen with its colour
+   WHAT IT DOES: draws the lens flare and lights the whole view with its colour
    HOW: by how straight the camera looks at the light. The pictures lie along two lines from the
         light: the light's direction mirrored in the camera's, then that mirrored back
    WAITS: no
@@ -139,10 +139,12 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
     f32 facing4;
     SpritePlace place;
     f32 along;
+    s32 view;
     FlareEntry *entry;
 
-    if (gFlareObject != NULL && gFlareHidden == FALSE && cameraGetLayout() == 0) {
+    if (gFlareObject != NULL && gFlareHidden == FALSE) {
         entry = (FlareEntry *) gFlareObject->entry;
+        view = cameraGetActive() << 8;
         line.x = 0.0f;
         line.y = 0.0f;
         line.z = -1.0f;
@@ -186,7 +188,7 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
                         }
                         place.trans.scale = picture->scale * facing2;
                         gDPSetPrimColor((*dList)++, 0, 0, picture->r, picture->g, picture->b, (s32) (picture->a * facing4));
-                        gxKey((*dList)++, picture, gFlareObject->serial, i);
+                        gxKey((*dList)++, picture, gFlareObject->serial, view | i);
                         spriteDraw(dList, mtx, vtx, &place.trans, place.frame, gFlareObject->sprites[picture->model],
                                    FLARE_SPRITE_FLAGS);
                         picture++;
@@ -200,7 +202,7 @@ void flareDraw(Gfx **dList, Mtx **mtx, Vertex **vtx, Camera *camera) {
                 }
             }
             gfx = *dList;
-            gxKey(gfx++, &gFlareObject, gFlareObject->serial, 0);
+            gxKey(gfx++, &gFlareObject, gFlareObject->serial, view);
             gSPDisplayList(gfx++, gFlareSetupDL);
             gDPSetPrimColor(gfx++, 0, 0, entry->r, entry->g, entry->b, (s32) (entry->a * facing4));
             gDPSetCombine(gfx++, COMBINE_PRIMITIVE_0, COMBINE_PRIMITIVE_1);

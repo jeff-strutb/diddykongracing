@@ -294,7 +294,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
             brake *= 0.3;
         }
         racer->airState = TRICK_NONE;
-        if ((gRacerButtons & BUTTON_B) && gRacerViews < 3) {
+        if (gRacerButtons & BUTTON_B) {
             obj->particleFlags = 3;
         }
         gRacerStickY = (f32) gRacerStickY * (1.0 - lift);
@@ -835,7 +835,7 @@ void planeUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     }
 
     /* Flames */
-    if (gRacerPlayer != -1 && racer->boostTime == 0 && gRacerViews < 2) {
+    if (gRacerPlayer != -1 && racer->boostTime == 0) {
         flame = assetOwn(ASSET_BOOSTS);
         flame = &flame[racer->racerIndex];
         steer = ((racer->boostKind & 4) >> 2) + 9;

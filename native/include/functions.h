@@ -359,6 +359,7 @@ s32 cameraGetLayout(void);
 s32 cameraGetActive(void);
 void cameraDrawStill(Gfx **dlist, Mtx **mtx);
 f32 cameraDistance(f32 x, f32 y, f32 z);
+f32 cameraNearest(f32 x, f32 y, f32 z);
 void cameraPlace(s32 x, s32 y, s32 z, s32 roll, s32 pitch, s32 yaw);
 void cameraPlaceCutscene(s32 index, f32 x, f32 y, f32 z, s16 yaw, s16 pitch, s16 roll);
 s8 cameraInCutscene(void);
@@ -387,7 +388,7 @@ s32 cameraSeesBox(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2);
 s32 cameraProject(f32 x, f32 y, f32 z, f32 *pictureX, f32 *pictureY, f32 *depth);
 void cameraSetFlatHeight(f32 scale);
 void cameraDrawFlat(Gfx **dlist, Mtx **mtx);
-void cameraDrawFixed(Gfx **dlist, Mtx **mtx);
+void cameraDrawFlatView(Gfx **dlist, Mtx **mtx, f32 *wide, f32 *tall);
 void cameraDrawFullScreen(Gfx **dlist);
 void matrixDrawWorld(Gfx **dlist, Mtx **mtx);
 void spriteSetFrameDirect(s32 on);
@@ -604,21 +605,24 @@ void particleFitQuad(struct Particle *p);
 /* effects/rain.c */
 void rainInit(s32 intensity, s32 opacity);
 void rainFree(void);
-void rainChange(s32 intensity, s32 opacity, f32 seconds);
+void rainChange(s32 index, s32 intensity, s32 opacity, f32 seconds);
 void rainFog(void);
 void rainSetOpacity(s32 opacity);
-void rainUpdate(s32 updateRate);
-void rainSplashes(s32 updateRate);
-void rainThunder(s32 updateRate);
-void rainPlaySound(s32 updateRate);
-void rainDrawLayer(struct RainLayer *layer, struct RainPlace *place, s32 updateRate);
+void rainUpdate(s32 index, s32 updateRate);
+void rainSplashes(s32 player, s32 updateRate);
+void rainDrawSplashes(s32 index);
+void rainThunder(s32 intensity, s32 opacity, s32 updateRate);
+void rainPlaySound(s32 intensity);
+void rainMoveLayer(struct RainLayer *layer, s32 updateRate);
+void rainDrawLayer(struct RainLayer *layer, struct RainPlace *place, s32 density, f32 wide, f32 tall);
 
 /* effects/weather.c */
 void weatherInit(void);
 void weatherSetDepth(s16 a, s16 b);
+s32 weatherView(void);
 void weatherFree(void);
 void weatherStart(s32 kind, s32 count, s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity);
-void weatherChange(s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity, s32 time);
+void weatherChange(s32 view, s32 velX, s32 velY, s32 velZ, s32 intensity, s32 opacity, s32 time);
 void weatherUpdate(Gfx **dList, Mtx **mtx, Vertex **vtx, Triangle **tri, s32 updateRate);
 
 /* math/mathutil.c */
@@ -1432,6 +1436,7 @@ void characterFlagInit(Object *obj, struct FlagEntry *entry);
 void characterFlagLoop(Object *obj, s32 updateRate);
 void positionArrowInit(Object *obj, ObjectEntry *entry);
 void positionArrowLoop(Object *obj, s32 updateRate);
+s32 positionArrowInView(Object *obj);
 
 /* objects/kinds/scenery.c */
 void sceneryInit(Object *obj, struct SceneryEntry *entry);
@@ -1576,6 +1581,7 @@ s32 modelPushCorners(ObjectModel *model, s32 count, s32 *hits, f32 *oldX, f32 *o
 void objectDrawMesh(Object *obj, const Vertex *vertices, s32 vertexCount, const Triangle *triangles, s32 triangleCount, Texture *texture, s32 flags, s32 frame, f32 stretch);
 void objectDrawOwnMesh(Object *obj);
 void objectDrawSprite(Object *obj);
+void objectsOwnLight(s32 on);
 void objectDrawModel(Object *obj);
 void laterListsReset(void);
 void laterListsDraw(Gfx **dlist);
@@ -2133,7 +2139,6 @@ void trackAnimateTextures(s32 updateRate);
 void skyCreate(s32 objectId);
 void skySetObjectOn(s32 on);
 void skyDrawPlane(void);
-void skyDrawColours(void);
 void skyDrawObject(void);
 
 /* tracks/swells.c */

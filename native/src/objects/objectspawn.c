@@ -30,7 +30,7 @@ static size_t roomFor(size_t *size, size_t bytes) {
     return start;
 }
 
-/* loads the models from first to count, by their sort: models, textures or sprites; the first two models
+/* loads the models from first to count, by their sort: models, textures or sprites; the first model
    can be left out. FALSE when one is missing */
 static s32 loadModels(Object *obj, s32 first, s32 count, s32 modelType, s32 parts, s32 flags) {
     s32 i;
@@ -41,7 +41,7 @@ static s32 loadModels(Object *obj, s32 first, s32 count, s32 modelType, s32 part
     ids = obj->header->modelIds;
     for (i = first; i < count; i++) {
         if (modelType == MODEL_3D) {
-            if ((i == 0 && (flags & SPAWN_NO_MODEL_0)) || (i == 1 && (flags & SPAWN_NO_MODEL_1))) {
+            if (i == 0 && (flags & SPAWN_NO_MODEL_0)) {
                 continue;
             }
             obj->models[i] = modelNew(ids[i], parts);

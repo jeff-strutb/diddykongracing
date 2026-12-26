@@ -311,9 +311,6 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         }
         if (entry->player == NO_PLAYER) {
             flags |= SPAWN_NO_MODEL_0;
-            if (players >= 2 && !netRaceIsOn()) {
-                flags |= SPAWN_NO_MODEL_1;
-            }
         }
         if (entry->player != NO_PLAYER && players == 1) {
             flags |= SPAWN_ONE_MODEL;
@@ -391,8 +388,6 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             obj = gObjects[j];
             i = obj->header->flags;
             if ((i & 0x20) && gTimeTrial) {
-                objectFree(obj);
-            } else if ((i & 0x40) && players >= 2 && !netRaceIsOn()) {
                 objectFree(obj);
             }
         }
@@ -479,7 +474,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
     } else {
         gRaceCountdown = 0;
     }
-    if (raceType == RACE_DEFAULT && playerCount + 1 == 1 && !menuIsAdventureTwo() && !levelIsTimeTrial()) {
+    if (raceType == RACE_DEFAULT && (playerCount == 0 || !netRaceIsOn()) && !menuIsAdventureTwo()) {
         for (j = 0; j < 3; j++) {
             entry->common.objectId = 50;
             entry->common.size = 8;

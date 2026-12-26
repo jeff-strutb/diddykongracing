@@ -61,14 +61,15 @@ everything below is added round it.
 | ![The title over a race through the village](docs/native/shots/title.png)<br>The title | ![The eight racers on player select](docs/native/shots/players.png)<br>Player select |
 |---|---|
 | ![Cars racing toward a dinosaur under a low sun](docs/native/shots/car.png)<br>By car: Fossil Canyon | ![Hovercraft crossing a lagoon](docs/native/shots/hovercraft.png)<br>By hovercraft: Crescent Island |
-| ![Planes taking off past a windmill](docs/native/shots/plane.png)<br>By plane: Windmill Plains | ![Four hovercraft views in one window](docs/native/shots/four-players.png)<br>Four players |
+| ![Planes taking off past a windmill](docs/native/shots/plane.png)<br>By plane: Windmill Plains | ![Four hovercraft views in one window](docs/native/shots/four-players.png)<br>Four players: Whale Bay |
 
 The window's shape sets how much of the game is seen. This is 21:9:
 
 ![Fossil Canyon in a very wide window, seven racers in view](docs/native/shots/ultrawide.png)
 
-*Pictures the native game drew on Metal, run without a window on December 22, 2026: 16:9 at 1280 x 720, the last at
-2560 x 1080 and scaled down. The races were started at their course by a test entry to the same code.*
+*Pictures the native game drew on Metal, run without a window on December 22, 2026, the four players on December 26:
+16:9 at 1280 x 720, the last at 2560 x 1080 and scaled down. The races were started at their course by a test entry
+to the same code.*
 
 ### What it adds
 
@@ -78,6 +79,9 @@ The window's shape sets how much of the game is seen. This is 21:9:
 - **The window's own pixels.** Everything is drawn at the window's resolution, not at the console's.
 - **Any window, any shape.** A wider or taller window shows more of the course. The race display moves out with the
   window's edges, for one to four players.
+- **Full quality in split screen.** With two or more players the original leaves out trees and other scenery, the sky's
+  clouds, waves, snow, the sun's flare, dust and most shadows, and draws simpler racers and, with four, only half as far.
+  Here each player's view has all that one player's has, and so has the T.T. camera with three.
 - **Controllers.** Up to four, in the order they were connected; each keeps its player until it is unplugged. When one
   comes or goes, the screen says whose is whose for three seconds. The keyboard is player 1, and player 2 while there
   is no second controller.
