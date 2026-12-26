@@ -30,6 +30,8 @@ the ROM's own words or is checked by machine to do the same; the table says how 
 The native game, **Diddy Kong Racing Remastered**, is built from that C and runs on macOS, Windows, Linux, iOS and
 Android with no emulation ([below](#the-native-game-diddy-kong-racing-remastered)).
 
+*Diddy Kong Racing DS* is decompiled in the same repository ([below](#the-nintendo-ds-game)).
+
 ## License, and no claim to the game
 
 **I claim no ownership whatsoever of the decompiled source code.** *Diddy Kong Racing*, its code and its assets belong
@@ -228,6 +230,79 @@ Measured 2026-12-22 by `python3 tools/progress.py --write`.
 <!-- progress:end -->
 
 The system library (257 functions, 66,096 bytes) is not counted.
+
+## The Nintendo DS game
+
+*Diddy Kong Racing DS* (USA, `AWDE`, 2007) is decompiled here too. It is a program of its own and not a port of the N64
+code: C++ for another processor, more than 6,000 functions in a main program and overlays. Every function of the game is
+written. The source is in [`src/ds`](src/ds), to the [same standard](docs/ds/STANDARD.md) as the N64 game's. Nintendo's
+libraries are named and not counted, and there is no native game of it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ds/pictures/progress-dark.svg">
+  <img alt="All functions are written and certified; the bar shows the share of bytes that is byte exact and the share that is behaviour exact" src="docs/ds/pictures/progress-light.svg" width="860">
+</picture>
+
+### How a function is certified
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ds/pictures/proof-dark.svg">
+  <img alt="The compiled C is compared with the ROM byte by byte; where it differs, both are run from the same states and must do the same" src="docs/ds/pictures/proof-light.svg" width="860">
+</picture>
+
+### What the game is made of
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ds/pictures/areas-dark.svg">
+  <img alt="Bytes of game code in each area, split into byte exact and behaviour exact; the table below has the numbers" src="docs/ds/pictures/areas-light.svg" width="860">
+</picture>
+
+### The numbers
+
+<!-- progress-ds:start -->
+Measured 2026-12-26 by `python3 tools/ds/progress.py --write`.
+
+| | Functions | Bytes | Share |
+|---|---:|---:|---:|
+| Game code (what is counted) | 6,788 | 799,022 |  |
+| Written in C | 6,788 | 799,022 | 100.0% |
+| **M1** certified: byte exact or behaviour exact | 6,788 | 799,022 | 100.0% |
+| Byte exact | 6,676 | 736,030 | 92.1% |
+| **M2** byte exact and fully symbolic | 6,675 | 735,974 | 92.1% |
+
+Of the byte exact functions 70 (6,486 bytes) are assembly; they count for M2 only with C beside them that behaves the same. 162 more (4,536 bytes) are the steps the compiler itself puts before a virtual function.
+
+| Area | Bytes written | M1 | M2 |
+|---|---:|---:|---:|
+| menus | 223,342 | 100.0% | 93.7% |
+| racing | 171,640 | 100.0% | 89.2% |
+| objects | 166,066 | 100.0% | 96.1% |
+| drawing | 52,404 | 100.0% | 81.8% |
+| bosses | 39,388 | 100.0% | 100.0% |
+| tracks | 34,522 | 100.0% | 84.5% |
+| net | 28,122 | 100.0% | 98.4% |
+| system | 22,912 | 100.0% | 80.5% |
+| math | 18,850 | 100.0% | 95.8% |
+| effects | 16,788 | 100.0% | 95.2% |
+| audio | 12,828 | 100.0% | 85.7% |
+| saves | 12,160 | 100.0% | 94.3% |
+<!-- progress-ds:end -->
+
+### Checking it yourself
+
+```sh
+tools/ds/setup.sh                    # take the DS ROM from your own copy and verify it
+python3 tools/ds/grade.py            # compile every source, compare each function with the ROM
+python3 tools/ds/equiv.py            # the behaviour check for what is not byte exact
+python3 tools/ds/image.py            # lay it all over the ROM: 0 bytes may differ
+python3 tools/ds/progress.py --write # M1 and M2, the table and the pictures above
+```
+
+It needs the CodeWarrior compiler for Nintendo DS, `mwccarm` 2.0, and `wibo` to run it, in `tools/toolchains`. The kinds of
+files on the cartridge are in [FORMATS.md](docs/ds/FORMATS.md).
+
+112 functions are not byte exact. The behaviour check finds no difference in them; that is evidence from many runs and not a
+proof (it finds 97% of planted errors). [docs/ds/handover/open.md](docs/ds/handover/open.md) says what is known.
 
 ## What is open
 

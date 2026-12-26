@@ -1,0 +1,52 @@
+place,name,evidence
+main:02099AE4,cornerButtonStateOut,pointer to a member function: a state of the object
+main:02099AEC,cornerButtonStateWait,pointer to a member function: a state of the object
+main:02099AF4,cornerButtonStateIn,pointer to a member function: a state of the object
+main:0208D098,savedKinds,six kinds of saved things of 12 bytes: file and title and what may be done
+main:020D25AC,gReceivedThing,savedViewerGetRoom sets size and data of what a friend sends
+main:02099B28,iconPainterStateControl,pointer to a member function: a state of the object
+main:02099B30,iconPainterSizePlaces,three places of the sizes of the pen on the screen
+main:02099B48,iconPainterToolPlaces,five places of the tools on the screen
+main:02099B98,iconPainterColourPlaces,fifteen places of the colours on the screen
+main:02099C38,keyboardStateType,pointer to a member function: a state of the object
+main:02099C40,keyboardStateClose,pointer to a member function: a state of the object
+main:02099C48,keyboardStateOpen,pointer to a member function: a state of the object
+main:02099C50,keyboardButtons,three buttons of 12 bytes: text and place
+main:02099C9C,keyboardLetters,36 letters of 12 bytes: letter and place
+main:02099E4C,cornerSignStateStay,pointer to a member function: a state of the object
+main:02099E54,cornerSignStateIn,pointer to a member function: a state of the object
+main:020D25B8,gNameTagState,nameTagsUpdate: hidden and count; the scene item that draws the lines stands at 10
+main:020D25F0,gNameTags,eight name tags of 0x38
+main:02099EA8,nameTagPlaces,seven offsets of a tag from its racer
+main:02099EE0,pauseStateOpen,pointer to a member function: a state of the object
+main:02099EE8,pauseStateNetwork,pointer to a member function: a state of the object
+main:02099EF0,pauseStateFadeOut,pointer to a member function: a state of the object
+main:02099EF8,pauseStateLeave,pointer to a member function: a state of the object
+main:02099F00,pauseStateCloseBack,pointer to a member function: a state of the object
+main:02099F08,pauseStateCloseQuit,pointer to a member function: a state of the object
+main:02099F10,pauseStateCloseStart,pointer to a member function: a state of the object
+main:02099F18,pauseStateControl,pointer to a member function: a state of the object
+main:02099F20,pauseStateOffDraw,pointer to a member function: a state of the object
+main:02099F28,pauseStateOffOpen,pointer to a member function: a state of the object
+main:02099F30,pauseStateCloseChallenge,pointer to a member function: a state of the object
+main:02099F38,pauseStateCloseHubQuit,pointer to a member function: a state of the object
+main:02099F40,pauseStateCloseNo,pointer to a member function: a state of the object
+main:02099F48,pauseStateCloseNoBack,pointer to a member function: a state of the object
+main:02099F50,pauseStateCloseRestart,pointer to a member function: a state of the object
+main:02099F58,pauseStateCloseHubChallenge,pointer to a member function: a state of the object
+main:02099F60,pauseStateCloseHub,pointer to a member function: a state of the object
+main:02099F68,pauseStateCloseRace,pointer to a member function: a state of the object
+main:02099F70,pauseStateOff,pointer to a member function: a state of the object
+main:02099F78,pauseStateOn,pointer to a member function: a state of the object
+main:02099F80,pauseStateWaitAfter,pointer to a member function: a state of the object
+main:02099F88,pauseStateWaitDraw,pointer to a member function: a state of the object
+main:02099F90,pauseStateWaitStart,pointer to a member function: a state of the object
+main:02099F98,pauseStateWaitNetwork,pointer to a member function: a state of the object
+main:02099FA0,pauseStatNames,texts of the ten lines of the statistics
+main:0209A008,recorderOpenFirst,a state of the voice recorder: address of the function and 0
+main:0209A098,recorderLeaveAsked,a state of the voice recorder: address of the function and 0
+main:0209A0A0,recorderRecordTest1,a state of the voice recorder: address of the function and 0
+main:0209A0A8,recorderRecordTest2,a state of the voice recorder: address of the function and 0
+main:0209A0B0,recorderReopenTest,a state of the voice recorder: address of the function and 0
+main:0209A0B8,recorderDeleteTest1,a state of the voice recorder: address of the function and 0
+main:0209A0C0,recorderDeleteTest2,a state of the voice recorder: address of the function and 0

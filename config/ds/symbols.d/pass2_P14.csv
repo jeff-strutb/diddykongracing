@@ -1,0 +1,21 @@
+place,name,evidence
+main:02071C34,GX_LoadBG0Char,the copy of bgLoadChars for layer 0 of the main screen: asks 02070964 which reads BG0CNT for the place
+main:02071C70,GXS_LoadBG0Char,the same for the sub screen: its place comes from 04001008
+main:02071CAC,GX_LoadBG1Char,the copy for layer 1 of the main screen: its place comes from 0400000A
+main:02071CE8,GXS_LoadBG1Char,the copy for layer 1 of the sub screen: its place comes from 0400100A
+main:02071D24,GX_LoadBG2Char,the copy the main screen uses for layer 2 in background.cpp; third of the row of eight
+main:02071D60,GXS_LoadBG2Char,the copy the sub screen uses for layer 2 in background.cpp
+main:02071D9C,GX_LoadBG3Char,the copy the main screen uses for layer 3 in background.cpp
+main:02071DD8,GXS_LoadBG3Char,the copy the sub screen uses for layer 3 in background.cpp
+main:02070F48,G3C_Vtx10,puts the command 0x24 (VTX_10) with one word of 10-bit numbers into a display list
+main:0208D0E0,amuletPieceCells,the four pictures of the right and of the left amulet: statusPanelInit
+main:0208D0F0,statusKeys,bit and picture and palette and place of the four keys: statusPanelInit
+main:0208D130,statusTrophies,bits for gold silver and bronze with picture and palette and place of the four worlds: statusPanelInit
+main:0208D190,recorderWaveColours,sixteen colours from the middle of the wave to its edge: voiceRecorderDrawColumn
+main:0208C9E0,startLampPowers,18 rising numbers; startPlayUpdateLamps lights a lamp when the power is above its number
+main:0208CA04,startLampBoosts,18 numbers from 0 to 0x1000 beside startLampPowers; startPlayFindLevel gives the one of the last lamp
+main:020D00BC,gSoundArchive,gSound.arc: NNS_SndArcSetCurrent gets it in wfcScreenComeBack
+ov2:02100C0C,vtWfcError,its table holds wfcErrorDestroy and wfcErrorEnter and wfcErrorUpdate
+ov0:020F7118,wishWays,for 14 models the points of the way through them: wishPieceGetWay
+ov0:020F71C0,wishModels,for 27 pieces the block of the file of models and how it is mirrored: wishPieceGetModel
+ov0:020F927C,wishSceneryKinds,five kinds of things one of which is drawn by lot for each place beside the track: wishTrackMake

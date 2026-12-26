@@ -1,0 +1,15 @@
+place,name,evidence
+main:020D0AF0,heapState,main heap and present one and bounds of memory; heapInit
+main:020D0B08,heapMutex,locked by every heap function; heapInit
+main:020D0B20,heapList,ten places for open heaps; heapListAdd
+main:02095FE0,heapNextTag,what the next new object is for; objectNew takes it and sets 1
+main:027E0B64,stackInHeap,set when the stack is a block of the heap; stackInit
+main:027E0B68,stackSize,the size given to stackInit
+main:027E0B6C,stackBottom,the first block of the stack; stackInit and stackEnd
+main:020D0AEC,stackTop,the last block of the stack; stackAlloc and stackFree
+main:027E0B58,wipeSwapping,the screens change places every other frame; wipeSetSwapping
+main:027E0B5C,wipeOther,which screen has the right part; wipeBeginFrame
+main:027E0B60,wipePart,how far the wipe has come from 0 to 1; wipeSetLine
+main:020961DC,racerGlowKinds,first hue and its step for each kind of glow; racerGlowBegin and racerGlowUpdate
+main:020963F0,butterflyWingLeans,height of the far wing for each step of a beat; butterflyDraw
+main:02096404,butterflyWingHeights,height of the near wing for each step of a beat; butterflyDraw

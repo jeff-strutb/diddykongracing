@@ -1,0 +1,71 @@
+place,name,evidence
+main:020960F4,itemBalloonGrownFull,the step set when it has its full size; itemBalloonGrow
+main:020960FC,itemBalloonGrowAgain,the step set when the wait is over; itemBalloonPopped
+main:02096104,itemBalloonTakenPop,the step set when a racer has taken it; itemBalloonTake
+main:0209610C,itemBalloonIsGrowing,compared with the step in itemBalloonTake: grows
+main:02096114,itemBalloonIsFull,compared with the step in itemBalloonTake: stands full
+main:0209611C,itemBalloonStartFull,the step set in itemBalloonStart
+main:02097790,spinnerRubbedStand,the step set when the rubbing ends
+main:02097798,spinnerSwungStand,the step set when the swing has died down
+main:020977A0,spinnerBlastSwing,the step set when an explosion hits it
+main:020977A8,spinnerHitSwing,the step set when a racer hits it
+main:020977B0,spinnerIsRubbing,compared with the step in spinnerUpdate: is rubbed
+main:020977B8,spinnerTappedRub,the step set when the stylus takes hold of it
+main:020977C0,spinnerStartStand,the step set in spinnerStart
+ov1:020F6A00,challengeStates,start of the block of 17 states that candlerace.cpp hubchallenge.cpp and tajTokens.cpp share; tajTokensUpdate reads the fifth from here
+ov1:020F6E10,tajPictureLeave,one of his states; see the place in taj.cpp that names it
+ov1:020F6E18,tajChangedEndTalk,one of his states; see the place in taj.cpp that names it
+ov1:020F6E20,tajChangedConjure,one of his states; see the place in taj.cpp that names it
+ov1:020F6E28,tajTorchesRunning,one of his states; see the place in taj.cpp that names it
+ov1:020F6E30,tajConjuredFade,one of his states; see the place in taj.cpp that names it
+ov1:020F6E38,tajWarpedWalk,one of his states; see the place in taj.cpp that names it
+ov1:020F6E40,tajWarpedWander,one of his states; see the place in taj.cpp that names it
+ov1:020F6E48,tajTalkOverStand,one of his states; see the place in taj.cpp that names it
+ov1:020F6E50,tajGreetLook,one of his states; see the place in taj.cpp that names it
+ov1:020F6E58,tajStandLook,one of his states; see the place in taj.cpp that names it
+ov1:020F6E60,tajMenuExit,one of his states; see the place in taj.cpp that names it
+ov1:020F6E68,tajMenuWishes,one of his states; see the place in taj.cpp that names it
+ov1:020F6E70,tajMenuTalk,one of his states; see the place in taj.cpp that names it
+ov1:020F6E78,tajMenuSameVehicle,one of his states; see the place in taj.cpp that names it
+ov1:020F6E80,tajMenuChange,one of his states; see the place in taj.cpp that names it
+ov1:020F6E88,tajTalkEnd,one of his states; see the place in taj.cpp that names it
+ov1:020F6E90,tajTalkConjure,one of his states; see the place in taj.cpp that names it
+ov1:020F6E98,tajTalkChange,one of his states; see the place in taj.cpp that names it
+ov1:020F6EA0,tajTalkToTent,one of his states; see the place in taj.cpp that names it
+ov1:020F6EA8,tajTalkOverWarp,one of his states; see the place in taj.cpp that names it
+ov1:020F6EB0,tajEndTalkOver,one of his states; see the place in taj.cpp that names it
+ov1:020F6EB8,tajTurnedLook,one of his states; see the place in taj.cpp that names it
+ov1:020F6EC0,tajTurnedWander,one of his states; see the place in taj.cpp that names it
+ov1:020F6EC8,tajWalkedTurn,one of his states; see the place in taj.cpp that names it
+ov1:020F6ED0,tajLostWarp,one of his states; see the place in taj.cpp that names it
+ov1:020F6ED8,tajBegunStand,one of his states; see the place in taj.cpp that names it
+ov1:020F6EE0,tajBegunAway,one of his states; see the place in taj.cpp that names it
+ov1:020F6EE8,tajCalledWarp,one of his states; see the place in taj.cpp that names it
+ov1:020F6EF0,tajCalledWalk,one of his states; see the place in taj.cpp that names it
+ov1:020F6EF8,tajIsWandering,one of his states; see the place in taj.cpp that names it
+ov1:020F6F00,tajIsAway,one of his states; see the place in taj.cpp that names it
+ov1:020F6F08,tajIsWarping,one of his states; see the place in taj.cpp that names it
+ov1:020F6F10,tajIsConjuring,one of his states; see the place in taj.cpp that names it
+ov1:020F6F18,tajIsChanging,one of his states; see the place in taj.cpp that names it
+ov1:020F6F20,tajIsLooking,one of his states; see the place in taj.cpp that names it
+ov1:020F6F28,tajIsGreeting,one of his states; see the place in taj.cpp that names it
+ov1:020F6F30,tajIsInMenu,one of his states; see the place in taj.cpp that names it
+ov1:020F6F38,tajIsTalking,one of his states; see the place in taj.cpp that names it
+ov1:020F6F40,tajIsAwayFirst,one of his states; see the place in taj.cpp that names it
+ov1:020F6F48,tajStartWander,one of his states; see the place in taj.cpp that names it
+ov1:020F6F50,tajStartGreet,one of his states; see the place in taj.cpp that names it
+ov1:020F6F58,tajTalkMenu,one of his states; see the place in taj.cpp that names it
+ov1:020F6F60,tajLookedTalk,one of his states; see the place in taj.cpp that names it
+ov1:020F6F68,tajVehiclePlaces,picture colours and place of the three vehicles in his menu; tajMenu
+ov1:020F6F8C,tajChallengePlaces,picture colours and place of the five challenges in his menu; tajMenu
+main:027E0084,gNetOwnName,set by netSessionSetOwnName and copied out by netSessionGetOwnName
+main:0207B06C,WM_GetLinkLevel,library: asks the state of the radio and returns the strength 0 to 3 kept for it
+main:02095E40,vtCylinder,table of a hit shape: cylinderGetSize cylinderHit cylinderHitByBall and no answer to a hit; cylinderInit in factory.cpp sets it first
+main:0209D4DC,vtBodyCylinder,the cylinder with bodyCylinderOnHit and bodyCylinderOnMeet; cylinderInit sets it second
+main:0209D568,vtBodyCylinderLast,the same five functions as vtBodyCylinder; cylinderInit sets it last
+main:0209D4C4,vtBoxMakerBase,table with one function left empty; boxMakerInit sets it before vtBoxMaker
+main:0209D4D0,vtBoxMaker,its only function is textBoxNew; set by ttMake
+main:02096B9C,vtTreeFall,treeFallUpdate treeFallDestroy treeFallSpawn with an empty first entry; set first by the four treeMake
+main:02099760,vtMenuThingBMain,first table of the thing whose second is vtMenuThingB; set last by menuThingBMake
+ov3:020EF8B4,vtBossCourseBar,table of the bar of the course with all functions empty; bossRaceInit sets it before vtBossRacePart
+ov3:020EF8DC,bossRaceNoText,two zero bytes given to hudTextSet as the first text of the lap time

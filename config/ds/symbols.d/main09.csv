@@ -1,0 +1,37 @@
+place,name,evidence
+main:020D0C04,gameState,one structure of 8B8 bytes that the main loop and the choices of racers use as a whole
+main:020D0C10,gameSlot,field C of gameState: the number of the saved game; given to the save functions
+main:020D0C2C,gameKind,field 28 of gameState: 0 and 2 choose between the two adventures in progress.cpp
+main:020D0C44,gameRegion,field 40 of gameState: chooses the language with that of the machine
+main:020D0C48,gameLanguage,field 44 of gameState: index of the text files
+main:020D0C9C,gameSlots,field 98 of gameState: what recordsHolder keeps for another player
+main:020D1070,gameOptions,field 46C of gameState: 20C bytes saved with each game
+main:020D14BC,gameProgress,self of all functions of progress.cpp
+main:020D1A50,gameFriends,9C0 bytes given to DWC_ClearDirtyFlag before saving
+main:020D2410,freeze,two words of reasons: now and next frame
+main:020D2418,saveState,state of the save under way
+main:020D2464,sceneMakers,list the scene makers add themselves to
+main:0208CB5C,driverFilesHover,files by character for vehicle 1
+main:0208CC2C,driverFilesCar,files by character for vehicle 0
+main:0208CCFC,driverFilesPlane,files by character for vehicle 2
+main:0208CDCC,targetKinds,six kinds of objects searched by aimFindObject
+main:0208CDE4,recordsFirstTotals,first total times by track and vehicle
+main:0208CE8C,recordsFirstLaps,first lap times by track and vehicle
+main:0208CF34,progressWorldFlags,the flags of the four worlds that are counted
+main:0208CF44,trackNames,text number by track
+main:0208CF7C,trackVehicles,two bytes by track; the second has a bit for each vehicle
+main:020981B0,driverHeads0,frame by character for vehicle 0
+main:020981E8,characterVoices,two times three sounds by character
+main:020986A4,gameData,new records; sound flag and a state that game.cpp uses
+main:02098720,progressWorlds,the scenes of the seven worlds
+main:0209873C,trackRows,37 rows of track world and five scenes
+main:02098B48,driverHeads1,frame by character for vehicle 1
+main:02098B80,driverHeads2,frame by character for vehicle 2
+main:02098D04,characterInfos,34 bytes by character for the menus
+main:0209B90C,characterFiles,five files by character
+main:0209313C,__ptmf_null,two zero words copied where a state is set to none; the compiler makes it for a null pointer to a member
+main:00000005,overlayBootId,the number of overlay 5; the linker gives such numbers as addresses and gameRun loads it so
+main:020D0C7C,gameGetWins,field 78 of gameState: eight words that gameLeaveNet clears
+main:020D0CBC,gameGetPoints,field B8 of gameState: eight words that gameLeaveNet clears
+main:020D0EE0,gameNames,field 2DC of gameState: the names over the racers
+main:020D127C,gameChoices,field 678 of gameState: 48 bytes for each racer of the next race

@@ -1,0 +1,62 @@
+place,name,evidence
+ov0:020F7FE8,boostMeterData,four words and the states that boostMeter.cpp sets
+ov0:020F8188,lifeBalloonStates,the states that lifeBalloon.cpp sets
+ov0:020F822C,arenaEggHatched0,state of an egg
+ov0:020F8234,arenaEggInNest1,state of an egg
+ov0:020F823C,arenaEggCarried2,state of an egg
+ov0:020F8244,arenaEggInNest3,state of an egg
+ov0:020F824C,arenaEggHatched4,state of an egg
+ov0:020F8254,arenaEggCarried5,state of an egg
+ov0:020F825C,arenaEggWait6,state of an egg
+ov0:020F8264,arenaEggFall7,state of an egg
+ov0:020F826C,arenaEggInNest8,state of an egg
+ov0:020F8274,arenaEggHatched9,state of an egg
+ov0:020F827C,arenaEggHatched10,state of an egg
+ov0:020F8284,arenaEggFall11,state of an egg
+ov0:020F828C,arenaEggCarried12,state of an egg
+ov0:020F8294,arenaEggCarried13,state of an egg
+ov0:020F829C,arenaEggFall14,state of an egg
+ov0:020F82A4,arenaEggCarried15,state of an egg
+ov0:020F82AC,arenaEggWait16,state of an egg
+ov0:020F82F4,flyerGlide0,state of the flying beast
+ov0:020F82FC,flyerFlap1,state of the flying beast
+ov0:020F8304,flyerFlapOut2,state of the flying beast
+ov0:020F830C,flyerFlap3,state of the flying beast
+ov0:020F8314,flyerFlap4,state of the flying beast
+ov0:020F835C,coinWait0,state of a coin
+ov0:020F8364,coinFly1,state of a coin
+ov0:020F836C,coinLie2,state of a coin
+ov0:020F8374,coinBanked3,state of a coin
+ov0:020F837C,coinLie4,state of a coin
+ov0:020F8384,coinWait5,state of a coin
+ov0:020F838C,coinToBase6,state of a coin
+ov0:020F8394,coinFly7,state of a coin
+ov0:020F839C,coinFly8,state of a coin
+ov0:020F83A4,coinTaken9,state of a coin
+ov0:020F83AC,coinToBase10,state of a coin
+ov0:020F83B4,coinLie11,state of a coin
+ov0:020F83BC,coinTaken12,state of a coin
+ov0:020F83C4,coinLie13,state of a coin
+ov0:020F83CC,coinFly14,state of a coin
+ov0:020F83D4,coinToBase15,state of a coin
+ov0:020F83DC,coinFly16,state of a coin
+ov0:020F83E4,coinTaken17,state of a coin
+ov0:020F83EC,coinWait18,state of a coin
+ov0:020F83F4,coinFly19,state of a coin
+ov0:020F83FC,coinBanked20,state of a coin
+ov0:020F8404,coinToBase21,state of a coin
+ov0:020F840C,coinTaken22,state of a coin
+ov0:020F8414,arenaCheers,five sounds of which one is played when a racer takes something
+ov0:020F8480,arenaEggHatched0B,state of an egg that the arena compares
+ov0:020F8488,arenaLeave1,state of the arena
+ov0:020F8490,arenaWaitFade2,state of the arena
+ov0:020F8498,arenaFinish3,state of the arena
+ov0:020F84A0,arenaRace4,state of the arena
+ov0:020F84A8,arenaWaitFade5,state of the arena
+ov0:020F84B0,arenaLeave6,state of the arena
+ov0:020F84B8,arenaWaitFade7,state of the arena
+ov0:020F84C0,arenaLeave8,state of the arena
+ov0:020F84C8,arenaWaitFade9,state of the arena
+ov0:020F84D0,arenaLeave10,state of the arena
+ov0:020F84D8,arenaIntro11,state of the arena
+ov0:020F84E0,arenaEggInNest12,state of an egg that the arena compares

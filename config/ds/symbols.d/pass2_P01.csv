@@ -1,0 +1,21 @@
+place,name,evidence
+main:020932EC,cameraSetTurned,cameraSetKind puts it into Camera.view: cameraViewTurned
+main:020932F4,cameraSetLooking,cameraSetKind puts it into Camera.view: cameraViewLookingAt
+main:020932FC,cameraStartLooking,cameraInit puts it into Camera.view: cameraViewLookingAt
+main:02093304,cameraToApproachFaster,cameraControlGetBlend returns it: cameraBlendApproachFaster
+main:0209330C,cameraToApproach,cameraControlGetBlend returns it: cameraBlendApproach
+main:02093314,cameraToRound,cameraControlGetBlend returns it: cameraBlendRound
+main:0209331C,cameraToSine,cameraControlGetBlend returns it: cameraBlendSine
+main:02093324,cameraToLinear,cameraControlGetBlend returns it: cameraBlendLinear
+main:0209332C,cameraIsLooking,the constant Camera.view is compared with: cameraViewLookingAt
+ov2:020FFB2C,resultsStates,the first of the 23 pointers to members of ResultsScreen: resultsAddButton reads two of them through it
+ov2:020FFB4C,resultsSlideAsk,resultsAsk: compared with the state in resultsSlideButtons
+ov2:020FFB5C,resultsAddAsk,resultsAsk: compared with the state in resultsAddButton
+ov2:020FFC0C,resultsButtonTexts,resultsButtonInit takes the number of the button's text from it
+main:02096D10,carWheelBones,0 1 2 3; carGetWheelBone returns one and racerUpdate asks modelGetPoint for the place of that bone
+main:0209715C,hovercraftWheelBones,0 1 2 3; hovercraftGetWheelBone returns one as the car's function in the same slot +FC does
+main:02028E4C,carGetWheelBone,slot +FC of the car's table; racer.cpp gives the result to modelGetPoint for each wheel
+ov0:020F3544,netCarGetWallRadius,slot +9C of the table where the hovercraft has hovercraftGetWallRadius
+ov0:020F45A0,netHoverGetWallRadius,slot +9C of the table where the hovercraft has hovercraftGetWallRadius
+ov0:020F3D78,netPlaneGetWallRadius,slot +9C of the table where the hovercraft has hovercraftGetWallRadius
+ov0:020F3520,netCarDoNothing,empty; slot +48 of the table which is empty for every vehicle

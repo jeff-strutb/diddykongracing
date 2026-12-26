@@ -1,0 +1,30 @@
+place,name,evidence
+main:0209A7D0,vtHudWidget,table of virtual functions that hudWidgetInit sets
+main:0209B848,vtHudNumberMaker,table of the maker whose make() calls hudMakeNumber
+main:0209B854,vtHudIconMaker,table of the maker whose make() calls hudMakeIcon
+main:0209B860,vtHudTextMaker,table of the maker whose make() calls hudMakeText
+main:0209B86C,vtHudPairMaker,table of the maker whose make() calls hudMakePair
+main:0209B878,vtHudFractionMaker,table of the maker whose make() makes a HudFraction
+main:0209B884,vtHudClockMaker,table of the maker whose make() calls hudMakeClock
+main:0209B890,vtHudPlaceMaker,table of the maker whose make() calls hudMakePlace
+main:0209B89C,vtHudItemMaker,table of the maker whose make() calls hudMakeItem
+main:0209B8A8,vtHudRacerMaker,table of the maker whose make() calls hudMakeRacer
+main:0209B8B4,vtHudGaugeMaker,table of the maker whose make() calls hudMakeGauge
+main:0209B8C0,vtHudHeldMaker,table of the maker whose make() calls hudMakeHeld
+main:0209B8CC,vtHudMaker,table with an empty make(): each maker has it before the table of its class
+main:0208D9C0,hudDigitTexts,the characters 0123456789: which the digits of the display are made of
+main:0209B6D8,hudKinds,the kinds of widgets; hudFindKind walks through it to kind 0
+main:0209B678,hudTables,start of the tables of hud.cpp; read as one object
+main:020D2EC8,gHud,the display: hudOpen makes it and hudClose clears it
+main:0209B9F8,hudStrokeText,the text / between the two numbers of a HudFraction
+main:0208C440,inetPing,one byte 0xFF that is sent as the ping
+main:0209E2D4,gNetTransfer,state of the transfer of a file; every function of netTransfer.cpp uses it
+main:0209E2D8,gNetTransferSession,field 04 of gNetTransfer: the NetSession that netTransferOpen sets
+main:0209E2DC,gNetTransferLists,gNetTransfer from its field 08; netTransferOpen clears the two lists through it
+main:0209E354,gSessionBeforeTransfer,netTransferOpen keeps netSessionGet() in it and netTransferClose sets it again
+main:020D2E18,gNetPlayerNames,netRaceReadNames fills it with netSessionGetName; one name for each player
+main:0208D9A8,netSendRates,distance and frames between two states; read by netRaceSetRates
+main:0209A7C4,netNameSpace,a space put between the name and the text that he has left
+main:02099E84,nameTagsAreUsed,constant 1; nameTagsShow does nothing when it is 0
+ov0:020F7CD0,vtCourseBarBase,table that raceInitBar sets before vtCourseBar
+ov0:020F7D5C,vtCourseBar,table of virtual functions of CourseBar; raceInitBar sets it

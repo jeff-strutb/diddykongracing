@@ -1,0 +1,18 @@
+place,name,evidence
+main:0208D9D8,clockDigitWidths,ten bytes added to x after each figure in hudClockDraw
+main:0208D9E4,hexPieces,the piece for the way in and the way out; six by six; -1 for none
+main:0208DA08,hexCorners,which neighbour each point of a cell of 16 by 10 belongs to; read by hexCellAt and hexCanvasClearCell
+main:0208DAA8,hexScenes,four scenes that hexSceneNext gives one after the other to the choice of the next scene
+main:0208DAB8,objectRecordSizes,size of the record in a level file by the kind of object; read by objectRecordSize
+main:0209BA8C,hudPointLook,step and image and palette of the points under a racer; set by the hudRacer functions
+main:0209BA98,hudPlacePictures,image and palette of each place; read by hudPlaceDraw
+main:0209BAF8,hudPlaceShifts,how far each place stands to the side
+main:0209BBDC,hudItemPictures,image and palette by item
+main:0209BC30,mapDraws,three pointers to members: how the map is drawn at first and for each picture
+main:0209BC4C,backdropSources,records of 0x44 up to id 0x5C searched by backdropFind
+main:0209D5D8,objectPlaceTests,four tests of a place called by objectPlaceTest
+main:020D2ECC,hudRacerShared,sprites that all panels of racers draw with
+main:020D2EE4,courseMap,the map now; set by mapInit and cleared when it goes
+main:020D2EE8,hexSceneState,the owner and which scene comes next
+main:020D2EEC,radioIsStopping,set before WM_Disable and cleared by its answer
+main:020D2EF0,downloadChildHasRules,set when the message with the rules came

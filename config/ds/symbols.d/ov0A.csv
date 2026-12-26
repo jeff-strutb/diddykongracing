@@ -1,0 +1,24 @@
+place,name,evidence
+ov0:020F7C80,raceStateIsEnd1,the end state as a constant that raceEnd compares the state with
+ov0:020F7C88,raceToEnd,the end state set by raceStateRacing
+ov0:020F7C90,raceToRacing,the racing state set when the intro is over
+ov0:020F7C98,raceToIntro,the intro state set by raceInit
+ov0:020F7CA0,raceStateIsEnd2,the end state as a constant that raceUpdate compares the state with
+ov0:020F7CB4,raceGroundedKinds,kinds of level objects that raceInit puts on the ground
+ov0:020F9340,raceIsOver,set when the race ends and read by the objects
+ov0:020F6710,startOrder,the start places by the last result for eight racers
+ov0:020F6730,barEdgeScales,one over the length of each edge in courseBarGetPos
+ov0:020F6744,barEdgeEnds,progress at the end of each edge in courseBarFindEdge
+ov0:020F6758,barCorners,the six corners that courseBarGetPos goes between
+ov0:020F6788,barLines,sixteen places that courseBarDrawLines draws the line pieces at
+ov0:020F9344,bridgeIsDown,set by drawbridgeOpen and cleared by drawbridgeClose
+ov0:020F7F0C,whaleSunkRise,set when a sinking whale is triggered
+ov0:020F7F14,whaleIsSinking,whaleTrigger compares the state with it
+ov0:020F7F1C,whaleIsStaying,whaleTrigger compares the state with it
+ov0:020F7F24,whaleLowRise,set when a lying whale is triggered
+ov0:020F7F2C,whaleIsLow,whaleTrigger compares the state with it
+ov0:020F7F34,whaleDownLie,set when it has gone down
+ov0:020F7F3C,whaleLeftSink,set when it has stayed long enough
+ov0:020F7F44,whaleUpStay,set when it has come up
+ov0:020F7F4C,whaleStartLie,set when it is made
+ov0:020F8050,gateSteps,five state constants of the boost gate

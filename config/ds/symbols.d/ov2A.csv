@@ -1,0 +1,3 @@
+place,name,evidence
+ov2:020FF3B8,optionLayout,pictures of the volume sliders and places of the four rows read by optionsShowValue and optionsPlaceArrows
+ov2:020FF44C,trackMenuStates,eight pointers to members that trackMenuBuild and trackMenuChoose hand to func_02045688 and func_02045398

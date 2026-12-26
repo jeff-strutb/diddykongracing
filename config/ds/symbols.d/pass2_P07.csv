@@ -1,0 +1,19 @@
+place,name,evidence
+ov2:02100470,editorArena,the word that editorStepBegin counts up from -1 for a battle for one
+main:020D0D00,gameSentCars,field 0FC of gameState: how the cars of all players are tuned; shown when the vehicle is 0
+main:020D0DA0,gameSentHovercraft,field 19C of gameState: the same for the hovercraft; vehicle 1
+main:020D0E40,gameSentPlanes,field 23C of gameState: the same for the planes; vehicle 2
+main:020D107C,gameOwnCar,field 0C of gameOptions: how the player has tuned his car
+main:020D111C,gameOwnHovercraft,field AC of gameOptions: the same for the hovercraft
+main:020D11BC,gameOwnPlane,field 14C of gameOptions: the same for the plane
+ov2:020FFB34,resultsShownControl,the virtual function 30 (control); resultsBringRows sets it when all rows stand
+ov2:020FFB3C,resultsAloneAsk,resultsAsk; the host is told that all others have left
+ov2:020FFB44,resultsAgainFade,the virtual function 3C (fadeOut); the same race again
+ov2:020FFB94,resultsLostAsk,resultsAsk; a player who lost the host is told so
+ov2:020FFBAC,resultsNextBoardBuild,resultsNextBoard; the next board is built
+ov2:020FFBB4,resultsLeaveFade,the virtual function 3C (fadeOut); goes on to the next scene
+ov2:020FFBBC,resultsQuitNetAsk,resultsAsk; asks before a race with others is left
+ov2:020FFBC4,resultsQuitNetCupAsk,resultsAsk; asks before a cup with others is left
+ov2:020FFBCC,resultsQuitCupAsk,resultsAsk; asks before a cup is left
+ov2:020FFBD4,resultsQuitAsk,resultsAsk; asks before a race is left
+ov2:020FFBDC,resultsRacerFade,the virtual function 3C (fadeOut); another racer is chosen

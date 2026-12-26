@@ -1,0 +1,9 @@
+place,name,evidence
+main:00000000,OVERLAY_0_ID,the number of overlay 0 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000001,OVERLAY_1_ID,the number of overlay 1 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000002,OVERLAY_2_ID,the number of overlay 2 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000003,OVERLAY_3_ID,the number of overlay 3 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000004,OVERLAY_4_ID,the number of overlay 4 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000005,OVERLAY_5_ID,the number of overlay 5 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000006,OVERLAY_6_ID,the number of overlay 6 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo
+main:00000007,OVERLAY_7_ID,the number of overlay 7 as the linker gives it; loadingFrame passes it to FS_LoadOverlayInfo

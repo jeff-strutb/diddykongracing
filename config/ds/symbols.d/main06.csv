@@ -1,0 +1,5 @@
+place,name,evidence
+main:02096E4C,gCoinSteps,the coin's states set by coinStart coinTake and thrownCoinStart
+main:02096FE8,gMissileSteps,the states of guided missile and patroller set on search and on a message
+main:020D0B48,gCoinSparkles,counted up by thrownCoinTake and down by thrownCoinDestroy; at most three
+main:020D0B4C,gTraps,sixteen pairs of object and age kept by trapsAdd trapsRemove and trapsUpdate

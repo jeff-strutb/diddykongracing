@@ -1,0 +1,92 @@
+place,name,evidence
+main:02098FA8,menuPagesToFadeOut,fadeOut (+3C of the table); menuPagesTurn sets it when another screen is asked for
+main:02098FB0,menuPagesToSlideIn,slideIn (+2C); menuPagesPageIn sets it when the page has faded in
+main:02098FB8,menuPagesToPageOut,pageOut (+48); menuPagesSlideOut sets it when the pages fade
+main:02098FC0,menuPageToFadeIn,fadeIn (+28); menuPageStart sets it
+main:02098FC8,menuPageToControl,control (+30); menuPageSlideIn sets it when all has come in
+main:02098FD0,menuPageToFadeOut,fadeOut (+3C); menuPageSlideOut sets it when all has gone
+main:02098FD8,menuPageToStart,start (+24); the first state: menuPageInit sets it
+main:02098FE0,menuPageToSlideIn,slideIn (+2C); menuPageFadeIn sets it when the picture is there
+main:02098FE8,menuPagesNextSlideIn,slideIn (+2C); menuPagesTurn sets it for the next page when pages do not fade
+main:02098FF0,menuPagesToPageIn,pageIn (+44); menuPagesTurn sets it for the next page when pages fade
+main:02099878,trophyLevels,six cups of four levels: trophyBegin and trophyNext give the next one from it
+main:020998D8,trophyTracks,six cups of four tracks: the vehicle of the race is looked up by them
+main:020D247C,gTrophy,cup and round of the trophy race with the place to go back to; only trophy.cpp uses it
+main:020D0C07,gCardMessageOff,field 3 of gameState (cardMessageOff in game.h); 1 while the settings of the library run
+ov1:020F6330,gTajChallenge,set by tajRacerSetChallenge; -1 none and 0 to 2 the races and 4 the tokens
+ov1:020F6334,tajToRace,tajRacerStateRace; set by tajRacerStateReady for a race
+ov1:020F633C,tajToReady,tajRacerStateReady; the first state: tajRacerStart sets it
+ov1:020F6344,tajToTokens,tajRacerStateTokens; set by tajRacerStateReady for the tokens
+ov2:020FEB06,rosterStateTexts,a text for each state of a friend; rosterShowStates
+ov2:020FEB3C,rosterRowMiddle,x of the middle of the five rows and of the button; the cursor stands around it
+ov2:020FEB44,rosterRowHalfWidth,half the width of the five rows and of the button
+ov2:020FF354,startScreenLevel,scene CC with ESRB_SCREEN.lev; startScreenRegister enters it
+ov2:020FF48C,trackMenuLevel,scene 12 with LEVEL_TRACK_SELECT.lev; trackMenuRegister enters it
+ov2:020FFB54,resultsYesCupFade,the virtual function 3C (fadeOut); a cup is left by yes: back to where the player came from
+ov2:020FFB64,resultsClosedFade,the virtual function 3C (fadeOut); the connection over the air has ended
+ov2:020FFB6C,resultsWfcFade,the virtual function 3C (fadeOut); the connection over the internet has ended
+ov2:020FFB74,resultsNextSlideIn,the virtual function 2C (slideIn); set by resultsNextBoard when the board is built
+ov2:020FFB7C,resultsOkDisconnect,resultsDisconnect; ok was pressed after all others have left
+ov2:020FFB84,resultsYesFade,the virtual function 3C (fadeOut); a race is left by yes
+ov2:020FFB8C,resultsYesDisconnect,resultsDisconnect; a race or cup with others is left by yes
+ov2:020FFB9C,resultsYesMenuFade,the virtual function 3C (fadeOut); yes on a board with the menu of a track
+ov2:020FFBA4,resultsNoControl,the virtual function 30 (control); no was pressed and the board is there again
+ov2:020FFBE4,resultsLevel,scene 13 with LEVEL_RESULTS.lev; worldMenuRegister enters it
+ov2:020FFBFC,resultsQuestionTexts,the text of each question; resultsAsk
+ov2:020FFC24,resultsPlaceShift,added to x for each place so that the numbers stand below each other
+ov2:02100368,mpHostLevel,scene 14 with LEVEL_FE_MP_TRACK_SELECT.lev; the maker mpHostMaker
+ov2:02100374,mpWfcLevel,scene D with LEVEL_FE_WIFI.lev; the maker mpWfcMaker
+ov2:02100380,mpWirelessLevel,scene A with LEVEL_FE_MPLOBBY.lev; the maker mpWirelessMaker
+ov2:02100398,mpDownloadLevel,scene B with LEVEL_FE_1CART.lev; the maker mpDownloadMaker
+ov2:021003A4,mpJoinLevel,scene C with LEVEL_FE_1CART_WISH.lev; the maker mpJoinMaker
+ov2:021005DC,trackEditorLevel,scene 8A with LEVEL_FE_TRACK_EDITOR.lev; wishShopRegister enters it
+ov2:02100CA4,frontMenuLevel,scene 9 with Front_end_car.lev; frontMenuRegister enters it
+ov2:02100EEC,startScreenMaker,made by startScreenRegister; field 0C of startScreenStatics
+ov2:02100F08,trackMenuMakerObject,made by trackMenuMakerInit in trackMenuRegister
+ov2:02100F24,resultsMakerObject,made by resultsMakerInit in worldMenuRegister
+ov2:02100F78,mpDownloadMaker,field 3C of mpMenuStatics
+ov2:02100F88,mpWfcMaker,field 4C of mpMenuStatics
+ov2:02100F98,mpHostMaker,field 5C of mpMenuStatics
+ov2:02100FA8,mpJoinMaker,field 6C of mpMenuStatics
+ov2:02100FB8,mpWirelessMaker,field 7C of mpMenuStatics
+ov2:02100FD4,trackEditorMaker,made by wishShopRegister and ended by editorMakerDestroy
+ov2:0210136C,frontMenuMaker,made by frontMenuRegister
+ov2:02100EFC,trackMenuLink,the compiler's link for ending trackMenuMakerObject
+ov2:02100F18,resultsLink,the compiler's link for ending resultsMakerObject
+ov2:02100F48,mpJoinLink,the compiler's link for ending mpJoinMaker
+ov2:02100F54,mpDownloadLink,the compiler's link for ending mpDownloadMaker
+ov2:02100F60,mpHostLink,the compiler's link for ending mpHostMaker
+ov2:02100F6C,mpWirelessLink,the compiler's link for ending mpWirelessMaker
+ov2:02101360,frontMenuLink,the compiler's link for ending frontMenuMaker
+ov2:02100FF0,wfcRosterLink,the compiler's link for ending wfcRosterPage
+ov2:02100FFC,wfcOnlineLink,the compiler's link for ending wfcOnlinePage
+ov2:02101008,wfcNewNameLink,the compiler's link for ending wfcNewNamePage
+ov2:02101014,wfcFriendsLink,the compiler's link for ending wfcFriendsPage
+ov2:02101020,wfcStartLink,the compiler's link for ending wfcStartPage
+ov2:02101038,wfcOwnCodeLink,the compiler's link for ending wfcOwnCodePage
+ov2:02101044,wfcSettingsLink,the compiler's link for ending wfcSettingsPage
+ov2:02101050,wfcFriendGameLink,the compiler's link for ending wfcFriendGamePage
+ov2:0210105C,wfcMatchmakingLink,the compiler's link for ending wfcMatchmakingPage
+ov2:02101068,wfcStrangerGameLink,the compiler's link for ending wfcStrangerGamePage
+ov2:02101074,wfcFriendCodeLink,the compiler's link for ending wfcFriendCodePage
+ov2:0210108C,wfcFriendNameLink,the compiler's link for ending wfcFriendNamePage
+ov2:02101098,wfcMainLink,the compiler's link for ending wfcMainPage
+ov2:021010B0,wfcDisconnectLink,the compiler's link for ending wfcDisconnectPage
+ov2:02101164,wfcOwnCodePageBase,the piece of memory with the page at 3C as the literal of wfcPagesStart has it
+ov2:021011E4,wfcFriendCodePageBase,the piece of memory with the page at 18 as the literal of wfcPagesStart has it
+ov2:02101264,wfcRosterPageBase,the piece of memory with the page at 2C as the literal of wfcPagesStart has it
+ov2:02100778,vtWfcGameOptions,table of both pages of options until they get their own; wfcPagesStart
+ov2:02100798,vtWfcOnlinePage,table put into wfcOnlinePage by wfcPagesStart
+ov2:021007D8,vtWfcRosterPage,table put into wfcRosterPage by wfcPagesStart
+ov2:021007F8,vtWfcFriendNamePage,table put into wfcFriendNamePage by wfcPagesStart
+ov2:02100818,vtWfcMainPage,table put into wfcMainPage by wfcPagesStart
+ov2:02100838,vtWfcNewNamePage,table put into wfcNewNamePage by wfcPagesStart
+ov2:02100878,vtWfcStartPage,table put into wfcStartPage by wfcPagesStart
+ov2:02100898,vtWfcFriendCodePage,table put into wfcFriendCodePage by wfcPagesStart
+ov2:021008B8,vtWfcSettingsPage,table put into wfcSettingsPage by wfcPagesStart
+ov2:021008D8,vtWfcOwnCodePage,table put into wfcOwnCodePage by wfcPagesStart
+ov2:02100958,vtWfcFriendsPage,table put into wfcFriendsPage by wfcPagesStart
+ov2:02100978,vtWfcDisconnectPage,table put into wfcDisconnectPage by wfcPagesStart
+ov2:021009D8,vtWfcPage,the table every page has before its own
+ov2:02100A18,vtWfcMatchmakingPage,table put into wfcMatchmakingPage by wfcPagesStart
+ov3:020F046C,bossBarLinePlaces,x and y of the five pieces of the line; bossBarDrawLines

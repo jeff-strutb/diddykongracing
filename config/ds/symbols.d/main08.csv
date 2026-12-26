@@ -1,0 +1,8 @@
+place,name,evidence
+main:0208CAC4,racerSquashDown,racerUpdateSquash: the height in the first five frames
+main:0208CAD8,racerSquashBackHeights,racerUpdateSquash: the height in the ten frames it springs back
+main:0208CB00,racerSquashBackWidths,racerUpdateSquash: the width in the same ten frames
+main:02097CD4,surfaceKinds,racerGetDragOf reads the drag and racerUpdateTrail the colour of each ground
+main:020D0BD4,racerBodyPlace,racerUpdate puts the body sphere there
+main:020D0BE0,racerBackPlace,racerUpdate puts the back sphere there
+main:020D0BEC,racerFrontPlace,racerUpdate puts the front sphere there

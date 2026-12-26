@@ -1,0 +1,22 @@
+place,name,evidence
+main:020D0044,gDrawBudget,what the frame has spent on detail; read and paid by 0201856C 0201860C 02018658 020186A4
+main:0208C808,gShadowLevels,two rows walked by distance in 02018658
+main:0208C828,gTextureLevels,three rows walked by distance in 0201856C
+main:0208C858,gCarLevels,three rows walked by distance in 0201860C
+main:0208C888,gObjectLevels,five rows walked by distance in 020186A4
+main:020D0060,gRumble,state of the rumble pulses in 02019AA4 to 02019B74
+main:0208C8D8,gRumblePatternWeak,pulse pattern handed to 02019B74 by 02019C18
+main:0208C914,gRumblePatternLight,pulse pattern handed to 02019B74 by 02019BF0
+main:0208C950,gRumblePatternHard,pulse pattern handed to 02019B74 by 02019BDC
+main:0208C98C,gRumblePatternShort,pulse pattern handed to 02019B74 by 02019C04
+main:020D00AC,gSoundWork,base of the sound system's variables in 0201B26C to 0201CA00
+main:020D00B4,gSound,the part that is copied into a saved state by 0201C7E4
+main:020D0474,gSoundUsable,a bit for each effect whose instruments were loaded; 0201CECC
+main:02095F58,gMusicRequest,the next music; set by 0201CF68 and taken by 0201D1BC
+main:020D04B4,gMusicPaused,set by 0201CFF0
+main:020D04B8,gMusicTracks,volumes of the sixteen tracks in 0201D060 and 0201D1F8
+main:020D05B8,gSoundEffects,listener and groups of the sound effects; 0201D72C
+main:020D062C,gSoundSlots,number and volume of what each player plays; 0201D9D8
+main:020D072C,gSoundEmitters,twenty sounds with a place; 0201DB3C
+main:02095FC0,gSoundTuning,doppler and volume settings of the sound effects; 0201D4DC and 0201DF0C
+main:020D05C0,gSoundSamples,six recordings that play instead of effects; 0201D338 and 0201D35C

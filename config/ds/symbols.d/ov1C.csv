@@ -1,0 +1,53 @@
+place,name,evidence
+ov1:020F5ED0,tajMenuTexts,the four entries as text numbers
+ov1:020F5ED8,frogFlingUp,compared with the normal of the ground
+ov1:020F5EE4,frogHopUp,compared with the normal of the ground
+ov1:020F5EF0,frogFlatten,height for the first five frames after it was run over
+ov1:020F5F04,frogRiseHeight,height while it comes up again
+ov1:020F5F2C,frogRiseWidth,width while it comes up again
+ov1:020F6A18,tokenStateGivenUp,set when the challenge is given up
+ov1:020F6A20,tokenStateRace,the state in which a new token is set out
+ov1:020F6A28,tokenStateLost,set when Taj has ten tokens
+ov1:020F6A30,tokenStateWon,set when the player has ten tokens
+ov1:020F6BA4,lampPictureLeave,given to the picture by tajLampRub
+ov1:020F6BAC,lampStateIdleLeft,set by tajLampLeave
+ov1:020F6BB4,lampStateWishes,set by tajLampFade
+ov1:020F6BBC,lampStateFade,set by tajLampSparkFlies
+ov1:020F6BC4,lampStateSpark,set by tajLampShake
+ov1:020F6BCC,lampStateShake,set by tajLampRub
+ov1:020F6BD4,lampStateLeave,set by tajLampRub
+ov1:020F6BDC,lampStateRub,set by tajLampLook
+ov1:020F6BE4,lampStateIdleTold,set by tajLampTell
+ov1:020F6BEC,lampStateLook,set by tajLampTapped
+ov1:020F6BF4,lampStateIdle,set by tajLampStart
+ov1:020F6BFC,lampStateTell,set by tajLampStart
+ov1:020F6CD0,hangingStateStill,set by hangingPropStart
+ov1:020F6CD8,looseStateStill,set by loosePropStop
+ov1:020F6CE0,looseStateSlide,set by loosePropTouch
+ov1:020F6CE8,hangingStateStillAgain,set by hangingPropHit
+ov1:020F6CF0,hangingStateHit,set by hangingPropTouch
+ov1:020F701C,ttTalkOverTurn,set by ttTalkOver
+ov1:020F7024,ttEndTalkOver,set by ttEndTalk
+ov1:020F702C,ttTalkEnd,set by ttTalk
+ov1:020F7034,ttLookedTalk,set by ttLook
+ov1:020F703C,ttTurnedLook,set by ttTurnThere
+ov1:020F7044,ttTurnedWalk,set by ttTurnThere
+ov1:020F704C,ttTurnedWander,set by ttTurnThere
+ov1:020F7054,ttWalkedTurn,set by ttWalk
+ov1:020F705C,ttCalledWalk,set by ttBeginTalk
+ov1:020F7064,ttIsWandering,compared by ttTouch
+ov1:020F706C,ttStartWander,set by ttStart
+ov1:020F70C8,frogTappedPull,set by frogTapped
+ov1:020F70D0,frogSatHop,set by frogSit
+ov1:020F70D8,frogStartSit,set by frogStart
+ov1:020F70E0,frogFlungSit,set by frogFling
+ov1:020F70E8,frogPulledFling,set by frogPull
+ov1:020F70F0,frogLandedSit,set by frogFly
+ov1:020F70F8,frogFlungAppear,set by frogFling
+ov1:020F7100,frogIsSittingTap,compared by frogTapped
+ov1:020F7108,frogIsSittingTouch,compared by frogTouch
+ov1:020F7110,frogTooWeakSit,set by frogFling
+ov1:020F7118,frogIsSitting,compared by frogUpdate
+ov1:020F7120,frogIsFlung,compared by frogUpdate
+ov1:020F7128,frogTrailUp,the upright vector given to the trail
+ov1:020F71B0,drumstickIsOut,one frog at a time is Drumstick

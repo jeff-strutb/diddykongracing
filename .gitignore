@@ -7,3 +7,5 @@ __pycache__/
 *.o
 .DS_Store
 temp*
+tools/toolchains/mwccarm/
+tools/toolchains/wibo

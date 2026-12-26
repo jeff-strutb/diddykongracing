@@ -1,0 +1,606 @@
+place,name,evidence
+dtcm:027E0B74,gHostsDownload,set when a game is made for consoles without a card (frontMenu SHEET_DOWNLOAD)
+dtcm:027E0B78,gHostsGame,set by every way to create a game; cleared by joining
+dtcm:027E0B7C,gChooseTrackAgain,the results' choice of another track; mpMenu starts at that page
+dtcm:027E0B80,gConnectionLost,set by loadingFrame when the others are gone
+dtcm:027E0B84,gSharing,set when the page SHARE is entered
+dtcm:027E0B88,gInNetGame,set when the lobby closes; loadingFrame then watches the others
+dtcm:027E0B8C,gTrophyRace,set for a cup; the scene after a race is then trophyNext()
+dtcm:027E0B90,gTajRace,treated as sceneIsTajRace() is by the start and the loading of a race; the game only clears it
+dtcm:027E0B94,gChooseRacerAgain,the results' choice of another racer; mpMenu starts at that page
+dtcm:027E0B98,gIsDownloaded,set by downloadChild: this console has no card
+dtcm:027E0B9C,gOverInternet,set by the WFC menu
+dtcm:027E0BA0,gHasStrangers,set while strangers are looked for (matchmakingEnter): each chooses for himself
+dtcm:027E0BA4,gFrame,counts the frames drawn
+dtcm:027E0BA8,gCameras,the scene's cameras
+dtcm:027E0BAC,gTime,frames of the race; the same on all consoles
+dtcm:027E0BB0,gSprites,the scene's sprites
+dtcm:027E0BB4,gObjects,the scene's objects
+dtcm:027E0BB8,gScreenObjects,objects that belong to the screen and not to the world
+dtcm:027E0BBC,gNet,the messages to and from other consoles; NULL alone
+dtcm:027E0BC0,gSetups,what the level's file places
+dtcm:027E0BC4,gAreas,areas and triggers of the level
+dtcm:027E0BC8,gScene,the scene that runs
+dtcm:027E0BCC,gLevel,the number of the scene that runs
+dtcm:027E0BD0,gVehicle,0 car; 1 hovercraft; 2 plane
+dtcm:027E0BD4,gSubScene,what the lower screen shows
+dtcm:027E0BD8,gCourseBar,the bar with the places of the racers
+dtcm:027E0BDC,gMainBack,the backgrounds of the main screen
+dtcm:027E0BE0,gSubBack,the backgrounds of the other screen
+dtcm:027E0BE4,gColliders,all that can hit each other
+dtcm:027E0BE8,gNodes,the lights or zones of the scene
+dtcm:027E0BEC,gGround,the scene's track or room; with the tree of its areas at 4
+dtcm:027E0BF0,gCoursePath,the path of the course
+dtcm:027E0BF4,gTrack,the track with its water
+dtcm:027E0BF8,gRandom16,random numbers of 16 bits
+dtcm:027E0C10,gRandom,random numbers
+dtcm:027E0C28,gRacers,the eight racers
+dtcm:027E0C48,gPad,the buttons and who listens to them
+main:020D0C05,gCoinRace,field 1 of gameState: eight silver coins have to be found
+main:020D0C08,gLastListTrack,field 4 of gameState: the track last chosen in the list
+main:020D0C14,gLastLevel,field 10 of gameState: the level the player comes from
+main:020D0C18,gRaceTrack,gameState.track
+main:020D0C1C,gLastTrack,gameState.lastTrack
+main:020D0C20,gLastScene,gameState.lastScene
+main:020D0C24,gRaceKind,field 20 of gameState: 0 the story
+main:020D0C30,gNextScene,gameState.nextScene
+main:020D0C38,gRacerCount,gameState.racers; 38: how many race
+main:020D0C40,gNetError,field 3C of gameState: why the connection ended; 0 while it stands
+main:020D0C64,gSavingSign,gameState.savingSign
+main:020D0CDC,gPlayTime,gameState.playTime
+main:020D0F90,gRaceTimes,gameState.times
+main:020D1230,gPictures,part of gameOptions
+main:020D1250,gOwnChoice,part of gameOptions: the player's own character and colour
+main:020D1266,gOwnName,part of gameOptions: the player's name
+main:020D15D4,gRecords,gameProgress.records
+main:020D19C8,gVoices,the numbers of the recorded voices in gameProgress.records
+main:020D19D4,gTimeTrialNews,set when a ghost is beaten; the results then say so
+main:020D19D8,gSilverCoins,how many the player found
+main:020D19DC,gTrackIsSaved,the drawn track need not be offered for saving
+main:020D19E0,gGhostBeaten,set by the race when T.T. is beaten
+main:020D19E4,gFirstTime,the scene is seen for the first time
+main:020D19EC,gGameRules,the options of a game of many
+main:020D19F4,gBossRound,1 the first race against the boss; 2 the second; 3 against others
+main:020D19F8,gNetRacerCount,how many race in a game of many
+main:020D19FC,gSceneAfter,the scene that follows
+main:020D1A00,gNetGameKind,0 race; 1 arena; 2 cup; 3 wish battle; 4 as chosen in frontMenu
+main:020D1A04,gNetMode,the kind of track list the host chose from
+main:020D1A08,gNetSeed,the random seed all consoles share
+main:020D1A0C,gNetPlaces,racers by their place
+main:020D1A2C,gDrawnTrack,the packed track that was drawn
+main:020D1A90,gFriends,friend codes
+main:020D1C10,gFriendNames,and their names
+main:020D2E14,gNetLeft,a bit for each player who has gone
+main:0208CB28,characterFaces,picture and colours of each character's small face
+main:020986A8,newRecordLapBy,gameData.lapBy
+main:020986AC,newRecordLap,gameData.lap
+main:020ADD28,textLastNumber,the number of the text looked up last; -1 none
+main:0209394C,modelObjectPartTable,the second table of a model object
+dtcm:027E00B4,spritesAllFresh,every sprite makes its objects anew in this frame
+dtcm:027E00B8,spritesAllFreshNext,the same for the next frame
+dtcm:027E00D0,objListMain,start of the list of the main screen
+dtcm:027E00D4,objListSub,start of the list of the other screen
+dtcm:027E00D8,objListMainAt,where the next entry goes
+dtcm:027E00DC,objListSubAt,where the next entry goes
+ov2:02100FE4,gWfcScreen,the WFC menu that runs
+ov2:021010A4,wfcOnlinePage,declared WfcOnline
+ov2:02101290,wfcRosterPage,declared WfcRoster
+ov2:021010DC,wfcMainPage,declared WfcMainMenu
+ov2:021010CC,wfcFriendsPage,declared WfcFriends
+ov2:021010E4,wfcFriendNamePageBase,the block before the page of a friend's name
+ov2:021010BC,wfcNewNamePage,declared WfcNewName
+ov2:02101064,wfcSettingsBase,the block round the page of the settings
+ov2:0210102C,wfcSettingsPage,declared WfcSettings
+ov2:02101160,wfcFriendGamePage,a game with friends
+ov2:02101120,wfcStrangerGamePage,a game with strangers
+ov2:02101080,wfcDisconnectPage,declared WfcDisconnect
+ov2:021011FC,wfcFriendCodePage,declared WfcFriendCode
+ov2:021011A0,wfcOwnCodePage,declared WfcOwnCode
+ov2:021010EC,wfcFriendNamePage,declared WfcFriendName
+ov2:02101104,wfcMatchmakingPage,declared WfcMatchmaking
+ov2:020FEAFC,netGameKindTexts,the names of the kinds of game
+main:0208C9C8,soundEffectSteps,pairs of functions that soundEffectsUpdate goes through
+main:02093194,vtBg,table of virtual functions set by bg
+main:020931EC,vtBgSetLoad,table of virtual functions set by bgSetLoad
+main:02093244,vtDrawnBg,table of virtual functions set by bgSetLoad drawnBg
+main:020932AC,vtSky,table of virtual functions set by sky
+main:020932BC,vtTrackPart,table of virtual functions set by trackPart
+main:020932D8,vtWaterPart,table of virtual functions set by waterPart
+main:0209333C,vtCamera,table of virtual functions set by camera
+main:02093354,vtCarCamera,table of virtual functions set by carCamera
+main:02093374,vtOrbitCamera,table of virtual functions set by orbitCamera
+main:0209338C,vtPathAheadCamera,table of virtual functions set by pathAheadCamera
+main:020933A4,vtPathCamera,table of virtual functions set by pathCamera
+main:020933BC,vtPathFixedCamera,table of virtual functions set by pathFixedCamera
+main:020933D4,vtPathObjectCamera,table of virtual functions set by pathObjectCamera
+main:020933EC,vtPathPathCamera,table of virtual functions set by pathPathCamera
+main:02093404,vtFixedCamera,table of virtual functions set by fixedCamera
+main:0209341C,vtPointCamera,table of virtual functions set by pointCamera
+main:02093434,vtPointObjectCamera,table of virtual functions set by pointObjectCamera
+main:0209344C,vtObjectCamera,table of virtual functions set by objectCamera
+main:02093464,vtHoverCamera,table of virtual functions set by hoverCamera
+main:02093484,vtNetTransfer,table of virtual functions set by netTransfer
+main:020934F8,vtInet,table of virtual functions set by inet
+main:02093674,vtDownload,table of virtual functions set by download
+main:0209375C,vtWireless,table of virtual functions set by wireless
+main:02093840,vtObject,table of virtual functions set by object
+main:02093878,vtSolidObject,table of virtual functions set by solidObject
+main:020938B4,vtSpriteObject,table of virtual functions set by spriteObject
+main:020938E0,vtSpriteObjectPart,table of virtual functions set by spriteObject
+main:020938F8,vtKeyTable,table of virtual functions set by keyTable
+main:02093930,vtScreenModel,table of virtual functions set by screenModel
+main:02093978,vtTouchObject,table of virtual functions set by baseSign bigThing cannonBall cannonTarget fixedThing hangingProp hubStatue loose
+main:02093990,vtTouchObjectListener,table of virtual functions set by touchObjectListener
+main:020939A0,vtTouchObjectPart,table of virtual functions set by touchObject
+main:020939F4,vtTouchModel,table of virtual functions set by touchModel
+main:02093A20,vtTouchModelPart,table of virtual functions set by touchModel
+main:02093A48,vtTouchPicture,table of virtual functions set by touchPicture
+main:02093A74,vtTouchPicturePart,table of virtual functions set by touchPicture
+main:02093A9C,vtSprite,table of virtual functions set by sprite
+main:02093AB8,vtTextSprite,table of virtual functions set by textSprite
+main:02093AE4,vtTextSpritePart,table of virtual functions set by textSprite
+main:02095D20,vtTextureTable,table of virtual functions set by textureTable
+main:02095D44,vtPaletteTable,table of virtual functions set by paletteTable
+main:02095D50,vtTouchCircle,table of virtual functions set by touchCircle
+main:02095D70,vtTouchBox,table of virtual functions set by touchBox
+main:02095D90,vtVramHeap,table of virtual functions set by vramHeap
+main:02095DD0,vtListener,table of virtual functions set by listener
+main:02095DE0,vtScene,table of virtual functions set by scene
+main:02095E00,vtTallScene,table of virtual functions set by tallScene
+main:02095E20,vtMainScene,table of virtual functions set by mainScene
+main:02095E78,vtShot,table of virtual functions set by cannonball icicle shot snowShot trap
+main:02095E94,vtTriggerZone,table of virtual functions set by triggerZone
+main:02095EA8,vtTriggerCylinder,table of virtual functions set by triggerCylinder
+main:02095EBC,vtTriggerAction,table of virtual functions set by triggerAction
+main:02095EEC,vtFrameModelPart,table of virtual functions set by frameModelPart
+main:02095F10,vtFrameProp,table of virtual functions set by frameProp
+main:02095F24,vtFramePropPart,table of virtual functions set by frameProp
+main:02095F40,vtFramePropPart2,table of virtual functions set by frameProp
+main:02095F88,vtMusicAddZone,table of virtual functions set by musicAddZone
+main:02096098,vtParticles,table of virtual functions set by particles
+main:020960BC,vtRoller,table of virtual functions set by roller
+main:020960E8,vtRollerPart,table of virtual functions set by roller
+main:0209612C,vtItemBalloon,table of virtual functions set by itemBalloon
+main:02096158,vtItemBalloonPart,table of virtual functions set by itemBalloon
+main:02096174,vtItemBalloonPart2,table of virtual functions set by itemBalloon
+main:02096190,vtRacerGlow,table of virtual functions set by racerGlow
+main:020961BC,vtRacerGlowPart,table of virtual functions set by racerGlow
+main:020962C0,vtTwinTrail,table of virtual functions set by twinTrail
+main:020962EC,vtTwinTrailPart,table of virtual functions set by twinTrail
+main:02096330,vtWheelTrail,table of virtual functions set by wheelTrail
+main:0209635C,vtWheelTrailPart,table of virtual functions set by wheelTrail
+main:02096380,vtBlast,table of virtual functions set by blast
+main:020963AC,vtBlastPart,table of virtual functions set by blast
+main:02096420,vtButterflyField,table of virtual functions set by butterflyField
+main:02096448,vtButterfly,table of virtual functions set by butterfly
+main:02096474,vtButterflyPart,table of virtual functions set by butterfly
+main:02096488,vtBossDust,table of virtual functions set by bossDust
+main:020964B4,vtBossDustPart,table of virtual functions set by bossDust
+main:020964D8,vtOrnament,table of virtual functions set by ornament
+main:02096504,vtOrnamentPart,table of virtual functions set by ornament
+main:0209653C,vtCannonball,table of virtual functions set by cannonball trap
+main:02096558,vtShotPart,table of virtual functions set by cannonball shot trap
+main:02096574,vtCannonballPart,table of virtual functions set by cannonball
+main:020965A0,vtCannonballPart2,table of virtual functions set by cannonball
+main:020965B4,vtCannon,table of virtual functions set by cannon
+main:020965DC,vtTurntable,table of virtual functions set by turntable
+main:02096608,vtTurntablePart,table of virtual functions set by turntable
+main:02096668,vtSeekerLaunch,table of virtual functions set by seekerLaunch
+main:0209668C,vtSmokeRing,table of virtual functions set by smokeRing
+main:020966B8,vtSmokeRingPart,table of virtual functions set by smokeRing
+main:020966DC,vtSeeker,table of virtual functions set by seeker
+main:02096708,vtSeekerPart,table of virtual functions set by seeker
+main:02096744,vtRing,table of virtual functions set by ring
+main:0209676C,vtRingRocket,table of virtual functions set by ringRocket
+main:02096798,vtRingRocketPart,table of virtual functions set by ringRocket
+main:020967C4,vtSnowball,table of virtual functions set by snowball
+main:020967F0,vtSnowballPart,table of virtual functions set by snowball
+main:02096804,vtSnowBurst,table of virtual functions set by snowBurst
+main:02096830,vtSnowBurstPart,table of virtual functions set by snowBurst
+main:02096854,vtSoundPlace,table of virtual functions set by soundPlace
+main:020968AC,vtSpaceship,table of virtual functions set by spaceship
+main:020968D8,vtSpaceshipPart,table of virtual functions set by spaceship
+main:020968EC,vtSparks,table of virtual functions set by bubblePop sparks
+main:02096918,vtSparksPart,table of virtual functions set by bubblePop sparks
+main:0209693C,vtStreaks,table of virtual functions set by smoke streaks
+main:02096968,vtStreaksPart,table of virtual functions set by smoke streaks
+main:0209698C,vtStartPlayPlane,table of virtual functions set by startPlayPlane
+main:020969C0,vtStartPlayHover,table of virtual functions set by startPlayHover
+main:020969F4,vtStartPlay,table of virtual functions set by startPlay
+main:02096A28,vtStartPlayCar,table of virtual functions set by startPlayCar
+main:02096A5C,vtTreeNuts,table of virtual functions set by treeNuts
+main:02096A88,vtTreeNutsPart,table of virtual functions set by treeNuts
+main:02096AAC,vtTreeLeaves,table of virtual functions set by treeLeaves
+main:02096AD8,vtTreeLeavesPart,table of virtual functions set by treeLeaves
+main:02096AFC,vtTreeSnow,table of virtual functions set by treeSnow
+main:02096B28,vtTreeSnowPart,table of virtual functions set by treeSnow
+main:02096B4C,vtTreeNothing,table of virtual functions set by treeNothing
+main:02096B78,vtTreeNothingPart,table of virtual functions set by treeNothing
+main:02096BC8,vtTreeNutsPart2,table of virtual functions set by treeLeaves treeNothing treeNuts treeSnow
+main:02096BEC,vtWindmill,table of virtual functions set by windmill
+main:02096C18,vtWindmillPart,table of virtual functions set by windmill
+main:02096C60,vtBubblePop,table of virtual functions set by bubblePop
+main:02096C8C,vtBubblePopPart,table of virtual functions set by bubblePop
+main:02096CB0,vtBubble,table of virtual functions set by bubble
+main:02096CDC,vtBubblePart,table of virtual functions set by bubble
+main:02096CF8,vtBubblePart2,table of virtual functions set by bubble
+main:02096D4C,vtCar,table of virtual functions set by car
+main:02096D78,vtCarPart,table of virtual functions set by car
+main:02096E7C,vtThrownCoin,table of virtual functions set by thrownCoin
+main:02096EA8,vtThrownCoinPart,table of virtual functions set by thrownCoin
+main:02096EC4,vtThrownCoinPart2,table of virtual functions set by thrownCoin
+main:02096EE0,vtCoin,table of virtual functions set by coin thrownCoin
+main:02096F0C,vtCoinPart,table of virtual functions set by coin thrownCoin
+main:02096F28,vtCoinPart2,table of virtual functions set by coin thrownCoin
+main:02096F44,vtRibbon,table of virtual functions set by ribbon
+main:02096F88,vtTrap,table of virtual functions set by trap
+main:02096FB4,vtTrapPart,table of virtual functions set by trap
+main:02096FD0,vtTrapPart2,table of virtual functions set by trap
+main:02097018,vtPathMissile,table of virtual functions set by pathMissile
+main:02097044,vtPathMissilePart,table of virtual functions set by pathMissile
+main:02097068,vtMissile,table of virtual functions set by missile
+main:02097094,vtMissilePart,table of virtual functions set by missile
+main:020970B8,vtGuidedMissile,table of virtual functions set by guidedMissile
+main:020970E4,vtGuidedMissilePart,table of virtual functions set by guidedMissile
+main:0209710C,vtPatroller,table of virtual functions set by patroller
+main:02097138,vtPatrollerPart,table of virtual functions set by patroller
+main:02097174,vtHovercraft,table of virtual functions set by hovercraft
+main:020971A0,vtHovercraftPart,table of virtual functions set by hovercraft
+main:02097280,vtFlatProp,table of virtual functions set by flatProp floatProp
+main:020972AC,vtFlatPropPart,table of virtual functions set by flatProp floatProp
+main:020972C0,vtMine,table of virtual functions set by mine
+main:020972EC,vtMinePart,table of virtual functions set by mine
+main:02097308,vtMinePart2,table of virtual functions set by mine
+main:02097398,vtShotPart2,table of virtual functions set by shot
+main:020973C4,vtShotPart3,table of virtual functions set by shot
+main:020973E8,vtShotSmoke,table of virtual functions set by shotSmoke
+main:02097414,vtShotSmokePart,table of virtual functions set by shotSmoke
+main:02097458,vtSlickSolid,table of virtual functions set by slickSolid
+main:02097484,vtSlickSolidPart,table of virtual functions set by slickSolid
+main:020974A0,vtSlickSolidPart2,table of virtual functions set by slickSolid
+main:020974C0,vtSlick,table of virtual functions set by slick
+main:020974EC,vtSlickPart,table of virtual functions set by slick
+main:02097508,vtSlickPart2,table of virtual functions set by slick
+main:02097528,vtPickupPart,table of virtual functions set by boostGate bossMine coin itemBalloon key pickup pickupPart thrownCoin trap
+main:02097544,vtKey,table of virtual functions set by boostGate key
+main:02097570,vtKeyPart,table of virtual functions set by boostGate key
+main:02097588,vtKeyPart2,table of virtual functions set by boostGate key
+main:020975A4,vtPickup,table of virtual functions set by bossMine coin itemBalloon pickup thrownCoin trap
+main:020975D0,vtPickupPart2,table of virtual functions set by bossMine coin itemBalloon pickup thrownCoin trap
+main:020975EC,vtPickupPart3,table of virtual functions set by bossMine coin itemBalloon pickup thrownCoin trap
+main:02097630,vtHover,table of virtual functions set by hover
+main:0209765C,vtHoverPart,table of virtual functions set by hover
+main:02097758,vtShield,table of virtual functions set by shield
+main:02097784,vtShieldPart,table of virtual functions set by shield
+main:020977D0,vtSpinner,table of virtual functions set by spinner touchScenery
+main:020977FC,vtSpinnerPart,table of virtual functions set by spinner touchScenery
+main:02097838,vtSeekMine,table of virtual functions set by seekMine
+main:02097864,vtSeekMinePart,table of virtual functions set by seekMine
+main:02097880,vtSeekMinePart2,table of virtual functions set by seekMine
+main:02097D54,vtRacer,table of virtual functions set by racer
+main:02097D80,vtRacerPart,table of virtual functions set by racer
+main:02098134,vtTargetMark,table of virtual functions set by targetMark
+main:0209815C,vtStateMachine,table of virtual functions set by stateMachine
+main:02098174,vtNoisyProp,table of virtual functions set by noisyProp
+main:020981A0,vtNoisyPropPart,table of virtual functions set by noisyProp
+main:02098BC0,vtGameScene,table of virtual functions set by gameScene
+main:02098BE8,vtSceneMaker,table of virtual functions set by sceneMaker
+main:02098BF4,vtGreyPuff,table of virtual functions set by greyPuff
+main:02098C20,vtGreyPuffPart,table of virtual functions set by greyPuff
+main:02098C44,vtGuideArrow,table of virtual functions set by guideArrow
+main:02098C70,vtGuideArrowPart,table of virtual functions set by guideArrow
+main:02098C8C,vtLooseBalloon,table of virtual functions set by looseBalloon
+main:02098CB8,vtLooseBalloonPart,table of virtual functions set by looseBalloon
+main:02098CCC,vtExplosion,table of virtual functions set by explosion
+main:02098CF8,vtExplosionPart,table of virtual functions set by explosion
+main:02099000,vtMenuListeners,table of virtual functions set by menuListeners
+main:0209900C,vtMenuButton,table of virtual functions set by menuButton
+main:0209901C,vtMenuPlate,table of virtual functions set by menuPlate
+main:0209904C,vtMenuLabel,table of virtual functions set by menuLabel
+main:0209907C,vtMenuButtonPart,table of virtual functions set by menuButton
+main:020990AC,vtMenuIconPair,table of virtual functions set by menuIconPair
+main:020990DC,vtMenuIcon,table of virtual functions set by menuIcon
+main:0209910C,vtMenuPage,table of virtual functions set by menuPage
+main:02099154,vtMenuPages,table of virtual functions set by menuPages
+main:020991A8,vtMenuFiles,table of virtual functions set by menuFiles
+main:02099288,vtMenuRacer,table of virtual functions set by menuRacer
+main:0209978C,vtMenuThingB,table of virtual functions set by menuThingB
+main:020997C0,vtMenuThingC,table of virtual functions set by menuThingC
+main:020997EC,vtMenuThingCPart,table of virtual functions set by menuThingC
+main:02099820,vtMenuThingA,table of virtual functions set by menuThingA
+main:0209984C,vtMenuThingAPart,table of virtual functions set by menuThingA
+main:020999AC,vtLoading,table of virtual functions set by loading
+main:02099A74,vtPlaneCamera,table of virtual functions set by planeCamera
+main:02099A94,vtTracksideCamera,table of virtual functions set by tracksideCamera
+main:02099AAC,vtChaseCamera,table of virtual functions set by chaseCamera
+main:02099ACC,vtItemGrid,table of virtual functions set by itemGrid
+main:02099B04,vtCornerButton,table of virtual functions set by cornerButton
+main:02099B78,vtIconPainter,table of virtual functions set by iconPainter
+main:02099C18,vtScribblePad,table of virtual functions set by scribblePad
+main:02099C7C,vtKeyboard,table of virtual functions set by keyboard
+main:02099E64,vtCornerSign,table of virtual functions set by cornerSign
+main:02099FBC,vtPauseMenu,table of virtual functions set by pauseMenu
+main:02099FE8,vtLever,table of virtual functions set by lever
+main:0209A0D0,vtVoiceRecorder,table of virtual functions set by voiceRecorder
+main:0209A18C,vtChoiceBox,table of virtual functions set by choiceBox
+main:0209A1B4,vtTextBox,table of virtual functions set by textBox
+main:0209A1DC,vtTouchPlate,table of virtual functions set by touchPlate
+main:0209A250,vtShop,table of virtual functions set by shop
+main:0209A7B8,vtNetRace,table of virtual functions set by netRace
+main:0209B8E4,vtHudHeld,table of virtual functions set by hudHeld hudMakeHeld
+main:0209B998,vtHudNumber,table of virtual functions set by hudMakeNumber hudNumber
+main:0209B9CC,vtHudFraction,table of virtual functions set by hudFraction
+main:0209BA04,vtHudPair,table of virtual functions set by hudMakePair hudPair
+main:0209BA34,vtHudIcon,table of virtual functions set by hudIcon hudMakeIcon
+main:0209BA64,vtHudText,table of virtual functions set by hudMakeText hudText
+main:0209BAD0,vtHudRacer,table of virtual functions set by hudMakeRacer hudRacer
+main:0209BB20,vtHudMakePlace,table of virtual functions set by hudMakePlace
+main:0209BB54,vtHudGauge,table of virtual functions set by hudGauge hudMakeGauge
+main:0209BB84,vtHudClock,table of virtual functions set by hudClock hudMakeClock
+main:0209BBB4,vtHudItem,table of virtual functions set by hudItem hudMakeItem
+main:0209D514,vtTouchPlatePart,table of virtual functions set by touchPlate
+main:0209D584,vtNoControl,table of virtual functions set by noControl penControl wheelControl
+main:0209D6BC,vtShockGate,table of virtual functions set by shockGate
+main:0209D6E8,vtShockGatePart,table of virtual functions set by shockGate
+main:0209D700,vtShockSmoke,table of virtual functions set by shockSmoke
+main:0209D72C,vtShockSmokePart,table of virtual functions set by shockSmoke
+ov3:020EF850,vtNodeTable,table of virtual functions set by nodeTable
+ov3:020EF85C,vtBossRace,table of virtual functions set by bossRace
+ov3:020EF8E8,vtBossRaceFiles,table of virtual functions set by bossRaceFiles
+ov3:020EF910,vtBoss,table of virtual functions set by boss
+ov3:020EF93C,vtBossPart,table of virtual functions set by boss
+ov3:020EF9E0,vtWalker,table of virtual functions set by walker
+ov3:020EFA0C,vtWalkerPart,table of virtual functions set by walker
+ov3:020EFAD8,vtBubbler,table of virtual functions set by bubbler
+ov3:020EFB04,vtBubblerPart,table of virtual functions set by bubbler
+ov3:020EFBC8,vtSmokey,table of virtual functions set by smokey
+ov3:020EFBF4,vtSmokeyPart,table of virtual functions set by smokey
+ov3:020EFCB8,vtWally,table of virtual functions set by wally
+ov3:020EFCE4,vtWallyPart,table of virtual functions set by wally
+ov3:020EFD84,vtWizpig,table of virtual functions set by wizpig
+ov3:020EFDB0,vtWizpigPart,table of virtual functions set by wizpig
+ov3:020EFE98,vtSpark,table of virtual functions set by spark
+ov3:020EFEC4,vtSparkPart,table of virtual functions set by spark
+ov3:020EFED8,vtWizpig2,table of virtual functions set by wizpig2
+ov3:020EFF04,vtWizpig2Part,table of virtual functions set by wizpig2
+ov3:020EFF78,vtBossMine,table of virtual functions set by bossMine
+ov3:020EFFA4,vtBossMinePart,table of virtual functions set by bossMine
+ov3:020EFFC0,vtBossMinePart2,table of virtual functions set by bossMine
+ov3:020EFFDC,vtPenCar,table of virtual functions set by penCar
+ov3:020F0008,vtPenCarPart,table of virtual functions set by penCar
+ov3:020F00E4,vtPenHover,table of virtual functions set by penHover
+ov3:020F0110,vtPenHoverPart,table of virtual functions set by penHover
+ov3:020F01F0,vtPenPlane,table of virtual functions set by penPlane
+ov3:020F021C,vtPenPlanePart,table of virtual functions set by penPlane
+ov3:020F0340,vtPenControl,table of virtual functions set by penControl
+ov3:020F03B4,vtWheelControl,table of virtual functions set by wheelControl
+ov3:020F0418,vtNoControlPart,table of virtual functions set by noControl
+ov3:020F049C,vtBossRacePart,table of virtual functions set by bossRace
+ov3:020F04E4,vtTapSnowball,table of virtual functions set by tapSnowball
+ov3:020F0510,vtTapSnowballPart,table of virtual functions set by tapSnowball
+ov3:020F0580,vtIcicle,table of virtual functions set by icicle snowShot
+ov3:020F059C,vtIciclePart,table of virtual functions set by icicle snowShot
+ov3:020F05B8,vtSnowShot,table of virtual functions set by snowShot
+ov3:020F05E4,vtSnowShotPart,table of virtual functions set by snowShot
+ov3:020F067C,vtIciclePart2,table of virtual functions set by icicle
+ov3:020F06A8,vtIciclePart3,table of virtual functions set by icicle
+ov3:020F0700,vtBossFire,table of virtual functions set by bossFire
+ov3:020F072C,vtBossFirePart,table of virtual functions set by bossFire
+ov3:020F0770,vtBossBubble,table of virtual functions set by bossBubble
+ov3:020F079C,vtBossBubblePart,table of virtual functions set by bossBubble
+ov3:020F07B8,vtBossBubblePart2,table of virtual functions set by bossBubble
+ov3:020F07D8,vtShockBox,table of virtual functions set by shockBox
+ov3:020F0804,vtShockBoxPart,table of virtual functions set by shockBox
+ov3:020F081C,vtBossBreath,table of virtual functions set by bossBreath
+ov3:020F0848,vtBossBreathPart,table of virtual functions set by bossBreath
+ov1:020F5F88,vtHubNodes,table of virtual functions set by hubNodes
+ov1:020F5F94,vtHub,table of virtual functions set by hub
+ov1:020F5FBC,vtHubFiles,table of virtual functions set by hubFiles
+ov1:020F5FD4,vtRouteMark,table of virtual functions set by routeMark
+ov1:020F6000,vtRouteMarkPart,table of virtual functions set by routeMark
+ov1:020F6014,vtHubStatue,table of virtual functions set by hubStatue
+ov1:020F6040,vtHubStatuePart,table of virtual functions set by hubStatue
+ov1:020F6070,vtDoorTrigger,table of virtual functions set by doorTrigger
+ov1:020F6090,vtDoor,table of virtual functions set by door
+ov1:020F60BC,vtDoorPart,table of virtual functions set by door
+ov1:020F60D0,vtExitTrigger,table of virtual functions set by exitTrigger
+ov1:020F60F0,vtWorldChoice,table of virtual functions set by worldChoice
+ov1:020F6138,vtTextArea,table of virtual functions set by textArea
+ov1:020F614C,vtTextAreaPart,table of virtual functions set by textArea
+ov1:020F616C,vtHubSparks,table of virtual functions set by hubSparks
+ov1:020F6198,vtHubSparksPart,table of virtual functions set by hubSparks
+ov1:020F62A4,vtBallPuzzle,table of virtual functions set by ballPuzzle
+ov1:020F62D0,vtBallPuzzlePart,table of virtual functions set by ballPuzzle
+ov1:020F62F8,vtPuzzlePrize,table of virtual functions set by puzzlePrize
+ov1:020F6324,vtPuzzlePrizePart,table of virtual functions set by puzzlePrize
+ov1:020F6354,vtTajRacer,table of virtual functions set by tajRacer
+ov1:020F6380,vtTajRacerPart,table of virtual functions set by tajRacer
+ov1:020F6394,vtTajToken,table of virtual functions set by tajToken
+ov1:020F63C0,vtTajTokenPart,table of virtual functions set by tajToken
+ov1:020F6414,vtDrawPuzzle,table of virtual functions set by drawPuzzle
+ov1:020F6440,vtDrawPuzzlePart,table of virtual functions set by drawPuzzle
+ov1:020F6468,vtRubPad,table of virtual functions set by rubPad
+ov1:020F64D0,vtCandle,table of virtual functions set by candle
+ov1:020F64FC,vtCandlePart,table of virtual functions set by candle
+ov1:020F6510,vtSmoke,table of virtual functions set by smoke
+ov1:020F653C,vtSmokePart,table of virtual functions set by smoke
+ov1:020F65C0,vtFixedThing,table of virtual functions set by fixedThing
+ov1:020F65EC,vtFixedThingPart,table of virtual functions set by fixedThing
+ov1:020F6604,vtRingDoor,table of virtual functions set by ringDoor
+ov1:020F6630,vtRingDoorPart,table of virtual functions set by ringDoor
+ov1:020F66D0,vtScratchCard,table of virtual functions set by scratchCard
+ov1:020F66FC,vtScratchCardPart,table of virtual functions set by scratchCard
+ov1:020F6710,vtTrophyStatue,table of virtual functions set by trophyStatue
+ov1:020F673C,vtTrophyStatuePart,table of virtual functions set by trophyStatue
+ov1:020F6754,vtCrossLine,table of virtual functions set by crossLine
+ov1:020F677C,vtBigThing,table of virtual functions set by bigThing
+ov1:020F67A8,vtBigThingPart,table of virtual functions set by bigThing
+ov1:020F6844,vtCannonBall,table of virtual functions set by cannonBall
+ov1:020F6870,vtCannonBallPart,table of virtual functions set by cannonBall
+ov1:020F6888,vtCannonTarget,table of virtual functions set by cannonTarget
+ov1:020F68B4,vtCannonTargetPart,table of virtual functions set by cannonTarget
+ov1:020F68CC,vtHubCannon,table of virtual functions set by hubCannon
+ov1:020F68F8,vtHubCannonPart,table of virtual functions set by hubCannon
+ov1:020F6920,vtTrophyDoor,table of virtual functions set by trophyDoor
+ov1:020F694C,vtTrophyDoorPart,table of virtual functions set by trophyDoor
+ov1:020F6974,vtMedal,table of virtual functions set by medal
+ov1:020F69A0,vtMedalPart,table of virtual functions set by medal
+ov1:020F69B8,vtPortal,table of virtual functions set by portal
+ov1:020F69E4,vtPortalPart,table of virtual functions set by portal
+ov1:020F6A90,vtChallenge,table of virtual functions set by candleRace challenge challengeEnd tajRace tokenRace
+ov1:020F6AD4,vtCandleRace,table of virtual functions set by candleRace
+ov1:020F6B1C,vtTokenRace,table of virtual functions set by tokenRace
+ov1:020F6B64,vtTajRace,table of virtual functions set by tajRace
+ov1:020F6C0C,vtRubSparkle,table of virtual functions set by rubSparkle
+ov1:020F6C34,vtTajLamp,table of virtual functions set by tajLamp
+ov1:020F6C60,vtTajLampPart,table of virtual functions set by tajLamp
+ov1:020F6C88,vtLampSpark,table of virtual functions set by lampSpark
+ov1:020F6CB4,vtLampSparkPart,table of virtual functions set by lampSpark
+ov1:020F6D00,vtLooseProp,table of virtual functions set by looseProp
+ov1:020F6D2C,vtLoosePropPart,table of virtual functions set by looseProp
+ov1:020F6D44,vtHangingProp,table of virtual functions set by hangingProp
+ov1:020F6D70,vtHangingPropPart,table of virtual functions set by hangingProp
+ov1:020F6D88,vtSmokeColumn,table of virtual functions set by smokeColumn
+ov1:020F6DB4,vtSmokeColumnPart,table of virtual functions set by smokeColumn
+ov1:020F6DD8,vtGrass,table of virtual functions set by grass
+ov1:020F6E04,vtGrassPart,table of virtual functions set by grass
+ov1:020F6FD0,vtTaj,table of virtual functions set by taj
+ov1:020F6FFC,vtTajPart,table of virtual functions set by taj
+ov1:020F707C,vtTt,table of virtual functions set by tt
+ov1:020F70A8,vtTtPart,table of virtual functions set by tt
+ov1:020F713C,vtFrogTrail,table of virtual functions set by frogTrail
+ov1:020F7148,vtFrog,table of virtual functions set by frog
+ov1:020F7174,vtFrogPart,table of virtual functions set by frog
+ov0:020F7CB0,vtNodeTablePart,table of virtual functions set by nodeTable
+ov0:020F7D00,vtRace,table of virtual functions set by race raceVBlank
+ov0:020F7D44,vtRaceFiles,table of virtual functions set by raceFiles
+ov0:020F7D8C,vtFloatProp,table of virtual functions set by floatProp
+ov0:020F7DB8,vtFloatPropPart,table of virtual functions set by floatProp
+ov0:020F7DCC,vtBell,table of virtual functions set by bell
+ov0:020F7DF8,vtBellPart,table of virtual functions set by bell
+ov0:020F7E0C,vtDrawbridge,table of virtual functions set by drawbridge
+ov0:020F7E38,vtDrawbridgePart,table of virtual functions set by drawbridge
+ov0:020F7E4C,vtPathFlapper,table of virtual functions set by pathFlapper
+ov0:020F7E78,vtPathFlapperPart,table of virtual functions set by pathFlapper
+ov0:020F7E8C,vtPasser,table of virtual functions set by passer
+ov0:020F7EB8,vtPasserPart,table of virtual functions set by passer
+ov0:020F7ED0,vtSwimmingWhale,table of virtual functions set by swimmingWhale
+ov0:020F7EFC,vtSwimmingWhalePart,table of virtual functions set by swimmingWhale
+ov0:020F7F5C,vtWhale,table of virtual functions set by whale
+ov0:020F7F88,vtWhalePart,table of virtual functions set by whale
+ov0:020F7FA0,vtFountain,table of virtual functions set by fountain
+ov0:020F7FCC,vtFountainPart,table of virtual functions set by fountain
+ov0:020F8080,vtBoostGateTouch,table of virtual functions set by boostGateTouch
+ov0:020F8098,vtArenaMissile,table of virtual functions set by arenaMissile
+ov0:020F80C4,vtArenaMissilePart,table of virtual functions set by arenaMissile
+ov0:020F80EC,vtBoostGate,table of virtual functions set by boostGate
+ov0:020F8118,vtBoostGatePart,table of virtual functions set by boostGate
+ov0:020F8130,vtBoostGatePart2,table of virtual functions set by boostGate
+ov0:020F814C,vtBaseSign,table of virtual functions set by baseSign
+ov0:020F8178,vtBaseSignPart,table of virtual functions set by baseSign
+ov0:020F81A0,vtLifeBalloon,table of virtual functions set by lifeBalloon
+ov0:020F81CC,vtLifeBalloonPart,table of virtual functions set by lifeBalloon
+ov0:020F81E4,vtLifeBalloonPart2,table of virtual functions set by lifeBalloon
+ov0:020F81F4,vtBeast,table of virtual functions set by beast
+ov0:020F8220,vtBeastPart,table of virtual functions set by beast
+ov0:020F82BC,vtArenaEgg,table of virtual functions set by arenaEgg
+ov0:020F82E8,vtArenaEggPart,table of virtual functions set by arenaEgg
+ov0:020F8324,vtFlyer,table of virtual functions set by flyer
+ov0:020F8350,vtFlyerPart,table of virtual functions set by flyer
+ov0:020F8430,vtArenaCoin,table of virtual functions set by arenaCoin
+ov0:020F845C,vtArenaCoinPart,table of virtual functions set by arenaCoin
+ov0:020F8478,vtArenaCoinPart2,table of virtual functions set by arenaCoin
+ov0:020F84FC,vtArena,table of virtual functions set by arena arenaWatchOthers
+ov0:020F88A8,vtTouchRace,table of virtual functions set by touchRace touchRaceVBlank
+ov0:020F8D7C,vtTouchBalloon,table of virtual functions set by touchBalloon
+ov0:020F8DA8,vtTouchBalloonPart,table of virtual functions set by touchBalloon
+ov0:020F8DD0,vtCarpet,table of virtual functions set by carpet
+ov0:020F8DFC,vtCarpetPart,table of virtual functions set by carpet
+ov0:020F8E54,vtTouchCoin,table of virtual functions set by touchCoin
+ov0:020F8E80,vtTouchCoinPart,table of virtual functions set by touchCoin
+ov0:020F8EA8,vtPurse,table of virtual functions set by purse
+ov0:020F8EB8,vtPursePart,table of virtual functions set by purse
+ov0:020F8EF8,vtTouchSceneryZone,table of virtual functions set by touchSceneryZone
+ov0:020F8F08,vtTouchScenery,table of virtual functions set by touchScenery
+ov0:020F8F34,vtTouchSceneryPart,table of virtual functions set by touchScenery
+ov0:020F8F60,vtNetCar,table of virtual functions set by netCar
+ov0:020F8F8C,vtNetCarPart,table of virtual functions set by netCar
+ov0:020F9068,vtNetPlane,table of virtual functions set by netPlane
+ov0:020F9094,vtNetPlanePart,table of virtual functions set by netPlane
+ov0:020F9178,vtNetHover,table of virtual functions set by netHover
+ov0:020F91A4,vtNetHoverPart,table of virtual functions set by netHover
+ov0:020F92A0,vtWishGateGetFlags,table of virtual functions set by wishGate wishGateGetFlags
+ov0:020F92CC,vtWishGateGetFlagsPart,table of virtual functions set by wishGate wishGateGetFlags
+ov0:020F92E4,vtWishCloud,table of virtual functions set by wishCloud
+ov0:020F9310,vtWishCloudPart,table of virtual functions set by wishCloud
+ov0:020F9324,vtArenaCoinPart3,table of virtual functions set by arenaCoin lifeBalloon
+ov2:020FF350,vtStartScreenRegister,table of virtual functions set by startScreenRegister
+ov2:020FF368,vtStartScreen,table of virtual functions set by startScreen
+ov2:020FF434,vtHostRow,table of virtual functions set by hostRow
+ov2:020FF444,vtHostRowPart,table of virtual functions set by hostRow joinRow
+ov2:020FF4A0,vtTrackList,table of virtual functions set by trackList trackListLoadNames
+ov2:020FF4AC,vtTrackMenuMaker,table of virtual functions set by trackMenuMaker
+ov2:020FF4D0,vtTrackMenu,table of virtual functions set by trackMenu
+ov2:020FF528,vtTrackMenuPart,table of virtual functions set by trackMenu
+ov2:020FFBF8,vtResultsMaker,table of virtual functions set by resultsMaker
+ov2:020FFC6C,vtResults,table of virtual functions set by results
+ov2:020FFCD4,vtMenuSign,table of virtual functions set by menuSign
+ov2:020FFCFC,vtMenuFigure,table of virtual functions set by menuFigure
+ov2:020FFD28,vtMenuFigurePart,table of virtual functions set by menuFigure
+ov2:020FFD44,vtResultsTrophy,table of virtual functions set by resultsTrophy
+ov2:020FFD70,vtResultsTrophyPart,table of virtual functions set by resultsTrophy
+ov2:020FFD8C,vtScreenFigure,table of virtual functions set by screenFigure
+ov2:020FFDB8,vtScreenFigurePart,table of virtual functions set by screenFigure
+ov2:020FFDD0,vtSlidingFigure,table of virtual functions set by slidingFigure
+ov2:020FFDFC,vtSlidingFigurePart,table of virtual functions set by slidingFigure
+ov2:020FFEA4,vtShowItem,table of virtual functions set by menuThingA menuThingB menuThingC showCar showHover showItem showKeeper showPlane
+ov2:020FFED0,vtShowItemPart,table of virtual functions set by menuThingA menuThingB menuThingC showCar showHover showItem showKeeper showPlane
+ov2:020FFEFC,vtShowHover,table of virtual functions set by menuThingB showHover
+ov2:020FFF28,vtShowHoverPart,table of virtual functions set by menuThingB showHover
+ov2:020FFF5C,vtShowCar,table of virtual functions set by menuThingA showCar
+ov2:020FFF88,vtShowCarPart,table of virtual functions set by menuThingA showCar
+ov2:020FFFBC,vtShowVehicle,table of virtual functions set by menuThingA menuThingB menuThingC showCar showHover showPlane showVehicle
+ov2:020FFFE8,vtShowVehiclePart,table of virtual functions set by menuThingA menuThingB menuThingC showCar showHover showPlane showVehicle
+ov2:0210001C,vtShowPlane,table of virtual functions set by menuThingC showPlane
+ov2:02100048,vtShowPlanePart,table of virtual functions set by menuThingC showPlane
+ov2:0210007C,vtShowKeeper,table of virtual functions set by showKeeper
+ov2:021000A8,vtShowKeeperPart,table of virtual functions set by showKeeper
+ov2:021000F8,vtJoinRow,table of virtual functions set by joinRow
+ov2:02100220,vtPanelRow,table of virtual functions set by panelRow
+ov2:02100238,vtPlayersPanel,table of virtual functions set by playersPanel
+ov2:02100258,vtNetScreen,table of virtual functions set by netScreen
+ov2:02100394,vtMpMenuRegister,table of virtual functions set by mpMenuRegister
+ov2:021003B8,vtMpMenu,table of virtual functions set by mpMenu
+ov2:021005F0,vtWishShopRegister,table of virtual functions set by wishShopRegister
+ov2:021006D4,vtEditor,table of virtual functions set by editor editorSetScreens
+ov2:021007B8,vtWfcQuestion,table of virtual functions set by wfcQuestion
+ov2:021008F8,vtWfcSettingsUpdate,table of virtual functions set by wfcSettingsUpdate
+ov2:02100918,vtWfcMessage,table of virtual functions set by wfcMessage
+ov2:021009B8,vtWfcPagesStart,table of virtual functions set by wfcPagesStart
+ov2:021009F8,vtWfcPagesStartPart,table of virtual functions set by wfcPagesStart
+ov2:02100CA0,vtFrontMenuRegister,table of virtual functions set by frontMenuRegister
+ov2:02100CD0,vtFrontMenu,table of virtual functions set by frontMenu
+ov2:02100D3C,vtMenuCharacter,table of virtual functions set by menuCharacter
+ov2:02100D4C,vtMenuCharacterPart,table of virtual functions set by menuCharacter
+ov2:02100D78,vtMenuCharacterPart2,table of virtual functions set by menuCharacter
+ov7:02108D40,vtWishShopMakerInitGlobal,table of virtual functions set by wishShopMakerInitGlobal
+ov7:02108E18,vtCharSelectMakerInitGlobal,table of virtual functions set by charSelectMakerInitGlobal
+dtcm:027E0B70,gMirroredTracks,given to drawSetMirrored; the way round of the records
+dtcm:027E00A4,objTileShiftMain,how far a tile number is shifted on the main screen
+dtcm:027E00B0,objTileShiftSub,the same for the other screen
+main:0209329C,vtAreaPart,the table that solidObject and frameProp put into their second part before their own
+main:020D2E10,gNetPlayersLeft,whether the count is open and a bit for each player who has gone
+dtcm:027E0080,gNetSession,the session under way; netSession.cpp sets and returns it
+ov0:020F8E08,purseId,the number of the purse; -1 before there is one
+ov0:020F9A8C,penObjectsOn,balloons; coins and scenery answer to the pen
+ov1:020F71A8,drawPuzzleBrush,whether the brush grows and its size
+main:0209E2A0,saveChip,the state of the card's memory: declared SaveChip
+ov2:0210135C,gGameExists,whether the chosen saved game exists; the maker of the front menu lies behind it
+main:020D0C3C,gSlotIcon,field 38 of gameState: the icon of the saved game
+ov2:02100F38,wfcFriendsPlayers,how many players a game with friends has
+ov2:020FF6E4,courseItems,declared CourseItem: scene; title and picture of each course
+main:0209A0F4,recorderButtons,the four buttons of the voice recorder
+ov2:020FF4B0,trackListKinds,count and items of each kind of track list
+main:020D0C0A,gLastListKind,field 6 of gameState: the table of tracks chosen last
+main:020D19F0,gTitlesBackScene,the scene to come back to after the titles; 0 none
+ov2:02100FE8,wfcStartPage,the page to begin with when there are settings

@@ -1,0 +1,131 @@
+place,name,evidence
+ov3:020EF968,walkerFinishRunOut,set by walkerCheckFinish to walkerRunOut
+ov3:020EF970,walkerIsRunningOut,compared by walkerCheckFinish with walkerRunOut
+ov3:020EF978,walkerIsWaiting,compared by walkerCheckFinish with wait
+ov3:020EF980,walkerIsHit,compared by walkerCheckFinish with walkerBeHit
+ov3:020EF988,walkerRanOutWait,set at the end of walkerRunOut to wait
+ov3:020EF990,walkerGotUpRun,set at the end of walkerGetUp to run
+ov3:020EF998,walkerSlidGetUp,set at the end of walkerSlide to walkerGetUp
+ov3:020EF9A0,walkerHitSlide,set at the end of walkerBeHit to walkerSlide
+ov3:020EF9A8,walkerIsRunning,compared by walkerUpdate with run
+ov3:020EF9B0,walkerHaltWait,set by walkerHalt to wait
+ov3:020EF9B8,walkerRocketBeHit,set by walkerTakeHit for the kind 0x15 a rocket to walkerBeHit
+ov3:020EFA38,bubblerIsHit,compared by bubblerCheckFinish with bubblerBeHit
+ov3:020EFA40,bubblerBalloonBeHit,set by bubblerTakeHit for the kind 0xE a balloon to bubblerBeHit
+ov3:020EFA48,bubblerHitRecover,set at the end of bubblerBeHit to bubblerRecover
+ov3:020EFA50,bubblerThrewBubbleRun,set at the end of bubblerThrowBubble to run
+ov3:020EFA58,bubblerThrewSeekerRun,set at the end of bubblerThrowSeeker to run
+ov3:020EFA60,bubblerThrewSlickRun,set at the end of bubblerThrowSlick to run
+ov3:020EFA68,bubblerThrewMineRun,set at the end of bubblerThrowMine to run
+ov3:020EFA70,bubblerRunThrowMine,set by bubblerRun against others to bubblerThrowMine
+ov3:020EFA78,bubblerRunThrowSeeker,set by bubblerRun against others to bubblerThrowSeeker
+ov3:020EFA80,bubblerRunThrowSlick,set by bubblerRun in the second race to bubblerThrowSlick
+ov3:020EFA88,bubblerRunThrowBubble,set by bubblerRun in the second race to bubblerThrowBubble
+ov3:020EFA90,bubblerFirstRaceThrowSlick,set by bubblerRun in the first race to bubblerThrowSlick
+ov3:020EFA98,bubblerHaltWait,set by bubblerHalt to wait
+ov3:020EFAA0,bubblerRecoveredRun,set at the end of bubblerRecover to run
+ov3:020EFAA8,bubblerRocketBeHit,set by bubblerTakeHit for the kind 0x15 a rocket to bubblerBeHit
+ov3:020EFAB0,bubblerStartWait,set by bubblerStart to wait
+ov3:020EFAB8,bubblerCries,two numbers of sounds of which bubblerCry plays one
+ov3:020EFAC0,bubblerFinishWait,set by bubblerCheckFinish to wait
+ov3:020EFB30,smokeyFinishWait,set by smokeyCheckFinish to wait
+ov3:020EFB38,smokeyRecoveredRun,set at the end of smokeyRecover to run
+ov3:020EFB40,smokeyHitRecover,set at the end of smokeyBeHit to smokeyRecover
+ov3:020EFB48,smokeyEndedFlapGlide,set at the end of smokeyEndFlap to smokeyGlide
+ov3:020EFB50,smokeyTookOffRun,set at the end of smokeyTakeOff to run
+ov3:020EFB58,smokeySpreadTakeOff,set at the end of smokeySpreadWings to smokeyTakeOff
+ov3:020EFB60,smokeyRanUpSpreadWings,set at the end of smokeyRunUp to smokeySpreadWings
+ov3:020EFB68,smokeyRisesRun,set by smokeyUpdate when he comes higher to run
+ov3:020EFB70,smokeyRisesIsRunning,compared by smokeyUpdate when he comes higher with run
+ov3:020EFB78,smokeySinksEndFlap,set by smokeyUpdate when he comes lower to smokeyEndFlap
+ov3:020EFB80,smokeySinksIsRunning,compared by smokeyUpdate when he comes lower with run
+ov3:020EFB88,smokeyIsRecovering,compared by smokeyUpdate with smokeyRecover
+ov3:020EFB90,smokeyIsHit,compared by smokeyUpdate with smokeyBeHit
+ov3:020EFB98,smokeyGoRunUp,set by smokeyGo to smokeyRunUp
+ov3:020EFBA0,smokeyRocketBeHit,set by smokeyTakeHit for the kind 0x15 a rocket to smokeyBeHit
+ov3:020EFBA8,smokeyStartWait,set by smokeyStart to wait
+ov3:020EFBB0,smokeyCries,two numbers of sounds of which smokeyCry plays one
+ov3:020EFC20,wallyFinishRunOut,set by wallyCheckFinish to wallyRunOut
+ov3:020EFC28,wallyIsRunningOut,compared by wallyCheckFinish with wallyRunOut
+ov3:020EFC30,wallyIsStanding,compared by wallyCheckFinish with wallyStand
+ov3:020EFC38,wallyIsHit,compared by wallyCheckFinish with wallyBeHit
+ov3:020EFC40,wallyRanOutStand,set at the end of wallyRunOut to wallyStand
+ov3:020EFC48,wallyBrakedStand,set by wallyBrake when he looks at the player to wallyStand
+ov3:020EFC50,wallyRecoveredRun,set at the end of wallyRecover to run
+ov3:020EFC58,wallyHitRecover,set at the end of wallyBeHit to wallyRecover
+ov3:020EFC60,wallyWaitedLaugh,set at the end of wallyWaitToLaugh to wallyLaugh
+ov3:020EFC68,wallyWaitedRun,set at the end of wallyWaitForGo to run
+ov3:020EFC70,wallyIsWaiting,compared by wallyUpdate with wait
+ov3:020EFC78,wallyHaltWait,set by wallyHalt to wait
+ov3:020EFC80,wallyGoWaitForGo,set by wallyGo to wallyWaitForGo
+ov3:020EFC88,wallyReadyWaitToLaugh,set by wallyReady to wallyWaitToLaugh
+ov3:020EFC90,wallyRocketBeHit,set by wallyTakeHit for the kind 0x15 a rocket to wallyBeHit
+ov3:020EFC98,wallySayBrake,set by wallySay against others to wallyBrake
+ov3:020EFCA0,wallyStartWait,set by wallyStart to wait
+ov3:020EFCA8,wallyCries,two numbers of sounds of which wallyCry plays one
+ov3:020EFD10,wizpigSpareWait,first constant of the file; its own second word is read by nothing
+ov3:020EFD18,wizpigIsJumping,compared by wizpigUpdate with wizpigJump
+ov3:020EFD20,wizpigFinishWait,set by wizpigCheckFinish to wait
+ov3:020EFD28,wizpigRecoveredRun,set at the end of wizpigRecover to run
+ov3:020EFD30,wizpigIsRunning,compared by wizpigUpdate with run
+ov3:020EFD38,wizpigHitRecover,set at the end of wizpigBeHit to wizpigRecover
+ov3:020EFD40,wizpigStruckBeHit,set by wizpigTakeHit for a balloon and a rocket to wizpigBeHit
+ov3:020EFD48,wizpigStartWait,set by wizpigStart to wait
+ov3:020EFD50,wizpigLandedRun,set at the end of wizpigJump to run
+ov3:020EFD58,wizpigCries,two numbers of sounds of which wizpigCry plays one
+ov3:020EFD60,wizpigRunJump,set by wizpigRun where the rail begins a jump to wizpigJump
+ov3:020EFD68,wizpigSpareRun,a constant for run that nothing reads
+ov3:020EFD70,wizpigLaughs,three numbers of sounds of which wizpigSay plays one
+ov3:020EFDDC,wizpig2Cries,two numbers of sounds of which wizpig2Cry plays one
+ov3:020EFDE4,wizpig2FinishWait,set by wizpig2CheckFinish to wait
+ov3:020EFDEC,wizpig2RecoveredRun,set at the end of wizpig2Recover to run
+ov3:020EFDF4,wizpig2SpareWait,a constant for wait that nothing reads
+ov3:020EFDFC,wizpig2BumpedRun,set at the end of wizpig2BeBumped to run
+ov3:020EFE04,wizpig2EndedRiseSink,set at the end of wizpig2EndRise to wizpig2Sink
+ov3:020EFE0C,wizpig2TookOffRun,set at the end of wizpig2TakeOff to run
+ov3:020EFE14,wizpig2IgnitedTakeOff,set at the end of wizpig2Ignite to wizpig2TakeOff
+ov3:020EFE1C,wizpig2RisesRun,set by wizpig2Update when he comes higher to run
+ov3:020EFE24,wizpig2HitRecover,set at the end of wizpig2BeHit to wizpig2Recover
+ov3:020EFE2C,wizpig2SinksEndRise,set by wizpig2Update when he comes lower to wizpig2EndRise
+ov3:020EFE34,wizpig2SinksIsRunning,compared by wizpig2Update when he comes lower with run
+ov3:020EFE3C,wizpig2IsBumped,compared by wizpig2Update with wizpig2BeBumped
+ov3:020EFE44,wizpig2IsRecovering,compared by wizpig2Update with wizpig2Recover
+ov3:020EFE4C,wizpig2IsHit,compared by wizpig2Update with wizpig2BeHit
+ov3:020EFE54,wizpig2GoIgnite,set by wizpig2Go to wizpig2Ignite
+ov3:020EFE5C,wizpig2RocketBeHit,set by wizpig2TakeHit for the kind 0x15 a rocket to wizpig2BeHit
+ov3:020EFE64,wizpig2RacerBeBumped,set by wizpig2TakeHit for the kind 7 a racer to wizpig2BeBumped
+ov3:020EFE6C,wizpig2RacerIsBumped,compared by wizpig2TakeHit before it sets the state with wizpig2BeBumped
+ov3:020EFE74,wizpig2StartWait,set by wizpig2Start to wait
+ov3:020EFE7C,wizpig2RisesIsRunning,compared by wizpig2Update when he comes higher with run
+ov3:020EFE84,wizpig2Laughs,three numbers of sounds of which wizpig2Say plays one
+ov3:020EFF30,bossMineLandedRest,set by bossMineFly on the ground to bossMineRest
+ov3:020EFF38,bossMineStartRest,set by bossMineStart to bossMineRest
+ov3:020EFF40,bossMineFloatsRest,set by bossMineFly on the water to bossMineRest
+ov3:020EFF48,bossMineThrownFly,set by bossMineThrow to bossMineFly
+ov3:020EFF50,bossMineIsResting,compared by bossMineThrow with bossMineRest
+ov3:020EFF58,bossMineExplodedVanish,set by bossMineExplode to bossMineVanish
+ov3:020EFF60,bossMineHitIsGone,compared by bossMineTakeHit with bossMineVanish
+ov3:020EFF68,bossMineOldIsGone,compared by bossMineUpdate with bossMineVanish
+ov3:020F0738,bossBubbleHeldOver,set at the end of bossBubbleStepHold to bossBubbleStepOver
+ov3:020F0740,bossBubbleSlowStill,set by bossBubbleStepFloat when it hardly moves to bossBubbleStepStill
+ov3:020F0748,bossBubbleTakeHold,set by bossBubbleTake to bossBubbleStepHold
+ov3:020F0750,bossBubbleIsOver,compared by bossBubbleUpdate with bossBubbleStepOver
+ov3:020F0758,bossBubbleIsHolding,compared by bossBubbleUpdate with bossBubbleStepHold
+ov3:020F0760,bossBubbleStartFloat,set by bossBubbleStart to bossBubbleStepFloat
+main:02096C28,bubbleStartGrow,set by bubbleStart to bubbleStepGrow
+main:02096C30,bubbleHeldBurst,set at the end of bubbleStepHold to bubbleStepBurst
+main:02096C38,bubbleGrownFloat,set at the end of bubbleStepGrow to bubbleStepFloat
+main:02096C40,bubbleMessageIsFloating,compared by bubbleMessage with bubbleStepFloat
+main:02096C48,bubbleTakeIsFloating,compared by bubbleTake with bubbleStepFloat
+main:02096C50,bubbleCatchHold,set by bubbleCatch to bubbleStepHold
+main:02096874,spaceshipCallFly,set by spaceshipCall to spaceshipFly
+main:0209687C,spaceshipCallIsWaiting,compared by spaceshipCall with spaceshipWait
+main:02096884,spaceshipShotFly,set at the end of spaceshipShoot to spaceshipFly
+main:0209688C,spaceshipHomeWait,set by spaceshipFly at the end of the path to spaceshipWait
+main:02096894,spaceshipFlyShoot,set by spaceshipFly on the stretch where it shoots to spaceshipShoot
+main:0209689C,spaceshipStartWait,set by spaceshipStart to spaceshipWait
+ov3:020EF7F8,bossMineUp,the vector 0 1 0 that bossMineFly multiplies the normal of the ground with
+ov3:020F0880,bubblerThrowCount,counted up by three of his throws; its lowest bit chooses the kind of mine
+ov3:020F0884,wizpigIsFalling,cleared when a jump begins and set when its first animation has run and the second starts
+ov3:020F0888,wizpigGroundHit,filled by wizpigFindGround and read by wizpigUpdate for the tilt
+ov2:020FF340,startScreenDoneFadeOut,set by startScreenUpdate to MenuPage::fadeOut (the entry at +3C of the table)

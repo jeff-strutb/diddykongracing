@@ -1,0 +1,62 @@
+place,name,evidence
+main:02096308,wheelTrailBurntWait,state wheelTrailWait: a burst goes over to it when its frames are over
+main:02096310,wheelTrailChanceBurst,state wheelTrailBurst that wheelTrailUpdate sets when a burst begins by chance
+main:02096318,wheelTrailIsBursting,state wheelTrailBurst that wheelTrailUpdate compares with
+main:02096320,wheelTrailStartWait,state wheelTrailWait that wheelTrailStart sets
+main:0209606C,vtParticlesWhole,table of virtual functions set by particlesInit as the first table of the swarm; vtParticles 2C behind it is that of the drawn part
+main:020938A4,vtSolidObjectPart,table set by solidObjectInit into the part at 48; it lies 2C behind vtSolidObject
+main:0200E668,objectHit,virtual +14: colliders give it the contact; empty here
+main:0200E66C,objectMoved,virtual +10: colliders give it the body and where that was moved to; empty here
+main:0200E6AC,objectTrigger,virtual +18: a touch plate calls it for the things linked to it; empty here
+ov3:020EAD14,penRacerDoNothing,empty; virtual +48 of the three pen racers
+ov3:020EAD38,penCarGetRadius,virtual +9C that racerMove takes as the radius of the ball it moves along
+ov3:020EB2D8,penHoverGetRadius,virtual +9C that racerMove takes as the radius of the ball it moves along
+ov3:020EB63C,penPlaneGetRadius,virtual +9C that racerMove takes as the radius of the ball it moves along
+ov3:020EB664,penPlaneGetPush,virtual +104: same as hoverGetPush of the plane it is built on
+ov3:020EB670,penPlaneSetPush,virtual +100: same as hoverSetPush of the plane it is built on
+ov1:020F5E7C,drawPuzzlePrizeKinds,three object kinds that drawPuzzlePrizeIsNear looks for
+ov1:020F5E88,drawPuzzleSigns,for each sign the cells that must be crossed and those that must not
+ov1:020F63CC,drawPuzzleButtonOut,state cornerButtonSlideOut that drawPuzzleStateDraw gives the back button
+ov1:020F63D4,drawPuzzlePrizedWait,state drawPuzzleStateWait after the last prize has appeared
+ov1:020F63DC,drawPuzzleLeftWait,state drawPuzzleStateWait after leaving without a sign
+ov1:020F63E4,drawPuzzleEnteredDraw,state drawPuzzleStateDraw when the camera has arrived
+ov1:020F63EC,drawPuzzleDrawnLeave,state drawPuzzleStateLeave when the drawing is over
+ov1:020F63F4,drawPuzzleLeftPrize,state drawPuzzleStatePrize after leaving with a sign
+ov1:020F63FC,drawPuzzleStartWait,state drawPuzzleStateWait that drawPuzzleStart sets
+ov1:020F6404,drawPuzzleTouchedEnter,state drawPuzzleStateEnter that drawPuzzleTouched sets
+ov0:020F6C04,touchRowGaps,added to the height of each row of balloons on the lower screen
+ov0:020F9648,touchCameraLastHeight,how high the camera was in the frame before; the difference sets the speed
+ov0:020F8854,touchRaceToldLeave,state touchRaceStateLeave that touchRaceLeave sets
+ov0:020F885C,touchRaceFadedIntro,state touchRaceStateIntro when the fade is over
+ov0:020F8864,touchRaceInitFadeIn,state touchRaceStateFadeIn that touchRaceInit sets
+ov0:020F886C,touchRacePlayedResult,state touchRaceStateResult when the ride is over
+ov0:020F8874,touchRaceStartedPlay,state touchRaceStatePlay when Go is shown
+ov0:020F887C,touchRaceShownLeave,state touchRaceStateLeave when the result has been shown
+ov0:020F8884,touchRaceIsLeaving,state touchRaceStateLeave that touchRaceDraw compares with
+ov0:020F888C,touchRaceIsResult,state touchRaceStateResult that touchRaceDraw compares with
+ov0:020F8D64,touchBalloonTouchedPop,state touchBalloonStatePopping that touchBalloonTouched sets
+ov0:020F8D6C,touchBalloonStartIdle,state touchBalloonStateIdle that touchBalloonStart sets
+ov0:020F8E0C,touchCoinIsDragged,state touchCoinStateDragged that touchCoinLetGo compares with
+ov0:020F8E14,touchCoinDroppedIdle,state touchCoinStateIdle after the coin is back at its place
+ov0:020F8E1C,touchCoinUnheldIdle,state touchCoinStateIdle when the pen did not get the coin
+ov0:020F8E24,touchCoinMissedDrop,state touchCoinStateDropped when the pen was lifted beside the purse
+ov0:020F8E2C,touchCoinInitIdle,state touchCoinStateIdle that touchCoinInit sets
+ov0:020F8E34,touchCoinReachedPurse,state touchCoinStateInPurse when the pen was lifted over the purse
+ov0:020F8E3C,touchCoinTouchedDrag,state touchCoinStateDragged that touchCoinTouched sets
+ov0:020F8E44,touchCoinLetGoDrop,state touchCoinStateDropped that touchCoinLetGo sets
+ov0:020F8ED8,touchSceneryTouchedShake,virtual state at 4C of the table that touchSceneryTouched sets
+ov0:020F8EE0,touchSceneryShakenStand,state spinnerStepStand when the shaking is over
+ov0:020F8EE8,touchSceneryStartStand,state spinnerStepStand that touchSceneryStart sets
+ov3:020F02F8,penControlHeldDraw,state penControlDraw: the pen is held on the free map
+ov3:020F0300,penControlHeldFlick,state penControlFlick: the pen is held on a thing that can be flicked
+ov3:020F0308,penControlFlickedWait,state penControlWait after a flick
+ov3:020F0310,penControlDrawnWait,state penControlWait when a line is over
+ov3:020F0318,penControlStartWait,state penControlWait that penControlStart sets
+ov3:020F0320,penControlHeldRub,state penControlRub: the pen is held on the wheel
+ov3:020F0328,penControlRubbedWait,state penControlWait when the pen leaves the wheel
+ov3:020F0330,penControlUnflickedWait,state penControlWait when the pen was lifted or too slow for a flick
+ov3:020F0394,wheelControlReleasedWait,state wheelControlWait when the pen is lifted
+ov3:020F039C,wheelControlTouchedSteer,state wheelControlSteer when the pen comes down
+ov3:020F03A4,wheelControlStartWait,state wheelControlWait that wheelControlStart sets
+ov3:020F0408,noControlStartWait,state noControlWait that noControlStart sets
+ov3:020F08D0,penTrail,the line being drawn (points; image; step) and at 10 and 14 where the map stands

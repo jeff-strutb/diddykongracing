@@ -1,0 +1,14 @@
+place,name,evidence
+main:020AE0F8,gPalettes,90 places for palettes in video memory; paletteAdd takes a free one
+main:020AF868,gTextures,270 places for textures in video memory; textureAdd takes a free one
+main:020B1650,gVramBanksUsed,all banks given out; the zones of video memory add theirs
+main:020B1654,gVramZones,the banks of each zone and the heap that shares them out
+main:020B15F0,gTouchLists,behind three words of the library: the readings of the touch screen
+main:020AD858,gHitMeshes,how many meshes are placed and the four words of who asks at the moment
+main:020AD8A8,gObjPaletteUsersSub,users of the 16 palettes of objects of the sub screen
+main:020AD8B8,gObjPaletteUsers,users of the 16 palettes of objects of the main screen
+main:020AD8C8,gObjPaletteFilesSub,the file each of the 16 palettes came from; sub screen
+main:020AD8E8,gObjPaletteFiles,the file each of the 16 palettes came from; main screen
+main:02093DC0,gFonts,the fonts by the low byte of a text style
+main:02095D00,gTextFiles,the text file of each of the six languages
+main:0208C7DC,gNoTexture,the empty texture an unknown name gets

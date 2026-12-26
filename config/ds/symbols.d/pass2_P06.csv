@@ -1,0 +1,29 @@
+place,name,evidence
+ov1:020F6A00,challengeStatesBlock,challengeCandleOut seen as the table of states it begins
+ov1:020F6A00,challengeCandleOut,candleOut; compared with the state of a candle in candleRaceRun
+ov1:020F6A08,challengeHubLeaving,hubStateLeaving; compared with the state of the island before its music is asked for
+ov1:020F6A10,challengeHubLeave,hubStateLeave; compared with the state of the island before its music is asked for
+main:020991B8,menuRacerStateWaitNear,menuRacerWait; set by menuRacerDriveIn when the way has come down to 0
+main:020991D8,menuRacerStateEndFar,menuRacerEnd; set by menuRacerDriveOut when the way has reached the last point
+main:020991E8,menuRacerStateWaitFar,menuRacerWait; set by menuRacerDriveIn when the way has reached the last point
+main:020991F0,menuRacerStateEndNear,menuRacerEnd; set by menuRacerDriveOut when the way has come down to 0
+main:020991F8,menuRacerVehicleStands,the function at +44 of the vehicle's table: stateStands in showItem.cpp
+main:02099208,menuRacerStateDriveOut,menuRacerDriveOut
+main:02099240,menuRacerStateDriveIn,menuRacerDriveIn
+main:02099250,menuRacerPathsTimeTrial,four paths taken by the seat where gNetGameKind is 1
+main:02099260,menuRacerPaths,four paths taken by the seat in every other kind of game
+main:020D27B0,gPauseInstance,its second word is the one pause menu: set in pauseMenuInit and cleared as it goes; the first word is not used in pausemenu.cpp
+main:02099FDC,pauseTextDash,the text "-" shown where there is no weapon
+ov0:020F7FF0,arenaMissileStateOpen,the function at +48 of the missile's table: arenaMissileOpen; set by arenaMissileFly on the ground
+ov1:020F6058,vtTriggerBalloons,one function: triggerBalloonsTest
+ov1:020F6064,vtTriggerNever,one function: triggerNeverTest
+ov1:020F6118,vtWorldExit,worldExitDestroy worldExitDelete worldExitEnter
+main:02093904,vtScreenModelObject,first table of the object whose second is vtScreenModel; set by screenModelInit
+main:020AD644,gObjectKeys,the table of keys that objectsClearKeys empties; besides it only the function that makes it at the start of the program
+main:0209672C,ringRocketStateHold,the function at +4C of the rocket's table: hold; set by ringRocketStart
+main:02096734,ringRocketStateChase,the function at +48 of the rocket's table: chase; set when the rocket is let go
+main:02096514,cannonballStateFly,cannonballFly; set at the start
+main:0209651C,cannonballStateOld,cannonballExplode; set after 300 frames
+main:02096524,cannonballStateHit,cannonballExplode; set by cannonballOnHit
+main:0209652C,cannonballStateLanded,cannonballExplode; set by cannonballCheckGround
+main:02096618,seekerStates,nine states as places in a table; the seeker bomb and its control set them

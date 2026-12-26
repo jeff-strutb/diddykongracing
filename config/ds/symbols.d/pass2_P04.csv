@@ -1,0 +1,24 @@
+place,name,evidence
+main:02093620,gDownloadIconPath,the text /game/2264.bin; fourth word of gDownloadProgram
+main:02093610,gDownloadPalettePath,the text /game/2265.bin; fifth word of gDownloadProgram
+main:020935EC,gNetLineBreak,one line feed; inetGetError puts it behind a line of its text
+main:020935F0,gNetBlankLine,two line feeds; appended by netFriends.cpp between two parts of a text
+main:020935F8,gNetSpace,a space; appended by netFriends.cpp
+main:0205E8B0,DWC_CreateUserData,jumps to 0205E758: clears 0x40 bytes of user data and sets size and game code and flags and the CRC
+ov5:0212C5F4,DWC_GetLinkLevel,jumps to 0206A9F0 which gives the strength of the line; result of getStrength over the internet
+ov5:0212D0F0,DWC_CloseConnectionHard,takes the number of one station and closes its connection; results 0 and -1 and -2
+ov2:020FF424,shareStateLeave,a pointer to the virtual function at place 38 of the menu (slideOut); shareUpdate sets it when the player goes back
+main:02095E5C,vtCollider,table with nothing in it that colliderInit sets before the shapes set theirs
+main:020939CC,vtObjectPart,empty table of the second base of a TouchObject; set as it is destroyed
+main:02093800,vtAssetList,empty table that assetListDestroy sets
+main:0208CA50,gHoverConstants,constants of hovercraft.cpp; words 12 and 13 are the bones of the two jets in hoverDrawJets
+main:020D0BCC,gHoverEngines,which engine sound was given last (1 to 3 in turn) and whether gHoverSteep is worked out
+main:02097C08,gDriverStats,pairs of a table of stats and a number by driver; racerStart takes the stats
+main:02097C18,gDriverStatsFrom2,gDriverStats from its third row; racerStart reads row 1 of it for every driver
+main:02097ACC,gBossRaceStats,stats of racerStart against a boss when gRaceKind is 3
+main:02097C70,gDriverUpgrades,pairs of a table of upgrades and a number by driver; read by racerGetUpgrade
+main:02097FA4,gBoostKinds,rows of 1C bytes by the kind of boost; flame and time first; read by racerStartBoost
+main:0209793C,gButtonSettings,pairs of a table of button masks and a number by the setting; read by racerSetButtons
+main:020978A8,gRacerEndMeets,the four kinds 1B 8 9 A that front and back sphere of a racer react to
+main:02097898,gRacerBodyMeets,the four kinds B 10 7 1A that the body sphere of a racer reacts to
+main:020D0BF8,gWindLean,racerInitTrails gives it to the lines of wind at D4 (Streaks lean: taken off each tip)

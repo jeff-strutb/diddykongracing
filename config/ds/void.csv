@@ -1,0 +1,2 @@
+place,name,evidence
+main:02005ECC,bgDrawColumn,"called by wideBgDrawColumn and through +24 of its class by bgFlush; both load r0 anew at once, so what it leaves there is no result"

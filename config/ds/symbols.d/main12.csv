@@ -1,0 +1,38 @@
+place,name,evidence
+main:0209A010,recorderReady1,a state of the voice recorder: address of the function and 0
+main:0209A018,recorderReopen1,a state of the voice recorder: address of the function and 0
+main:0209A020,recorderReopen2,a state of the voice recorder: address of the function and 0
+main:0209A028,recorderReopen3,a state of the voice recorder: address of the function and 0
+main:0209A030,recorderAsk,a state of the voice recorder: address of the function and 0
+main:0209A038,recorderAskFadeIn,a state of the voice recorder: address of the function and 0
+main:0209A040,recorderDelete,a state of the voice recorder: address of the function and 0
+main:0209A048,recorderOpening,a state of the voice recorder: address of the function and 0
+main:0209A050,recorderLeaving,a state of the voice recorder: address of the function and 0
+main:0209A058,recorderReady2,a state of the voice recorder: address of the function and 0
+main:0209A060,recorderOpen,a state of the voice recorder: address of the function and 0
+main:0209A068,recorderToAsk,a state of the voice recorder: address of the function and 0
+main:0209A070,recorderLeave,a state of the voice recorder: address of the function and 0
+main:0209A078,recorderRecord,a state of the voice recorder: address of the function and 0
+main:0209A080,recorderPlay,a state of the voice recorder: address of the function and 0
+main:0209A088,recorderReady3,a state of the voice recorder: address of the function and 0
+main:0209A090,recorderReopening,a state of the voice recorder: address of the function and 0
+main:0209A124,textBoxOpening1,a state of the text box: address of the function and 0
+main:0209A12C,textBoxClosed1,a state of the text box: address of the function and 0
+main:0209A134,textBoxShowing1,a state of the text box: address of the function and 0
+main:0209A13C,textBoxShowing2,a state of the text box: address of the function and 0
+main:0209A144,textBoxIsOpening2,a state of the text box: address of the function and 0
+main:0209A14C,textBoxOpening2,a state of the text box: address of the function and 0
+main:0209A154,textBoxIsClosed2,a state of the text box: address of the function and 0
+main:0209A15C,textBoxShowing3,a state of the text box: address of the function and 0
+main:0209A164,textBoxIsOpening3,a state of the text box: address of the function and 0
+main:0209A16C,textBoxOpening3,a state of the text box: address of the function and 0
+main:0209A174,textBoxIsClosed3,a state of the text box: address of the function and 0
+main:0209A17C,textBoxClosing,a state of the text box: address of the function and 0
+main:0209A1FC,shopStateIsAsking,a state of the shop: address of the function and 0
+main:0209A204,shopToChoosing1,a state of the shop: address of the function and 0
+main:0209A20C,shopToAsking,a state of the shop: address of the function and 0
+main:0209A214,shopStateIsChoosing,a state of the shop: address of the function and 0
+main:0209A21C,shopToOpening,a state of the shop: address of the function and 0
+main:0209A224,shopToLeaving,a state of the shop: address of the function and 0
+main:0209A22C,shopToChoosing2,a state of the shop: address of the function and 0
+main:0209A270,shopItems,what the shop sells; read by every shop function

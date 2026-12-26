@@ -1,0 +1,14 @@
+place,name,evidence
+itcm:01FFFF60,gPolygonId,polygonNextId counts it from 0 to 51 and adds 12
+dtcm:027E0000,gListSending,3 while drawListsSend is at work and 6 when all has gone
+dtcm:027E0004,gBillboardAlpha,billboardSetAlpha sets it and billboardDrawTurned uses it
+dtcm:027E0008,gBillboardColour,billboardSetColour sets it and billboardDrawTurned uses it
+dtcm:027E00E8,gDrawLists,two lists of display lists and which of them is being filled
+dtcm:027E0B54,gMirrored,drawSetMirrored sets it; the culling of polygons turns round with it
+main:020B169C,gFrameLists,the memory drawListBegin and drawListEnd write display lists to
+main:020CFAAC,gKeptLists,display lists of 12 bytes each kept by keptListBegin
+main:020CFFD4,gKeptAges,frames since each kept list was drawn
+main:020D0042,gKeptFree,first of the free kept lists
+main:020ADD2C,gUploads,first and last of the ring of uploads
+main:020AE800,gUploadRing,350 entries of 12 bytes that texturesUpload loads
+main:0208C7D4,gUploadLoaders,texturesUpload calls the first for a texture and the second for a palette

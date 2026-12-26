@@ -1,0 +1,64 @@
+place,name,evidence
+ov1:020F6488,micSignThinkShow,pointer to member that the object's think is set to
+ov1:020F6490,candleThinkBurn,pointer to member that the object's think is set to
+ov1:020F6498,candleThinkBurn2,pointer to member that the object's think is set to
+ov1:020F64A0,candleThinkOut,pointer to member that the object's think is set to
+ov1:020F64A8,candleThinkBurn3,pointer to member that the object's think is set to
+ov1:020F64B0,candleThinkBlow,pointer to member that the object's think is set to
+ov1:020F64B8,candleThinkBurn4,pointer to member that the object's think is set to
+ov1:020F64C0,micSignThinkLeave,pointer to member that the object's think is set to
+ov1:020F6558,backThinkLeave,pointer to member that the object's think is set to
+ov1:020F6560,ringDoorThinkShake,pointer to member that the object's think is set to
+ov1:020F6568,ringDoorThinkOpened,pointer to member that the object's think is set to
+ov1:020F6570,ringDoorThinkReturn,pointer to member that the object's think is set to
+ov1:020F6578,ringDoorThinkOpen,pointer to member that the object's think is set to
+ov1:020F6580,ringDoorThinkWait,pointer to member that the object's think is set to
+ov1:020F6588,ringDoorThinkReturn2,pointer to member that the object's think is set to
+ov1:020F6590,ringDoorThinkRub,pointer to member that the object's think is set to
+ov1:020F6598,ringDoorThinkOpened2,pointer to member that the object's think is set to
+ov1:020F65A0,ringDoorThinkLook,pointer to member that the object's think is set to
+ov1:020F65A8,ringDoorThinkWait2,pointer to member that the object's think is set to
+ov1:020F65B0,ringDoorThinkOpened3,pointer to member that the object's think is set to
+ov1:020F6650,scratchCardThinkScratch,pointer to member that the object's think is set to
+ov1:020F6658,scratchCardThinkScratch2,pointer to member that the object's think is set to
+ov1:020F6660,scratchCardThinkTurn,pointer to member that the object's think is set to
+ov1:020F6668,scratchCardThinkEnd,pointer to member that the object's think is set to
+ov1:020F6670,scratchCardThinkPay,pointer to member that the object's think is set to
+ov1:020F6678,scratchCardThinkScratch3,pointer to member that the object's think is set to
+ov1:020F6680,scratchCardThinkLeave,pointer to member that the object's think is set to
+ov1:020F6688,scratchCardThinkChoose,pointer to member that the object's think is set to
+ov1:020F6690,scratchCardThinkCome,pointer to member that the object's think is set to
+ov1:020F6698,scratchCardThinkLeave2,pointer to member that the object's think is set to
+ov1:020F66A0,scratchCardThinkTurn2,pointer to member that the object's think is set to
+ov1:020F66A8,scratchCardThinkTurn3,pointer to member that the object's think is set to
+ov1:020F66B0,micSignThinkLeave2,pointer to member that the object's think is set to
+ov1:020F66B8,backThinkLeave2,pointer to member that the object's think is set to
+ov1:020F66C0,backThinkEnter,pointer to member that the object's think is set to
+ov1:020F67C0,cannonThinkLeave,pointer to member that the object's think is set to
+ov1:020F67C8,cannonThinkAim,pointer to member that the object's think is set to
+ov1:020F67D0,cannonThinkEnter,pointer to member that the object's think is set to
+ov1:020F67D8,cannonBallThinkFly,pointer to member that the object's think is set to
+ov1:020F67E0,backThinkLeave3,pointer to member that the object's think is set to
+ov1:020F67E8,cannonTargetThinkIdle,pointer to member that the object's think is set to
+ov1:020F67F0,cannonThinkLeave2,pointer to member that the object's think is set to
+ov1:020F67F8,cannonThinkRest,pointer to member that the object's think is set to
+ov1:020F6800,cannonBallThinkGone,pointer to member that the object's think is set to
+ov1:020F6808,cannonThinkWait,pointer to member that the object's think is set to
+ov1:020F6810,cannonThinkRest2,pointer to member that the object's think is set to
+ov1:020F6818,cannonTargetThinkBreak,pointer to member that the object's think is set to
+ov1:020F6820,cannonThinkWait2,pointer to member that the object's think is set to
+ov1:020F6828,cannonBallThinkGone2,pointer to member that the object's think is set to
+ov1:020F6A78,challengeThinkCountdown,pointer to member that the object's think is set to
+ov1:020F6A80,challengeThinkIdle,pointer to member that the object's think is set to
+ov1:020F6A70,challengeThinkRun,pointer to member that the object's think is set to
+ov1:020F6A68,challengeThinkEnded,pointer to member that the object's think is set to
+ov1:020F6A60,challengeThinkEnded2,pointer to member that the object's think is set to
+ov1:020F6A50,challengeThinkWon,pointer to member that the object's think is set to
+ov1:020F6A40,challengeThinkWon2,pointer to member that the object's think is set to
+ov1:020F6A58,challengeThinkLost,pointer to member that the object's think is set to
+ov1:020F6A48,challengeThinkLost2,pointer to member that the object's think is set to
+ov1:020F6A38,challengeThinkLost3,pointer to member that the object's think is set to
+ov1:020F67B8,cannonShot,the speed upwards and the height of the muzzle a ball starts with
+ov1:020F6830,cannonBallAxis,passed to the trail of the ball
+ov1:020F5EC4,cannonBallDust,the push of the dust where a ball lands
+ov1:020F5EB8,cannonTargetDust,the push of the dust of a broken wall

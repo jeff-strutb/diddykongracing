@@ -1,0 +1,4 @@
+place,name,evidence
+main:02096D20,gCarEngines,carChooseEngine reads sound pitch and pitch range of three engines of 12 bytes
+main:020D19E8,gCarEngineUsed,carChooseEngine marks which of the two engines for others is taken
+main:0208CA30,gCarWheels,carDrawWheels reads the four places of the wheels

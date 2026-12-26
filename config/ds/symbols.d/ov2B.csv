@@ -1,0 +1,12 @@
+place,name,evidence
+ov2:020FFE0C,gFigureIdles,screenFigureUpdate picks one by chance: the file and how long it plays at least and at most
+ov2:020FEA34,gCarWheelPoints,the points of the model from which the four wheels of the car are placed
+ov2:020FEA44,gPlaceSigns,panelRowUpdate takes picture and palette of the place 0 to 2 from it
+ov2:021000CC,gRoomSignPalettes,joinRowInit takes the palette for the kind of game from it
+ov2:021000D6,gRoomSignPictures,joinRowInit takes the picture for the kind of game from it
+ov2:02100F34,gJoinChange,joinScreenUpdate clears the flags when it fades out and sets them when it has faded in
+ov2:02100140,gVehicleScreenPictures,vehicleScreenShow takes picture and palette of the vehicle 0 to 2 from it
+ov2:02100178,gVehiclePageLeaveByPad,the state vehiclePageUpdate gives the menu when A is pressed
+ov2:02100180,gVehiclePageLeaveByPen,the state vehiclePageUpdate gives the menu when START GAME is touched
+ov2:02100188,gVehiclePagePictures,vehiclePageShowVehicle takes picture and palette of the vehicle 0 to 2 from it
+ov2:02100194,gVehiclePageButtons,picture palette and place of the mirror sign and the two arrows

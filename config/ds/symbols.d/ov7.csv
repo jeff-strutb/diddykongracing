@@ -1,0 +1,10 @@
+place,name,evidence
+ov7:02108EE0,wishShopMakerStatics,record of the destructor and maker of the wish shop; written by wishShopMakerInitGlobal
+ov7:02108EFC,charSelectMakerStatics,record of the destructor and maker of the character select; written by charSelectMakerInitGlobal
+ov7:021086DC,wishPages,the 27 pages of the wish shop: rows and where they lead; read by wishShopBuildPage and wishShopControl
+ov7:021086D8,wishCoinSign,the two characters F00A 0 put before a price by wishShopBuildPage
+ov7:02108BEC,pictureMenuTexts,messages of the rows of the picture menu; read by pictureMenuInit
+ov7:02108BF4,pictureMenuBoxes,box frames by width; read by pictureMenuInit
+ov7:02108D58,vtWishShop,virtual table set by wishShopDestroy
+ov7:02108E24,vtCharSelect,virtual table set by charSelectInit
+ov7:02108EB4,vtIconList,virtual table of the list made by wishIconListStart

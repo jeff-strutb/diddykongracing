@@ -97,7 +97,9 @@ def doubles(memo={}):
     """Names given to more than one address, by the tags in the sources and the symbol tables."""
     if not memo:
         seen = {}
-        for d, _, fs in os.walk(os.path.join(rom.ROOT, 'src')):
+        for d, ds, fs in os.walk(os.path.join(rom.ROOT, 'src')):
+            if d == os.path.join(rom.ROOT, 'src') and 'ds' in ds:
+                ds.remove('ds')
             for f in fs:
                 if f.endswith('.c'):
                     for a, n, k in grade.tags(open(os.path.join(d, f), encoding='latin-1').read()):

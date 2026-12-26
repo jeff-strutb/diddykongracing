@@ -1,0 +1,14 @@
+module,start,kind,file,evidence
+main,0x02000000,library,crt0,the start code and the SVC calls
+main,0x02001000,game,main,called only by the game and calls the game
+main,0x0205E4A4,library,sdk,DWC then NitroSystem and the SDK: called from ov5; nothing behind it calls the game
+itcm,0x01FF8000,game,itcm,called by the game and calls the game
+itcm,0x01FFF824,library,itcmsdk,called by the SDK
+ov0,0x020E2200,game,ov0,calls the game
+ov1,0x020E2200,game,ov1,calls the game
+ov2,0x020E2200,game,ov2,calls the game
+ov3,0x020E2200,game,ov3,calls the game
+ov4,0x020E2200,game,ov4,calls the game
+ov5,0x02101380,library,wfc,Nintendo WFC and GameSpy: no call to the game
+ov6,0x02101380,library,ov6,no code
+ov7,0x02101380,game,ov7,calls the game

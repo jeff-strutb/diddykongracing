@@ -1,0 +1,238 @@
+place,name,evidence
+main:0209A234,shopIcons,shopStart makes its five sprites from it: picture and palette of each; shopDrawList puts them before the rows
+main:020D27B8,shopSaveWanted,two flags that shopBuy sets; shopUpdate writes the saved game for the first and the common file for the second
+main:02095D80,vtTouchArea,the table of an area of the touch screen before it is a box or a circle: isHit is empty and touchAreaSet follows
+ov1:020F71A4,levelNameVoice,the sound that levelNameSay starts and levelNameIsSaid asks after
+ov7:02108DF4,charSelectBackOut,charSelectUpdate sets this state when the back button is taken: slideOut of the table
+ov7:02108DFC,charSelectChosenOut,charSelectUpdate sets this state when the character is chosen: slideOut of the table
+ov7:02108E04,charSelectInfo,what charSelectMakerInitGlobal enters: screen 0xE and Character_Select.lev and charSelectMake
+ov7:02108F08,charSelectMaker,the maker of screen 0xE that charSelectMakerInitGlobal enters in the list; lies in charSelectMakerStatics behind the link
+ov2:02100D8C,characterGrid,characterGridFind and characterGridStep: the places of the characters in rows of four and what stands there
+ov2:02100C30,frontFilesRun,frontMenuBuild sets it for the page of the files: filesUpdate
+ov2:02100C40,frontManageRun,frontMenuBuild sets it for the page that manages the card: manageUpdate
+ov2:02100C50,frontShareRun,frontMenuBuild sets it for the page that shares: shareUpdate
+ov2:02100C80,frontOptionsRun,frontMenuBuild sets it for the page of settings: optionsUpdate
+ov2:02100C90,frontSheetsRun,frontMenuBuild sets it for the sheets of icons: frontMenuRunSheets
+ov2:02100C58,frontPageOut,frontMenuLeavePage sets this state: slideOut of the table
+ov2:02100C68,frontSheetsOut,frontMenuRunSheets sets this state when a choice leads out of the sheets: slideOut of the table
+ov2:02100CB0,iconRingAngles,iconRingPos: for a number of icons the list of their angles on the ring
+ov2:020FEBDC,frontSheets,the ten sheets of icons of the front menu; see FrontSheet
+main:020D0C28,gFrontSheet,frontMenuGoTo keeps the open sheet here; frontMenuStart begins with it
+ov0:020F94D8,battleFireMountainMaker,the maker of level 80 battle_fire_mountain.lev that is entered in the list
+ov0:020F6838,battleFireMountainInfo,number and file and data of level 80 battle_fire_mountain.lev
+ov0:020F93D8,battleFireMountainLink,the link of the destructor of the maker of level 80 battle_fire_mountain.lev
+ov0:020F9618,battleDarkwaterBeachMaker,the maker of level 81 battle_darkwater_beach.lev that is entered in the list
+ov0:020F68A4,battleDarkwaterBeachInfo,number and file and data of level 81 battle_darkwater_beach.lev
+ov0:020F942C,battleDarkwaterBeachLink,the link of the destructor of the maker of level 81 battle_darkwater_beach.lev
+ov0:020F95C8,battleIciclePyramidMaker,the maker of level 82 battle_icicle_pyramid.lev that is entered in the list
+ov0:020F68C8,battleIciclePyramidInfo,number and file and data of level 82 battle_icicle_pyramid.lev
+ov0:020F93CC,battleIciclePyramidLink,the link of the destructor of the maker of level 82 battle_icicle_pyramid.lev
+ov0:020F94F8,battleSmokeysCastleMaker,the maker of level 83 battle_smokeys_castle.lev that is entered in the list
+ov0:020F6910,battleSmokeysCastleInfo,number and file and data of level 83 battle_smokeys_castle.lev
+ov0:020F9348,battleSmokeysCastleLink,the link of the destructor of the maker of level 83 battle_smokeys_castle.lev
+ov0:020F9588,forwardAncientLakeMaker,the maker of level 51 forward_ancient_lake.lev that is entered in the list
+ov0:020F6934,forwardAncientLakeInfo,number and file and data of level 51 forward_ancient_lake.lev
+ov0:020F9408,forwardAncientLakeLink,the link of the destructor of the maker of level 51 forward_ancient_lake.lev
+ov0:020F852C,forwardFossilCanyonMaker,the maker of level 52 forward_fossil_canyon.lev that is entered in the list
+ov0:020F69C4,forwardFossilCanyonInfo,number and file and data of level 52 forward_fossil_canyon.lev
+ov0:020F93F0,forwardFossilCanyonLink,the link of the destructor of the maker of level 52 forward_fossil_canyon.lev
+ov0:020F9558,forwardJungleFallsMaker,the maker of level 53 forward_jungle_falls.lev that is entered in the list
+ov0:020F69E8,forwardJungleFallsInfo,number and file and data of level 53 forward_jungle_falls.lev
+ov0:020F9420,forwardJungleFallsLink,the link of the destructor of the maker of level 53 forward_jungle_falls.lev
+ov0:020F9508,forwardHotTopVolcanoMaker,the maker of level 54 forward_hot_top_volcano.lev that is entered in the list
+ov0:020F6A30,forwardHotTopVolcanoInfo,number and file and data of level 54 forward_hot_top_volcano.lev
+ov0:020F9384,forwardHotTopVolcanoLink,the link of the destructor of the maker of level 54 forward_hot_top_volcano.lev
+ov0:020F9598,forwardEverfrostPeakMaker,the maker of level 55 forward_everfrost_peak.lev that is entered in the list
+ov0:020F6A54,forwardEverfrostPeakInfo,number and file and data of level 55 forward_everfrost_peak.lev
+ov0:020F93A8,forwardEverfrostPeakLink,the link of the destructor of the maker of level 55 forward_everfrost_peak.lev
+ov0:020F95B8,forwardWalrusCoveMaker,the maker of level 56 forward_walrus_cove.lev that is entered in the list
+ov0:020F6AC0,forwardWalrusCoveInfo,number and file and data of level 56 forward_walrus_cove.lev
+ov0:020F9438,forwardWalrusCoveLink,the link of the destructor of the maker of level 56 forward_walrus_cove.lev
+ov0:020F95F8,forwardSnowballValleyMaker,the maker of level 57 forward_snowball_valley.lev that is entered in the list
+ov0:020F6AE4,forwardSnowballValleyInfo,number and file and data of level 57 forward_snowball_valley.lev
+ov0:020F9474,forwardSnowballValleyLink,the link of the destructor of the maker of level 57 forward_snowball_valley.lev
+ov0:020F9628,forwardFrostyVillageMaker,the maker of level 58 forward_frosty_village.lev that is entered in the list
+ov0:020F6B2C,forwardFrostyVillageInfo,number and file and data of level 58 forward_frosty_village.lev
+ov0:020F936C,forwardFrostyVillageLink,the link of the destructor of the maker of level 58 forward_frosty_village.lev
+ov0:020F9498,forwardWhaleBayMaker,the maker of level 59 forward_whale_bay.lev that is entered in the list
+ov0:020F6B50,forwardWhaleBayInfo,number and file and data of level 59 forward_whale_bay.lev
+ov0:020F9480,forwardWhaleBayLink,the link of the destructor of the maker of level 59 forward_whale_bay.lev
+ov0:020F94B8,forwardPirateLagoonMaker,the maker of level 5A forward_pirate_lagoon.lev that is entered in the list
+ov0:020F6814,forwardPirateLagoonInfo,number and file and data of level 5A forward_pirate_lagoon.lev
+ov0:020F9354,forwardPirateLagoonLink,the link of the destructor of the maker of level 5A forward_pirate_lagoon.lev
+ov0:020F95D8,forwardCrescentIslandMaker,the maker of level 5B forward_crescent_island.lev that is entered in the list
+ov0:020F685C,forwardCrescentIslandInfo,number and file and data of level 5B forward_crescent_island.lev
+ov0:020F9468,forwardCrescentIslandLink,the link of the destructor of the maker of level 5B forward_crescent_island.lev
+ov0:020F9538,forwardTreasureCavesMaker,the maker of level 5C forward_treasure_caves.lev that is entered in the list
+ov0:020F68EC,forwardTreasureCavesInfo,number and file and data of level 5C forward_treasure_caves.lev
+ov0:020F945C,forwardTreasureCavesLink,the link of the destructor of the maker of level 5C forward_treasure_caves.lev
+ov0:020F9528,forwardBoulderCanyonMaker,the maker of level 5D forward_boulder_canyon.lev that is entered in the list
+ov0:020F6958,forwardBoulderCanyonInfo,number and file and data of level 5D forward_boulder_canyon.lev
+ov0:020F93FC,forwardBoulderCanyonLink,the link of the destructor of the maker of level 5D forward_boulder_canyon.lev
+ov0:020F95E8,forwardGreenwoodVillageMaker,the maker of level 5E forward_greenwood_village.lev that is entered in the list
+ov0:020F6A0C,forwardGreenwoodVillageInfo,number and file and data of level 5E forward_greenwood_village.lev
+ov0:020F9378,forwardGreenwoodVillageLink,the link of the destructor of the maker of level 5E forward_greenwood_village.lev
+ov0:020F95A8,forwardWindmillPlainsMaker,the maker of level 5F forward_windmill_plains.lev that is entered in the list
+ov0:020F6A78,forwardWindmillPlainsInfo,number and file and data of level 5F forward_windmill_plains.lev
+ov0:020F93B4,forwardWindmillPlainsLink,the link of the destructor of the maker of level 5F forward_windmill_plains.lev
+ov0:020F9608,forwardHauntedWoodsMaker,the maker of level 60 forward_haunted_woods.lev that is entered in the list
+ov0:020F6B08,forwardHauntedWoodsInfo,number and file and data of level 60 forward_haunted_woods.lev
+ov0:020F939C,forwardHauntedWoodsLink,the link of the destructor of the maker of level 60 forward_haunted_woods.lev
+ov0:020F94A8,forwardSpaceDustAlleyMaker,the maker of level 61 forward_space_dust_alley.lev that is entered in the list
+ov0:020F6B74,forwardSpaceDustAlleyInfo,number and file and data of level 61 forward_space_dust_alley.lev
+ov0:020F9444,forwardSpaceDustAlleyLink,the link of the destructor of the maker of level 61 forward_space_dust_alley.lev
+ov0:020F9568,forwardDarkmoonCavernsMaker,the maker of level 62 forward_darkmoon_caverns.lev that is entered in the list
+ov0:020F6880,forwardDarkmoonCavernsInfo,number and file and data of level 62 forward_darkmoon_caverns.lev
+ov0:020F93C0,forwardDarkmoonCavernsLink,the link of the destructor of the maker of level 62 forward_darkmoon_caverns.lev
+ov0:020F94C8,forwardSpaceportAlphaMaker,the maker of level 63 forward_spaceport_alpha.lev that is entered in the list
+ov0:020F697C,forwardSpaceportAlphaInfo,number and file and data of level 63 forward_spaceport_alpha.lev
+ov0:020F9450,forwardSpaceportAlphaLink,the link of the destructor of the maker of level 63 forward_spaceport_alpha.lev
+ov0:020F9518,forwardStarCityMaker,the maker of level 64 forward_star_city.lev that is entered in the list
+ov0:020F6A9C,forwardStarCityInfo,number and file and data of level 64 forward_star_city.lev
+ov0:020F948C,forwardStarCityLink,the link of the destructor of the maker of level 64 forward_star_city.lev
+ov0:020F9548,forwardThunderCoveMaker,the maker of level C4 forward_thunder_cove.lev that is entered in the list
+ov0:020F6B98,forwardThunderCoveInfo,number and file and data of level C4 forward_thunder_cove.lev
+ov0:020F93E4,forwardThunderCoveLink,the link of the destructor of the maker of level C4 forward_thunder_cove.lev
+ov0:020F9578,forwardMeanderingMountMaker,the maker of level C5 forward_meandering_mount.lev that is entered in the list
+ov0:020F69A0,forwardMeanderingMountInfo,number and file and data of level C5 forward_meandering_mount.lev
+ov0:020F9414,forwardMeanderingMountLink,the link of the destructor of the maker of level C5 forward_meandering_mount.lev
+ov0:020F94E8,forwardSplashdownPassMaker,the maker of level C6 forward_splashdown_pass.lev that is entered in the list
+ov0:020F6BBC,forwardSplashdownPassInfo,number and file and data of level C6 forward_splashdown_pass.lev
+ov0:020F9360,forwardSplashdownPassLink,the link of the destructor of the maker of level C6 forward_splashdown_pass.lev
+ov0:020F9638,forwardStrangledShrineMaker,the maker of level C7 forward_strangled_shrine.lev that is entered in the list
+ov0:020F6BE0,forwardStrangledShrineInfo,number and file and data of level C7 forward_strangled_shrine.lev
+ov0:020F9390,forwardStrangledShrineLink,the link of the destructor of the maker of level C7 forward_strangled_shrine.lev
+ov0:020F99DC,btcAncientLakeMaker,the maker of level 29 btc_ancient_lake.lev that is entered in the list
+ov0:020F6E78,btcAncientLakeInfo,number and file and data of level 29 btc_ancient_lake.lev
+ov0:020F97F0,btcAncientLakeLink,the link of the destructor of the maker of level 29 btc_ancient_lake.lev
+ov0:020F88F4,btcFossilCanyonMaker,the maker of level 2A btc_fossil_canyon.lev that is entered in the list
+ov0:020F6EF8,btcFossilCanyonInfo,number and file and data of level 2A btc_fossil_canyon.lev
+ov0:020F97B4,btcFossilCanyonLink,the link of the destructor of the maker of level 2A btc_fossil_canyon.lev
+ov0:020F9A0C,btcJungleFallsMaker,the maker of level 2B btc_jungle_falls.lev that is entered in the list
+ov0:020F6F18,btcJungleFallsInfo,number and file and data of level 2B btc_jungle_falls.lev
+ov0:020F9658,btcJungleFallsLink,the link of the destructor of the maker of level 2B btc_jungle_falls.lev
+ov0:020F99EC,btcHotTopVolcanoMaker,the maker of level 2C btc_hot_top_volcano.lev that is entered in the list
+ov0:020F6F58,btcHotTopVolcanoInfo,number and file and data of level 2C btc_hot_top_volcano.lev
+ov0:020F97FC,btcHotTopVolcanoLink,the link of the destructor of the maker of level 2C btc_hot_top_volcano.lev
+ov0:020F9A1C,btcEverfrostPeakMaker,the maker of level 2D btc_everfrost_peak.lev that is entered in the list
+ov0:020F6F78,btcEverfrostPeakInfo,number and file and data of level 2D btc_everfrost_peak.lev
+ov0:020F9718,btcEverfrostPeakLink,the link of the destructor of the maker of level 2D btc_everfrost_peak.lev
+ov0:020F9A3C,btcWalrusCoveMaker,the maker of level 2E btc_walrus_cove.lev that is entered in the list
+ov0:020F6FD8,btcWalrusCoveInfo,number and file and data of level 2E btc_walrus_cove.lev
+ov0:020F9664,btcWalrusCoveLink,the link of the destructor of the maker of level 2E btc_walrus_cove.lev
+ov0:020F9A5C,btcSnowballValleyMaker,the maker of level 2F btc_snowball_valley.lev that is entered in the list
+ov0:020F6FF8,btcSnowballValleyInfo,number and file and data of level 2F btc_snowball_valley.lev
+ov0:020F9790,btcSnowballValleyLink,the link of the destructor of the maker of level 2F btc_snowball_valley.lev
+ov0:020F9A7C,btcFrostyVillageMaker,the maker of level 30 btc_frosty_village.lev that is entered in the list
+ov0:020F7058,btcFrostyVillageInfo,number and file and data of level 30 btc_frosty_village.lev
+ov0:020F9724,btcFrostyVillageLink,the link of the destructor of the maker of level 30 btc_frosty_village.lev
+ov0:020F982C,btcWhaleBayMaker,the maker of level 31 btc_whale_bay.lev that is entered in the list
+ov0:020F7078,btcWhaleBayInfo,number and file and data of level 31 btc_whale_bay.lev
+ov0:020F9688,btcWhaleBayLink,the link of the destructor of the maker of level 31 btc_whale_bay.lev
+ov0:020F986C,btcPirateLagoonMaker,the maker of level 32 btc_pirate_lagoon.lev that is entered in the list
+ov0:020F6C18,btcPirateLagoonInfo,number and file and data of level 32 btc_pirate_lagoon.lev
+ov0:020F97CC,btcPirateLagoonLink,the link of the destructor of the maker of level 32 btc_pirate_lagoon.lev
+ov0:020F992C,btcCrescentIslandMaker,the maker of level 33 btc_crescent_island.lev that is entered in the list
+ov0:020F6C38,btcCrescentIslandInfo,number and file and data of level 33 btc_crescent_island.lev
+ov0:020F964C,btcCrescentIslandLink,the link of the destructor of the maker of level 33 btc_crescent_island.lev
+ov0:020F985C,btcTreasureCavesMaker,the maker of level 34 btc_treasure_caves.lev that is entered in the list
+ov0:020F6C78,btcTreasureCavesInfo,number and file and data of level 34 btc_treasure_caves.lev
+ov0:020F970C,btcTreasureCavesLink,the link of the destructor of the maker of level 34 btc_treasure_caves.lev
+ov0:020F98EC,btcBoulderCanyonMaker,the maker of level 35 btc_boulder_canyon.lev that is entered in the list
+ov0:020F6C98,btcBoulderCanyonInfo,number and file and data of level 35 btc_boulder_canyon.lev
+ov0:020F96B8,btcBoulderCanyonLink,the link of the destructor of the maker of level 35 btc_boulder_canyon.lev
+ov0:020F989C,btcGreenwoodVillageMaker,the maker of level 36 btc_greenwood_village.lev that is entered in the list
+ov0:020F6CF8,btcGreenwoodVillageInfo,number and file and data of level 36 btc_greenwood_village.lev
+ov0:020F9820,btcGreenwoodVillageLink,the link of the destructor of the maker of level 36 btc_greenwood_village.lev
+ov0:020F98CC,btcWindmillPlainsMaker,the maker of level 37 btc_windmill_plains.lev that is entered in the list
+ov0:020F6D18,btcWindmillPlainsInfo,number and file and data of level 37 btc_windmill_plains.lev
+ov0:020F967C,btcWindmillPlainsLink,the link of the destructor of the maker of level 37 btc_windmill_plains.lev
+ov0:020F990C,btcHauntedWoodsMaker,the maker of level 38 btc_haunted_woods.lev that is entered in the list
+ov0:020F6D58,btcHauntedWoodsInfo,number and file and data of level 38 btc_haunted_woods.lev
+ov0:020F96DC,btcHauntedWoodsLink,the link of the destructor of the maker of level 38 btc_haunted_woods.lev
+ov0:020F994C,btcSpaceDustAlleyMaker,the maker of level 39 btc_space_dust_alley.lev that is entered in the list
+ov0:020F6D78,btcSpaceDustAlleyInfo,number and file and data of level 39 btc_space_dust_alley.lev
+ov0:020F9760,btcSpaceDustAlleyLink,the link of the destructor of the maker of level 39 btc_space_dust_alley.lev
+ov0:020F996C,btcDarkmoonCavernsMaker,the maker of level 3A btc_darkmoon_caverns.lev that is entered in the list
+ov0:020F6DF8,btcDarkmoonCavernsInfo,number and file and data of level 3A btc_darkmoon_caverns.lev
+ov0:020F9778,btcDarkmoonCavernsLink,the link of the destructor of the maker of level 3A btc_darkmoon_caverns.lev
+ov0:020F999C,btcSpaceportAlphaMaker,the maker of level 3B btc_spaceport_alpha.lev that is entered in the list
+ov0:020F6E18,btcSpaceportAlphaInfo,number and file and data of level 3B btc_spaceport_alpha.lev
+ov0:020F97A8,btcSpaceportAlphaLink,the link of the destructor of the maker of level 3B btc_spaceport_alpha.lev
+ov0:020F99CC,btcStarCityMaker,the maker of level 3C btc_star_city.lev that is entered in the list
+ov0:020F6E58,btcStarCityInfo,number and file and data of level 3C btc_star_city.lev
+ov0:020F96F4,btcStarCityLink,the link of the destructor of the maker of level 3C btc_star_city.lev
+ov0:020F99BC,reverseBtcAncientLakeMaker,the maker of level 65 reverse_btc_ancient_lake.lev that is entered in the list
+ov0:020F6E98,reverseBtcAncientLakeInfo,number and file and data of level 65 reverse_btc_ancient_lake.lev
+ov0:020F9808,reverseBtcAncientLakeLink,the link of the destructor of the maker of level 65 reverse_btc_ancient_lake.lev
+ov0:020F88E4,reverseBtcFossilCanyonMaker,the maker of level 66 reverse_btc_fossil_canyon.lev that is entered in the list
+ov0:020F6F38,reverseBtcFossilCanyonInfo,number and file and data of level 66 reverse_btc_fossil_canyon.lev
+ov0:020F9700,reverseBtcFossilCanyonLink,the link of the destructor of the maker of level 66 reverse_btc_fossil_canyon.lev
+ov0:020F9A2C,reverseBtcJungleFallsMaker,the maker of level 67 reverse_btc_jungle_falls.lev that is entered in the list
+ov0:020F6F98,reverseBtcJungleFallsInfo,number and file and data of level 67 reverse_btc_jungle_falls.lev
+ov0:020F973C,reverseBtcJungleFallsLink,the link of the destructor of the maker of level 67 reverse_btc_jungle_falls.lev
+ov0:020F9A6C,reverseBtcHotTopVolcanoMaker,the maker of level 68 reverse_btc_hot_top_volcano.lev that is entered in the list
+ov0:020F7018,reverseBtcHotTopVolcanoInfo,number and file and data of level 68 reverse_btc_hot_top_volcano.lev
+ov0:020F9754,reverseBtcHotTopVolcanoLink,the link of the destructor of the maker of level 68 reverse_btc_hot_top_volcano.lev
+ov0:020F988C,reverseBtcEverfrostPeakMaker,the maker of level 69 reverse_btc_everfrost_peak.lev that is entered in the list
+ov0:020F7098,reverseBtcEverfrostPeakInfo,number and file and data of level 69 reverse_btc_everfrost_peak.lev
+ov0:020F9748,reverseBtcEverfrostPeakLink,the link of the destructor of the maker of level 69 reverse_btc_everfrost_peak.lev
+ov0:020F984C,reverseBtcWalrusCoveMaker,the maker of level 6A reverse_btc_walrus_cove.lev that is entered in the list
+ov0:020F6C58,reverseBtcWalrusCoveInfo,number and file and data of level 6A reverse_btc_walrus_cove.lev
+ov0:020F9670,reverseBtcWalrusCoveLink,the link of the destructor of the maker of level 6A reverse_btc_walrus_cove.lev
+ov0:020F98DC,reverseBtcSnowballValleyMaker,the maker of level 6B reverse_btc_snowball_valley.lev that is entered in the list
+ov0:020F6CB8,reverseBtcSnowballValleyInfo,number and file and data of level 6B reverse_btc_snowball_valley.lev
+ov0:020F979C,reverseBtcSnowballValleyLink,the link of the destructor of the maker of level 6B reverse_btc_snowball_valley.lev
+ov0:020F98FC,reverseBtcFrostyVillageMaker,the maker of level 6C reverse_btc_frosty_village.lev that is entered in the list
+ov0:020F6D38,reverseBtcFrostyVillageInfo,number and file and data of level 6C reverse_btc_frosty_village.lev
+ov0:020F976C,reverseBtcFrostyVillageLink,the link of the destructor of the maker of level 6C reverse_btc_frosty_village.lev
+ov0:020F995C,reverseBtcWhaleBayMaker,the maker of level 6D reverse_btc_whale_bay.lev that is entered in the list
+ov0:020F6D98,reverseBtcWhaleBayInfo,number and file and data of level 6D reverse_btc_whale_bay.lev
+ov0:020F9694,reverseBtcWhaleBayLink,the link of the destructor of the maker of level 6D reverse_btc_whale_bay.lev
+ov0:020F99AC,reverseBtcPirateLagoonMaker,the maker of level 6E reverse_btc_pirate_lagoon.lev that is entered in the list
+ov0:020F6E38,reverseBtcPirateLagoonInfo,number and file and data of level 6E reverse_btc_pirate_lagoon.lev
+ov0:020F96E8,reverseBtcPirateLagoonLink,the link of the destructor of the maker of level 6E reverse_btc_pirate_lagoon.lev
+ov0:020F9A4C,reverseBtcCrescentIslandMaker,the maker of level 6F reverse_btc_crescent_island.lev that is entered in the list
+ov0:020F6EB8,reverseBtcCrescentIslandInfo,number and file and data of level 6F reverse_btc_crescent_island.lev
+ov0:020F9784,reverseBtcCrescentIslandLink,the link of the destructor of the maker of level 6F reverse_btc_crescent_island.lev
+ov0:020F997C,reverseBtcTreasureCavesMaker,the maker of level 70 reverse_btc_treasure_caves.lev that is entered in the list
+ov0:020F6FB8,reverseBtcTreasureCavesInfo,number and file and data of level 70 reverse_btc_treasure_caves.lev
+ov0:020F97C0,reverseBtcTreasureCavesLink,the link of the destructor of the maker of level 70 reverse_btc_treasure_caves.lev
+ov0:020F987C,reverseBtcBoulderCanyonMaker,the maker of level 71 reverse_btc_boulder_canyon.lev that is entered in the list
+ov0:020F70B8,reverseBtcBoulderCanyonInfo,number and file and data of level 71 reverse_btc_boulder_canyon.lev
+ov0:020F97E4,reverseBtcBoulderCanyonLink,the link of the destructor of the maker of level 71 reverse_btc_boulder_canyon.lev
+ov0:020F98AC,reverseBtcGreenwoodVillageMaker,the maker of level 72 reverse_btc_greenwood_village.lev that is entered in the list
+ov0:020F6CD8,reverseBtcGreenwoodVillageInfo,number and file and data of level 72 reverse_btc_greenwood_village.lev
+ov0:020F9814,reverseBtcGreenwoodVillageLink,the link of the destructor of the maker of level 72 reverse_btc_greenwood_village.lev
+ov0:020F998C,reverseBtcWindmillPlainsMaker,the maker of level 73 reverse_btc_windmill_plains.lev that is entered in the list
+ov0:020F6DB8,reverseBtcWindmillPlainsInfo,number and file and data of level 73 reverse_btc_windmill_plains.lev
+ov0:020F96AC,reverseBtcWindmillPlainsLink,the link of the destructor of the maker of level 73 reverse_btc_windmill_plains.lev
+ov0:020F99FC,reverseBtcHauntedWoodsMaker,the maker of level 74 reverse_btc_haunted_woods.lev that is entered in the list
+ov0:020F6ED8,reverseBtcHauntedWoodsInfo,number and file and data of level 74 reverse_btc_haunted_woods.lev
+ov0:020F9730,reverseBtcHauntedWoodsLink,the link of the destructor of the maker of level 74 reverse_btc_haunted_woods.lev
+ov0:020F983C,reverseBtcSpaceDustAlleyMaker,the maker of level 75 reverse_btc_space_dust_alley.lev that is entered in the list
+ov0:020F70D8,reverseBtcSpaceDustAlleyInfo,number and file and data of level 75 reverse_btc_space_dust_alley.lev
+ov0:020F96D0,reverseBtcSpaceDustAlleyLink,the link of the destructor of the maker of level 75 reverse_btc_space_dust_alley.lev
+ov0:020F991C,reverseBtcDarkmoonCavernsMaker,the maker of level 76 reverse_btc_darkmoon_caverns.lev that is entered in the list
+ov0:020F6DD8,reverseBtcDarkmoonCavernsInfo,number and file and data of level 76 reverse_btc_darkmoon_caverns.lev
+ov0:020F96C4,reverseBtcDarkmoonCavernsLink,the link of the destructor of the maker of level 76 reverse_btc_darkmoon_caverns.lev
+ov0:020F98BC,reverseBtcSpaceportAlphaMaker,the maker of level 77 reverse_btc_spaceport_alpha.lev that is entered in the list
+ov0:020F7038,reverseBtcSpaceportAlphaInfo,number and file and data of level 77 reverse_btc_spaceport_alpha.lev
+ov0:020F97D8,reverseBtcSpaceportAlphaLink,the link of the destructor of the maker of level 77 reverse_btc_spaceport_alpha.lev
+ov0:020F993C,reverseBtcStarCityMaker,the maker of level 78 reverse_btc_star_city.lev that is entered in the list
+ov0:020F70F8,reverseBtcStarCityInfo,number and file and data of level 78 reverse_btc_star_city.lev
+ov0:020F96A0,reverseBtcStarCityLink,the link of the destructor of the maker of level 78 reverse_btc_star_city.lev
+ov0:020F8520,raceMakersAlone,0xC behind it lies the maker of a level that is in no row: the program reaches it from here
+ov0:020F9448,raceMakers1,eight places for makers of levels from which raceLevelsRegister counts
+ov0:020F94C8,raceMakers2,eight places for makers of levels from which raceLevelsRegister counts
+ov0:020F9548,raceMakers3,eight places for makers of levels from which raceLevelsRegister counts
+ov0:020F95C8,raceMakers4,eight places for makers of levels from which raceLevelsRegister counts
+ov0:020F88D8,touchMakersAlone,0xC behind it lies the maker of a level that is in no row: the program reaches it from here
+ov0:020F97CC,touchMakers1,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F984C,touchMakers2,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F98CC,touchMakers3,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F994C,touchMakers4,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F99CC,touchMakers5,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F9A4C,touchMakers6,eight places for makers of levels from which touchLevelsRegister counts
+ov0:020F8528,vtRaceLevelMaker,raceLevelsRegister gives it to its makers; its only function is arenaCreate
+ov0:020F88E0,vtTouchLevelMaker,touchLevelsRegister gives it to its makers; its only function is touchMakerMake

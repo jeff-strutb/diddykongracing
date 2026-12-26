@@ -1,0 +1,12 @@
+place,name,evidence
+main:0209E360,gInet,the state of internet.cpp: only its functions use it
+main:020A0C6C,gDownload,the state of downloadplay.cpp
+main:02093630,gDownloadProgram,the parameters of the program sent to other machines: file names and game group
+main:020A0C80,gWireless,the state of wireless.cpp
+main:020937C8,gNetMessageSizes,the length of each kind of message: messages.cpp looks a kind up in it
+main:020A2D6C,gAssetFile,the open file assets.bin
+main:020A2DBC,gAssets,the assets in memory and the table of assets.bin
+main:020AD620,gAssetExtras,the packs with more assets
+main:020AD62C,gErrorScreen,place and colours of the text of errorscreen.cpp
+main:0208C4A4,gErrorFont,8 bytes a letter from the space on
+main:020938EC,gObjectNextId,counted up for each object made in a race

@@ -1,0 +1,61 @@
+place,name,evidence
+ov1:020F61B4,ballGivenBackNone,state constant of ballPuzzle.cpp; the state ballPuzzleStateNone
+ov1:020F61BC,ballAtHomeLeave,state constant of ballPuzzle.cpp; the state ballPuzzleStateLeave
+ov1:020F61C4,ballNoStepGiveBack,state constant of ballPuzzle.cpp; the state ballPuzzleStateGiveBack
+ov1:020F61CC,ballVanishedLeave,state constant of ballPuzzle.cpp; the state ballPuzzleStateLeave
+ov1:020F61D4,ballBackButtonOut,state constant of ballPuzzle.cpp; the state of the button that leaves the puzzle
+ov1:020F61DC,ballTooSlowReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F61E4,ballLeftGiveBack,state constant of ballPuzzle.cpp; the state ballPuzzleStateGiveBack
+ov1:020F61EC,ballTouchedFlick,state constant of ballPuzzle.cpp; the state ballPuzzleStateFlick
+ov1:020F61F4,ballFirstTouchedReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F61FC,ballThereIsNone,state constant of ballPuzzle.cpp; the state ballPuzzleStateNone
+ov1:020F6204,ballEnteredFirst,state constant of ballPuzzle.cpp; the state ballPuzzleStateFirst
+ov1:020F620C,ballSolvedLeave,state constant of ballPuzzle.cpp; the state ballPuzzleStateLeave
+ov1:020F6214,ballHitIsSolved,state constant of ballPuzzle.cpp; the state ballPuzzleStateSolved
+ov1:020F621C,ballPutBackWait,state constant of ballPuzzle.cpp; the state ballPuzzleStateWait
+ov1:020F6224,ballHitIsNone,state constant of ballPuzzle.cpp; the state ballPuzzleStateNone
+ov1:020F622C,ballCameraIsFlick,state constant of ballPuzzle.cpp; the state ballPuzzleStateFlick
+ov1:020F6234,ballCameraIsReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F623C,ballFlickedReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F6244,ballOutToPath,state constant of ballPuzzle.cpp; the state ballPuzzleStateToPath
+ov1:020F624C,ballRollIsFlick,state constant of ballPuzzle.cpp; the state ballPuzzleStateFlick
+ov1:020F6254,ballRollIsReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F625C,ballThereSolved,state constant of ballPuzzle.cpp; the state ballPuzzleStateSolved
+ov1:020F6264,ballGivenUpPutBack,state constant of ballPuzzle.cpp; the state ballPuzzleStatePutBack
+ov1:020F626C,ballTouchIsReady,state constant of ballPuzzle.cpp; the state ballPuzzleStateReady
+ov1:020F6274,ballTouchIsFirst,state constant of ballPuzzle.cpp; the state ballPuzzleStateFirst
+ov1:020F627C,ballTouchedEnter,state constant of ballPuzzle.cpp; the state ballPuzzleStateEnter
+ov1:020F6284,ballTouchIsWait,state constant of ballPuzzle.cpp; the state ballPuzzleStateWait
+ov1:020F628C,ballStartWait,state constant of ballPuzzle.cpp; the state ballPuzzleStateWait
+ov1:020F6294,ballDoneGone,state constant of ballPuzzle.cpp; the state ballPuzzleStateGone
+ov1:020F5E1C,ballFieldRows,two z values that ballPuzzleChooseCamera compares the place with
+ov1:020F5E24,ballPuzzleUp,the vector 0 1 0 in ballPuzzleRoll
+ov1:020F5E30,ballFieldColumns,three x values that ballPuzzleChooseCamera compares the place with
+ov1:020F5E3C,ballFieldCameras,number of the camera by row and column of the field
+ov1:020F5E54,tajTokenSizes,ten sizes read by the age of a token that has been taken
+main:020963C8,butterflyStartFly,state constant of butterfly.cpp; the state butterflyFly
+main:020963D0,butterflyHoppedFly,state constant of butterfly.cpp; the state butterflyFly
+main:020963D8,butterflyTurnedFly,state constant of butterfly.cpp; the state butterflyFly
+main:020963E0,butterflyFlownHop,state constant of butterfly.cpp; the state butterflyHop
+main:020963E8,butterflyStrayedTurnBack,state constant of butterfly.cpp; the state butterflyTurnBack
+main:02097320,shotStartFly,step constant of shot.cpp; fly by its place in the table
+main:02097328,shotIsExploding,step constant of shot.cpp; explode by its place in the table
+main:02097330,shotEndExplode,step constant of shot.cpp; explode by its place in the table
+main:02097338,shotToldExplode,step constant of shot.cpp; explode by its place in the table
+main:02097340,shotHitExplode,step constant of shot.cpp; explode by its place in the table
+main:02097348,shotWallExplode,step constant of shot.cpp; explode by its place in the table
+main:02097350,shotOldExplode,step constant of shot.cpp; explode by its place in the table
+ov2:020FFE6C,showItemArrivedStand,state constant of showItem.cpp; stateStands by its place in the table
+ov2:020FFE74,showItemPutStand,state constant of showItem.cpp; stateStands by its place in the table
+ov2:020FFE7C,showItemAskedLeave,state constant of showItem.cpp; stateLeaves by its place in the table
+ov2:020FFE84,showItemIsStanding,state constant of showItem.cpp; stateStands by its place in the table
+ov2:020FFE8C,showItemStartCome,state constant of showItem.cpp; stateComes by its place in the table
+ov2:020FFE94,showItemLeftGone,state constant of showItem.cpp; stateGone by its place in the table
+ov2:020FEA24,planeFlameSize,666; the y of the flame that showPlaneDrawFlame sets
+ov2:020FEA28,hoverFlameSize,385; the y of the flame that showHoverDrawFlame sets; no code reads the word itself
+main:020986B0,gPlaceFiles,the list of files that loadingFrame takes from the place and gameChangeScene clears
+main:020986B4,gameMenuIsOff,constant that gameBeforeSleep compares the state of the pause menu with; pauseMenuStayOff
+main:02099938,gOverlayIds,numbers of the two overlays in memory; loadingFrame
+main:02099958,loadingSteps,eight entries of a weight and three conditions read by the step of loadingFrame
+main:0208CFB4,gLoadingTexts,three pointers to the word loading with one two and three dots
+main:020D248C,gOverlays,the descriptions of the two overlays and what has to be started

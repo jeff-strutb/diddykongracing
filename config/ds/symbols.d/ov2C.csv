@@ -1,0 +1,58 @@
+place,name,evidence
+ov2:020FEA5C,menuBarPalettes,palette of the bar by the number of lines
+ov2:020FEA64,menuBarCells,cell of the bar by the number of lines
+ov2:020FEA6C,menuLineHeights,height of a line by the number of lines
+ov2:020FEA7C,menuLineOffsets,where the lines stand for one to four of them
+ov2:020FEABC,editorDefaultTrack,copied to D_020D1A2C for a player who draws no track in time
+ov2:021002D0,raceOptionValueRows,places of the values used by raceOptionsMakeValue
+ov2:02100318,raceOptionRows,rows of the race options stored by raceOptionsStart
+ov2:02100360,mpMenuUpdateMethod,virtual method +30 handed on by the constructor of MpMenu
+ov2:02100470,editorArenaAndSteps,the arena number that editorStepBegin counts up; the compiler reads the first word of the step constants behind it through it
+ov2:02100474,stepLeaveA,pointer to the member editorStepLeave; one for each place that names it
+ov2:0210047C,stepDoneA,pointer to the member editorStepDone; one for each place that names it
+ov2:02100484,stepLoadA,pointer to the member editorStepLoad; one for each place that names it
+ov2:0210048C,stepNothingA,pointer to the member editorStepNothing; one for each place that names it
+ov2:02100494,editorUpdateMethod,virtual method +30 handed on by the constructor of the track editor
+ov2:0210049C,stepBeginA,pointer to the member editorStepBegin; one for each place that names it
+ov2:021004A4,stepDrawA,pointer to the member editorStepDraw; one for each place that names it
+ov2:021004AC,stepBeginB,pointer to the member editorStepBegin; one for each place that names it
+ov2:021004B4,stepDoneB,pointer to the member editorStepDone; one for each place that names it
+ov2:021004BC,stepIdleA,pointer to the member editorStepIdle; one for each place that names it
+ov2:021004C4,stepIdleB,pointer to the member editorStepIdle; one for each place that names it
+ov2:021004CC,stepAskExitA,pointer to the member editorStepAskExit; one for each place that names it
+ov2:021004D4,stepNoRoomA,pointer to the member editorStepNoRoom; one for each place that names it
+ov2:021004DC,stepDrawB,pointer to the member editorStepDraw; one for each place that names it
+ov2:021004E4,stepTakeTurnsA,pointer to the member editorStepTakeTurns; one for each place that names it
+ov2:021004EC,stepOutOfInkA,pointer to the member editorStepOutOfInk; one for each place that names it
+ov2:021004F0,editorStepsB,base through which the compiler reads step constants
+ov2:021004F4,stepOutOfInkB,pointer to the member editorStepOutOfInk; one for each place that names it
+ov2:021004FC,stepChooseStartA,pointer to the member editorStepChooseStart; one for each place that names it
+ov2:02100504,stepDrawC,pointer to the member editorStepDraw; one for each place that names it
+ov2:0210050C,stepDoneC,pointer to the member editorStepDone; one for each place that names it
+ov2:02100514,stepIdleC,pointer to the member editorStepIdle; one for each place that names it
+ov2:0210051C,stepIdleD,pointer to the member editorStepIdle; one for each place that names it
+ov2:02100524,stepDrawD,pointer to the member editorStepDraw; one for each place that names it
+ov2:0210052C,stepDrawE,pointer to the member editorStepDraw; one for each place that names it
+ov2:02100534,stepNoRoomB,pointer to the member editorStepNoRoom; one for each place that names it
+ov2:0210053C,stepDoneD,pointer to the member editorStepDone; one for each place that names it
+ov2:02100544,stepIdleE,pointer to the member editorStepIdle; one for each place that names it
+ov2:0210054C,stepAskSaveA,pointer to the member editorStepAskSave; one for each place that names it
+ov2:02100554,stepAskSaveB,pointer to the member editorStepAskSave; one for each place that names it
+ov2:0210055C,stepAskExitB,pointer to the member editorStepAskExit; one for each place that names it
+ov2:02100564,stepNoRoomC,pointer to the member editorStepNoRoom; one for each place that names it
+ov2:0210056C,stepAskSaveC,pointer to the member editorStepAskSave; one for each place that names it
+ov2:02100570,editorStepsC,base through which the compiler reads step constants
+ov2:02100574,stepLoadB,pointer to the member editorStepLoad; one for each place that names it
+ov2:0210057C,stepIdleF,pointer to the member editorStepIdle; one for each place that names it
+ov2:02100584,stepDoneE,pointer to the member editorStepDone; one for each place that names it
+ov2:0210058C,stepLoadC,pointer to the member editorStepLoad; one for each place that names it
+ov2:02100594,stepIdleG,pointer to the member editorStepIdle; one for each place that names it
+ov2:0210059C,stepAskSaveD,pointer to the member editorStepAskSave; one for each place that names it
+ov2:021005A4,stepAskExitC,pointer to the member editorStepAskExit; one for each place that names it
+ov2:021005AC,stepLeaveB,pointer to the member editorStepLeave; one for each place that names it
+ov2:021005B4,stepAskSaveE,pointer to the member editorStepAskSave; one for each place that names it
+ov2:021005BC,stepLoadD,pointer to the member editorStepLoad; one for each place that names it
+ov2:021005C4,stepLeaveC,pointer to the member editorStepLeave; one for each place that names it
+ov2:021005CC,stepNoRoomD,pointer to the member editorStepNoRoom; one for each place that names it
+ov2:021005D4,stepAskExitD,pointer to the member editorStepAskExit; one for each place that names it
+ov2:02100604,lessonShapes,the shapes editorUpdateLesson hands to editorMakeDots

@@ -1,0 +1,4 @@
+place,name,evidence
+ov3:020F04C4,gTapSnowballStates,three member functions the snowball of kind 0xB2 goes through
+ov3:020F0604,gIcicleStates,seven member functions the icicle goes through
+ov3:020F06C8,gBossFireStates,six member functions the fire of a boss goes through

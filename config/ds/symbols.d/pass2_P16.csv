@@ -1,0 +1,22 @@
+place,name,evidence
+main:0209A008,recorderStatesBlock,recorderOpenFirst seen as the table of states it begins
+main:0209A088,recorderStatesBlock2,recorderReady3 seen as the part of the table of states 0x80 behind its start: the compiler reads it from there
+main:02093180,saveDeletedSerial,the word -1 that saveJobAddDelete writes over the serial of a file
+ov2:020FEA0C,trackTimeLabels,for each vehicle the cells of the labels beside its race and lap and of the medal: trackListShowTimes
+ov2:020FF474,trackListLeaveState,the state trackListControl gives the menu when the player goes back; the sixth of trackMenuStates
+ov2:020FEAE0,wfcPlayerCounts,2 4 6: how many players the options of a game over the internet offer
+ov2:020FEAE8,wfcKindPictures,the cell of the picture for each kind of game in optionsShow
+ov2:020FEAF2,wfcKindPalettes,the palette beside it in the same call
+ov2:020FEB14,codeDigitTexts,ten texts of one digit; indexed by a digit of a friend code
+ov2:020FEB4C,codeKeyX,the middle of each of the twelve keys of the page for a friend code
+ov2:020FEB58,codeKeyWidths,the width of each key: the cursor stands half of it to both sides
+ov2:020FEB64,codeKeyUp,the key the cursor goes to on UP
+ov2:020FEB70,codeKeyRight,the key the cursor goes to on RIGHT
+ov2:020FEB7C,codeKeyLeft,the key the cursor goes to on LEFT
+ov2:020FEB88,codeKeyY,the height at which each key stands
+ov2:020FEB94,codeKeyDown,the key the cursor goes to on DOWN
+ov2:02100A30,nameCommandKeys,delete and blank and enter of the keyboard for a name: text and place
+ov2:02100A54,nameLetterKeys,the 36 letters and digits of that keyboard: text and place
+ov2:02100C24,wfcBlankName,the text of one blank under which a new friend is first put down
+ov2:02100738,vtWfcSaving,table of virtual functions: wfcSavingEnter wfcSavingUpdate wfcSavingLeave
+ov2:02100998,vtWfcConnect,table of virtual functions: wfcConnectEnter wfcConnectUpdate wfcConnectLeave

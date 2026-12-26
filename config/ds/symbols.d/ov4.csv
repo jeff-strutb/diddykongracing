@@ -1,0 +1,404 @@
+place,name,evidence
+ov4:020E7494,cutsceneBalloonWinClips,the file of the clip
+ov4:020E7498,cutsceneIntroClips,the file of the clip
+ov4:020E749C,cutsceneWizpigDefeatedLines,numbers of the lines of text of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E74A0,cutsceneWizpigDefeatedClips,the files of the clips of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E74A4,cutsceneWizpigDefeatedFirstLines,numbers of the lines of text of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E74AC,cutsceneFinalLines,numbers of the lines of text of LEVEL_FINAL_CUTSCENE.lev
+ov4:020E74B0,cutsceneFinalClips,the files of the clips of LEVEL_FINAL_CUTSCENE.lev
+ov4:020E74B8,cutsceneBeforeSpaceClips,the files of the clips of LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E74BC,cutsceneBeforeSpaceLines,numbers of the lines of text of LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E74C4,cutsceneBeforeSpaceLineTimes,frames each line stands before the next one comes; -1 until its clip is over
+ov4:020E74D0,cutsceneTajStartLines,numbers of the lines of text of LEVEL_TAJ_STARTGAME.lev
+ov4:020E74D4,cutsceneTajStartClips,the files of the clips of LEVEL_TAJ_STARTGAME.lev
+ov4:020E74D8,cutsceneDinoKeyLines,numbers of the lines of text of LEVEL_DINOKEY.lev
+ov4:020E74DC,cutsceneDinoKeyClips,the files of the clips of LEVEL_DINOKEY.lev
+ov4:020E74E0,cutsceneBeachKeyLines,numbers of the lines of text of LEVEL_BEACHKEY.lev
+ov4:020E74E4,cutsceneBeachKeyClips,the files of the clips of LEVEL_BEACHKEY.lev
+ov4:020E74E8,cutsceneIceKeyLines,numbers of the lines of text of LEVEL_ICEKEY.lev
+ov4:020E74EC,cutsceneIceKeyClips,the files of the clips of LEVEL_ICEKEY.lev
+ov4:020E74F0,cutsceneDragonKeyLines,numbers of the lines of text of LEVEL_DRAGONKEY.lev
+ov4:020E74F4,cutsceneDragonKeyClips,the files of the clips of LEVEL_DRAGONKEY.lev
+ov4:020E74F8,cutsceneDrumstickLines,numbers of the lines of text of LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E74FC,cutsceneDrumstickClips,the files of the clips of LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E7500,cutsceneLighthouseLines,numbers of the lines of text of LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E7504,cutsceneLighthouseClips,the files of the clips of LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E7508,cutsceneTrickyBeforeSecondLines,numbers of the lines of text of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E750C,cutsceneTrickyBeforeClips,the files of the clips of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E7510,cutsceneTrickyBeforeFirstLines,numbers of the lines of text of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E7516,cutsceneTrickyBeforeVersusLines,numbers of the lines of text of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E7520,cutsceneTrickyWinFirstLines,numbers of the lines of text of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E7522,cutsceneTrickyWinVersusLines,numbers of the lines of text of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E7524,cutsceneTrickyWinSecondLines,numbers of the lines of text of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E7528,cutsceneTrickyWinClips,the files of the clips of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E752C,cutsceneTrickyLoseVersusLines,numbers of the lines of text of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E752E,cutsceneTrickyLoseFirstLines,numbers of the lines of text of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E7532,cutsceneTrickyLoseSecondLines,numbers of the lines of text of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E7538,cutsceneTrickyLoseClips,the files of the clips of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E753C,cutsceneWallyBeforeSecondLines,numbers of the lines of text of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E7540,cutsceneWallyBeforeClips,the files of the clips of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E7544,cutsceneWallyBeforeVersusLines,numbers of the lines of text of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E754A,cutsceneWallyBeforeFirstLines,numbers of the lines of text of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E7554,cutsceneWallyWinFirstLines,numbers of the lines of text of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E7556,cutsceneWallyWinVersusLines,numbers of the lines of text of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E7558,cutsceneWallyWinSecondLines,numbers of the lines of text of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E755C,cutsceneWallyWinClips,the files of the clips of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E7560,cutsceneWallyLoseVersusLines,numbers of the lines of text of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E7562,cutsceneWallyLoseFirstLines,numbers of the lines of text of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E7566,cutsceneWallyLoseSecondLines,numbers of the lines of text of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E756C,cutsceneWallyLoseClips,the files of the clips of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E7570,cutsceneBubblerBeforeFirstLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E7574,cutsceneBubblerBeforeClips,the files of the clips of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E7578,cutsceneBubblerBeforeSecondLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E757C,cutsceneBubblerBeforeVersusLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E7588,cutsceneBubblerWinFirstLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E758A,cutsceneBubblerWinVersusLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E758C,cutsceneBubblerWinSecondLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E7590,cutsceneBubblerWinClips,the files of the clips of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E7594,cutsceneBubblerLoseVersusLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E7596,cutsceneBubblerLoseFirstLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E759A,cutsceneBubblerLoseSecondLines,numbers of the lines of text of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E75A0,cutsceneBubblerLoseClips,the files of the clips of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E75A4,cutsceneSmokeyBeforeSecondLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E75A6,cutsceneSmokeyBeforeFirstLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E75A8,cutsceneSmokeyBeforeClips,the files of the clips of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E75AC,cutsceneSmokeyBeforeVersusLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E75B4,cutsceneSmokeyWinFirstLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E75B6,cutsceneSmokeyWinVersusLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E75B8,cutsceneSmokeyWinSecondLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E75BC,cutsceneSmokeyWinClips,the files of the clips of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E75C0,cutsceneSmokeyLoseVersusLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E75C2,cutsceneSmokeyLoseFirstLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E75C6,cutsceneSmokeyLoseSecondLines,numbers of the lines of text of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E75CC,cutsceneSmokeyLoseClips,the files of the clips of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E75D0,cutsceneTtAmulet1Lines,numbers of the lines of text of LEVEL_TT_AMULET_PART1.lev
+ov4:020E75D4,cutsceneTtAmulet1Clips,the files of the clips of LEVEL_TT_AMULET_PART1.lev
+ov4:020E75D8,cutsceneTtAmulet2Lines,numbers of the lines of text of LEVEL_TT_AMULET_PART2.lev
+ov4:020E75DC,cutsceneTtAmulet2Clips,the files of the clips of LEVEL_TT_AMULET_PART2.lev
+ov4:020E75E0,cutsceneTtAmulet3Lines,numbers of the lines of text of LEVEL_TT_AMULET_PART3.lev
+ov4:020E75E4,cutsceneTtAmulet3Clips,the files of the clips of LEVEL_TT_AMULET_PART3.lev
+ov4:020E75E8,cutsceneTtAmulet4Lines,numbers of the lines of text of LEVEL_TT_AMULET_PART4.lev
+ov4:020E75EC,cutsceneTtAmulet4Clips,the files of the clips of LEVEL_TT_AMULET_PART4.lev
+ov4:020E75F0,cutsceneWizpigAmulet1Lines,numbers of the lines of text of LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E75F4,cutsceneWizpigAmulet1Clips,the files of the clips of LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E75F8,cutsceneWizpigAmulet2Lines,numbers of the lines of text of LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E75FC,cutsceneWizpigAmulet2Clips,the files of the clips of LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E7600,cutsceneWizpigAmulet3Lines,numbers of the lines of text of LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E7604,cutsceneWizpigAmulet3Clips,the files of the clips of LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E7608,cutsceneWizpigAmulet4Lines,numbers of the lines of text of LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E760C,cutsceneWizpigAmulet4Clips,the files of the clips of LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E7610,cutsceneWizpigBeforeFirstLines,numbers of the lines of text of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E7612,cutsceneWizpigBeforeLines,numbers of the lines of text of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E7614,cutsceneWizpigBeforeClips,the files of the clips of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E7618,cutsceneStoryLines,numbers of the lines of text of LEVEL_STORY.lev
+ov4:020E7630,cutsceneStoryClips,the files of the clips of LEVEL_STORY.lev
+ov4:020E7650,cutsceneStoryLineTimes,frames each line stands before the next one comes; -1 until its clip is over
+ov4:020E7680,cutsceneSpaceBeforeFirstLines,numbers of the lines of text of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E7682,cutsceneSpaceBeforeLines,numbers of the lines of text of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E7684,cutsceneSpaceBeforeClips,the files of the clips of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E7688,cutsceneSpaceWinFirstLines,numbers of the lines of text of LEVEL_WIZPIG2_WIN.lev
+ov4:020E768A,cutsceneSpaceWinLines,numbers of the lines of text of LEVEL_WIZPIG2_WIN.lev
+ov4:020E768C,cutsceneSpaceWinClips,the files of the clips of LEVEL_WIZPIG2_WIN.lev
+ov4:020E7690,cutsceneSpaceLoseFirstLines,numbers of the lines of text of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E7692,cutsceneSpaceLoseLines,numbers of the lines of text of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E7694,cutsceneSpaceLoseClips,the files of the clips of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E7698,cutsceneHeadOpensLines,numbers of the lines of text of LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E769C,cutsceneHeadOpensClips,the files of the clips of LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E76A0,cutscenePlayerLoseClips,the file of the clip
+ov4:020E76A4,cutsceneCreditsClips,the file of the clip
+ov4:020E76A8,creditsLines,228 numbers of texts; -1 an empty line; -2 a short one; -3 the cards
+ov4:020E7870,cutsceneSpaceDefeated1FirstLines,numbers of the lines of text of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E7872,cutsceneSpaceDefeated1Lines,numbers of the lines of text of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E7874,cutsceneSpaceDefeated1Clips,the files of the clips of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E7878,cutsceneSpaceDefeated2Lines,numbers of the lines of text of LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E7880,cutsceneSpaceDefeated2Clips,the files of the clips of LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E7888,cutsceneSpaceDefeated3Lines,numbers of the lines of text of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E788C,cutsceneSpaceDefeated3Clips,the files of the clips of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E7890,cutsceneSpaceDefeated3FirstLines,numbers of the lines of text of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E7898,cutsceneWizpigLoseFirstLines,numbers of the lines of text of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E789A,cutsceneWizpigLoseLines,numbers of the lines of text of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E789C,cutsceneWizpigLoseClips,the files of the clips of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E78A0,cutsceneTrophySign1Lines,numbers of the lines of text of LEVEL_TROPHYSIGN1.lev
+ov4:020E78A4,cutsceneTrophySign1Clips,the files of the clips of LEVEL_TROPHYSIGN1.lev
+ov4:020E78A8,cutsceneTrophySign2Lines,numbers of the lines of text of LEVEL_TROPHYSIGN2.lev
+ov4:020E78AC,cutsceneTrophySign2Clips,the files of the clips of LEVEL_TROPHYSIGN2.lev
+ov4:020E78B0,cutsceneTrophySign3Lines,numbers of the lines of text of LEVEL_TROPHYSIGN3.lev
+ov4:020E78B4,cutsceneTrophySign3Clips,the files of the clips of LEVEL_TROPHYSIGN3.lev
+ov4:020E78B8,cutsceneTrophySign4Lines,numbers of the lines of text of LEVEL_TROPHYSIGN4.lev
+ov4:020E78BC,cutsceneTrophySign4Clips,the files of the clips of LEVEL_TROPHYSIGN4.lev
+ov4:020E78C0,cutsceneTtUnlockedLines,numbers of the lines of text of LEVEL_TT_UNLOCKED.lev
+ov4:020E78C4,cutsceneTtUnlockedClips,the files of the clips of LEVEL_TT_UNLOCKED.lev
+ov4:020E78C8,cutsceneTajUnlockedLines,numbers of the lines of text of LEVEL_TAJ_UNLOCKED.lev
+ov4:020E78CC,cutsceneTajUnlockedClips,the files of the clips of LEVEL_TAJ_UNLOCKED.lev
+ov4:020E78D0,cutsceneWizpigUnlockedLines,numbers of the lines of text of LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020E78D4,cutsceneWizpigUnlockedClips,the files of the clips of LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020E78D8,cutsceneCoinsUnlockedLines,numbers of the lines of text of LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E78DA,cutsceneCoinsUnlockedSecondLines,numbers of the lines of text of LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E78DC,cutsceneCoinsUnlockedClips,the files of the clips of LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E8468,vtCutscene,the table of the class all cutscenes are made from
+ov4:020E84A0,vtCutsceneFiles,its only function collects the files of a cutscene
+ov4:020E84B8,vtCutsceneBalloonWinMaker,table of the maker of LEVEL_BALLOON_WIN.lev
+ov4:020E84BC,cutsceneBalloonWinInfo,level number and the name LEVEL_BALLOON_WIN.lev
+ov4:020E84D0,vtCutsceneBalloonWin,its functions; set by the constructor of the level LEVEL_BALLOON_WIN.lev
+ov4:020E8520,vtCutsceneIntroMaker,table of the maker of LEVEL_INTRO.lev
+ov4:020E8524,cutsceneIntroInfo,level number and the name LEVEL_INTRO.lev
+ov4:020E8538,vtCutsceneIntro,its functions; set by the constructor of the level LEVEL_INTRO.lev
+ov4:020E8578,cutsceneWizpigDefeatedInfo,level number and the name LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E858C,vtCutsceneWizpigDefeatedMaker,table of the maker of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E8598,vtCutsceneWizpigDefeated,its functions; set by the constructor of the level LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E85EC,vtNoActor,the actor of a part of a clip that shows nothing
+ov4:020E8614,vtRacerActor,the actor that is the player's racer
+ov4:020E8634,cutsceneFinalInfo,level number and the name LEVEL_FINAL_CUTSCENE.lev
+ov4:020E8648,vtCutsceneFinalMaker,table of the maker of LEVEL_FINAL_CUTSCENE.lev
+ov4:020E8654,vtCutsceneFinal,its functions; set by the constructor of the level LEVEL_FINAL_CUTSCENE.lev
+ov4:020E86A0,cutsceneBeforeSpaceInfo,level number and the name LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E86B4,vtCutsceneBeforeSpaceMaker,table of the maker of LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E86C0,vtCutsceneBeforeSpace,its functions; set by the constructor of the level LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E8710,cutsceneTajStartInfo,level number and the name LEVEL_TAJ_STARTGAME.lev
+ov4:020E8724,vtCutsceneTajStartMaker,table of the maker of LEVEL_TAJ_STARTGAME.lev
+ov4:020E8730,vtCutsceneTajStart,its functions; set by the constructor of the level LEVEL_TAJ_STARTGAME.lev
+ov4:020E8778,cutsceneDinoKeyInfo,level number and the name LEVEL_DINOKEY.lev
+ov4:020E878C,vtCutsceneDinoKeyMaker,table of the maker of LEVEL_DINOKEY.lev
+ov4:020E8798,vtCutsceneDinoKey,its functions; set by the constructor of the level LEVEL_DINOKEY.lev
+ov4:020E87DC,cutsceneBeachKeyInfo,level number and the name LEVEL_BEACHKEY.lev
+ov4:020E87F0,vtCutsceneBeachKeyMaker,table of the maker of LEVEL_BEACHKEY.lev
+ov4:020E87FC,vtCutsceneBeachKey,its functions; set by the constructor of the level LEVEL_BEACHKEY.lev
+ov4:020E8840,cutsceneIceKeyInfo,level number and the name LEVEL_ICEKEY.lev
+ov4:020E8854,vtCutsceneIceKeyMaker,table of the maker of LEVEL_ICEKEY.lev
+ov4:020E8860,vtCutsceneIceKey,its functions; set by the constructor of the level LEVEL_ICEKEY.lev
+ov4:020E88A4,cutsceneDragonKeyInfo,level number and the name LEVEL_DRAGONKEY.lev
+ov4:020E88B8,vtCutsceneDragonKeyMaker,table of the maker of LEVEL_DRAGONKEY.lev
+ov4:020E88C4,vtCutsceneDragonKey,its functions; set by the constructor of the level LEVEL_DRAGONKEY.lev
+ov4:020E8908,cutsceneDrumstickInfo,level number and the name LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E891C,vtCutsceneDrumstickMaker,table of the maker of LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E8928,vtCutsceneDrumstick,its functions; set by the constructor of the level LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E8978,cutsceneLighthouseInfo,level number and the name LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E898C,vtCutsceneLighthouseMaker,table of the maker of LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E8998,vtCutsceneLighthouse,its functions; set by the constructor of the level LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E89E4,cutsceneTrickyBeforeInfo,level number and the name LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E89F8,vtCutsceneTrickyBeforeMaker,table of the maker of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E8A04,vtCutsceneTrickyBefore,its functions; set by the constructor of the level LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E8A54,cutsceneTrickyWinInfo,level number and the name LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E8A68,vtCutsceneTrickyWinMaker,table of the maker of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E8A74,vtCutsceneTrickyWin,its functions; set by the constructor of the level LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E8AC0,cutsceneTrickyLoseInfo,level number and the name LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E8AD4,vtCutsceneTrickyLoseMaker,table of the maker of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E8AE0,vtCutsceneTrickyLose,its functions; set by the constructor of the level LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E8B2C,cutsceneWallyBeforeInfo,level number and the name LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E8B40,vtCutsceneWallyBeforeMaker,table of the maker of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E8B4C,vtCutsceneWallyBefore,its functions; set by the constructor of the level LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E8B9C,cutsceneWallyWinInfo,level number and the name LEVEL_WALLYBOSS_WIN.lev
+ov4:020E8BB0,vtCutsceneWallyWinMaker,table of the maker of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E8BBC,vtCutsceneWallyWin,its functions; set by the constructor of the level LEVEL_WALLYBOSS_WIN.lev
+ov4:020E8C04,cutsceneWallyLoseInfo,level number and the name LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E8C18,vtCutsceneWallyLoseMaker,table of the maker of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E8C24,vtCutsceneWallyLose,its functions; set by the constructor of the level LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E8C70,cutsceneBubblerBeforeInfo,level number and the name LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E8C84,vtCutsceneBubblerBeforeMaker,table of the maker of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E8C90,vtCutsceneBubblerBefore,its functions; set by the constructor of the level LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E8CE4,cutsceneBubblerWinInfo,level number and the name LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E8CF8,vtCutsceneBubblerWinMaker,table of the maker of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E8D04,vtCutsceneBubblerWin,its functions; set by the constructor of the level LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E8D50,cutsceneBubblerLoseInfo,level number and the name LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E8D64,vtCutsceneBubblerLoseMaker,table of the maker of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E8D70,vtCutsceneBubblerLose,its functions; set by the constructor of the level LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E8DBC,cutsceneSmokeyBeforeInfo,level number and the name LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E8DD0,vtCutsceneSmokeyBeforeMaker,table of the maker of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E8DDC,vtCutsceneSmokeyBefore,its functions; set by the constructor of the level LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E8E2C,cutsceneSmokeyWinInfo,level number and the name LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E8E40,vtCutsceneSmokeyWinMaker,table of the maker of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E8E4C,vtCutsceneSmokeyWin,its functions; set by the constructor of the level LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E8E98,cutsceneSmokeyLoseInfo,level number and the name LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E8EAC,vtCutsceneSmokeyLoseMaker,table of the maker of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E8EB8,vtCutsceneSmokeyLose,its functions; set by the constructor of the level LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E8F04,cutsceneTtAmulet1Info,level number and the name LEVEL_TT_AMULET_PART1.lev
+ov4:020E8F18,vtCutsceneTtAmulet1Maker,table of the maker of LEVEL_TT_AMULET_PART1.lev
+ov4:020E8F24,vtCutsceneTtAmulet1,its functions; set by the constructor of the level LEVEL_TT_AMULET_PART1.lev
+ov4:020E8F70,cutsceneTtAmulet2Info,level number and the name LEVEL_TT_AMULET_PART2.lev
+ov4:020E8F84,vtCutsceneTtAmulet2Maker,table of the maker of LEVEL_TT_AMULET_PART2.lev
+ov4:020E8F90,vtCutsceneTtAmulet2,its functions; set by the constructor of the level LEVEL_TT_AMULET_PART2.lev
+ov4:020E8FDC,cutsceneTtAmulet3Info,level number and the name LEVEL_TT_AMULET_PART3.lev
+ov4:020E8FF0,vtCutsceneTtAmulet3Maker,table of the maker of LEVEL_TT_AMULET_PART3.lev
+ov4:020E8FFC,vtCutsceneTtAmulet3,its functions; set by the constructor of the level LEVEL_TT_AMULET_PART3.lev
+ov4:020E9048,cutsceneTtAmulet4Info,level number and the name LEVEL_TT_AMULET_PART4.lev
+ov4:020E905C,vtCutsceneTtAmulet4Maker,table of the maker of LEVEL_TT_AMULET_PART4.lev
+ov4:020E9068,vtCutsceneTtAmulet4,its functions; set by the constructor of the level LEVEL_TT_AMULET_PART4.lev
+ov4:020E90B4,cutsceneWizpigAmulet1Info,level number and the name LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E90C8,vtCutsceneWizpigAmulet1Maker,table of the maker of LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E90D4,vtCutsceneWizpigAmulet1,its functions; set by the constructor of the level LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E9124,cutsceneWizpigAmulet2Info,level number and the name LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E9138,vtCutsceneWizpigAmulet2Maker,table of the maker of LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E9144,vtCutsceneWizpigAmulet2,its functions; set by the constructor of the level LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E9194,cutsceneWizpigAmulet3Info,level number and the name LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E91A8,vtCutsceneWizpigAmulet3Maker,table of the maker of LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E91B4,vtCutsceneWizpigAmulet3,its functions; set by the constructor of the level LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E9204,cutsceneWizpigAmulet4Info,level number and the name LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E9218,vtCutsceneWizpigAmulet4Maker,table of the maker of LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E9224,vtCutsceneWizpigAmulet4,its functions; set by the constructor of the level LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E9274,cutsceneWizpigBeforeInfo,level number and the name LEVEL_WIZPIG_PRERACE.lev
+ov4:020E9288,vtCutsceneWizpigBeforeMaker,table of the maker of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E9294,vtCutsceneWizpigBefore,its functions; set by the constructor of the level LEVEL_WIZPIG_PRERACE.lev
+ov4:020E92E0,cutsceneStoryInfo,level number and the name LEVEL_STORY.lev
+ov4:020E92F4,vtCutsceneStoryMaker,table of the maker of LEVEL_STORY.lev
+ov4:020E9300,vtCutsceneStory,its functions; set by the constructor of the level LEVEL_STORY.lev
+ov4:020E9340,cutsceneSpaceBeforeInfo,level number and the name LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E9354,vtCutsceneSpaceBeforeMaker,table of the maker of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E9360,vtCutsceneSpaceBefore,its functions; set by the constructor of the level LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E93AC,cutsceneSpaceWinInfo,level number and the name LEVEL_WIZPIG2_WIN.lev
+ov4:020E93C0,vtCutsceneSpaceWinMaker,table of the maker of LEVEL_WIZPIG2_WIN.lev
+ov4:020E93CC,vtCutsceneSpaceWin,its functions; set by the constructor of the level LEVEL_WIZPIG2_WIN.lev
+ov4:020E9414,cutsceneSpaceLoseInfo,level number and the name LEVEL_WIZPIG2_LOSE.lev
+ov4:020E9428,vtCutsceneSpaceLoseMaker,table of the maker of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E9434,vtCutsceneSpaceLose,its functions; set by the constructor of the level LEVEL_WIZPIG2_LOSE.lev
+ov4:020E947C,cutsceneHeadOpensInfo,level number and the name LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E9490,vtCutsceneHeadOpensMaker,table of the maker of LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E949C,vtCutsceneHeadOpens,its functions; set by the constructor of the level LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E94F0,vtCutscenePlayerLoseMaker,table of the maker of LEVEL_PLAYERLOSE.lev
+ov4:020E94F4,cutscenePlayerLoseInfo,level number and the name LEVEL_PLAYERLOSE.lev
+ov4:020E9508,vtCutscenePlayerLose,its functions; set by the constructor of the level LEVEL_PLAYERLOSE.lev
+ov4:020E9558,vtCutsceneCreditsMaker,table of the maker of LEVEL_credits.lev
+ov4:020E955C,cutsceneCreditsInfo,level number and the name LEVEL_credits.lev
+ov4:020E9570,vtCutsceneCredits,its functions; set by the constructor of the level LEVEL_credits.lev
+ov4:020E95B4,cutsceneSpaceDefeated1Info,level number and the name LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E95C8,vtCutsceneSpaceDefeated1Maker,table of the maker of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E95D4,vtCutsceneSpaceDefeated1,its functions; set by the constructor of the level LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E9620,cutsceneSpaceDefeated2Info,level number and the name LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E9634,vtCutsceneSpaceDefeated2Maker,table of the maker of LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E9640,vtCutsceneSpaceDefeated2,its functions; set by the constructor of the level LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E9690,cutsceneSpaceDefeated3Info,level number and the name LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E96A4,vtCutsceneSpaceDefeated3Maker,table of the maker of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E96B0,vtCutsceneSpaceDefeated3,its functions; set by the constructor of the level LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E9700,cutsceneWizpigLoseInfo,level number and the name LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E9714,vtCutsceneWizpigLoseMaker,table of the maker of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E9720,vtCutsceneWizpigLose,its functions; set by the constructor of the level LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E976C,cutsceneTrophySign1Info,level number and the name LEVEL_TROPHYSIGN1.lev
+ov4:020E9780,vtCutsceneTrophySign1Maker,table of the maker of LEVEL_TROPHYSIGN1.lev
+ov4:020E978C,vtCutsceneTrophySign1,its functions; set by the constructor of the level LEVEL_TROPHYSIGN1.lev
+ov4:020E97D4,cutsceneTrophySign2Info,level number and the name LEVEL_TROPHYSIGN2.lev
+ov4:020E97E8,vtCutsceneTrophySign2Maker,table of the maker of LEVEL_TROPHYSIGN2.lev
+ov4:020E97F4,vtCutsceneTrophySign2,its functions; set by the constructor of the level LEVEL_TROPHYSIGN2.lev
+ov4:020E983C,cutsceneTrophySign3Info,level number and the name LEVEL_TROPHYSIGN3.lev
+ov4:020E9850,vtCutsceneTrophySign3Maker,table of the maker of LEVEL_TROPHYSIGN3.lev
+ov4:020E985C,vtCutsceneTrophySign3,its functions; set by the constructor of the level LEVEL_TROPHYSIGN3.lev
+ov4:020E98A4,cutsceneTrophySign4Info,level number and the name LEVEL_TROPHYSIGN4.lev
+ov4:020E98B8,vtCutsceneTrophySign4Maker,table of the maker of LEVEL_TROPHYSIGN4.lev
+ov4:020E98C4,vtCutsceneTrophySign4,its functions; set by the constructor of the level LEVEL_TROPHYSIGN4.lev
+ov4:020E990C,cutsceneTtUnlockedInfo,level number and the name LEVEL_TT_UNLOCKED.lev
+ov4:020E9920,vtCutsceneTtUnlockedMaker,table of the maker of LEVEL_TT_UNLOCKED.lev
+ov4:020E992C,vtCutsceneTtUnlocked,its functions; set by the constructor of the level LEVEL_TT_UNLOCKED.lev
+ov4:020E9974,cutsceneTajUnlockedInfo,level number and the name LEVEL_TAJ_UNLOCKED.lev
+ov4:020E9988,vtCutsceneTajUnlockedMaker,table of the maker of LEVEL_TAJ_UNLOCKED.lev
+ov4:020E9994,vtCutsceneTajUnlocked,its functions; set by the constructor of the level LEVEL_TAJ_UNLOCKED.lev
+ov4:020E99DC,cutsceneWizpigUnlockedInfo,level number and the name LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020E99F0,vtCutsceneWizpigUnlockedMaker,table of the maker of LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020E99FC,vtCutsceneWizpigUnlocked,its functions; set by the constructor of the level LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020E9A50,vtFlickerActor,set by the actor drawn every second frame
+ov4:020E9A64,vtFilmActor,set by the actor whose pictures change
+ov4:020E9A78,vtFlickerActor2,a second copy of vtFlickerActor
+ov4:020E9A84,cutsceneCoinsUnlockedInfo,level number and the name LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E9A98,vtCutsceneCoinsUnlockedMaker,table of the maker of LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E9AA4,vtCutsceneCoinsUnlocked,its functions; set by the constructor of the level LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020E9B00,cutsceneBalloonWinStatics,the link of the destructor and the maker of LEVEL_BALLOON_WIN.lev
+ov4:020E9B0C,cutsceneBalloonWinMaker,the maker of LEVEL_BALLOON_WIN.lev
+ov4:020E9B1C,cutsceneIntroStatics,the link of the destructor and the maker of LEVEL_INTRO.lev
+ov4:020E9B28,cutsceneIntroMaker,the maker of LEVEL_INTRO.lev
+ov4:020E9B38,cutsceneWizpigDefeatedStatics,the link of the destructor and the maker of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E9B44,cutsceneWizpigDefeatedMaker,the maker of LEVEL_WIZPIG_DEFEATED.lev
+ov4:020E9B54,cutsceneFinalStatics,the link of the destructor and the maker of LEVEL_FINAL_CUTSCENE.lev
+ov4:020E9B60,cutsceneFinalMaker,the maker of LEVEL_FINAL_CUTSCENE.lev
+ov4:020E9B70,cutsceneBeforeSpaceStatics,the link of the destructor and the maker of LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E9B7C,cutsceneBeforeSpaceMaker,the maker of LEVEL_WIZPIGEND_BEFORESPACE.lev
+ov4:020E9B8C,cutsceneTajStartStatics,the link of the destructor and the maker of LEVEL_TAJ_STARTGAME.lev
+ov4:020E9B98,cutsceneTajStartMaker,the maker of LEVEL_TAJ_STARTGAME.lev
+ov4:020E9BA8,cutsceneDinoKeyStatics,the link of the destructor and the maker of LEVEL_DINOKEY.lev
+ov4:020E9BB4,cutsceneDinoKeyMaker,the maker of LEVEL_DINOKEY.lev
+ov4:020E9BC4,cutsceneBeachKeyStatics,the link of the destructor and the maker of LEVEL_BEACHKEY.lev
+ov4:020E9BD0,cutsceneBeachKeyMaker,the maker of LEVEL_BEACHKEY.lev
+ov4:020E9BE0,cutsceneIceKeyStatics,the link of the destructor and the maker of LEVEL_ICEKEY.lev
+ov4:020E9BEC,cutsceneIceKeyMaker,the maker of LEVEL_ICEKEY.lev
+ov4:020E9BFC,cutsceneDragonKeyStatics,the link of the destructor and the maker of LEVEL_DRAGONKEY.lev
+ov4:020E9C08,cutsceneDragonKeyMaker,the maker of LEVEL_DRAGONKEY.lev
+ov4:020E9C18,cutsceneDrumstickStatics,the link of the destructor and the maker of LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E9C24,cutsceneDrumstickMaker,the maker of LEVEL_DRUMSTICK_UNLOCKED.lev
+ov4:020E9C34,cutsceneLighthouseStatics,the link of the destructor and the maker of LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E9C40,cutsceneLighthouseMaker,the maker of LEVEL_LIGHTHOUSE_LAUNCH.lev
+ov4:020E9C50,cutsceneTrickyBeforeStatics,the link of the destructor and the maker of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E9C5C,cutsceneTrickyBeforeMaker,the maker of LEVEL_TRICKYBOSS_BEFORERACE.lev
+ov4:020E9C6C,cutsceneTrickyWinStatics,the link of the destructor and the maker of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E9C78,cutsceneTrickyWinMaker,the maker of LEVEL_TRICKYBOSS_WIN.lev
+ov4:020E9C88,cutsceneTrickyLoseStatics,the link of the destructor and the maker of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E9C94,cutsceneTrickyLoseMaker,the maker of LEVEL_TRICKYBOSS_LOSE.lev
+ov4:020E9CA4,cutsceneWallyBeforeStatics,the link of the destructor and the maker of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E9CB0,cutsceneWallyBeforeMaker,the maker of LEVEL_WALLYBOSS_BEFORERACE.lev
+ov4:020E9CC0,cutsceneWallyWinStatics,the link of the destructor and the maker of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E9CCC,cutsceneWallyWinMaker,the maker of LEVEL_WALLYBOSS_WIN.lev
+ov4:020E9CDC,cutsceneWallyLoseStatics,the link of the destructor and the maker of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E9CE8,cutsceneWallyLoseMaker,the maker of LEVEL_WALLYBOSS_LOSE.lev
+ov4:020E9CF8,cutsceneBubblerBeforeStatics,the link of the destructor and the maker of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E9D04,cutsceneBubblerBeforeMaker,the maker of LEVEL_BUBBLERBOSS_BEFORERACE.lev
+ov4:020E9D14,cutsceneBubblerWinStatics,the link of the destructor and the maker of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E9D20,cutsceneBubblerWinMaker,the maker of LEVEL_BUBBLERBOSS_WIN.lev
+ov4:020E9D30,cutsceneBubblerLoseStatics,the link of the destructor and the maker of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E9D3C,cutsceneBubblerLoseMaker,the maker of LEVEL_BUBBLERBOSS_LOSE.lev
+ov4:020E9D4C,cutsceneSmokeyBeforeStatics,the link of the destructor and the maker of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E9D58,cutsceneSmokeyBeforeMaker,the maker of LEVEL_SMOKEYBOSS_BEFORERACE.lev
+ov4:020E9D68,cutsceneSmokeyWinStatics,the link of the destructor and the maker of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E9D74,cutsceneSmokeyWinMaker,the maker of LEVEL_SMOKEYBOSS_WIN.lev
+ov4:020E9D84,cutsceneSmokeyLoseStatics,the link of the destructor and the maker of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E9D90,cutsceneSmokeyLoseMaker,the maker of LEVEL_SMOKEYBOSS_LOSE.lev
+ov4:020E9DA0,cutsceneTtAmulet1Statics,the link of the destructor and the maker of LEVEL_TT_AMULET_PART1.lev
+ov4:020E9DAC,cutsceneTtAmulet1Maker,the maker of LEVEL_TT_AMULET_PART1.lev
+ov4:020E9DBC,cutsceneTtAmulet2Statics,the link of the destructor and the maker of LEVEL_TT_AMULET_PART2.lev
+ov4:020E9DC8,cutsceneTtAmulet2Maker,the maker of LEVEL_TT_AMULET_PART2.lev
+ov4:020E9DD8,cutsceneTtAmulet3Statics,the link of the destructor and the maker of LEVEL_TT_AMULET_PART3.lev
+ov4:020E9DE4,cutsceneTtAmulet3Maker,the maker of LEVEL_TT_AMULET_PART3.lev
+ov4:020E9DF4,cutsceneTtAmulet4Statics,the link of the destructor and the maker of LEVEL_TT_AMULET_PART4.lev
+ov4:020E9E00,cutsceneTtAmulet4Maker,the maker of LEVEL_TT_AMULET_PART4.lev
+ov4:020E9E10,cutsceneWizpigAmulet1Statics,the link of the destructor and the maker of LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E9E1C,cutsceneWizpigAmulet1Maker,the maker of LEVEL_WIZPIG_AMULET_PART1.lev
+ov4:020E9E2C,cutsceneWizpigAmulet2Statics,the link of the destructor and the maker of LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E9E38,cutsceneWizpigAmulet2Maker,the maker of LEVEL_WIZPIG_AMULET_PART2.lev
+ov4:020E9E48,cutsceneWizpigAmulet3Statics,the link of the destructor and the maker of LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E9E54,cutsceneWizpigAmulet3Maker,the maker of LEVEL_WIZPIG_AMULET_PART3.lev
+ov4:020E9E64,cutsceneWizpigAmulet4Statics,the link of the destructor and the maker of LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E9E70,cutsceneWizpigAmulet4Maker,the maker of LEVEL_WIZPIG_AMULET_PART4.lev
+ov4:020E9E80,cutsceneWizpigBeforeStatics,the link of the destructor and the maker of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E9E8C,cutsceneWizpigBeforeMaker,the maker of LEVEL_WIZPIG_PRERACE.lev
+ov4:020E9E9C,cutsceneStoryStatics,the link of the destructor and the maker of LEVEL_STORY.lev
+ov4:020E9EA8,cutsceneStoryMaker,the maker of LEVEL_STORY.lev
+ov4:020E9EB8,cutsceneSpaceBeforeStatics,the link of the destructor and the maker of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E9EC4,cutsceneSpaceBeforeMaker,the maker of LEVEL_WIZPIG2_PRERACE.lev
+ov4:020E9ED4,cutsceneSpaceWinStatics,the link of the destructor and the maker of LEVEL_WIZPIG2_WIN.lev
+ov4:020E9EE0,cutsceneSpaceWinMaker,the maker of LEVEL_WIZPIG2_WIN.lev
+ov4:020E9EF0,cutsceneSpaceLoseStatics,the link of the destructor and the maker of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E9EFC,cutsceneSpaceLoseMaker,the maker of LEVEL_WIZPIG2_LOSE.lev
+ov4:020E9F0C,cutsceneHeadOpensStatics,the link of the destructor and the maker of LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E9F18,cutsceneHeadOpensMaker,the maker of LEVEL_WIZPIGHEADOPEN.lev
+ov4:020E9F28,cutscenePlayerLoseStatics,the link of the destructor and the maker of LEVEL_PLAYERLOSE.lev
+ov4:020E9F34,cutscenePlayerLoseMaker,the maker of LEVEL_PLAYERLOSE.lev
+ov4:020E9F44,cutsceneCreditsStatics,the link of the destructor and the maker of LEVEL_credits.lev
+ov4:020E9F50,cutsceneCreditsMaker,the maker of LEVEL_credits.lev
+ov4:020E9F60,cutsceneSpaceDefeated1Statics,the link of the destructor and the maker of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E9F6C,cutsceneSpaceDefeated1Maker,the maker of LEVEL_WIZPIG2DEFEATED.lev
+ov4:020E9F7C,cutsceneSpaceDefeated2Statics,the link of the destructor and the maker of LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E9F88,cutsceneSpaceDefeated2Maker,the maker of LEVEL_WIZPIG2DEFEATEDPART2.lev
+ov4:020E9F98,cutsceneSpaceDefeated3Statics,the link of the destructor and the maker of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E9FA4,cutsceneSpaceDefeated3Maker,the maker of LEVEL_WIZPIG2DEFEATEDPART3.lev
+ov4:020E9FB4,cutsceneWizpigLoseStatics,the link of the destructor and the maker of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E9FC0,cutsceneWizpigLoseMaker,the maker of LEVEL_WIZPIGBOSS_LOSE.lev
+ov4:020E9FD0,cutsceneTrophySign1Statics,the link of the destructor and the maker of LEVEL_TROPHYSIGN1.lev
+ov4:020E9FDC,cutsceneTrophySign1Maker,the maker of LEVEL_TROPHYSIGN1.lev
+ov4:020E9FEC,cutsceneTrophySign2Statics,the link of the destructor and the maker of LEVEL_TROPHYSIGN2.lev
+ov4:020E9FF8,cutsceneTrophySign2Maker,the maker of LEVEL_TROPHYSIGN2.lev
+ov4:020EA008,cutsceneTrophySign3Statics,the link of the destructor and the maker of LEVEL_TROPHYSIGN3.lev
+ov4:020EA014,cutsceneTrophySign3Maker,the maker of LEVEL_TROPHYSIGN3.lev
+ov4:020EA024,cutsceneTrophySign4Statics,the link of the destructor and the maker of LEVEL_TROPHYSIGN4.lev
+ov4:020EA030,cutsceneTrophySign4Maker,the maker of LEVEL_TROPHYSIGN4.lev
+ov4:020EA040,cutsceneTtUnlockedStatics,the link of the destructor and the maker of LEVEL_TT_UNLOCKED.lev
+ov4:020EA04C,cutsceneTtUnlockedMaker,the maker of LEVEL_TT_UNLOCKED.lev
+ov4:020EA05C,cutsceneTajUnlockedStatics,the link of the destructor and the maker of LEVEL_TAJ_UNLOCKED.lev
+ov4:020EA068,cutsceneTajUnlockedMaker,the maker of LEVEL_TAJ_UNLOCKED.lev
+ov4:020EA078,cutsceneWizpigUnlockedStatics,the link of the destructor and the maker of LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020EA084,cutsceneWizpigUnlockedMaker,the maker of LEVEL_WIZPIG_UNLOCKED.lev
+ov4:020EA094,cutsceneCoinsUnlockedStatics,the link of the destructor and the maker of LEVEL_SILVERCOIN_UNLOCKED.lev
+ov4:020EA0A0,cutsceneCoinsUnlockedMaker,the maker of LEVEL_SILVERCOIN_UNLOCKED.lev

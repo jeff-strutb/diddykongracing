@@ -1,0 +1,52 @@
+place,name,evidence
+ov7:02108C80,wishStatePagesEnd,state constant in the table of wishshop.cpp: wishShopEndPages
+ov7:02108C88,wishStateIconListEnd,state constant in the table of wishshop.cpp: wishIconListEnd
+ov7:02108C90,wishStateUnlockEnd,state constant in the table of wishshop.cpp: wishUnlockEnd
+ov7:02108C98,wishStateBillboardListEnd,state constant in the table of wishshop.cpp: wishBillboardListEnd
+ov7:02108CA0,wishStateModelLeaving2,state constant in the table of wishshop.cpp: stateGone
+ov7:02108CA8,wishStateLeaveMode,state constant in the table of wishshop.cpp: slideOut
+ov7:02108CB0,wishStateLeaveScreen,state constant in the table of wishshop.cpp: slideOut
+ov7:02108CB8,wishStateBillboardDrawEnd,state constant in the table of wishshop.cpp: wishBillboardDrawEnd
+ov7:02108CC0,wishStateUnlockUpdate,state constant in the table of wishshop.cpp: wishUnlockUpdate
+ov7:02108CC8,wishStateSoundEnd,state constant in the table of wishshop.cpp: wishSoundEnd
+ov7:02108CD0,wishStateSoundUpdate,state constant in the table of wishshop.cpp: wishSoundUpdate
+ov7:02108CD8,wishStateRun,state constant in the table of wishshop.cpp: slideIn
+ov7:02108CE0,wishStateBillboardListUpdate,state constant in the table of wishshop.cpp: wishBillboardListUpdate
+ov7:02108CE8,wishStateModelLeaving,state constant in the table of wishshop.cpp: stateLeaves
+ov7:02108CF0,wishStateIconListUpdate,state constant in the table of wishshop.cpp: wishIconListUpdate
+ov7:02108CF8,wishStateIconDrawEnd,state constant in the table of wishshop.cpp: wishIconDrawEnd
+ov7:02108D00,wishStateIconDrawUpdate,state constant in the table of wishshop.cpp: wishIconDrawUpdate
+ov7:02108D08,wishStatePagesUpdate,state constant in the table of wishshop.cpp: wishShopUpdatePages
+ov7:02108D10,wishStateBillboardDrawUpdate,state constant in the table of wishshop.cpp: wishBillboardDrawUpdate
+ov7:02108D18,wishStatePaintEnd,state constant in the table of wishshop.cpp: wishPaintEnd
+ov7:02108D20,wishStatePaintUpdate,state constant in the table of wishshop.cpp: wishPaintUpdate
+ov7:02108D28,wishStateNameEnd,state constant in the table of wishshop.cpp: namePageLeave
+ov7:02108D30,wishStateNameUpdate,state constant in the table of wishshop.cpp: namePageControl
+ov7:02108DB8,wishOneSpace,text of one space behind the name of an upgrade that is on; wishShopBuildPage
+ov7:02108DBC,wishTwoSpaces,text of two spaces between a name and its price; wishShopBuildPage
+ov7:02108D44,wishShopDescription,number 0x11 and the level file LEVEL_FE_WISHES.lev; given to sceneMakerInit by wishShopMakerInitGlobal
+ov7:02108EEC,wishShopMaker,the maker inside wishShopMakerStatics; sceneMakerInit makes it
+ov7:02108DC4,iconsEditLeave,wishIconListUpdate: list to drawing board to edit a picture: wishIconListLeave
+ov7:02108DCC,iconsRedrawLeave,wishIconListUpdate: back to the board as the drawing is not to be thrown away: wishIconListLeave
+ov7:02108DD4,iconsNewLeave,wishIconListUpdate: list to drawing board for a new picture: wishIconListLeave
+ov7:02108DDC,iconDrawnOut,wishIconDrawUpdate: virtual function +48 of the menu when the drawing is done
+ov7:02108DE4,iconsBackLeave,wishIconListUpdate: back button: wishIconListLeave
+ov7:02108DEC,iconsLeftDarken,wishIconListLeave: when the list is out: wishIconListDarken
+ov7:02108E7C,billboardsRedrawLeave,wishBillboardListUpdate: back to the board as the drawing is not to be thrown away: wishBillboardListLeave
+ov7:02108E84,billboardsEditLeave,wishBillboardListUpdate: list to drawing board to edit a picture: wishBillboardListLeave
+ov7:02108E8C,billboardsNewLeave,wishBillboardListUpdate: list to drawing board for a new picture: wishBillboardListLeave
+ov7:02108E94,billboardsBackLeave,wishBillboardListUpdate: back button: wishBillboardListLeave
+ov7:02108E9C,billboardDrawnOut,wishBillboardDrawUpdate: virtual function +48 of the menu when the drawing is done
+ov7:02108EA4,billboardsLeftDarken,wishBillboardListLeave: when the list is out: wishBillboardListDarken
+ov2:021001E0,vtJoinLobby,table of virtual functions: joinLobbyDestroy to joinLobbyShow; set by mpMenuMakeScreen kind 1
+ov2:02100200,vtFriendLobby,table of virtual functions: friendLobbyDestroy to friendLobbyShow; set by mpMenuMakeScreen kind 2
+ov2:02100108,vtJoinScreen,table of virtual functions: joinScreenDestroy to joinScreenSetScreens; set by mpMenuMakeScreen kind 3
+ov2:021001C0,vtCharacterScreen,table of virtual functions: characterScreenDestroy to characterScreenSetScreens; set by mpMenuMakeScreen kind 4
+ov2:02100128,vtTrackScreen,table of virtual functions: trackScreenDestroy to trackScreenSetScreens; set by mpMenuMakeScreen kind 5
+ov2:02100160,vtVehicleScreen,table of virtual functions: vehicleScreenDestroy to vehicleScreenSetScreens; set by mpMenuMakeScreen kind 6
+ov2:02100298,vtWfcScreen,table of virtual functions: wfcScreenDestroy to wfcScreenSetScreens; set by mpMenuMakeScreen kind 7
+main:020AD86C,gHitMeshList,the meshes hitMeshesAdd placed in this frame; gHitMeshes.count of them
+main:0206D058,NNS_SndPlayerCountPlayingSeqBySeqNo,goes through the list of players and counts those of kind sequence with the number at +38
+main:0206C860,NNS_SndWaveOutSetPan,an active channel of the wave out: SND_SetChannelPan for its bit
+main:0206C87C,NNS_SndWaveOutSetSpeed,an active channel of the wave out: timer from its rate and the speed 0x8000 = 1 kept to 10..FFFF
+main:0206C8D8,NNS_SndWaveOutSetVolume,an active channel of the wave out: SND_SetChannelVolume for its bit

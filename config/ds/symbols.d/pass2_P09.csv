@@ -1,0 +1,26 @@
+place,name,evidence
+main:020AD908,gObjLists,two lists of 400 bytes for each screen and where writing begins in them; objListsInit makes them and objUseLists chooses one
+main:020AD928,gObjPictureLayout,12 objects of 64 by 64 that cover the sub screen with a picture; objListsInit writes them when the main hardware draws both screens
+dtcm:027E009C,objMatrixCountMain,objPutMatrix counts the matrices of the frame with it; objListFinish puts it to 0
+dtcm:027E00AC,objMatrixCountSub,the same in objPutMatrixSub and objListFinishSub
+dtcm:027E00A0,objListFilled,objUseLists keeps the number of the list that is written; objSwapLists changes to the other
+dtcm:027E00A8,objScreensShared,the parameter of objListsInit; objSharedScreens returns it
+dtcm:027E00BC,objImageCountMain,pictures in objImagesMain; objLoadMain sends them and puts it to 0
+dtcm:027E00C0,objImageCountSub,pictures in objImagesSub; objLoadSub sends them and puts it to 0
+dtcm:027E00C4,objPriority,objSetPriority and objGetPriority; spriteInit gives it to a new sprite
+dtcm:027E00C8,objImagesMain,256 places for pictures to be sent; objSendImage fills them
+dtcm:027E00CC,objImagesSub,the second 256 places; objSendImageSub fills them
+dtcm:027E00E0,objListSubEnd,400 bytes behind objListSub; objListFinishSub clears up to it
+dtcm:027E00E4,objListMainEnd,400 bytes behind objListMain; objListFinish clears up to it
+main:02095CC4,boxCharBits,boxLoadChars reads one bit for each point of the three characters of a box
+main:02095CE4,vtTextFlow,the table set by textFlowInit and textFlowDestroy
+main:02095CF4,textMissing,points to ???; textGet gives it for a number that is not in the file
+main:02093AF4,textSymbols,ten of file and width and height below the line and palette; textSpriteSetSymbol
+main:02093B94,textPapers,38 sizes of sprites that textSpriteSetText chooses the smallest from
+main:0208C7BC,objShapeWidths,objShapeWidth reads it by the shape of an object
+main:0208C7C8,objShapeHeights,objShapeHeight reads it by the shape of an object
+ov2:020FFC44,resultsPlacePoints,9 7 5 3 1 0 0 0; resultsStart adds them to the points of a trophy race by place
+ov1:020F5F60,hubFadeInState,pointer to member hubStateFadeIn; the state hubInit begins with
+ov1:020F5F68,hubLeaveState,pointer to member hubStateLeave; set by hubLeaveTo
+ov1:020F5F70,hubLeavingState,pointer to member hubStateLeaving; set by hubStateLeave
+ov1:020F5F78,hubRunState,pointer to member hubStateRun; set by hubStateFadeIn

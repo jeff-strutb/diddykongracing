@@ -1,0 +1,7 @@
+place,name,evidence
+ov3:020EF820,bossRaceStateRun,state constant that bossRaceRunIntro goes over to
+ov3:020EF828,bossRaceStateIntro,state constant that the constructor starts with
+ov3:020EF830,bossRaceStateLeaveNow,state constant set by bossRaceLeave
+ov3:020EF838,bossRaceStateLeave,state constant set at the end of bossRaceRunOutro
+ov3:020EF840,bossRaceStateOutro,state constant set when somebody has finished
+ov3:020EF87C,bossOfLevel,six pairs: kind of the boss object and number of laps

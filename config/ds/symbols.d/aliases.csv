@@ -1,0 +1,64 @@
+place,name,evidence
+ov7:02108EFC,charSelectMakerLink,charSelectMakerStatics seen as the link of a destructor with which it begins
+ov4:020E9B00,cutsceneBalloonWinLink,cutsceneBalloonWinStatics seen as the link of a destructor with which it begins
+ov4:020E9BC4,cutsceneBeachKeyLink,cutsceneBeachKeyStatics seen as the link of a destructor with which it begins
+ov4:020E9B70,cutsceneBeforeSpaceLink,cutsceneBeforeSpaceStatics seen as the link of a destructor with which it begins
+ov4:020E9CF8,cutsceneBubblerBeforeLink,cutsceneBubblerBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9D30,cutsceneBubblerLoseLink,cutsceneBubblerLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9D14,cutsceneBubblerWinLink,cutsceneBubblerWinStatics seen as the link of a destructor with which it begins
+ov4:020EA094,cutsceneCoinsUnlockedLink,cutsceneCoinsUnlockedStatics seen as the link of a destructor with which it begins
+ov4:020E9F44,cutsceneCreditsLink,cutsceneCreditsStatics seen as the link of a destructor with which it begins
+ov4:020E9BA8,cutsceneDinoKeyLink,cutsceneDinoKeyStatics seen as the link of a destructor with which it begins
+ov4:020E9BFC,cutsceneDragonKeyLink,cutsceneDragonKeyStatics seen as the link of a destructor with which it begins
+ov4:020E9C18,cutsceneDrumstickLink,cutsceneDrumstickStatics seen as the link of a destructor with which it begins
+ov4:020E9B54,cutsceneFinalLink,cutsceneFinalStatics seen as the link of a destructor with which it begins
+ov4:020E9F0C,cutsceneHeadOpensLink,cutsceneHeadOpensStatics seen as the link of a destructor with which it begins
+ov4:020E9BE0,cutsceneIceKeyLink,cutsceneIceKeyStatics seen as the link of a destructor with which it begins
+ov4:020E9B1C,cutsceneIntroLink,cutsceneIntroStatics seen as the link of a destructor with which it begins
+ov4:020E9C34,cutsceneLighthouseLink,cutsceneLighthouseStatics seen as the link of a destructor with which it begins
+ov4:020E9F28,cutscenePlayerLoseLink,cutscenePlayerLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9D4C,cutsceneSmokeyBeforeLink,cutsceneSmokeyBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9D84,cutsceneSmokeyLoseLink,cutsceneSmokeyLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9D68,cutsceneSmokeyWinLink,cutsceneSmokeyWinStatics seen as the link of a destructor with which it begins
+ov4:020E9EB8,cutsceneSpaceBeforeLink,cutsceneSpaceBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9F60,cutsceneSpaceDefeated1Link,cutsceneSpaceDefeated1Statics seen as the link of a destructor with which it begins
+ov4:020E9F7C,cutsceneSpaceDefeated2Link,cutsceneSpaceDefeated2Statics seen as the link of a destructor with which it begins
+ov4:020E9F98,cutsceneSpaceDefeated3Link,cutsceneSpaceDefeated3Statics seen as the link of a destructor with which it begins
+ov4:020E9EF0,cutsceneSpaceLoseLink,cutsceneSpaceLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9ED4,cutsceneSpaceWinLink,cutsceneSpaceWinStatics seen as the link of a destructor with which it begins
+ov4:020E9E9C,cutsceneStoryLink,cutsceneStoryStatics seen as the link of a destructor with which it begins
+ov4:020E9B8C,cutsceneTajStartLink,cutsceneTajStartStatics seen as the link of a destructor with which it begins
+ov4:020EA05C,cutsceneTajUnlockedLink,cutsceneTajUnlockedStatics seen as the link of a destructor with which it begins
+ov4:020E9C50,cutsceneTrickyBeforeLink,cutsceneTrickyBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9C88,cutsceneTrickyLoseLink,cutsceneTrickyLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9C6C,cutsceneTrickyWinLink,cutsceneTrickyWinStatics seen as the link of a destructor with which it begins
+ov4:020E9FD0,cutsceneTrophySign1Link,cutsceneTrophySign1Statics seen as the link of a destructor with which it begins
+ov4:020E9FEC,cutsceneTrophySign2Link,cutsceneTrophySign2Statics seen as the link of a destructor with which it begins
+ov4:020EA008,cutsceneTrophySign3Link,cutsceneTrophySign3Statics seen as the link of a destructor with which it begins
+ov4:020EA024,cutsceneTrophySign4Link,cutsceneTrophySign4Statics seen as the link of a destructor with which it begins
+ov4:020E9DA0,cutsceneTtAmulet1Link,cutsceneTtAmulet1Statics seen as the link of a destructor with which it begins
+ov4:020E9DBC,cutsceneTtAmulet2Link,cutsceneTtAmulet2Statics seen as the link of a destructor with which it begins
+ov4:020E9DD8,cutsceneTtAmulet3Link,cutsceneTtAmulet3Statics seen as the link of a destructor with which it begins
+ov4:020E9DF4,cutsceneTtAmulet4Link,cutsceneTtAmulet4Statics seen as the link of a destructor with which it begins
+ov4:020EA040,cutsceneTtUnlockedLink,cutsceneTtUnlockedStatics seen as the link of a destructor with which it begins
+ov4:020E9CA4,cutsceneWallyBeforeLink,cutsceneWallyBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9CDC,cutsceneWallyLoseLink,cutsceneWallyLoseStatics seen as the link of a destructor with which it begins
+ov4:020E9CC0,cutsceneWallyWinLink,cutsceneWallyWinStatics seen as the link of a destructor with which it begins
+ov4:020E9E10,cutsceneWizpigAmulet1Link,cutsceneWizpigAmulet1Statics seen as the link of a destructor with which it begins
+ov4:020E9E2C,cutsceneWizpigAmulet2Link,cutsceneWizpigAmulet2Statics seen as the link of a destructor with which it begins
+ov4:020E9E48,cutsceneWizpigAmulet3Link,cutsceneWizpigAmulet3Statics seen as the link of a destructor with which it begins
+ov4:020E9E64,cutsceneWizpigAmulet4Link,cutsceneWizpigAmulet4Statics seen as the link of a destructor with which it begins
+ov4:020E9E80,cutsceneWizpigBeforeLink,cutsceneWizpigBeforeStatics seen as the link of a destructor with which it begins
+ov4:020E9B38,cutsceneWizpigDefeatedLink,cutsceneWizpigDefeatedStatics seen as the link of a destructor with which it begins
+ov4:020E9FB4,cutsceneWizpigLoseLink,cutsceneWizpigLoseStatics seen as the link of a destructor with which it begins
+ov4:020EA078,cutsceneWizpigUnlockedLink,cutsceneWizpigUnlockedStatics seen as the link of a destructor with which it begins
+ov2:02100C28,frontRaceOptionsRunFirst,frontRaceOptionsRun seen as its first element
+ov2:02100F3C,mpMenuLink,mpMenuStatics seen as the link of a destructor with which it begins
+ov2:02100EE0,startScreenLink,startScreenStatics seen as the link of a destructor with which it begins
+ov2:02100FC8,wishShopLink,wishShopStatics seen as the link of a destructor with which it begins
+ov7:02108EE0,wishShopMakerLink,wishShopMakerStatics seen as the link of a destructor with which it begins
+ov0:020F822C,arenaEggHatched0Block,arenaEggHatched0 seen as the table of states it begins
+ov0:020F82F4,flyerGlide0Block,flyerGlide0 seen as the table of states it begins
+ov0:020F835C,coinWait0Block,coinWait0 seen as the table of states it begins
+ov0:020F83DC,coinFly16Block,coinFly16 seen as the table of states it begins
+ov0:020F8480,arenaStatesBlock,arenaEggHatched0B seen as the table of states it begins

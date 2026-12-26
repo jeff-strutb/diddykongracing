@@ -211,6 +211,8 @@ def sources():
     out = []
     for top in ('src', 'asm'):
         for dp, dn, fn in os.walk(os.path.join(ROOT, top)):
+            if dp == os.path.join(ROOT, 'src') and 'ds' in dn:
+                dn.remove('ds')                         # the Nintendo DS game has its own tools, tools/ds
             out += [os.path.join(dp, f) for f in fn if f.endswith(('.c', '.s'))]
     return sorted(out)
 

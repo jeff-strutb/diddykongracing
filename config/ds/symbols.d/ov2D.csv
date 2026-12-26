@@ -1,0 +1,5 @@
+place,name,evidence
+ov2:02100C28,frontRaceOptionsRun,the function of page 4 of the front menu and the first of the table of its functions
+ov2:02100EE0,startScreenStatics,the link of the destructor and the maker of the start screen
+ov2:02100F3C,mpMenuStatics,the links of the destructors and the makers of the five screens of the menu for several players
+ov2:02100FC8,wishShopStatics,the link of the destructor and the maker of the shop

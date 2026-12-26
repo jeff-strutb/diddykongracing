@@ -1,0 +1,22 @@
+place,name,evidence
+ov3:020F0530,snowShotStartWait,state the snowball is put into by snowShotStart
+ov3:020F0538,snowShotHitWait,state it is put into by snowShotHit
+ov3:020F0540,snowShotBurstWait,state it is put into at the end of snowShotStateBurst
+ov3:020F0548,snowShotMissedWait,state it is put into by snowShotStateFly when its way is over twice the length
+ov3:020F0550,snowShotGroundWait,state it is put into by snowShotStateFly when it is under the ground
+ov3:020F0558,snowShotSlowWait,state it is put into by snowShotStateFly when the player hardly moves
+ov3:020F0560,snowShotWaitFly,state it is put into at the end of snowShotStateWait
+ov3:020F0568,snowShotTappedBurst,state it is put into by snowShotTapped
+ov3:020F0570,snowShotIsBurst,state it is compared with in snowShotTapped
+ov3:020EF8F8,bossSetOffRun,set by bossSetOff: the virtual function at +38 which is the state of the race (walkerRun for the walker)
+ov3:020EF900,bossHaltWait,set by bossHalt: the virtual function at +34 which is the state at the line (walkerWait for the walker)
+ov3:020EF9C0,walkerStartWait,set at the end of walkerStart: the virtual function at +34
+ov3:020EF9C8,walkerRoars,two numbers of sounds; walkerRoar plays one of them by chance
+ov1:020F5DF4,routeMarkSizes,routeMarkDraw takes the scale of a mark from it by the timer that runs from 1 to 10 after it was hit
+ov1:020F71A0,routeMarkCount,routeMarkStart adds one and routeMarkDestroy and routeMarkDelete take one off
+ov0:020F9290,wishCloudPictures,three numbers of files; wishCloudStart loads the picture of a puff from them
+ov0:020F851C,arenaEmptyText,all zero; arenaMakeHud gives it to hudTextSet as the text of a part
+main:0209BC48,hexOwner,hexOwnerGet hexOwnerIs and hexOwnerSet use only this; -1 at first
+main:02040FB8,trackGetClearColour,sceneGetClearColour hands on its value and the callers give that to G3X_SetClearColor
+ov3:020E4E60,bossHalt,slot +54 of vtBoss; bossTell calls it for 1; it sets the state of +34 and walkerHalt stands in its place for the walker
+ov3:020E4E74,bossSetOff,slot +50 of vtBoss; bossTell calls it for 3 when the sign says GO; it sets the state of +38

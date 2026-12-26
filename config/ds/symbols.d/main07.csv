@@ -1,0 +1,9 @@
+place,name,evidence
+main:02097430,gSlickSteps,the four steps of the two slippery things
+main:02097600,gHoverSteep,20.12 angle the nose of a hovercraft takes while the slide button is held; worked out once
+main:02097604,gHoverSounds,the three engine sounds by engine
+main:02097610,gHoverPitchBySpeed,how much the engine sounds higher at the top speed
+main:0209761C,gHoverVolume,volume of the engine of another racer
+main:02097738,gShieldSteps,stays and shrinks and grows
+main:02097820,gSeekMineStepWait,the step of a mine on the ground
+main:02097828,gSeekMineStepFall,the step of a mine that falls

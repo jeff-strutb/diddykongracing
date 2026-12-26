@@ -1,0 +1,591 @@
+place,name,evidence
+itcm:01FFC250,MIi_CpuCopy32,word copy unrolled by four; called by the OAM and OBJ loaders where the library calls its 32-bit copy
+itcm:01FFF824,G3C_UpdateGXDLInfo,steps the command and parameter pointers of a display list being packed
+itcm:01FFFA20,OSi_EnterDmaCallback,sets the DMA interrupt's function and argument and enables it
+itcm:01FFFA54,OS_EnableInterrupts,clears the I bit of CPSR and returns its old value
+itcm:01FFFA68,OS_DisableInterrupts,sets the I bit of CPSR and returns its old value
+itcm:01FFFA7C,OS_RestoreInterrupts,puts the I bit of CPSR back and returns the old one
+itcm:01FFFD28,MIi_DmaSetParams,three DMA registers written with interrupts off
+itcm:01FFFDDC,MI_WaitDma,waits for bit 31 of the DMA channel's control word; channel 0 is then reset
+itcm:01FFFE44,MI_SendGXCommand,DMA in geometry FIFO mode to 04000400 and wait
+itcm:01FFFE98,MI_SendGXCommandAsync,the same with an interrupt and a callback at its end
+main:020000CA,SVC_CpuSet,software interrupt B
+main:020002BE,SVC_WaitByLoop,software interrupt 3
+main:0200039E,SVC_UncompressRL8,software interrupt 14
+main:02000698,SVC_UncompressLZ8,software interrupt 11
+main:02000950,MIi_UncompressBackward,unpacks an overlay from its end then flushes the instruction cache
+main:02000B60,OSi_ReferSymbol,empty; takes the version strings of the libraries
+main:0205E4A4,DWC_Init,version string of DWC; checks the user area of the backup; result 0 to 3
+main:0205E50C,DWCi_Acc_GetUserId,43 bits of the second kind of token
+main:0205E524,DWCi_Acc_GetPlayerId,word at 8
+main:0205E528,DWCi_Acc_GetFriendKey,64 bits from the words at 4 and 8
+main:0205E538,DWCi_Acc_GetGsProfileId,word at 4
+main:0205E558,DWCi_Acc_SetFriendKey,stores 64 bits in the words at 4 and 8
+main:0205E560,DWCi_Acc_SetGsProfileId,stores the word at 4
+main:0205E564,DWCi_Acc_GetFlags,bits 11 to 31 of the first word
+main:0205E574,DWC_GetFriendDataType,returns the two bits of kind from the friend data
+main:0205E5C0,DWCi_Acc_SetFlags,sets the two bits of kind
+main:0205E5FC,DWCi_Acc_CreateFriendKey,builds the friend key from profile number and game code
+main:0205E62C,DWC_CheckFriendKey,tests a 64-bit friend key against the user data's game code
+main:0205E63C,DWCi_Acc_CheckFriendKey,top bits and CRC-7 of a friend key
+main:0205E69C,DWCi_Acc_FriendKeyToGsProfileId,called when the friend key is right
+main:0205E894,DWC_IsValidFriendData,true when the kind of the friend data is not 0
+main:0205E8A8,DWC_IsBuddyFriendData,used by DWC_GetNumFriend
+main:0205E8B8,DWC_CheckUserData,CRC-32 of 3C bytes against the word at 3C
+main:0205E8F4,DWC_CheckHasProfile,user data has a login id and a profile number above 0
+main:0205E910,DWC_CheckValidConsole,login id of the user data against this console's
+main:0205E99C,DWC_ClearDirtyFlag,clears bit 0 of the flags at 20 and renews the CRC
+main:0205E9A4,DWCi_Acc_ClearDirtyFlag,clears bit 0 of the flags at 20 and renews the CRC
+main:0205E9D8,DWC_GetFriendKey,returns 64 bits when the kind is 2 and else 0
+main:0205E9F4,DWC_GetGsProfileId,profile number from either kind of friend data; -1 when not yet known
+main:0205EA44,DWC_CreateFriendKey,friend key of the user's own profile; 0 without one
+main:0205EA60,DWC_CreateFriendKeyToken,friend data of kind 2 from a friend key
+main:0205EA84,DWC_CreateExchangeToken,friend data of kind 3 from the user data or its pseudo token
+main:0205EAEC,DWC_IsEqualFriendData,compares two friend data by kind
+main:0206C624,NNS_SndUpdateDriverInfo,reads the sound driver's work into a double buffer
+main:0206C6D8,NNS_SndMain,takes the replies; runs player and capture and stream; sends the commands
+main:0206C700,NNS_SndInit,SND_Init and the sleep callbacks and the parts of the sound library
+main:0206C80C,NNS_SndWaveOutIsPlaying,asks the driver whether the channel plays
+main:0206C8F8,NNS_SndWaveOutStop,stops the handle's channel
+main:0206C91C,NNS_SndWaveOutStart,sets up a PCM channel and starts it
+main:0206C9D4,NNS_SndWaveOutFreeChannel,unlocks the handle's channel
+main:0206C9E4,NNS_SndWaveOutAllocChannel,locks a channel and returns its handle
+main:0206CDD0,NNSi_SndPlayerMain,called by NNS_SndMain
+main:0206CEEC,NNSi_SndPlayerInit,called by NNS_SndInit
+main:0206CF98,NNS_SndPlayerSetTempoRatio,player parameter 1A
+main:0206CFB0,NNS_SndPlayerSetTrackPan,track parameter 9
+main:0206CFC8,NNS_SndPlayerSetTrackPitch,track parameter C
+main:0206CFE0,NNS_SndPlayerSetTrackVolume,track parameter A through the table of decibels
+main:0206D01C,NNS_SndPlayerMoveVolume,sets the player's volume fader
+main:0206D040,NNS_SndPlayerSetInitialVolume,byte at 40 of the player
+main:0206D04C,NNS_SndPlayerSetVolume,byte at 41 of the player
+main:0206D0A4,NNS_SndHandleInit,clears the handle
+main:0206D0AC,NNS_SndPlayerPause,pauses or resumes the handle's sequence
+main:0206D0B8,NNS_SndPlayerStopSeq,stops the handle's sequence with a fade of so many frames
+main:0206D130,NNS_SndPlayerSetAllocatableChannel,channel mask of a player number; the archive gives it the half at 2 of its player info
+main:0206D140,NNS_SndPlayerSetPlayableSeqCount,count of a player number; word 18 of 24 bytes; the archive gives it the first byte of its player info
+main:0206D3BC,NNSi_SndCaptureMain,called by NNS_SndMain
+main:0206D41C,NNSi_SndCaptureInit,called by NNS_SndInit
+main:0206D448,NNS_SndArcSetFileAddress,address of a file of the current sound archive
+main:0206D45C,NNS_SndArcGetFileAddress,address of a file of the current sound archive; 0 when not loaded
+main:0206D47C,NNS_SndArcReadFile,seek and read within the archive's own file
+main:0206D4E0,NNS_SndArcGetFileSize,size of a file of the current sound archive
+main:0206D54C,NNS_SndArcGetWaveArcInfo,entry of the block's table at 14
+main:0206D598,NNS_SndArcGetBankInfo,entry of the block's table at 10
+main:0206D5E4,NNS_SndArcGetSeqArcInfo,entry of the block's table at C
+main:0206D630,NNS_SndArcGetSeqInfo,entry of the block's table at 8
+main:0206D67C,NNS_SndArcGetCurrent,returns the current sound archive
+main:0206D688,NNS_SndArcSetCurrent,sets the current sound archive and returns the old one
+main:0206D8B4,NNS_SndArcInit,opens an archive by name; loads its tables and makes it current
+main:0206D9A8,NNS_SndHeapGetFreeSize,largest block less the header of 20
+main:0206D9CC,NNS_SndHeapAlloc,block with callback and two data words
+main:0206DA20,NNS_SndHeapClear,calls the callbacks of all blocks and empties the heap
+main:0206DAA0,NNS_SndHeapDestroy,clears the heap and destroys the frame heap
+main:0206DAB4,NNS_SndHeapCreate,heap over a piece of memory; 0 when too small
+main:0206E044,NNSi_SndArcLoadBank,bank with its wave archives by the load flags
+main:0206E12C,NNSi_SndArcLoadSeqArc,sequence archive by the load flags
+main:0206E178,NNSi_SndArcLoadSeq,sequence and its bank by the load flags
+main:0206E1E4,NNS_SndArcLoadSeqArc,all load flags; true when nothing failed
+main:0206E20C,NNS_SndArcLoadSeq,all load flags; true when nothing failed
+main:0206E234,NNSi_SndArcPlayerStartSeqArc,called by NNS_SndArcPlayerStartSeqArcEx with the infos found
+main:0206E2B8,NNSi_SndArcPlayerStartSeq,called by NNS_SndArcPlayerStartSeqEx with the info found
+main:0206E360,NNS_SndArcPlayerStartSeqArcEx,player; bank and priority below 0 come from the archive
+main:0206E444,NNS_SndArcPlayerStartSeqEx,player; bank and priority below 0 come from the archive
+main:0206E6A4,NNSi_SndArcStrmMain,called by NNS_SndMain
+main:0206E780,NNSi_SndSeqArcGetSeqInfo,entry of 12 bytes behind the head of 20 of a sequence archive
+main:0206E7F4,NNSi_SndFaderSet,target and frames of a fader
+main:0206E820,MTX_ScaleApply33,called by MTX_ScaleApply43 for the upper three rows
+main:0206E8E0,MTX_RotX33_,writes sine and cosine into a 3x3 matrix
+main:0206E8FC,MTX_RotY33_,writes sine and cosine into a 3x3 matrix
+main:0206E918,MTX_RotZ33_,writes sine and cosine into a 3x3 matrix
+main:0206E930,MTX_RotAxis33,rotation about a unit vector by sine and cosine
+main:0206EA88,MTX_MultVec33,vector times 3x3 matrix
+main:0206EB04,MTX_Identity43_,writes 12 words of the unit matrix
+main:0206EB2C,MTX_Copy43To44_,adds the fourth column 0 0 0 1
+main:0206EB60,MTX_TransApply43,copies the matrix and applies a translation
+main:0206EC0C,MTX_Scale43_,writes three scales into a 4x3 matrix
+main:0206EC24,MTX_ScaleApply43,scales three rows and copies the fourth
+main:0206EC58,MTX_RotX43_,writes sine and cosine into a 4x3 matrix
+main:0206EC78,MTX_RotY43_,writes sine and cosine into a 4x3 matrix
+main:0206EC94,MTX_RotZ43_,writes sine and cosine into a 4x3 matrix
+main:0206ECB0,MTX_Inverse43,inverse by the determinant; -1 when it is 0
+main:0206F03C,MTX_Concat43,product of two 4x3 matrices
+main:0206F1C0,MTX_MultVec43,vector times 4x3 matrix with the translation added
+main:0206F248,MTX_Identity44_,writes 16 words of the unit matrix
+main:0206F274,FX_Div,starts the divider and returns the rounded 20.12 quotient
+main:0206F280,FX_DivFx64c,starts the divider and returns its 64 bits
+main:0206F2A0,FX_Inv,starts the divider for one over x and returns the quotient
+main:0206F2AC,FX_Sqrt,starts the root unit and returns the rounded root; 0 for x not above 0
+main:0206F2D0,FX_GetDivResultFx64c,waits for the divider and returns 04002A0 in 64 bits
+main:0206F2E8,FX_GetDivResult,waits for the divider and rounds the quotient to 20.12
+main:0206F314,FX_InvAsync,starts the divider with 1.0 as the numerator
+main:0206F338,FX_SqrtAsync,starts the root unit
+main:0206F360,FX_GetSqrtResult,waits for the root unit and rounds
+main:0206F380,FX_DivAsync,starts the divider in its 64 by 32 mode
+main:0206F3CC,FX_ModS32,divider in its 32 by 32 mode; returns the remainder
+main:0206F3F4,VEC_Add,three words added
+main:0206F414,VEC_Subtract,three words subtracted
+main:0206F434,VEC_Fx16Add,three halves added
+main:0206F458,VEC_DotProduct,sum of three products rounded to 20.12
+main:0206F494,VEC_CrossProduct,three differences of products rounded to 20.12
+main:0206F518,VEC_Mag,root of the sum of squares by the root unit
+main:0206F578,VEC_Normalize,vector over its length by divider and root unit
+main:0206F690,VEC_Fx16Normalize,the same on halves
+main:0206F7BC,VEC_MultAdd,scalar times vector plus vector
+main:0206F818,VEC_Distance,length of the difference of two vectors
+main:0206F894,FX_Atan2,octants by sign and size then a table; angle in 4.12 radians
+main:0206F938,FX_Atan2Idx,octants by sign and size then a table; angle of 65536 to a turn
+main:0206FA38,FX_Init,empty; between the arctangent and the 64-bit multiply in the fixed-point library
+main:0206FA3C,FX_MulFunc,product of two 20.12 numbers rounded
+main:0206FA54,FX_Mul32x64c,product with a 32.32 constant rounded
+main:0206FA74,GX_Init,sets POWCNT and clears both engines' registers
+main:0206FB44,GX_HBlankIntr,DISPSTAT bit 4
+main:0206FB68,GX_VBlankIntr,DISPSTAT bit 3
+main:0206FB8C,GX_DispOff,keeps the display mode and clears it in DISPCNT
+main:0206FBB8,GX_DispOn,puts the kept display mode back in DISPCNT
+main:0206FBF4,GX_SetGraphicsMode,display mode; background mode and 3D bit into DISPCNT
+main:0206FC40,GXS_SetGraphicsMode,background mode into the sub engine's DISPCNT
+main:0206FC78,GX_SetDefaultDMA,waits for the old channel; keeps the new one and returns the old
+main:0206FCA4,GX_InitGXState,called by GX_Init
+main:0206FCD8,GX_VRAMCNT_SetLCDC_,sets banks to LCDC by the mask
+main:0206FD6C,GX_SetBankForBG,VRAMCNT of the background banks
+main:0206FED0,GX_SetBankForOBJ,VRAMCNT of the object banks
+main:02070034,GX_SetBankForOBJExtPltt,VRAMCNT 85 for F or G and DISPCNT bit 31
+main:020700A0,GX_SetBankForTex,VRAMCNT 83 and DISP3DCNT bit 0
+main:020701B0,GX_SetBankForTexPltt,VRAMCNT 83 for E F or G
+main:02070348,GX_SetBankForLCDC,adds banks to the LCDC mask and sets VRAMCNT
+main:0207035C,GX_SetBankForSubBG,VRAMCNT_C 84 and VRAMCNT_H/I 81
+main:020703BC,GX_SetBankForSubOBJ,VRAMCNT_D 84 or VRAMCNT_I 82
+main:02070454,GX_SetBankForSubOBJExtPltt,VRAMCNT_I 83 and the sub engine's DISPCNT bit 31
+main:020704A8,GX_ResetBankForX_,gives a use's banks back to LCDC and returns them
+main:020704C8,GX_ResetBankForOBJExtPltt,DISPCNT bit 31 cleared and the banks returned
+main:020704E8,GX_ResetBankForTex,called by GX_BeginLoadTex; returns the banks
+main:020704F8,GX_ResetBankForTexPltt,called by GX_BeginLoadTexPltt; returns the banks
+main:02070508,GX_ResetBankForSubBG,the field of SubBG given to the reset
+main:02070518,GX_ResetBankForSubOBJ,the field of SubOBJ given to the reset
+main:02070528,GX_ResetBankForSubOBJExtPltt,the sub engine's DISPCNT bit 31 cleared and the banks returned
+main:02070704,G2_GetBG0ScrPtr,screen base from BG0CNT and DISPCNT
+main:02070730,G2S_GetBG0ScrPtr,screen base from the sub engine's BG0CNT
+main:0207074C,G2_GetBG1ScrPtr,screen base from BG1CNT and DISPCNT
+main:02070778,G2S_GetBG1ScrPtr,screen base from the sub engine's BG1CNT
+main:02070794,G2_GetBG2ScrPtr,screen base from BG2CNT by the background mode
+main:02070818,G2S_GetBG2ScrPtr,screen base from the sub engine's BG2CNT by the mode
+main:0207087C,G2_GetBG3ScrPtr,screen base from BG3CNT by the background mode
+main:02070900,G2S_GetBG3ScrPtr,screen base from the sub engine's BG3CNT by the mode
+main:02070ABC,G2x_SetBlendAlpha_,BLDCNT with effect 1 and BLDALPHA in one word
+main:02070AD8,G2x_SetBlendBrightness_,BLDCNT with effect 2 or 3 by the sign and BLDY
+main:02070AF4,G2x_SetBlendBrightnessExt_,the same with second planes and BLDALPHA
+main:02070B28,G2x_ChangeBlendBrightness_,BLDY and effect 2 or 3 by the sign
+main:02070B64,G3BS_LoadMtx44,called by G3B_LoadMtx44
+main:02070B78,G3BS_LoadMtx43,called by G3B_LoadMtx43
+main:02070B8C,G3B_MtxMode,command 10 as a whole word
+main:02070BA4,G3B_PushMtx,command 11 as a whole word
+main:02070BB4,G3B_PopMtx,command 12 as a whole word
+main:02070BCC,G3B_StoreMtx,command 13 as a whole word
+main:02070BE4,G3B_LoadMtx44,command 16 and 16 parameters
+main:02070BF8,G3B_LoadMtx43,command 17 and 12 parameters
+main:02070C0C,G3B_Color,command 20 as a whole word
+main:02070C24,G3B_PolygonAttr,command 29 as a whole word
+main:02070C5C,G3B_TexImageParam,command 2A as a whole word
+main:02070CAC,G3B_LightColor,command 33 as a whole word
+main:02070CCC,G3B_Begin,command 40 as a whole word
+main:02070CE4,G3B_SwapBuffers,command 50 as a whole word
+main:02070D04,G3CS_Direct0,one command byte without parameters
+main:02070D28,G3CS_Direct1,one command byte and one parameter
+main:02070D44,G3CS_Direct2,one command byte and two parameters
+main:02070D68,G3CS_Direct3,one command byte and three parameters
+main:02070D9C,G3CS_LoadMtx44,command 16 and its parameters
+main:02070DC8,G3CS_LoadMtx43,command 17 and its parameters
+main:02070DF4,G3CS_MultMtx43,command 19 and its parameters
+main:02070E20,G3C_MtxMode,command 10 packed
+main:02070E38,G3C_PushMtx,command 11 packed
+main:02070E4C,G3C_PopMtx,command 12 packed
+main:02070E64,G3C_RestoreMtx,command 14 packed
+main:02070E7C,G3C_LoadMtx44,command 16 packed
+main:02070E90,G3C_LoadMtx43,command 17 packed
+main:02070EA4,G3C_MultMtx43,command 19 packed
+main:02070EB8,G3C_Scale,command 1B packed
+main:02070EDC,G3C_Translate,command 1C packed
+main:02070F00,G3C_Color,command 20 packed
+main:02070F18,G3C_Normal,command 21 packed with 4.12 made 1.9
+main:02070F78,G3C_VtxYZ,command 27 packed
+main:02070F9C,G3C_VtxDiff,command 28 packed
+main:02070FC8,G3C_PolygonAttr,command 29 packed
+main:02070FF8,G3C_TexImageParam,command 2A packed
+main:02071048,G3C_TexPlttBase,command 2B packed
+main:02071074,G3C_MaterialColorDiffAmb,command 30 packed
+main:020710A0,G3C_MaterialColorSpecEmi,command 31 packed
+main:020710CC,G3C_LightColor,command 33 packed
+main:020710E8,G3C_Begin,command 40 packed
+main:02071100,G3C_End,command 41 packed
+main:02071114,G3X_Init,clears the fifo and sets the 3D control registers
+main:020711D8,G3X_Reset,waits; clears errors and resets the matrix stacks
+main:02071224,G3X_ClearFifo,writes empty commands and waits until the unit is idle
+main:020712A8,G3X_ResetMtxStack,called by G3X_Reset
+main:020712FC,G3X_SetFog,FOG_OFFSET and the fog bits of DISP3DCNT
+main:02071340,G3X_SetFogTable,32 bytes to 04000360
+main:02071350,G3X_SetClearColor,CLEAR_COLOR and CLEAR_DEPTH
+main:02071420,G3X_SetDisp1DotDepth,DISP_1DOT_DEPTH
+main:02071434,GXi_NopClearFifo128_,empty commands to the port given
+main:020714C8,G3i_PerspectiveW_,projection from sine and cosine of half the angle
+main:020715E8,G3i_OrthoW_,projection from the six planes
+main:0207179C,G3i_LookAt_,camera matrix by two cross products
+main:0207187C,GX_LoadBGPltt,to 05000000 by DMA or copy
+main:020718B8,GXS_LoadBGPltt,to 05000400 by DMA or copy
+main:020718F4,GX_LoadOBJPltt,to 05000200 by DMA or copy
+main:02071930,GXS_LoadOBJPltt,to 05000600 by DMA or copy
+main:0207196C,GX_LoadOAM,to 07000000 by DMA or copy
+main:020719A8,GXS_LoadOAM,to 07000400 by DMA or copy
+main:020719E4,GX_LoadOBJ,to 06400000 by DMA or copy
+main:02071A1C,GXS_LoadOBJ,to 06600000 by DMA or copy
+main:02071A54,GX_LoadBG0Scr,to the address of G2_GetBG0ScrPtr
+main:02071A90,GXS_LoadBG0Scr,to the address of G2S_GetBG0ScrPtr
+main:02071ACC,GX_LoadBG1Scr,to the address of G2_GetBG1ScrPtr
+main:02071B08,GXS_LoadBG1Scr,to the address of G2S_GetBG1ScrPtr
+main:02071B44,GX_LoadBG2Scr,to the address of G2_GetBG2ScrPtr
+main:02071B80,GXS_LoadBG2Scr,to the address of G2S_GetBG2ScrPtr
+main:02071BBC,GX_LoadBG3Scr,to the address of G2_GetBG3ScrPtr
+main:02071BF8,GXS_LoadBG3Scr,to the address of G2S_GetBG3ScrPtr
+main:02071E14,GX_BeginLoadOBJExtPltt,takes the banks away and keeps their address
+main:02071E44,GX_LoadOBJExtPltt,copies by DMA to the banks taken
+main:02071E88,GX_EndLoadOBJExtPltt,waits and gives the banks back
+main:02071EB4,GXS_BeginLoadOBJExtPltt,takes bank I away
+main:02071EC4,GXS_LoadOBJExtPltt,copies to 068A0000
+main:02071F04,GXS_EndLoadOBJExtPltt,waits and gives bank I back
+main:02071F30,GX_BeginLoadTex,takes the banks away and keeps their addresses
+main:02072028,GX_EndLoadTex,waits and gives the banks back
+main:02072058,GX_BeginLoadTexPltt,takes the banks away and keeps their address
+main:020720BC,GX_EndLoadTexPltt,waits and gives the banks back
+main:020720E8,G3_BeginMakeDL,sets up a display list over a buffer
+main:020720F8,G3_EndMakeDL,fills up the last command word and returns the bytes used
+main:020721A4,OS_WaitIrq,clears the check flags and waits for an interrupt
+main:020722E4,OS_SetIrqFunction,function for each interrupt of the mask
+main:020723CC,OS_SetIrqMask,called by OS_ResetSystem
+main:020723EC,OS_EnableIrqMask,sets bits of IE
+main:02072410,OS_DisableIrqMask,clears bits of IE
+main:02072434,OS_ResetRequestIrqMask,called by OS_ResetSystem with all bits
+main:02072680,OS_GetLockID,first free bit of the lock numbers at 027FFFB0
+main:020726D8,OS_ReleaseLockID,sets the bit again
+main:02072780,OS_SPrintf,buffer and format and arguments to OS_VSPrintf
+main:0207279C,OS_VSPrintf,the formatter behind OS_SPrintf
+main:02072FF4,OSi_RescheduleThread,called wherever a thread's state changes
+main:02073068,OS_InitThread,makes the first and the idle thread
+main:02073154,OS_CreateThread,stack marks FDDB597D and 7BF9DD5B; priority at 70
+main:02073344,OS_KillThread,the same with the thread's own priority
+main:0207335C,OS_KillThreadWithPriority,makes the thread run the exit
+main:020733FC,OS_IsThreadTerminated,thread state at 64 is 2
+main:0207340C,OS_SleepThread,puts the current thread into a queue
+main:02073440,OS_WakeupThread,wakes all threads of a queue
+main:02073488,OS_WakeupThreadDirect,state ready at once and reschedule
+main:020734BC,OS_RescheduleThread,the reschedule with interrupts off
+main:020734D0,OS_YieldThread,moves the current thread behind the others of its priority
+main:020735A4,OS_GetThreadPriority,returns the word at 70
+main:02073954,OS_InitMutex,clears the four words
+main:02073960,OS_LockMutex,owner and count; sleeps while another thread owns it
+main:020739B4,OS_UnlockMutex,counts down and wakes the queue
+main:02073A9C,DC_Enable,bit 2 of the control register
+main:02073AC0,DC_StoreAll,cache clean by set and way (p15 c7 c10 2)
+main:02073B20,DC_InvalidateRange,p15 c7 c6 1
+main:02073B3C,DC_StoreRange,cache clean by line (p15 c7 c10 1)
+main:02073B58,DC_FlushRange,p15 c7 c14 1
+main:02073B7C,DC_WaitWriteBufferEmpty,p15 c7 c10 4
+main:02073B88,IC_Enable,bit 12 of the control register
+main:02073BC8,OS_Init,calls the starts of all parts
+main:02073D04,OS_GetArenaHi,word at 027FFDC4 by the arena
+main:02073D10,OS_GetArenaLo,word at 027FFDA0 by the arena
+main:02073E34,OS_SetArenaLo,word at 027FFDA0 by the arena
+main:02073E40,OS_AllocFromArenaLo,aligned piece from the low end; 0 when too large
+main:02073E84,OS_InitAlloc,heap table at the start of an arena
+main:02073EF0,OS_EnableITCM,bit 18 of the control register
+main:02073F00,OS_EnableDTCM,bit 16 of the control register
+main:02074120,OSi_SetTimerReserved,sets the timer's bit
+main:02074134,OSi_UnsetTimerReserved,called by OS_EndAlarm
+main:02074148,OS_InitTick,timer 0 at 1/64 with its interrupt
+main:020742C8,OS_InitAlarm,clears the alarm queue and enables timer 1's interrupt
+main:020742F0,OS_EndAlarm,the timer given back
+main:020745A8,OS_SpinWait,counts down by 4
+main:020745B4,OS_WaitVBlankIntr,from its code and callers
+main:020745C8,OS_InitReset,waits for the other processor's side of the reset
+main:0207467C,OS_ResetSystem,parameter at 027FFC20; stops DMA; resets both processors
+main:020746F8,OS_GetMacAddress,six bytes used by the wireless functions
+main:0207470C,OS_GetOwnerInfo,copies the user settings at 027FFC80
+main:0207487C,OS_Terminate,interrupts off and halt for ever
+main:02074888,OS_Halt,called by OS_Terminate
+main:020748A0,MI_DmaFill32,clears registers from GX_Init
+main:02074900,MI_DmaCopy32,for OAM and OBJ
+main:0207493C,MI_DmaCopy16,for palettes and screens
+main:020749F4,MI_DmaCopy32Async,with a callback and its argument
+main:02074A48,MI_StopDma,called for the four channels by OS_ResetSystem
+main:02074A98,MIi_CpuClear16,half by half
+main:02074AB0,MIi_CpuCopy16,half by half
+main:02074ACC,MIi_CpuClear32,word by word
+main:02074AE0,MIi_CpuClearFast,eight words at a time
+main:02074B2C,MIi_CpuCopyFast,eight words at a time
+main:02074B64,MI_Copy32B,eight words
+main:02074B80,MI_Copy36B,nine words
+main:02074BEC,MI_CpuFill8,bytes written through halves
+main:02074C80,MI_CpuCopy8,bytes copied through halves
+main:02074DB8,MI_UncompressLZ8,bytes written by swpb
+main:02074E4C,MI_UncompressHuffman,from its code and callers
+main:02074F24,MI_UncompressRL8,bytes written by swpb
+main:02075014,SND_PauseSeq,command 4
+main:0207502C,SND_SetPlayerTempoRatio,player parameter 1A
+main:0207505C,SND_SetTrackVolume,track parameter A
+main:0207506C,SND_SetTrackPitch,track parameter C
+main:0207507C,SND_SetTrackPan,track parameter 9
+main:02075178,SND_SetupChannelPcm,called by NNS_SndWaveOutStart
+main:020751C4,SND_InvalidateBankData,command 1F with start and end
+main:02075210,SND_ReadDriverInfo,called by NNS_SndUpdateDriverInfo
+main:02075224,SNDi_SetPlayerParam,command 6
+main:02075240,SNDi_SetTrackParam,command 7
+main:02075260,PushCommand_Impl,puts a command of five words into the list
+main:02075288,SND_Init,called by NNS_SndInit
+main:020752B0,SNDi_LockMutex,called around the lists of banks
+main:020752C0,SNDi_UnlockMutex,called around the lists of banks
+main:02075358,SND_RecvCommandReply,called with 0 until it returns 0
+main:02075484,SND_FlushCommand,called with 0 at the end of the frame
+main:020755A8,SND_GetCurrentCommandTag,kept until SND_IsFinishedCommandTag
+main:020755C8,SND_IsFinishedCommandTag,from its code and callers
+main:020757AC,SND_GetChannelStatus,bits of the playing channels
+main:020758FC,SND_DestroyBank,takes the bank out of the lists of its four wave archives
+main:02075AD4,PXI_Init,from its code and callers
+main:02075ADC,PXI_InitFifo,called by PXI_Init
+main:02075B88,PXI_SetFifoRecvCallback,tag and function
+main:02075BD4,PXI_IsCallbackReady,tag and processor
+main:02075BF8,PXI_SendWordByFifo,tag and 26 bits into 04000188
+main:02076840,FS_FindArchive,by packed name
+main:020769D8,FS_LoadArchiveTables,from its code and callers
+main:02076A8C,FS_UnloadArchiveTables,takes the tables back and returns their memory
+main:02076AE4,FS_SuspendArchive,from its code and callers
+main:02076B60,FS_ResumeArchive,from its code and callers
+main:02076C3C,FS_InitFile,command E (none) and the rest 0
+main:02076D20,FSi_ReadFileCore,called by FS_ReadFile
+main:02076D70,FS_ConvertPathToFileID,from its code and callers
+main:02076DC8,FS_OpenFileFast,by file id
+main:02076E10,FS_OpenFile,by path
+main:02076E3C,FS_CloseFile,command 8 then the file is marked unused
+main:02076EFC,FS_ReadFile,returns the bytes read or -1
+main:02076F08,FS_SeekFile,offset from start; position or end
+main:02076F44,FS_ChangeDir,keeps the directory found as the current one
+main:020770E8,FS_LoadTable,tables of the card's own archive
+main:020770FC,FSi_GetOverlayBinarySize,size to read
+main:02077110,FS_ClearOverlayImage,called before an overlay is read
+main:02077138,FS_GetOverlayFileID,file id of an overlay
+main:020771EC,FS_LoadOverlayInfo,20 bytes of the overlay table
+main:0207728C,FS_LoadOverlayImage,reads the overlay's file
+main:02077340,FS_StartOverlay,unpacks and calls its constructors
+main:020773D4,FS_EndOverlay,called by FS_UnloadOverlayImage
+main:02077478,FS_UnloadOverlayImage,from its code and callers
+main:02077484,FS_LoadOverlay,info and image and start
+main:020781C0,TP_Init,from its code and callers
+main:02078208,TP_GetUserInfo,calibration from the user settings
+main:02078280,TP_SetCalibrateParam,from its code and callers
+main:02078330,TP_RequestSamplingAsync,from its code and callers
+main:02078390,TP_GetCalibratedResult,four halves of the last sample calibrated
+main:020783C0,TP_WaitCalibratedResult,waits for the sample and returns it
+main:02078664,TP_GetCalibratedPoint,from its code and callers
+main:02078714,TP_WaitBusy,waits for the bits given
+main:02078730,MIC_Init,FIFO tag 9
+main:02078774,MIC_StartAutoSamplingAsync,parameters checked and sent
+main:02078840,MIC_StopAutoSamplingAsync,called by MIC_StopAutoSampling
+main:0207887C,MIC_StopAutoSampling,from its code and callers
+main:020788A0,MIC_GetLastSamplingAddress,word at 027FFF90
+main:02078C20,PM_SendUtilityCommandAsync,FIFO words 63
+main:02078CC8,PMi_WriteRegisterAsync,FIFO words 64
+main:02078D0C,PMi_WriteRegister,from its code and callers
+main:02078DE0,PM_ForceToPowerOffAsync,utility command E after the screens are off
+main:02078E4C,PM_ForceToPowerOff,from its code and callers
+main:02078E68,PM_SetAmp,power chip register 2
+main:02078E78,PM_SetAmpGain,power chip register 3
+main:02078EE0,PM_GoSleepMode,saves interrupts and sends the wake conditions
+main:0207906C,PMi_SetLCDPower,called by PM_SetLCDPower
+main:020790F0,PM_SetLCDPower,from its code and callers
+main:02079104,PM_GetLCDPower,POWCNT bit 0
+main:020791B4,PMi_PrependList,called by PM_PrependPreSleepCallback
+main:020791C0,PMi_AppendList,puts a callback at the end of its list
+main:02079228,PM_AppendPreSleepCallback,list before sleep; at its end
+main:02079238,PM_PrependPreSleepCallback,list before sleep; at its start
+main:02079248,PM_AppendPostSleepCallback,list after sleep; at its end
+main:02079278,RTC_Init,FIFO tag 5
+main:0207936C,RTC_GetTime,called by WM_GetNextTgid for seconds and minutes
+main:020798B0,CARDi_LockResource,owner and target
+main:0207990C,CARDi_UnlockResource,owner and target
+main:02079A2C,CARD_CheckEnabled,called before the backup is identified
+main:02079A84,CARDi_TryWaitAsync,true when the card is not busy
+main:02079AA0,CARD_GetResultCode,first word of the command
+main:02079AAC,CARD_LockRom,resource 1
+main:02079AC0,CARD_UnlockRom,resource 1
+main:02079AD4,CARD_LockBackup,lock of the resource 2
+main:02079AE0,CARD_UnlockBackup,unlock of the resource 2
+main:02079AEC,CARDi_IdentifyBackupCore,called by CARD_IdentifyBackup
+main:02079E28,CARDi_RequestStreamCommand,waits for the last one then starts a read or write of the backup
+main:02079EE0,CARD_GetBackupTotalSize,word at 18 of the command
+main:02079EF8,CARD_GetBackupPageSize,word at 20 of the command
+main:02079F04,CARD_IdentifyBackup,kind of backup; true when it answers
+main:02079FFC,CARD_TryWaitBackupAsync,jumps to the test of the busy bit
+main:0207A69C,CTRDG_SetPulledOutCallback,from its code and callers
+main:0207A6B4,CTRDG_TerminateForPulledOut,powers off when the cartridge in slot 2 is gone
+main:0207A76C,WM_Init,work and DMA channel with FIFO size F00
+main:0207A788,WmInitCore,called by WM_Init
+main:0207A8C0,WM_Finish,from its code and callers
+main:0207A908,WMi_SetCallbackTable,command and function
+main:0207A954,WMi_SendCommand,command and words
+main:0207A9D0,WMi_SendCommandDirect,a whole command block
+main:0207AA1C,WMi_GetSystemWork,from its code and callers
+main:0207AA28,WMi_CheckInitialized,from its code and callers
+main:0207AA3C,WMi_CheckIdle,from its code and callers
+main:0207AA6C,WMi_CheckStateEx,number of states then the states allowed
+main:0207AE2C,WM_SetPortCallback,function and argument of a port
+main:0207B050,WM_GetAllowedChannel,half at 027FFCFA; 8000 when not started
+main:0207B0CC,WM_GetDispersionBeaconPeriod,200 to 219 by the hardware address and the frame count
+main:0207B114,WM_GetDispersionScanPeriod,30 to 39 by the hardware address and the frame count
+main:0207B224,WM_GetNextTgid,starts from the clock and counts up
+main:0207B26C,WM_Enable,command 3
+main:0207B2A4,WM_Disable,command 4
+main:0207B2CC,WM_PowerOn,command 5
+main:0207B2F4,WM_PowerOff,command 6
+main:0207B354,WM_Reset,command 1
+main:0207B3A0,WM_SetParentParameter,command 7
+main:0207B460,WMi_StartParentEx,command 8
+main:0207B49C,WM_StartParent,from its code and callers
+main:0207B4A8,WM_EndParent,command 9
+main:0207B4D0,WM_StartScan,command A
+main:0207B62C,WM_EndScan,command B
+main:0207B654,WM_StartConnectEx,command C
+main:0207B6D8,WM_Disconnect,command D for one station
+main:0207B764,WMi_StartMP,command E
+main:0207B8B8,WM_StartMP,multipoint with the frequency given
+main:0207B8F4,WM_SetMPParameter,from its code and callers
+main:0207B93C,WM_SetMPFrequency,from its code and callers
+main:0207B964,WM_SetMPDataToPortEx,command F
+main:0207BA38,WM_EndMP,command 10
+main:0207C474,WM_SetGameInfo,command 18
+main:0207C554,WM_MeasureChannel,command 1E
+main:0207C59C,WM_SetEntry,command 21
+main:0207C5CC,libLowestBitIndex,index of the lowest set bit of 16; -1 for none
+main:0207C5E8,MB_CommSetParentStateCallback,from its code and callers
+main:0207C608,MB_CommGetChildUser,user info of a child
+main:0207C69C,MB_CommResponseRequest,accept; kick; download or boot answered to a child
+main:0207D2C8,MBi_IsValidAid,1 to 15
+main:0207D2E8,MB_ReadMultiBootParentBssDesc,description of the parent a downloaded child came from
+main:0207D364,MB_GetSegmentLength,size of the program's part for a download
+main:0207D3B8,MB_ReadSegment,from its code and callers
+main:0207D720,MB_RegisterFile,from its code and callers
+main:0207EE24,MB_Init,work; user info; ggid; tgid and DMA channel
+main:0207EFC8,MB_SetParentCommParam,send size and number of children
+main:0207F0BC,MBi_StartParentCore,channel; called by MB_StartParent
+main:0207F218,MB_StartParent,channel; clears the mark that MB_End refuses
+main:0207F284,MBi_EndCore,called by MB_End
+main:0207F2D4,MB_End,from its code and callers
+main:0207F32C,MB_DisconnectChild,from its code and callers
+main:0207FFB0,VIB_Init,from its code and callers
+main:0208000C,VIB_StartPulse,from its code and callers
+main:020800DC,VIB_StopPulse,from its code and callers
+main:020800FC,VIB_IsExist,from its code and callers
+main:02080250,MATH_CountLeadingZerosFunc,from its code and callers
+main:02080280,MATH_CountPopulation,from its code and callers
+main:020802B8,MATHi_CRC8InitTable,called with 7
+main:02080368,MATHi_CRC32InitTable,called with EDB88320
+main:020803C0,MATH_CalcCRC8,from its code and callers
+main:02080400,MATH_CalcCRC32,from its code and callers
+main:020821D4,vsnprintf,from its code and callers
+main:02082210,snprintf,destination; size; format and arguments to vsnprintf
+main:02087768,_dadd,signs equal: add the parts
+main:02087A80,_d2f,rebias by 896 and round
+main:02087B84,_ll_ufrom_d,double to 64 bits unsigned; bias 43E
+main:02087C10,_dflt,int to double by clz
+main:02087C50,_dfltu,unsigned to double by clz
+main:02087C8C,_dmul,from its code and callers
+main:020881A4,_dsub,signs equal: subtract the parts
+main:02088558,_fadd,signs equal: add the parts
+main:0208877C,_dgr,double compare; true for greater
+main:02088814,_dleq,double compare; true for not greater
+main:020888B8,_dls,double compare; true for less
+main:02088954,_deq,double compare; true for equal
+main:020889E0,_dneq,double compare; true for not equal
+main:02088A6C,_fgr,float compare; true for greater
+main:02088AC8,_fls,float compare; true for less
+main:02088B30,_fdiv,from its code and callers
+main:02088EE8,_f2d,rebias by 896
+main:02088F6C,_ffix,float to int with saturation
+main:02088FA0,_fflt,int to float by clz
+main:02088FE8,_fmul,from its code and callers
+main:020891D4,_fsub,signs equal: subtract the parts
+main:0208944C,_ll_mod,sign of the dividend and the flag for the remainder
+main:0208945C,_ll_sdiv,sign of both
+main:0208960C,_ll_udiv,flag 0
+main:02089618,_ull_mod,flag 1
+main:02089654,_ll_mul,64-bit product
+main:02089674,_s32_div_f,quotient in r0 and remainder in r1
+main:02089880,_u32_div_f,quotient in r0 and remainder in r1
+main:02089A7C,_ddiv,from its code and callers
+main:0208AD3C,__end__catch,calls the destructor of the caught object
+main:0208AD54,__call_static_initializers,walks the table of initializers at 02093144
+main:0208AD70,__destroy_global_chain,calls the destructors registered for globals
+main:0208AD98,__cxa_vec_unwind,destroys from the end down to the start; only the exception tables refer to it
+main:0208ADD0,__cxa_vec_new,allocates an array with its count in front and constructs it
+main:0208AE64,__cxa_vec_newinit,writes the count in front of an array already allocated and constructs it
+main:0208AEF0,__cxa_vec_ctor,constructs an array in place
+main:0208AF5C,__cxa_vec_dtor,destroys an array; used by __cxa_vec_delete only
+main:0208AFC0,__cxa_vec_cleanup,destroys an array member or a global array
+main:0208B000,__cxa_vec_delete,destroys and frees an array made by __cxa_vec_new
+main:0208B034,__terminate,calls the terminate handler
+main:0208B044,__register_global_object,links a destructor for a global into the chain
+main:0208DE00,FX_SinCosTable_,4096 pairs of sine and cosine; 0 to 45 degrees begins 0 1000 6 1000
+main:02091E00,FX_AtanTable_,used by FX_Atan2 only
+main:02091F04,FX_AtanIdxTable_,used by FX_Atan2Idx only
+main:0209DA2C,GXi_DmaId,the DMA channel of all GX loads; set by GX_SetDefaultDMA
+main:020D8608,OSi_ThreadInfo,pointer to the current thread at 4
+ov5:0211BBD8,DWC_StartUtility,connection settings screens; language 0 to 5 and the option bits checked
+ov5:0212C144,DWC_GetLastErrorEx,error number and its class
+ov5:0212C230,DWC_ClearError,keeps the fatal error 9
+ov5:0212C284,DWC_SetMemFunc,allocator and release function
+ov5:0212C3B0,DWC_InitInetEx,clears the control and sets the release server
+ov5:0212C3E8,DWC_SetAuthServer,test; dev or release address of the login server
+ov5:0212C41C,DWC_ConnectInetAsync,from its code and callers
+ov5:0212C484,DWC_CheckInet,from its code and callers
+ov5:0212C4AC,DWC_ProcessInet,from its code and callers
+ov5:0212C4F0,DWC_GetInetStatus,from its code and callers
+ov5:0212C594,DWC_CleanupInetAsync,from its code and callers
+ov5:0212C630,libDwcGetLoginResultWord,returns the word at 02147A88 that the login writes
+ov5:0212C820,DWC_InitFriendsMatch,from its code and callers
+ov5:0212C9C4,DWC_ShutdownFriendsMatch,from its code and callers
+ov5:0212CAAC,DWC_ProcessFriendsMatch,from its code and callers
+ov5:0212CC44,DWC_LoginAsync,from its code and callers
+ov5:0212CCEC,DWC_UpdateServersAsync,from its code and callers
+ov5:0212CD50,DWC_ConnectToAnybodyAsync,from its code and callers
+ov5:0212CDB4,DWC_ConnectToFriendsAsync,from its code and callers
+ov5:0212CEBC,DWC_SetupGameServer,from its code and callers
+ov5:0212CF1C,DWC_ConnectToGameServerAsync,from its code and callers
+ov5:0212D060,DWC_SetConnectionClosedCallback,from its code and callers
+ov5:0212D080,DWC_CloseAllConnectionsHard,from its code and callers
+ov5:0212D134,DWC_GetNumConnectionHost,connections and one for itself
+ov5:0212D168,DWC_GetMyAID,from its code and callers
+ov5:0212D1BC,DWC_GetAIDBitmap,one bit for each connected station
+ov5:0212E120,DWC_GetFriendStatus,from its code and callers
+ov5:0212E1E4,DWC_GetFriendStatusDataSC,from its code and callers
+ov5:0212E240,DWC_GetNumFriend,from its code and callers
+ov5:0212E270,DWC_SetOwnStatusData,from its code and callers
+ov5:0212E2C8,DWC_DeleteBuddyFriendData,from its code and callers
+ov5:0212E328,DWC_SetBuddyFriendCallback,from its code and callers
+ov5:0212EE94,libDwcStartReporting,starts the reporting of this host to the master server for the user's profile
+ov5:0212EED4,libDwcCancelMatching,cancels when libDwcCanCancelMatching allows it
+ov5:0212EEEC,libDwcCanCancelMatching,state 5 and not already cancelled
+ov5:0212EF24,DWC_AddMatchKeyInt,from its code and callers
+ov5:0212EFEC,DWC_AddMatchKeyString,from its code and callers
+ov5:0212F0B4,DWC_GetMatchIntValue,from its code and callers
+ov5:0212F0F0,DWC_SetMatchingOption,from its code and callers
+ov5:0212F1B4,libDwcClearConnectBlock,clears the block set while a new station connects
+ov5:0212F1C0,libDwcGetMatchState,word at 1A0 of the matching work
+ov5:021350AC,DWC_SendReliable,from its code and callers
+ov5:02135170,DWC_SendReliableBitmap,from its code and callers
+ov5:021351B4,DWC_SendUnreliable,from its code and callers
+ov5:02135210,DWC_SendUnreliableBitmap,from its code and callers
+ov5:02135254,DWC_SetRecvBuffer,from its code and callers
+ov5:02135280,DWC_SetUserSendCallback,from its code and callers
+ov5:0213529C,DWC_SetUserRecvCallback,from its code and callers
+ov5:021352B8,DWC_SetUserRecvTimeoutCallback,from its code and callers
+ov5:02135334,DWC_SetRecvTimeoutTime,from its code and callers
+dtcm:027E000C,OS_IRQTable,22 functions set by OS_SetIrqFunction
+dtcm:027E0C70,MIi_GXDmaParams,state of MI_SendGXCommandAsync
+main:02076C24,FS_Init,starts the file system once: sets its flag and calls 0207700C with the channel; -1 none
