@@ -74,17 +74,19 @@ void assetExtrasForget(void);
 void assetExtrasFree(void);
 void *assetExtraGet(s16 number);
 
-/* where the places and the sizes of the files begin in the data */
-static inline s32 assetPackPlacesAt(AssetPack *self) { return ALIGN4(self->count * 2); }
-static inline s32 assetPackSizesAt(AssetPack *self) { return assetPackPlacesAt(self) + self->count * 4; }
+/* where the places and the sizes of the files begin in the data. A type of its own: with s32 the sums are made the other way round */
+typedef enum { PACK_START } PackOffset;
+static inline PackOffset assetPackPlacesAt(AssetPack *self) { return (PackOffset) ALIGN4(self->count * 2); }
+static inline PackOffset assetPackTableSize(AssetPack *self) { return (PackOffset) (self->count * 4); }
+static inline s32 assetPackSizesAt(AssetPack *self) { return assetPackPlacesAt(self) + assetPackTableSize(self); }
 static inline s32 *assetPackPlaces(AssetPack *self) { return (s32 *) (self->data + assetPackPlacesAt(self)); }
 static inline s32 *assetPackSizes(AssetPack *self) { return assetPackPlaces(self) + self->count; }
 
 static inline void assetPackSetPlace(AssetPack *self, s32 i, s32 place) {
     ((s32 *) (self->data + assetPackPlacesAt(self)))[i] = place;
 }
-static inline void assetPackSetSize(AssetPack *self, s32 i, s32 size) {
-    ((s32 *) (self->data + assetPackSizesAt(self)))[i] = size;
+static inline void assetPackSetSize(AssetPack *self, long i, s32 size) {
+    ((s32 *) ((u32) self->data + assetPackPlacesAt(self) + self->count * 4))[i] = size;
 }
 
 /* @implements main:0200D8C0 ds assetListDestroy */
@@ -215,12 +217,12 @@ void assetPackOpen(AssetPack *self, const char *name, AssetList *skip) {
 
 #pragma opt_strength_reduction off
 
-/* @draft main:0200DB0C ds assetPackRead
+/* @implements main:0200DB0C ds assetPackRead
    the files one behind the other, still packed. If they do not fit, it counts how much is missing for whoever looks
    with a debugger, and stops */
 void assetPackRead(AssetPack *self) {
-    s32 kept = 0;
     s32 packed = assetPackSizesAt(self) + self->count * 4;
+    s32 kept = 0;
     u8 *to = self->data + packed;
     s32 unpacked = packed;
     s32 room = self->size - packed;

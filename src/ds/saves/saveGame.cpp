@@ -355,16 +355,18 @@ BOOL saveGame(void) {
     return saveGameIn(gameSlot);
 }
 
-/* @draft main:02040894 ds saveGameIn */
+/* @implements main:02040894 ds saveGameIn */
 BOOL saveGameIn(s32 slot) {
+    BOOL ok;
     if (saveState.busy != TRUE) {
-        BOOL begun = saveBeginGame(slot);
+        ok = saveBeginGame(slot);
         saveState.waiting &= ~WAIT_GAME;
-        return begun;
+    } else {
+        saveState.waiting |= WAIT_GAME;
+        saveState.waitingSlot = slot;
+        ok = TRUE;
     }
-    saveState.waiting |= WAIT_GAME;
-    saveState.waitingSlot = slot;
-    return TRUE;
+    return ok;
 }
 
 /* @implements main:020408C0 ds saveGameLater

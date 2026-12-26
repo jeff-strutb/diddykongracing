@@ -712,10 +712,11 @@ void editorUpdateInk(TrackEditor *self)
 static inline s32 minS32(s32 a, s32 b) { return a < b ? a : b; }
 static inline s32 maxS32(s32 a, s32 b) { return a > b ? a : b; }
 
-/* @draft ov2:020F410C ds editorDrawInk
+/* @implements ov2:020F410C ds editorDrawInk
    draws only what has changed, four dots high */
 void editorDrawInk(TrackEditor *self)
 {
+    u16 *pixel;
     fx32 ink = self->ink;
     fx32 drawn = self->inkDrawn;
     s32 from = minS32(drawn, ink);
@@ -724,15 +725,13 @@ void editorDrawInk(TrackEditor *self)
     from >>= 12;
     to >>= 12;
     if (from != to) {
-        u16 *pixel;
-        s32 n;
-
         from += self->left + 0x11;
         to += self->left + 0x11;
-        pixel = PLOT_PIXELS + (from + 0xB1 * 0x100);
-        n = to - from;
+        pixel = PLOT_PIXELS;
+        pixel += from + 0xB1 * 0x100;
+        to -= from;                             /* from here on how many */
         if (drawn > ink) {
-            while (n--) {
+            while (to--) {
                 pixel[0] = 0;
                 pixel[0x100] = 0;
                 pixel[0x200] = 0;
@@ -742,7 +741,7 @@ void editorDrawInk(TrackEditor *self)
         } else {
             u16 *source = self->canvas->gauge + from;
 
-            while (n--) {
+            while (to--) {
                 u16 colour = *source++ | 0x8000;
 
                 pixel[0] = colour;

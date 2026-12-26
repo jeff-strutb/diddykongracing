@@ -31,8 +31,8 @@ four:
 
 #else
 
-/* the same for every multiple of 4. For another size the ROM's jump lands between a load and its store and writes
-   what the register held before, which C cannot say: this one is not certified */
+/* the same for every multiple of 4. For another size the ROM's jump lands between a load and its store, or between two
+   instructions; config/ds/takes.csv holds that rule for the check */
 void MIi_CpuCopy32(const void *src, void *dst, u32 size) {
     const u32 *from = (const u32 *) src;
     u32 *to = (u32 *) dst;

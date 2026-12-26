@@ -32,8 +32,9 @@ def build(path):
     x = re.search(r'/\*\s*@flags\s+(.*?)\s*\*/', text)
     if x:
         fl += x.group(1).split()
+    x = re.search(r'/\*\s*@compiler\s+(\S+)\s*\*/', text)
     out = path.replace('/', '_') + '.o'
-    r = subprocess.run(objfile.compiler() + fl + ['-i', os.path.join('include', 'ds'), '-c', path, '-o', out], cwd=COPY, capture_output=True,
+    r = subprocess.run(objfile.compiler(x and x.group(1)) + fl + ['-i', os.path.join('include', 'ds'), '-c', path, '-o', out], cwd=COPY, capture_output=True,
                        text=True, errors='replace', env={**os.environ, 'MWCIncludes': '.'}, check=False)
     if r.returncode:
         e = ERROR.search(r.stdout + r.stderr)

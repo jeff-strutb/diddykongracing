@@ -587,7 +587,7 @@ void racerPlace(Racer *self, fx32 x, fx32 y, fx32 z, fx32 heading) {
     self->jumped = TRUE;
 }
 
-/* @draft main:020397C0 ds racerPlaceOnGround
+/* @implements main:020397C0 ds racerPlaceOnGround
    the same on the water there, or on the ground near that height but below what hangs over it */
 void racerPlaceOnGround(Racer *self, fx32 x, fx32 y, fx32 z, fx32 heading, fx32 height) {
     fx32 water = trackPartsGetWater(gTrack, x, z, NO_WATER, FX32_MAX);
@@ -607,7 +607,12 @@ void racerPlaceOnGround(Racer *self, fx32 x, fx32 y, fx32 z, fx32 heading, fx32 
         if (hits->count != 0)
             vecMultAdd64(hits->hit[0].when, &up.way, &up.from, &up.to);
         surfaceHitsInit(&below.hits, 5, surfaceTestWheel);
-        raySet(&down, up.to.x, up.to.y, up.to.z, up.to.y - (height + 0x14000));
+        down.from.x = up.to.x;
+        down.from.y = up.to.y;
+        down.from.z = up.to.z;
+        down.to.y = up.to.y - (height + 0x14000);
+        down.to.x = up.to.x;
+        down.to.z = up.to.z;
         VEC_Subtract(&down.to, &down.from, &down.way);
         areaTreeHitRay(gGround->tree, &down, &below.hits);
         hits = &below.hits;

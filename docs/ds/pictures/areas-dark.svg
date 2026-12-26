@@ -4,51 +4,43 @@
 <rect x="194" y="4" width="11" height="11" rx="3" fill="#e76624"/><text x="211" y="14" fill="#a8a8a8" font-size="13" font-weight="400" text-anchor="start">Behaviour exact</text>
 <text x="860" y="14" fill="#a8a8a8" font-size="13" font-weight="400" text-anchor="end">bytes</text>
 <text x="74" y="45" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">menus</text>
-<path d="M737.9 32h38.1q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-38.1z" fill="#e76624"/>
-<rect x="84" y="32" width="651.9" height="16" fill="#338ced"/>
+<path d="M779.0 32h0.0q1.0 0 1.0 1.0v13.9q0 1.0 -1.0 1.0h0.0z" fill="#e76624"/>
+<rect x="84" y="32" width="693.9" height="16" fill="#338ced"/>
 <text x="788" y="45" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">223,342</text>
 <text x="74" y="71" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">racing</text>
-<path d="M563.3 58h51.6q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-51.6z" fill="#e76624"/>
-<rect x="84" y="58" width="477.3" height="16" fill="#338ced"/>
+<path d="M84.0 58h530.9q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-530.9z" fill="#338ced"/>
 <text x="626.881" y="71" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">171,640</text>
 <text x="74" y="97" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">objects</text>
-<path d="M583.3 84h14.2q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-14.2z" fill="#e76624"/>
-<rect x="84" y="84" width="497.3" height="16" fill="#338ced"/>
+<path d="M84.0 84h513.1q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-513.1z" fill="#338ced"/>
 <text x="609.511" y="97" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">166,066</text>
 <text x="74" y="123" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">drawing</text>
-<path d="M219.6 110h23.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-23.7z" fill="#e76624"/>
-<rect x="84" y="110" width="133.6" height="16" fill="#338ced"/>
+<path d="M84.0 110h159.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-159.3z" fill="#338ced"/>
 <text x="255.306" y="123" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">52,404</text>
 <text x="74" y="149" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">bosses</text>
 <path d="M84.0 136h118.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-118.7z" fill="#338ced"/>
 <text x="214.745" y="149" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">39,388</text>
 <text x="74" y="175" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">tracks</text>
-<path d="M176.9 162h10.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-10.7z" fill="#e76624"/>
-<rect x="84" y="162" width="90.9" height="16" fill="#338ced"/>
+<path d="M182.2 162h5.4q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-5.4z" fill="#e76624"/>
+<rect x="84" y="162" width="96.2" height="16" fill="#338ced"/>
 <text x="199.581" y="175" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">34,522</text>
 <text x="74" y="201" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">net</text>
-<path d="M170.9 188h0.0q0.7 0 0.7 0.7v14.6q0 0.7 -0.7 0.7h0.0z" fill="#e76624"/>
-<rect x="84" y="188" width="86.2" height="16" fill="#338ced"/>
+<path d="M84.0 188h83.6q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-83.6z" fill="#338ced"/>
 <text x="179.637" y="201" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">28,122</text>
 <text x="74" y="227" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">system</text>
-<path d="M143.7 214h7.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-7.7z" fill="#e76624"/>
-<rect x="84" y="214" width="57.7" height="16" fill="#338ced"/>
+<path d="M84.0 214h67.4q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-67.4z" fill="#338ced"/>
 <text x="163.401" y="227" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">22,912</text>
 <text x="74" y="253" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">math</text>
-<path d="M141.5 240h0.0q1.2 0 1.2 1.2v13.6q0 1.2 -1.2 1.2h0.0z" fill="#e76624"/>
-<rect x="84" y="240" width="56.3" height="16" fill="#338ced"/>
+<path d="M84.0 240h54.7q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-54.7z" fill="#338ced"/>
 <text x="150.742" y="253" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">18,850</text>
 <text x="74" y="279" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">effects</text>
-<path d="M135.1 266h0.0q1.2 0 1.2 1.2v13.5q0 1.2 -1.2 1.2h0.0z" fill="#e76624"/>
-<rect x="84" y="266" width="49.8" height="16" fill="#338ced"/>
+<path d="M84.0 266h48.3q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-48.3z" fill="#338ced"/>
 <text x="144.316" y="279" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">16,788</text>
 <text x="74" y="305" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">audio</text>
-<path d="M120.3 292h0.0q3.7 0 3.7 3.7v8.6q0 3.7 -3.7 3.7h0.0z" fill="#e76624"/>
-<rect x="84" y="292" width="34.3" height="16" fill="#338ced"/>
+<path d="M123.7 292h0.0q0.3 0 0.3 0.3v15.4q0 0.3 -0.3 0.3h0.0z" fill="#e76624"/>
+<rect x="84" y="292" width="39.4" height="16" fill="#338ced"/>
 <text x="131.976" y="305" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">12,828</text>
 <text x="74" y="331" fill="#efefef" font-size="13" font-weight="400" text-anchor="end">saves</text>
-<path d="M120.8 318h0.0q1.1 0 1.1 1.1v13.8q0 1.1 -1.1 1.1h0.0z" fill="#e76624"/>
-<rect x="84" y="318" width="35.7" height="16" fill="#338ced"/>
+<path d="M84.0 318h33.9q4.0 0 4.0 4.0v8.0q0 4.0 -4.0 4.0h-33.9z" fill="#338ced"/>
 <text x="129.894" y="331" fill="#a8a8a8" font-size="12" font-weight="400" text-anchor="start">12,160</text>
 <path d="M83.5 28V338" stroke="#3d3d3d"/>
 </svg>

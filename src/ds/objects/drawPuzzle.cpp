@@ -249,7 +249,7 @@ void drawPuzzleMark(DrawPuzzle *self, s32 x, s32 y)
     self->cells[row >> 2] |= 1 << bit;
 }
 
-/* @draft ov1:020E8818 ds drawPuzzleGivePrize
+/* @implements ov1:020E8818 ds drawPuzzleGivePrize
    what the drawn sign gives, if it has not been given before; 2 can be had five times */
 void drawPuzzleGivePrize(DrawPuzzle *self)
 {
@@ -275,8 +275,8 @@ void drawPuzzleGivePrize(DrawPuzzle *self)
             self->prizeCount = 10;
             break;
         case 2:
-            self->prizeKind = KIND_BALLOON;
             bit = 0x40;
+            self->prizeKind = KIND_BALLOON;
             break;
         }
         fresh = FALSE;
@@ -292,8 +292,8 @@ void drawPuzzleGivePrize(DrawPuzzle *self)
                     }
                     i <<= 1;
                 }
-            } else if (!progressHasPuzzleFlag(PROGRESS, bit)) {
-                fresh = TRUE;
+            } else {
+                fresh = !progressHasPuzzleFlag(PROGRESS, bit);
             }
         }
         if (fresh) {

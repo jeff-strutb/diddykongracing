@@ -149,6 +149,7 @@ typedef struct { u64 key; u32 a, b, va, vb, v; u8 op, depth; } Node;
 static Node *node; static u32 nnode;
 static u32 *stamp, *memo, now;
 static int is_rom;
+static u32 whole;               /* how many of the lowest bits of each of r0-r3 are always 0, four bits each (config/ds/takes.csv) */
 
 static u32 leaf(u64 key, u32 v) {
     if (!is_rom || nnode >= MAXNODE) return 0;
@@ -1295,7 +1296,8 @@ static void start(int rom_side) {
     for (int i = 0; i < 16; i++) { r[i] = 0x5C000000 + i; nd[i] = 0; }
     N = Z = C = V = 0; mode = 0x1F; fl.kind = FL_NONE; flagrd = -1; sure = 0;
     r[13] = SP0; r[14] = MAGIC_RA | 1;
-    for (int i = 0; i < 4; i++) { u64 k = KEY(K_ARG, i, 4); r[i] = made(k, 4); nd[i] = leaf(k, r[i]); }
+    for (int i = 0; i < 4; i++) { u64 k = KEY(K_ARG, i, 4); r[i] = made(k, 4); nd[i] = leaf(k, r[i]);
+        if (whole >> 4 * i & 15) { u32 m = ~0u << (whole >> 4 * i & 15), v = r[i] & m; nd[i] = mk(AND, nd[i], 0, r[i], m, v); r[i] = v; } }
 }
 
 static void name_key(u64 key, char *out) {
@@ -1327,7 +1329,7 @@ int main(int argc, char **argv) {
     nreg = h[0]; nlib = h[1]; nfns = h[2]; variable = world + h[3];
     reg = (Region *) (h + 4); lib = (Region *) (reg + nreg); fns = (Fn *) (lib + nlib);
     job = slurp(argv[2], &jn); h = (u32 *) job;
-    fn_addr = h[0]; fn_end = h[1]; fn_thumb = h[2]; fn_nstack = h[3]; ret_mask = h[4]; max_runs = h[5]; lng = h[6] & 0xffff; shallow = h[6] >> 16; verbose = h[7];
+    fn_addr = h[0]; fn_end = h[1]; fn_thumb = h[2]; fn_nstack = h[3]; ret_mask = h[4]; max_runs = h[5]; lng = h[6] & 0xffff; shallow = h[6] >> 16; verbose = h[7] & 0xff; whole = h[7] >> 8;
     our_entry = h[8]; our_thumb = h[9]; our_csize = h[10]; our_dsize = h[11]; nsyms = h[12]; nconst = h[13]; ninfo = h[14]; our_size = h[15];
     h += 16;
     infos = (Info *) h; h += ninfo * 7; syms = (Sym *) h; h += nsyms * 2; consts = h; h += nconst;

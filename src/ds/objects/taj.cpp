@@ -891,7 +891,7 @@ enum {
     MENU_ENDS
 };
 
-/* @draft ov1:020F2CF0 ds tajMenu
+/* @implements ov1:020F2CF0 ds tajMenu
    the menu on the lower screen, in steps: the four entries slide in, are chosen from and slide out; so do the vehicles
    and the challenges. The fifth picture is not removed: the game's mistake */
 void tajMenu(Taj *self)
@@ -910,12 +910,12 @@ void tajMenu(Taj *self)
     u32 stepBefore = self->step;
     self->wantedYaw = placedGetDistance(self, &gRacers->pos);
     tajTurn(self);
-    BOOL ok = FALSE;
-    BOOL back = FALSE;
+    bool ok = false;
+    bool back = false;
     if (self->keys.pressed & PAD_BUTTON_A)
-        ok = TRUE;
+        ok = true;
     else if (self->keys.pressed & PAD_BUTTON_B)
-        back = TRUE;
+        back = true;
     switch (self->step) {
     case MENU_COMES:
         if (self->stepNew) {

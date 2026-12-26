@@ -24,7 +24,7 @@ extern u8 vtGrass[], vtGrassPart[];
 
 #define BLADE_HEIGHT 0x666
 
-/* @draft ov1:020F10E8 ds grassStart */
+/* @implements ov1:020F10E8 ds grassStart */
 void grassStart(GrassField *self)
 {
     PlaceRecord *record = self->record;
@@ -37,11 +37,10 @@ void grassStart(GrassField *self)
     for (s32 i = 0; i < self->count; i++) {
         Vec right, left;
         fx32 sine;
-        s32 turn = randomBelow(spread);
-        s32 angle = self->angle;
+        s32 angle = self->angle + randomBelow(spread);
         fx32 x = randomBetween(&gRandom, -(self->width >> 1), self->width >> 1);
         fx32 z = randomBetween(&gRandom, -(self->depth >> 1), self->depth >> 1);
-        fx32 cosine = fxSinCos(angle + turn, &sine);
+        fx32 cosine = fxSinCos(angle, &sine);
         self->blades[i].sine = sine;
         self->blades[i].cosine = cosine;
         left.x = self->pos.x + x + FX_MulFunc(cosine, 0x800);

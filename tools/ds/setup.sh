@@ -16,8 +16,8 @@ mkdir -p "$here/orig/ds"
 cp "$src" "$here/orig/ds/dkrds.nds"
 echo "setup: orig/ds/dkrds.nds verified"
 t=$here/tools/toolchains
-if [ ! -x "$t/wibo" ] || [ ! -f "$t/mwccarm/2.0/sp1p5/mwccarm.exe" ]; then
-    echo "setup: put the CodeWarrior compiler for Nintendo DS into tools/toolchains/mwccarm/2.0 and wibo into tools/toolchains/wibo" >&2
+if [ ! -x "$t/wibo" ] || [ ! -f "$t/mwccarm/2.0/sp1p5/mwccarm.exe" ] || [ ! -f "$t/mwccarm/1.2/sp4/mwccarm.exe" ]; then
+    echo "setup: put the CodeWarrior compiler for Nintendo DS into tools/toolchains/mwccarm (2.0/sp1p5 and 1.2/sp4) and wibo into tools/toolchains/wibo" >&2
     exit 1
 fi
 python3 "$here/tools/ds/rom.py" map --check

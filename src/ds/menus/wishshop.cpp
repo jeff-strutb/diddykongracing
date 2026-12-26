@@ -253,10 +253,15 @@ static inline BOOL modeDarkens(s32 mode)
     return mode == MODE_NAME || mode == MODE_BILLBOARD || mode == MODE_SOUND || mode == MODE_UNLOCK || mode == MODE_ICON;
 }
 
+/* A page as a type of its own (its numbers are the PAGE_ names): the next one is then kept while it is compared. */
+enum PageNumber { NO_PAGE = -1 };
+
 /* The next page comes when the rows have gone. */
 static inline void turnPage(WishShop *self)
 {
-    if (self->nextPage != self->page) {
+    PageNumber next = (PageNumber) self->nextPage;
+
+    if (next != self->page) {
         self->lastPage = self->page;
         self->page = self->nextPage;
         self->step = 3;
@@ -712,7 +717,7 @@ void wishShopStartMode(WishShop *self)
     }
 }
 
-/* @draft ov7:02101C4C ds wishShopUpdatePages
+/* @implements ov7:02101C4C ds wishShopUpdatePages
    A frame of the pages: the rows slide in, the player chooses, the rows slide out, and the next page, mode or screen
    follows. */
 void wishShopUpdatePages(WishShop *self)

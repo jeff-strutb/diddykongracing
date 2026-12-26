@@ -18,14 +18,15 @@ typedef struct {
 
 typedef struct { u32 place; u16 picture; u16 matrix; } ObjWords;
 
-extern s8 gObjPaletteUsersSub[16], gObjPaletteUsers[16];                       /* the users of the palettes, sub and main */
-extern s16 gObjPaletteFilesSub[16], gObjPaletteFiles[16];                      /* their files, sub and main */
-extern struct {
+typedef struct {
     u32 *main[2];                   /* 0 */
     u32 *sub[2];                    /* 8 */
-    u32 *mainAt[2];                 /* 10 */
-    u32 *subAt[2];                  /* 18 */
-} gObjLists;
+} ObjLists;
+
+extern s8 gObjPaletteUsersSub[16], gObjPaletteUsers[16];                       /* the users of the palettes, sub and main */
+extern s16 gObjPaletteFilesSub[16], gObjPaletteFiles[16];                      /* their files, sub and main */
+static ObjLists gObjLists;                                      /* where the lists begin */
+static ObjLists gObjListsAt;                                    /* where the first sprite's objects go in them */
 extern ObjWords gObjPictureLayout[128];                         /* the sub screen's when it only shows a picture */
 extern u8 objMatrixCountMain, objMatrixCountSub;                               /* matrices used, main and sub */
 extern u8 objListFilled;                                           /* which of the two lists is filled */
@@ -294,8 +295,8 @@ void objUseLists(s32 which)
     objListFilled = which;
     objListMain = gObjLists.main[which];
     objListSub = gObjLists.sub[which];
-    objListMainAt = gObjLists.mainAt[which];
-    objListSubAt = gObjLists.subAt[which];
+    objListMainAt = gObjListsAt.main[which];
+    objListSubAt = gObjListsAt.sub[which];
     objListMainEnd = objListMain + OBJ_LIST_BYTES / 4;
     objListSubEnd = objListSub + OBJ_LIST_BYTES / 4;
 }
@@ -306,7 +307,7 @@ void objSwapLists(void)
     objUseLists(1 - objListFilled);
 }
 
-/* @draft main:02014970 ds objListsInit
+/* @implements main:02014970 ds objListsInit
    shared: the main hardware draws both screens */
 void objListsInit(BOOL shared)
 {
@@ -320,13 +321,13 @@ void objListsInit(BOOL shared)
     lists = (u8 *) heapAlloc(2 * OBJ_LIST_BYTES, 11);
     gObjLists.main[0] = (u32 *) lists;
     gObjLists.main[1] = (u32 *) (lists + OBJ_LIST_BYTES);
-    gObjLists.mainAt[0] = (u32 *) lists;
-    gObjLists.mainAt[1] = (u32 *) (lists + OBJ_LIST_BYTES);
+    gObjListsAt.main[0] = (u32 *) lists;
+    gObjListsAt.main[1] = (u32 *) (lists + OBJ_LIST_BYTES);
     lists = (u8 *) heapAlloc(2 * OBJ_LIST_BYTES, 12);
     gObjLists.sub[0] = (u32 *) lists;
     gObjLists.sub[1] = (u32 *) (lists + OBJ_LIST_BYTES);
-    gObjLists.subAt[0] = (u32 *) lists;
-    gObjLists.subAt[1] = (u32 *) (lists + OBJ_LIST_BYTES);
+    gObjListsAt.sub[0] = (u32 *) lists;
+    gObjListsAt.sub[1] = (u32 *) (lists + OBJ_LIST_BYTES);
     objScreensShared = shared;
     spritesAllFreshNext = 0;
     spritesAllFresh = 0;

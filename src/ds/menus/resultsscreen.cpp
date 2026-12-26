@@ -62,7 +62,7 @@ void showItemSetText(ResultsModel *self, s32 a);
 void resultsTrophySetModel(ResultsModel *self, s32 file);
 void resultsTrophyScale(ResultsModel *self, fx32 scale);
 
-/* @draft ov2:020E7064 ds resultsBuild
+/* @implements ov2:020E7064 ds resultsBuild
    puts up the title, the buttons and the pictures of the present kind of board, and says which one follows */
 void resultsBuild(ResultsScreen *self)
 {
@@ -132,10 +132,10 @@ void resultsBuild(ResultsScreen *self)
         jingle = true;
         break;
     case RESULTS_TRIAL:
+        title = 0x10F6;
         lapTimes = true;
         down = -0x26;
         vehicle = true;
-        title = 0x10F6;
         resultsAddButton(self, &self->buttons, RESULTS_CONTINUE, -1);
         self->nextKind = RESULTS_LEAVE;
         jingle = true;
@@ -605,7 +605,7 @@ void resultsBlinkRecords(ResultsScreen *self)
         spriteBlink(self->ghostText, 3, 2);
 }
 
-/* @draft ov2:020E7FEC ds resultsSort
+/* @implements ov2:020E7FEC ds resultsSort
    the racers by their places, or by points or wins from the most to the least; equal numbers share a place */
 void resultsSort(ResultsScreen *self, s32 how)
 {
@@ -621,8 +621,8 @@ void resultsSort(ResultsScreen *self, s32 how)
     } else {
         u8 done[8];
         u32 last;
-        s32 place;
         s32 best;
+        s32 place;
         for (s32 i = 0; i < 8; i++) {
             if (gRaceTimes[i].place == -1 || (how == SORT_WINS && playersAreMany() && !netSessionIsConnected(i)))
                 done[i] = TRUE;
@@ -630,8 +630,7 @@ void resultsSort(ResultsScreen *self, s32 how)
                 done[i] = FALSE;
         }
         const s32 *scores = how == SORT_POINTS ? gameGetPoints : gameGetWins;
-        place = -1;
-        last = -1;
+        place = last = -1;
         do {
             best = -1;
             for (s32 i = 0; i < 8; i++) {

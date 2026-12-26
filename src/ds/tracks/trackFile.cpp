@@ -130,12 +130,11 @@ void trackDrawGetBox(TrackDraw *self, s32 number, TrackBox *out) {
 
 #pragma thumb off
 
-/* @draft main:0200465C ds trackDrawMakeList
+/* @implements main:0200465C ds trackDrawMakeList
    writes the display list of a block: its batches of triangles, each with its own polygon attributes. Batches with bit 8
    are not drawn; textures, colours and corners are written only where they change */
 void trackDrawMakeList(TrackDraw *self, s32 number, GXDLInfo *l) {
-    s32 shift;
-    s32 want;
+    s32 bits;                                   /* the flags of the batch, later where the numbers of a corner lie */
     TrackBlock *block = trackFileGetBlock(self->file, number);
     Vec16 *positions = (Vec16 *) ((u8 *) block + block->positions);
     u16 *colours = trackBlockGetColours(block);
@@ -161,29 +160,29 @@ void trackDrawMakeList(TrackDraw *self, s32 number, GXDLInfo *l) {
     colour = 0x1FFFF;
     sides = drawGetSides();
     while (batches--) {
-        want = batch->flags & 0x30020B;
-        if (want != flags) {
-            if (want & 1) {
+        bits = batch->flags & 0x30020B;
+        if (bits != flags) {
+            if (bits & 1) {
                 cull = sides;
                 polygon = 1;
                 misc = 0x9000;
-            } else if (want & 2) {
+            } else if (bits & 2) {
                 cull = sides;
                 polygon = 9;
                 misc = 0xD800;
-            } else if (want & 0x200) {
+            } else if (bits & 0x200) {
                 cull = 3;
                 polygon = 1;
                 misc = 0x9800;
-            } else if (want & 8) {
+            } else if (bits & 8) {
                 batch++;
                 continue;
             }
-            polygon += (want >> 20) & 3;
+            polygon += (bits >> 20) & 3;
             if (flags != -1)
                 G3C_End(l);
-            G3C_PolygonAttr(l, 0, 0, cull, polygon, want & 2 ? 30 : 31, misc);
-            flags = want;
+            G3C_PolygonAttr(l, 0, 0, cull, polygon, bits & 2 ? 30 : 31, misc);
+            flags = bits;
             G3C_Begin(l, 0);
         }
         {
@@ -211,28 +210,28 @@ void trackDrawMakeList(TrackDraw *self, s32 number, GXDLInfo *l) {
                     scaleS = (info.width - 1) << 4;
                     scaleT = (info.height - 1) << 4;
                 }
-                shift = 0;
-                for (s32 i = 0; i < 3; i++) {
-                    TrackUv *uv = &uvs[(triangle->uvs >> shift) & 0x3FF];
-                    s32 s = scaleS * uv->s;
-                    s32 t = scaleT * uv->t;
+                s32 i;
+                for (i = 0, bits = 0; i < 3; i++) {
+                    TrackUv *uv = &uvs[(triangle->uvs >> bits) & 0x3FF];
+                    s16 s = scaleS * uv->s >> 8;
+                    s16 t = scaleT * uv->t >> 8;
                     u16 *c;
                     Vec16 *at;
-                    G3CS_Direct1(l, 0x22, (u16) (s << 8 >> 16) | (u16) (t << 8 >> 16) << 16);
+                    G3CS_Direct1(l, 0x22, (u16) s | (u16) t << 16);
                     G3C_UpdateGXDLInfo(l, 1);
-                    c = &colours[(triangle->colours >> shift) & 0x3FF];
+                    c = &colours[(triangle->colours >> bits) & 0x3FF];
                     if (colour != *c) {
                         G3CS_Direct1(l, 0x20, *c);
                         G3C_UpdateGXDLInfo(l, 1);
                         colour = *c;
                     }
-                    at = &positions[(triangle->corners >> shift) & 0x3FF];
+                    at = &positions[(triangle->corners >> bits) & 0x3FF];
                     if (!last)
                         listVtx(l, at->x, at->y, at->z);
                     else
                         listVtxAfter(l, at->x, at->y, at->z, last->x, last->y, last->z);
                     last = at;
-                    shift += 10;
+                    bits += 10;
                 }
                 triangle++;
             }

@@ -267,25 +267,25 @@ Measured 2026-12-26 by `python3 tools/ds/progress.py --write`.
 | Game code (what is counted) | 6,788 | 799,022 |  |
 | Written in C | 6,788 | 799,022 | 100.0% |
 | **M1** certified: byte exact or behaviour exact | 6,788 | 799,022 | 100.0% |
-| Byte exact | 6,676 | 736,030 | 92.1% |
-| **M2** byte exact and fully symbolic | 6,675 | 735,974 | 92.1% |
+| Byte exact | 6,782 | 794,378 | 99.4% |
+| **M2** byte exact and fully symbolic | 6,782 | 794,378 | 99.4% |
 
-Of the byte exact functions 70 (6,486 bytes) are assembly; they count for M2 only with C beside them that behaves the same. 162 more (4,536 bytes) are the steps the compiler itself puts before a virtual function.
+Of the byte exact functions 65 (6,374 bytes) are assembly; they count for M2 only with C beside them that behaves the same. 162 more (4,536 bytes) are the steps the compiler itself puts before a virtual function.
 
 | Area | Bytes written | M1 | M2 |
 |---|---:|---:|---:|
-| menus | 223,342 | 100.0% | 93.7% |
-| racing | 171,640 | 100.0% | 89.2% |
-| objects | 166,066 | 100.0% | 96.1% |
-| drawing | 52,404 | 100.0% | 81.8% |
+| menus | 223,342 | 100.0% | 99.7% |
+| racing | 171,640 | 100.0% | 100.0% |
+| objects | 166,066 | 100.0% | 99.9% |
+| drawing | 52,404 | 100.0% | 100.0% |
 | bosses | 39,388 | 100.0% | 100.0% |
-| tracks | 34,522 | 100.0% | 84.5% |
-| net | 28,122 | 100.0% | 98.4% |
-| system | 22,912 | 100.0% | 80.5% |
-| math | 18,850 | 100.0% | 95.8% |
-| effects | 16,788 | 100.0% | 95.2% |
-| audio | 12,828 | 100.0% | 85.7% |
-| saves | 12,160 | 100.0% | 94.3% |
+| tracks | 34,522 | 100.0% | 89.4% |
+| net | 28,122 | 100.0% | 100.0% |
+| system | 22,912 | 100.0% | 100.0% |
+| math | 18,850 | 100.0% | 100.0% |
+| effects | 16,788 | 100.0% | 100.0% |
+| audio | 12,828 | 100.0% | 98.6% |
+| saves | 12,160 | 100.0% | 100.0% |
 <!-- progress-ds:end -->
 
 ### Checking it yourself
@@ -298,10 +298,10 @@ python3 tools/ds/image.py            # lay it all over the ROM: 0 bytes may diff
 python3 tools/ds/progress.py --write # M1 and M2, the table and the pictures above
 ```
 
-It needs the CodeWarrior compiler for Nintendo DS, `mwccarm` 2.0, and `wibo` to run it, in `tools/toolchains`. The kinds of
+It needs the CodeWarrior compiler for Nintendo DS, `mwccarm` 2.0 (and 1.2 for two files), and `wibo` to run it, in `tools/toolchains`. The kinds of
 files on the cartridge are in [FORMATS.md](docs/ds/FORMATS.md).
 
-112 functions are not byte exact. The behaviour check finds no difference in them; that is evidence from many runs and not a
+6 functions are not byte exact. The behaviour check finds no difference in them; that is evidence from many runs and not a
 proof (it finds 97% of planted errors). [docs/ds/handover/open.md](docs/ds/handover/open.md) says what is known.
 
 ## What is open

@@ -28,8 +28,6 @@ typedef struct {
     Mtx43 mtx;                                  /* 1C */
 } SpritePart;
 
-typedef struct { Vec rot, pos; fx32 scale; } SpritePlace;
-
 void vecFill(Vec *v, fx32 all);
 fx32 fxAtan2(fx32 y, fx32 x);
 void mtx43FromAnglesAt(Mtx43 *m, const Vec *angle, Vec *pos, s32 order);
@@ -45,17 +43,14 @@ static inline void vecSet(Vec *v, fx32 x, fx32 y, fx32 z) {
 /* @implements main:0203DB14 ds spriteBaseSet
    the order says how the three turns follow each other; back it is the other way round */
 void spriteBaseSet(Vec *eye, SpriteBase *base, const Mtx43 *camera, u32 order) {
-    Mtx44 room[2];                              /* never used */
-    Mtx44 *first = room;
-    Vec turnBack;
+    SpriteBase turnBack;                        /* used for its turn alone */
     Vec local;
     Vec scale;
     Vec moveBack;
     s32 back;
 
-    if (first)
-        FX_DivAsync(0x1000, base->scale);
-    vecSet(&turnBack, -base->rot.x, -base->rot.y, -base->rot.z);
+    FX_DivAsync(0x1000, base->scale);
+    vecSet(&turnBack.rot, -base->rot.x, -base->rot.y, -base->rot.z);
     vecFill(&scale, base->scale);
     mtx43FromParts(&base->mtx, &scale, &base->rot, &base->pos, order);
     MTX_Concat43(&base->mtx, camera, &base->mtx);
@@ -77,7 +72,7 @@ void spriteBaseSet(Vec *eye, SpriteBase *base, const Mtx43 *camera, u32 order) {
         break;
     }
     vecSet(&moveBack, -base->pos.x, -base->pos.y, -base->pos.z);
-    mtx43FromAnglesAt(&base->toBase, &turnBack, &moveBack, back);
+    mtx43FromAnglesAt(&base->toBase, &turnBack.rot, &moveBack, back);
     MTX_MultVec43(eye, &base->toBase, &local);
     base->inverse = FX_GetDivResult();
     vecScale(base->inverse, &local, &base->view);
@@ -85,21 +80,18 @@ void spriteBaseSet(Vec *eye, SpriteBase *base, const Mtx43 *camera, u32 order) {
 
 #pragma thumb off
 
-/* @draft main:0203DBCC ds spritePartSet
+/* @implements main:0203DBCC ds spritePartSet
    how far the eye looks along the part's axle gives the picture, the way it lies to the eye the turn */
 void spritePartSet(SpriteBase *base, SpritePart *part, s32 order) {
-    SpritePlace room[4];                        /* never used */
-    SpritePlace *first = room;
-    SpritePlace place;
+    SpriteBase place;                           /* used up to its scale */
     Vec at;
     Vec way;
     Mtx43 m;
     Vec scale;
-    fx32 sin, cos, lean, roll, angle, side, up, along;
+    fx32 sin, cos, lean, angle, side, up, along, flat;
     s32 mirrored;
 
-    if (first)
-        MTX_MultVec43(&part->pos, &base->toBase, &at);
+    MTX_MultVec43(&part->pos, &base->toBase, &at);
     vecScale(base->inverse, &at, &at);
     VEC_Subtract(&base->view, &at, &way);
     sin = FX_SinIdx(part->turn >> 4);
@@ -107,18 +99,21 @@ void spritePartSet(SpriteBase *base, SpritePart *part, s32 order) {
     side = FX_MUL(way.z, cos) - FX_MUL(way.x, sin);
     up = way.y;
     FX_SqrtAsync(FX_MUL(up, up) + FX_MUL(side, side));
-    along = FX_MUL(way.x, cos) + FX_MUL(way.z, sin);
-    angle = fxAtan2(along, FX_GetSqrtResult());
-    lean = -FX_SinIdx(fxAtan2(along, side) >> 4);
+    along = FX_MUL(way.x, cos);
+    along += FX_MUL(way.z, sin);
+    flat = FX_GetSqrtResult();
+    angle = fxAtan2(along, flat);
+    lean = fxAtan2(along, side);
+    lean = -FX_SinIdx(lean >> 4);
     if (side < 0) {
         side = -side;
         lean = -lean;
         angle = -angle;
     }
-    roll = fxAtan2(up, side);
-    if (roll > ANGLE_HALF)
-        roll -= ANGLE_FULL;
-    roll = FX_MUL(roll, lean);
+    side = fxAtan2(up, side);                   /* from here on the roll */
+    if (side > ANGLE_HALF)
+        side -= ANGLE_FULL;
+    side = FX_MUL(side, lean);
     mirrored = angle & ANGLE_QUARTER;
     angle &= ANGLE_QUARTER - 1;
     if (mirrored)
@@ -126,7 +121,7 @@ void spritePartSet(SpriteBase *base, SpritePart *part, s32 order) {
     angle = angle * 15 >> 18;
     FX_SqrtAsync(FX_MUL(way.x, way.x) + FX_MUL(way.z, way.z));
     place.rot.y = fxAtan2(way.x, way.z);
-    place.rot.z = roll;
+    place.rot.z = side;
     place.scale = part->size;
     place.pos = at;
     place.rot.x = -fxAtan2(way.y, FX_GetSqrtResult());

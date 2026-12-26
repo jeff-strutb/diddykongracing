@@ -550,7 +550,14 @@ void soundMicOnBlock(int result, void *arg)
     }
 }
 
-/* @draft main:0201C030 ds soundRecordingGetGain
+/* a number of 256ths as a whole number */
+static inline s32 wholeOf256ths(s32 x)
+{
+    x >>= 8;
+    return x;
+}
+
+/* @implements main:0201C030 ds soundRecordingGetGain
    so that one number in fifty is cut off. The counts are never cleared, a mistake of the game */
 s32 soundRecordingGetGain(SoundRecording *self)
 {
@@ -587,7 +594,7 @@ s32 soundRecordingGetGain(SoundRecording *self)
     }
     for (level = levels - 1; level >= 0; level--) {
         sum += counts[level];
-        if (sum >= limit >> 8) {
+        if (sum >= wholeOf256ths(limit)) {
             break;
         }
     }
@@ -667,7 +674,7 @@ s32 soundRecordingGetSize(SoundRecording *self)
     return soundRecordingGetSizeInline(self);
 }
 
-/* @draft main:0201C1A8 ds soundRecordingPack
+/* @implements main:0201C1A8 ds soundRecordingPack
    keeps the upper bits of each number; the old one is freed */
 SoundRecording *soundRecordingPack(SoundRecording *self, s32 bits)
 {
@@ -687,11 +694,9 @@ SoundRecording *soundRecordingPack(SoundRecording *self, s32 bits)
     format = soundGetWaveFormat(self->type);
     if (format == 0) {
         u32 i;
-        u8 *at;
-        s32 shift;
+        s32 shift = 8 - bits;
+        u8 *at = (u8 *) self + self->header;
 
-        shift = 8 - bits;
-        at = (u8 *) self + self->header;
         for (i = 0; i < count; i++) {
             *at = *at >> shift;
             at++;
@@ -711,8 +716,9 @@ SoundRecording *soundRecordingPack(SoundRecording *self, s32 bits)
             at++;
         }
         at = (u16 *) ((u8 *) self + self->header);
-        for (u32 i = 0; i < count; i++, at++) {
+        for (u32 i = 0; i < count; i++) {
             bitStreamWrite(&stream, *at, bits);
+            at++;
         }
     }
     size = bitStreamGetSize(&stream);
@@ -732,7 +738,7 @@ SoundRecording *soundRecordingPack(SoundRecording *self, s32 bits)
     return result;
 }
 
-/* @draft main:0201C2CC ds soundRecordingUnpack
+/* @implements main:0201C2CC ds soundRecordingUnpack
    a new one, to be played; the packed one stays */
 SoundRecording *soundRecordingUnpack(SoundRecording *self)
 {
@@ -754,7 +760,7 @@ SoundRecording *soundRecordingUnpack(SoundRecording *self)
     if (format == 0) {
         s32 shift = 8 - bits;
 
-        for (u32 i = 0; i < count; i++) {
+        for (long i = 0; i < count; i++) {
             *data = *data << shift;
             data++;
         }

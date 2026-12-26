@@ -52,7 +52,7 @@ void pickupHit(void *self, ObjectContact *contact);
 void pickupTake(ItemBalloon *self, u16 player);
 void racerGiveItem(PickupRacer *racer, s32 colour);
 
-/* @draft main:020218A8 ds itemBalloonStart */
+/* @implements main:020218A8 ds itemBalloonStart */
 void itemBalloonStart(ItemBalloon *self)
 {
     s32 file = -1;
@@ -85,16 +85,16 @@ void itemBalloonStart(ItemBalloon *self)
         self->colour = BALLOON_GREEN;
         break;
     case 0x9C:
+        file = 0x3CF;
         self->part.animA = 0x757;
         self->part.animB = 0xB9C;
-        file = 0x3CF;
         height = 0x4CD;
         self->colour = BALLOON_YELLOW;
         break;
     case 0x9B:
+        file = 0x432;
         self->part.animA = 0x753;
         self->part.animB = 0xB9C;
-        file = 0x432;
         height = 0x4CD;
         self->colour = BALLOON_RAINBOW;
         break;

@@ -40,7 +40,7 @@ void progressSetWorld(void *progress, u32 trophies);
 u32 progressGetWorlds(void *progress);              /* the trophies that were won */
 void progressSetLastWorld(void *progress, s32 kind, s32 cup);
 
-/* @draft ov2:020E8D8C ds resultsAsk
+/* @implements ov2:020E8D8C ds resultsAsk
    lets the buttons go, asks the question, and does what is answered; when the time runs out it is no */
 void resultsAsk(ResultsScreen *self)
 {
@@ -77,11 +77,13 @@ void resultsAsk(ResultsScreen *self)
         } else {
             self->no = NULL;
         }
-        if (self->onlyOk)
+        if (self->onlyOk) {
             self->yes = resultsAddButton(self, &self->answers, RESULTS_OK, -1);
-        else
+            self->yes->still = TRUE;
+        } else {
             self->yes = resultsAddButton(self, &self->answers, RESULTS_YES, -1);
-        self->yes->still = TRUE;
+            self->yes->still = TRUE;
+        }
         first = self->no;
         if (first)
             resultsSelect(self, first);

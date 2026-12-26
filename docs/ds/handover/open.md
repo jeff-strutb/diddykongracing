@@ -1,27 +1,42 @@
 # What is open in the DS game
 
-## 112 functions that are not byte exact
+## 6 functions that are not byte exact
 
 `config/ds/notexact.csv` lists them: file, place, lines that differ in `grade.py -v`, what kind of difference, and how much of the
-code the behaviour check reached (90% at least, 100% for most). It found no difference in any of them. What was tried for each is in
-`main*.md`, `ov*.md` and `pass2-P*.md`; the later pages are right where they contradict the earlier ones.
+code the behaviour check reached. It found no difference in any of them. 106 others that stood here are exact now; the wordings that did it
+are in the [HANDBOOK](../HANDBOOK.md), "Found in the third pass". `main*.md`, `ov*.md` and `pass2-P*.md` are older and still call them open.
 
-- 15 differ only in which register holds a value, 30 only in the order of instructions, 67 also in places on the stack or in a few
-  instructions.
-- `bgSetControl` and `mapUpdateBackground` become exact with `#pragma opt_propagation off`. Nothing else in their files points to that
-  setting, so it is not in the source.
+All 15 versions of the compiler were tried on these, and tens of thousands of wordings on the small ones (a few thousand on `wishTrackMake`, which is
+slow to compile). Some 80 switches of the compiler were tried on `walkerMake` and `trackListScroll`. What differs, and what is known:
+
+- `soundSaveFindAddresses` (180 bytes): the order of three neighbouring stores. The ROM forms the address of `gSoundWork` before the 0 for `count`
+  and stores through it after; an earlier use of that address, dropped by the compiler, would explain it.
+- `trackListScroll` (664 bytes): one load, of `self->screen`, stands four instructions too early. As a local it gives the ROM's registers and the
+  wrong place, read in the call the right place and other registers.
+- `walkerMake` (140 bytes): the end of the two `parts` is formed anew in the ROM (0x2E8) and from the start in ours (+0x88). A real C++ class with an
+  array of members gives the same bytes as our loop, so the original was a constructor; something between the two lines left no code.
+- `areaHitRay` (444 bytes): `addeq / beq` after the test of the cells, where ours branches round the add. The test is assembly in the ROM too. A
+  branch to its own end (`b done` / `done:`) as the last line of that assembly gives the ROM's bytes; it does nothing, so it was left out.
+- `surfaceHitsRepeat` (328 bytes): registers and the order of loads. `i != 0` as a `bool` makes all the rest exact and costs three
+  instructions (`movne / moveq / cmp`) the ROM does not have.
+- `wishTrackMake` (2,888 bytes): places on the stack. `thingSize` and `markLinkAt` lie among the upper ones in the ROM, `forward`, `step` and `apart`
+  among the lower; the type of a local moves it from one group to the other.
 
 The check is evidence from many runs and not a proof. On the ROM's own functions with one instruction changed it noticed 352 of 364
-(96.7%). It is weaker where a loop needs many things to be true at once: of 24 changes to `surfaceHitsRepeat` it noticed 17. That one
-and the eight others that were certified last (`bgDrawColumn`, `assetPackRead`, `itemBalloonStart`, `racerPlaceOnGround`,
-`wishTrackMake`, `doorFindLevel`, `resultsBuild`, `trackScreenUpdate`) were compared with the listing by eye as well: registers, places
-on the stack, order and the layout of branches are all that differs.
+(96.7%). It once errs the other way: it calls `trackSpeedFactor` different from its own copy, for a state in
+which the ROM's code jumps out of itself. It is weaker where a loop needs many things to be true at once: of 24 changes to `surfaceHitsRepeat` it noticed 17. That one
+and `wishTrackMake` were compared with the listing by eye as well: registers, places on the stack, order and the layout of branches are all
+that differs.
 
 ## Assembly
 
-70 functions are assembly, as the ROM's code was written by hand or cannot be had from C. 69 have C beside them that the check calls
-equal. `MIi_CpuCopy32` (56 bytes) has not: for a size that is no multiple of 4 its jump lands between a load and its store, which C cannot
-say. It is byte exact and counts for M1, not for M2.
+65 functions are assembly, as the ROM's code was written by hand or cannot be had from C. All have C beside them that the check calls equal.
+
+## `config/ds/takes.csv`
+
+The check makes up the arguments of a function. This table names a function that means something only for some of them, with the reason. It has
+one row: `MIi_CpuCopy32` copies by words, and for a size that is no multiple of 4 its jump lands between a load and its store, so the size is
+made a multiple of 4. The C of `MIi_CpuCopy32` is equal for those.
 
 ## `config/ds/void.csv`
 

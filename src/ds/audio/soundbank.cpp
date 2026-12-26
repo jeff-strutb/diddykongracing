@@ -233,6 +233,13 @@ void soundStateSave(s32 kind)
     }
 }
 
+/* the address behind a piece of memory */
+static inline s32 addressBehind(u8 *memory, u32 size)
+{
+    memory += size;
+    return (s32) memory;
+}
+
 /* @draft main:0201C8E4 ds soundSaveFindAddresses
    first lists the words that could be addresses in the heap, then keeps those that moved along with it */
 void soundSaveFindAddresses(SoundSave *save, u8 *memory, u32 size, BOOL second)
@@ -242,14 +249,13 @@ void soundSaveFindAddresses(SoundSave *save, u8 *memory, u32 size, BOOL second)
 
     if (!second) {
         addresses = (SoundAddress *) __cxa_vec_new(2000, sizeof(SoundAddress), 0, NULL, NULL);
-
-        save->count = 0;
         gSoundWork.addresses = addresses;
+        save->count = 0;
         save->base = memory;
         for (u32 i = 0; i < size >> 2; i++) {
             s32 word = words[i];
 
-            if (word >= (s32) memory && word < (s32) (memory + size)) {
+            if (word >= (s32) memory && word < addressBehind(memory, size)) {
                 SoundAddress *address = &addresses[save->count++];
 
                 address->index = i;
@@ -262,11 +268,16 @@ void soundSaveFindAddresses(SoundSave *save, u8 *memory, u32 size, BOOL second)
 
         save->count = 0;
         save->base = memory;
-        addresses = gSoundWork.addresses;
-        for (s32 i = 0; i < count; i++) {
-            if (moved == words[addresses[i].index] - addresses[i].value) {
-                save->words[save->count++] = addresses[i].index;
-            }
+        if (count > 0) {
+            s32 i = 0;
+
+            addresses = gSoundWork.addresses;
+            do {
+                if (moved == words[addresses[i].index] - addresses[i].value) {
+                    save->words[save->count++] = addresses[i].index;
+                }
+                i++;
+            } while (i < count);
         }
         arrayFree(gSoundWork.addresses);
         gSoundWork.addresses = NULL;
@@ -295,7 +306,14 @@ void soundSaveMoveAddresses(Sound *sound, SoundSave *save)
     }
 }
 
-/* @draft main:0201CA00 ds soundLoadBankFor
+/* how a bank names an instrument: its place, already shifted by 8, and its kind */
+static inline u32 bankEntry(u32 place, u32 kind)
+{
+    place |= kind;
+    return place;
+}
+
+/* @implements main:0201CA00 ds soundLoadBankFor
    a bank with only the instruments these sounds use. Of a set of drums or a split instrument only the head is copied,
    and the size is rounded with the wrong mask, mistakes of the game that do not show with its own data */
 void soundLoadBankFor(NNSSndHeapHandle heap, s32 bank, s32 seqArc, const s16 *sounds, u32 soundCount)
@@ -361,12 +379,13 @@ void soundLoadBankFor(NNSSndHeapHandle heap, s32 bank, s32 seqArc, const s16 *so
         if (scan.programs[i] != 0xFFFF) {
             u32 place = at << 8;
             u32 instrument = old->instruments[i];
-            u8 kind = instrument;
-            u32 from;
-            s32 length = 10;
 
-            cut->instruments[out] = place | kind;
-            from = instrument >> 8;
+            cut->instruments[out] = bankEntry(place, instrument & 0xFF);
+
+            u32 kind = instrument & 0xFF;
+            s32 length = 10;
+            u32 from = instrument >> 8;
+
             if (kind == 0x11) {
                 length = 8;
             } else if (kind == 0x10) {

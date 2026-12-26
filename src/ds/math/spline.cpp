@@ -22,10 +22,10 @@ void splinePrepare(Spline *self);
 void splineGoOn(Spline *self, s32 sample, fx32 rest, Vec *pos);
 fx32 splineCurve(Spline *self, fx32 t, fx32 t2, fx32 t3, fx32 a, fx32 b, fx32 c, fx32 d);
 fx32 splineCurveWay(Spline *self, fx32 t, fx32 t2, fx32 a, fx32 b, fx32 c, fx32 d);
-void splineMakeSamples(Spline *self, s32 unused, BOOL onlyPlaces);
+void splineMakeSamples(Spline *self, s32 unused, bool onlyPlaces);
 s32 splineFindSegment(Spline *self, fx32 distance);
 s32 splineFindSample(Spline *self, fx32 distance, fx32 *rest);
-s32 splineSeek(Spline *self, fx32 *distance, fx32 *rest, BOOL onlyPlaces);
+s32 splineSeek(Spline *self, fx32 *distance, fx32 *rest, bool onlyPlaces);
 void splineRewind(Spline *self);
 BOOL splineStepForward(Spline *self);
 BOOL splineStepBack(Spline *self);
@@ -302,8 +302,8 @@ fx32 splineCurveWay(Spline *self, fx32 t, fx32 t2, fx32 a, fx32 b, fx32 c, fx32 
     splineCurveWay(self, t, t2, self->around[0]->pos.axis, self->around[1]->pos.axis, self->around[2]->pos.axis, \
         self->around[3]->pos.axis)
 
-/* @draft main:0201E78C ds splineMakeSamples */
-void splineMakeSamples(Spline *self, s32 unused, BOOL onlyPlaces)
+/* @implements main:0201E78C ds splineMakeSamples */
+void splineMakeSamples(Spline *self, s32 unused, bool onlyPlaces)
 {
     Vec way;
     Vec up;
@@ -392,7 +392,7 @@ s32 splineFindSample(Spline *self, fx32 distance, fx32 *rest)
 
 /* @implements main:0201EA6C ds splineSeek
    returns the sample before the distance, and how far it is from there */
-s32 splineSeek(Spline *self, fx32 *distance, fx32 *rest, BOOL onlyPlaces)
+s32 splineSeek(Spline *self, fx32 *distance, fx32 *rest, bool onlyPlaces)
 {
     s32 last;
 

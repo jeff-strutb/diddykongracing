@@ -53,7 +53,7 @@ void spriteSetFrame(WishSprite *sprite, s32 frame);
 WishSprite *spriteListAddAt(void *sprites, s32 frames, s32 palette, s32 x, s32 y, s32 screen);
 void mapOnScreen(const Vec *pos, s32 *out);
 
-/* @draft ov0:020F5EEC ds wishCloudStart
+/* @implements ov0:020F5EEC ds wishCloudStart
    a cloud is three to six pictures: a big one above the place, up to four round it and one or two small ones high up */
 void wishCloudStart(WishCloud *self) {
     self->count = wishRandom(4) + 3;
@@ -65,8 +65,9 @@ void wishCloudStart(WishCloud *self) {
         switch (i) {
         case 0:
             x = self->pos.x;
-            y = self->pos.y + 0x5000;
+            y = self->pos.y;
             z = self->pos.z;
+            y += 0x5000;
             size = 0x4800;
             picture = 0;
             break;

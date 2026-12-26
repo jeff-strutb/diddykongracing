@@ -55,15 +55,15 @@ void mtx43FromParts(Mtx43 *m, const Vec *scale, const Vec *angle, const Vec *pos
 
 #pragma thumb off
 
-/* @draft itcm:01FF8000 ds boneFileGetFrame
+/* @implements itcm:01FF8000 ds boneFileGetFrame
    unpacks a frame into the buffer, or gives its place in the file when it lies there whole */
 BoneFrame *boneFileGetFrame(BoneFile *self, s32 frame, BoneFrame *buffer) {
     BOOL noScale = self->flags & BONEFILE_NO_SCALE ? TRUE : FALSE;
+    u32 i;
 
     switch (self->flags & 7) {
     case 2: {
         u32 bit = self->frameBits * frame;
-        u32 count = self->boneCount;
         s32 frames = self->frames;
         u8 *data;
         BonePose *bone = buffer->bone;
@@ -72,13 +72,15 @@ BoneFrame *boneFileGetFrame(BoneFile *self, s32 frame, BoneFrame *buffer) {
         s32 scaleTable = self->scaleTable;
 
         data = (u8 *) self + frames;
-        while (count--) {
-            u32 entry = wordBitsReadUnsigned((u32 *) data, bit, self->posIndexBits) * 3;
+        for (i = self->boneCount; i--; ) {
+            u32 entry = wordBitsReadUnsigned((u32 *) data, bit, self->posIndexBits);
             bit += self->posIndexBits;
-            wordBitsReadVec((u32 *) (data + posTable), self->posBits * entry, self->posBits, &bone->pos);
-            entry = wordBitsReadUnsigned((u32 *) data, bit, self->turnIndexBits) * 3;
+            entry = entry * 3 * self->posBits;
+            wordBitsReadVec((u32 *) (data + posTable), entry, self->posBits, &bone->pos);
+            entry = wordBitsReadUnsigned((u32 *) data, bit, self->turnIndexBits);
             bit += self->turnIndexBits;
-            wordBitsReadVec((u32 *) (data + turnTable), self->turnBits * entry, self->turnBits, &bone->turn);
+            entry = entry * 3 * self->turnBits;
+            wordBitsReadVec((u32 *) (data + turnTable), entry, self->turnBits, &bone->turn);
             if (noScale) {
                 bone->scale.x = FX_ONE;
                 bone->scale.y = FX_ONE;
@@ -91,9 +93,8 @@ BoneFrame *boneFileGetFrame(BoneFile *self, s32 frame, BoneFrame *buffer) {
                     bone->scale.y = FX_ONE;
                     bone->scale.z = FX_ONE;
                 } else {
-                    entry *= 3;
-                    wordBitsReadVec((u32 *) (data + scaleTable), self->scaleBits * entry, self->scaleBits,
-                                    &bone->scale);
+                    entry = entry * 3 * self->scaleBits;
+                    wordBitsReadVec((u32 *) (data + scaleTable), entry, self->scaleBits, &bone->scale);
                 }
             }
             bone++;
@@ -104,7 +105,7 @@ BoneFrame *boneFileGetFrame(BoneFile *self, s32 frame, BoneFrame *buffer) {
         s32 frames = self->frames;
         u32 bit = self->frameBits * frame;
 
-        for (u32 i = 0; i < (u32) self->boneCount; i++) {
+        for (i = 0; i < (u32) self->boneCount; i++) {
             wordBitsReadVec((u32 *) ((u8 *) self + frames), bit, self->posBits, &buffer->bone[i].pos);
             bit += self->posBits * 3;
             wordBitsReadVec((u32 *) ((u8 *) self + frames), bit, self->posIndexBits, &buffer->bone[i].turn);
@@ -121,15 +122,21 @@ BoneFrame *boneFileGetFrame(BoneFile *self, s32 frame, BoneFrame *buffer) {
     return buffer;
 }
 
-/* @draft itcm:01FF821C ds bonePlayerGetMatrices
+/* @implements itcm:01FF821C ds bonePlayerGetMatrices
    the matrices of all bones at the player's place in the animation, between two frames where it stands there. A bone comes
    after the one it hangs on. flags: 1 whole frames only, 2 no callback */
 void bonePlayerGetMatrices(BonePlayer *self, Mtx43 *matrices, u32 flags) {
+    s16 *parents;
     BoneFrame *buffer, *now;
-    s32 frame, next;
+    s32 i, next, frame;
+    u32 callbackBones;
+    s32 count;
+    BonePose *nextPose, *pose;
     fx32 part;
-    u32 callbackBones = self->callbackBones;
-    BoneCallback callback = self->callback;
+    BoneCallback callback;
+
+    callbackBones = self->callbackBones;
+    callback = self->callback;
 
     if (flags & 2)
         callback = NULL;
@@ -140,34 +147,32 @@ void bonePlayerGetMatrices(BonePlayer *self, Mtx43 *matrices, u32 flags) {
     part = self->frame & 0xFFF;
     if (part != 0 && next != frame && !(flags & 1)) {
         BoneFrame *then = boneFileGetFrame(self->file, next, (BoneFrame *) ((u8 *) buffer + self->file->frameSize));
-        s16 *parents = animFileGetBones(self->file);
-        s32 count = self->file->boneCount;
 
-        BonePose *a = now->bone;
-        BonePose *b = then->bone;
-
-        for (s32 i = 0; i < count; i++) {
+        parents = animFileGetBones(self->file);
+        pose = now->bone;
+        nextPose = then->bone;
+        count = self->file->boneCount;
+        for (i = 0; i < count; i++) {
             Vec scale, turn, pos;
-            vecLerp(&a->scale, &b->scale, &scale, part);
-            vecLerp(&a->pos, &b->pos, &pos, part);
-            turn.x = angleLerp(a->turn.x, b->turn.x, part);
-            turn.y = angleLerp(a->turn.y, b->turn.y, part);
-            turn.z = angleLerp(a->turn.z, b->turn.z, part);
+            vecLerp(&pose->scale, &nextPose->scale, &scale, part);
+            vecLerp(&pose->pos, &nextPose->pos, &pos, part);
+            turn.x = angleLerp(pose->turn.x, nextPose->turn.x, part);
+            turn.y = angleLerp(pose->turn.y, nextPose->turn.y, part);
+            turn.z = angleLerp(pose->turn.z, nextPose->turn.z, part);
             mtx43FromParts(&matrices[i], &scale, &turn, &pos, 0);
             if (*parents != -1)
                 MTX_Concat43(&matrices[i], &matrices[*parents], &matrices[i]);
             if (callback && callbackBones & 1 << i)
                 callback(i, &matrices[i], self->arg);
             parents++;
-            a++;
-            b++;
+            pose++;
+            nextPose++;
         }
     } else {
-        s16 *parents = animFileGetBones(self->file);
-        s32 count = self->file->boneCount;
-        BonePose *pose = now->bone;
-
-        for (s32 i = 0; i < count; i++) {
+        parents = animFileGetBones(self->file);
+        count = self->file->boneCount;
+        pose = now->bone;
+        for (i = 0; i < count; i++) {
             mtx43FromParts(&matrices[i], &pose->scale, &pose->turn, &pose->pos, 0);
             if (*parents != -1)
                 MTX_Concat43(&matrices[i], &matrices[*parents], &matrices[i]);

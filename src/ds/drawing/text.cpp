@@ -151,14 +151,14 @@ GameText *gameTextInit(GameText *self, const u16 *letters)
 }
 
 /* five X's in a row begin there, and the text is long enough for them */
-static inline BOOL textIsMark(const u16 *at, s32 end, s32 length)
+static inline BOOL textIsMark(const u16 *letters, s32 at, s32 length)
 {
     BOOL found = FALSE;
 
-    if (*at == 'X' && end <= length) {
+    if (letters[at] == 'X' && at + 5 <= length) {
         found = TRUE;
         for (s32 i = 1; i < 5; i++) {
-            if (at[i] != 'X') {
+            if (letters[at + i] != 'X') {
                 found = FALSE;
                 break;
             }
@@ -167,7 +167,7 @@ static inline BOOL textIsMark(const u16 *at, s32 end, s32 length)
     return found;
 }
 
-/* @draft main:020157AC ds gameTextInitInsert
+/* @implements main:020157AC ds gameTextInitInsert
    puts a word in place of every XXXXX. The X's are looked for at the place written to, not the one read from: right only as long
    as the word has five letters or stands at the end, the game's mistake */
 GameText *gameTextInitInsert(GameText *self, const u16 *letters, const u16 *insert)
@@ -179,12 +179,16 @@ GameText *gameTextInitInsert(GameText *self, const u16 *letters, const u16 *inse
     to = 0;
     from = 0;
     while (letters[to] != LETTER_END && letters[to] != LETTER_PAGE) {
-        if (textIsMark(letters + to, to + 5, length)) {
-            for (s32 i = 0; insert[i] != LETTER_END && insert[i] != LETTER_PAGE; i++)
-                self->letters[to++] = insert[i];
+        if (textIsMark(letters, to, length)) {
+            for (s32 i = 0; insert[i] != LETTER_END && insert[i] != LETTER_PAGE; i++) {
+                self->letters[to] = insert[i];
+                to++;
+            }
             from += 5;
         } else {
-            self->letters[to++] = letters[from++];
+            self->letters[to] = letters[from];
+            to++;
+            from++;
         }
     }
     self->letters[to] = LETTER_END;
@@ -519,7 +523,7 @@ void textFromNumber(s32 number, u16 *to)
     to[1] = LETTER_END;
 }
 
-/* @draft main:02015D9C ds textFromNumber64 */
+/* @implements main:02015D9C ds textFromNumber64 */
 void textFromNumber64(u64 number, u16 *to)
 {
     u64 powers[20];
@@ -537,7 +541,7 @@ void textFromNumber64(u64 number, u16 *to)
         *(u64 *) 0x04000298 = powers[count];
         while (reg_CP_DIVCNT & 0x8000)
             ;
-        s32 digit = *(volatile s8 *) 0x040002A0;
+        u16 digit = *(volatile s8 *) 0x040002A0;
         number -= digit * powers[count];
         *to++ = digit + '0';
     }

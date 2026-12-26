@@ -89,7 +89,7 @@ extern void heapLetGo(void *p);
 
 void netMessageSetNumber(NetMessage *self, u32 number);
 void netPacketsSent(u16 to, void *data, u16 size, BOOL ok);
-void netMessagesPacketIn(u8 from, u8 *data, u16 size);
+void netMessagesPacketIn(u8 from, u8 *data, s32 size);
 void netMessagesPlayerLeft(u8 who);
 void netMessagesOnName(NetMessages *self, NetMessage *message);
 void netMessagesOnHello(NetMessages *self, NetMessage *message);
@@ -518,10 +518,10 @@ static inline u32 randomBelow(Random *r, u32 max) {
     return (u32) (x * max >> 32);
 }
 
-/* @draft main:0200D4F8 ds netMessagesPacketIn
+/* @implements main:0200D4F8 ds netMessagesPacketIn
    called by the driver: the messages of a packet go into the queue. One random number is thrown away and the wait is
    one below 1, so always 0: left of a test with lost and late packets */
-void netMessagesPacketIn(u8 from, u8 *data, u16 size) {
+void netMessagesPacketIn(u8 from, u8 *data, s32 size) {
     NetMessages *self = gNet;
     if (self) {
         for (s32 at = 0; at + 1 < size; at += gNetMessageSizes[NET_KIND(data + at)]) {

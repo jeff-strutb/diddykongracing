@@ -284,13 +284,13 @@ static inline void trailTurnWay(void *trail, const Vec *way)
     trailTurnWay(self->trail, &out); \
     twinTrailEmit((HoverTrail *) self->trail, colour, 0xB33, 0xE66, 26)
 
-/* @draft main:0202D414 ds hovercraftUpdateTrail
+/* @implements main:0202D414 ds hovercraftUpdateTrail
    dust or spray in the colour of the ground: every second frame above a speed of 0.75, when it lands, and six jets to all
    sides when it comes down on water */
 void hovercraftUpdateTrail(Hovercraft *self)
 {
     s32 count, red, green, blue;
-    BOOL splash = FALSE;
+    bool splash = FALSE;
     BOOL makes;
     u32 surface;
     u16 colour;
@@ -711,7 +711,7 @@ void hovercraftChooseEngine(Hovercraft *self)
 {
 }
 
-/* @draft main:0202E124 ds hovercraftHop
+/* @implements main:0202E124 ds hovercraftHop
    higher from water. The button must be let go of between two */
 void hovercraftHop(Hovercraft *self)
 {
@@ -720,10 +720,11 @@ void hovercraftHop(Hovercraft *self)
     if (self->hopTime == 0 && stands && !self->inChute) {
         if (self->buttons.hop && self->hopReleased) {
             Vec ear, right;
-            fx32 rise = 0x900;
+            fx32 rise;
 
             self->hopHeading = self->heading;
             self->hopTime = 5;
+            rise = 0x900;
             if (self->wheelsOnWater)
                 rise = FX_MulFunc(rise, 0x199A);
             if (self->velocity.y > 0)

@@ -320,12 +320,13 @@ void racerUpdateDust(Racer *self) {
     }
 }
 
-/* @draft main:0203A1B4 ds racerSetDust
+/* @implements main:0203A1B4 ds racerSetDust
    made when a wheel first stands on that ground */
 void racerSetDust(Racer *self, Trail **dust, s32 which, const Vec *left, const Vec *right) {
     u32 surface = self->surface & 0xF800;
     BOOL local = racerIsLocal(self);
-    BOOL on, dry;
+    BOOL on;
+    bool dry;
     on = dry = FALSE;
     if (self->groundWheels) {
         switch (which) {

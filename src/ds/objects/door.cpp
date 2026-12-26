@@ -514,7 +514,7 @@ void doorStart(Door *self)
     doorMakeTriggers(self, before, behind);
 }
 
-/* @draft ov1:020E4368 ds doorFindLevel
+/* @implements ov1:020E4368 ds doorFindLevel
    what lies behind a door now: a race, later the same with silver coins, a boss the first or second time; 0 nothing */
 s32 doorFindLevel(Door *self, HubPlace *behind)
 {
@@ -616,6 +616,7 @@ s32 doorFindLevel(Door *self, HubPlace *behind)
         break;
     }
     case DOOR_D1:
+        level = 0;
         break;
     case DOOR_CHALLENGE:
     case DOOR_CHALLENGE_2: {

@@ -18,12 +18,11 @@ struct MapSprite {
 
 /* an object that marks a place of the course and the place on the pictures that belongs to it */
 typedef struct { u8 pad00[8]; fx32 x, y, z; MapPoint onMap[2]; } MapPlace;
+typedef enum { MAP_WHOLE, MAP_CLOSE } MapWhich;
 
 static inline s32 mapAbs(s32 x)
 {
-    s32 sign = x >> 31;
-
-    return (x ^ sign) - sign;
+    return (x ^ (x >> 31)) - (x >> 31);
 }
 
 #define MAP_LEFT (-20)
@@ -496,7 +495,7 @@ void mapHide(CourseMap *self)
     }
 }
 
-/* @draft main:02059090 ds mapFit
+/* @implements main:02059090 ds mapFit
    the turn and scale by which the two known places of the course come to lie on their points of a map */
 void mapFit(CourseMap *self, s32 which)
 {
@@ -572,12 +571,12 @@ void mapStartById(CourseMap *self, s32 closeId, s32 wholeId, s32 where, void *ob
     mapStart(self, closeId, NULL, wholeId, where, objects);
 }
 
-/* @draft main:02059330 ds mapUpdateBackground
+/* @implements main:02059330 ds mapUpdateBackground
    after a change of the map the other background is loaded */
 void mapUpdateBackground(CourseMap *self)
 {
-    s32 before = self->whichBefore;
-    s32 which = self->which;
+    MapWhich before = (MapWhich) self->whichBefore;
+    MapWhich which = (MapWhich) self->which;
 
     if (before != which) {
         self->whichBefore = which;

@@ -778,7 +778,7 @@ asm void carDrawFromDrawable(void *drawable, Camera *cam) {
     pop {pc}
 }
 
-/* @draft main:0202A424 ds carDrive
+/* @implements main:0202A424 ds carDrive
    the car's movement: steering, drift, engine, brakes, drag and what they make of the velocity */
 void carDrive(Car *self) {
     Vec velocity, sideways, braking, push, drag, side, forward, backward, dir, up;
@@ -786,14 +786,14 @@ void carDrive(Car *self) {
     Vec flat, flatDir, turn;
     fx32 s, c, dragPower, height;
     fx32 sideGrip, turnGrip, slowness, power;
-    BOOL backwards;
+    bool backwards;
     fx32 atTop, best;
     Vec *nose;
-    BOOL into, against, burnout, offLimit;
+    bool into, against, burnout, offLimit;
     fx32 speed, steer;
-    BOOL fast, squashed;
+    bool fast, squashed;
     fx32 angle, forwardSpeed, grip, slide, top, a, b;
-    BOOL half, slow, inAir, reversing, shakes;
+    bool half, slow, inAir, reversing, shakes;
     s32 i;
 
     up.x = self->up.x;

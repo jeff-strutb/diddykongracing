@@ -271,7 +271,11 @@ void itemGridMarkCells(ItemGrid *self)
     }
 }
 
-/* @draft main:0204A690 ds itemGridIsSelectedMarked */
+/* what is only read, so the object is const here; the compiler then reads each of them again */
+static inline s32 itemGridGetSelected(const ItemGrid *self) { return self->selected; }
+static inline const GridCell *itemGridGetCell(const ItemGrid *self, s32 i) { return &self->cells[i]; }
+
+/* @implements main:0204A690 ds itemGridIsSelectedMarked */
 s32 itemGridIsSelectedMarked(ItemGrid *self)
 {
     if (self->selected != -1) {
@@ -282,10 +286,8 @@ s32 itemGridIsSelectedMarked(ItemGrid *self)
         }
         count = itemGridGetCount(self);
         for (s32 i = 0; i < count; i++) {
-            const GridCell *cell = &self->cells[i];
-
-            if (self->selected == cell->id) {
-                return cell->marked;
+            if (itemGridGetSelected(self) == itemGridGetCell(self, i)->id) {
+                return itemGridGetCell(self, i)->marked;
             }
         }
     }

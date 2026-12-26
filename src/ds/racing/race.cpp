@@ -95,7 +95,7 @@ void soundSetSample(void *file, s32 group, s32 x);
 void musicAddZones(void *self, Placements *placements, s32 a, s32 b);
 s32 progressGetCoins(void *save);
 void progressSetCoins(void *save, s32 coins);
-s32 progressHasKey(void *save, s32 world);
+bool progressHasKey(void *save, s32 world);
 s32 sceneGetWorld(s32 level);
 s32 trackOfScene(s32 track);
 s32 trackGetWorld(s32 course);
@@ -815,7 +815,7 @@ void raceStateRacing(Race *self)
     }
 }
 
-/* @draft ov0:020E35B8 ds raceSaveResult
+/* @implements ov0:020E35B8 ds raceSaveResult
    writes down what the race has won: the ghost, the time that beats the course's own, coins, balloons, the course itself.
    Gives 0 lost a course not won before, 1 won something new, 2 won again, 3 nothing to win, 4 given up, 5 a time, 6 a time
    that beats the course's ghost */
@@ -858,8 +858,8 @@ s32 raceSaveResult(Race *self, s32 finished)
             result = 4;
         }
     } else if ((gameKind == 0 || gameKind == 2) && !playersAreMany()) {
-        BOOL changed = FALSE;
-        s32 balloonState = 0;
+        bool changed = false;
+        bool balloonState = false;
         s32 world = sceneGetWorld(self->level->id);
         s32 scene = 0;
         switch (world) {
@@ -882,7 +882,7 @@ s32 raceSaveResult(Race *self, s32 finished)
         }
         if (balloonState != self->balloonState) {
             progressAddDetour(gameProgress, world, scene);
-            changed = TRUE;
+            changed = true;
         }
         if (finished) {
             if (gRacers[playersGetLocal()]->place == 0) {
@@ -890,7 +890,7 @@ s32 raceSaveResult(Race *self, s32 finished)
                 s32 coins = gRacers[0]->coins;
                 if (saved != coins) {
                     progressSetCoins(gameProgress, coins);
-                    changed = TRUE;
+                    changed = true;
                 }
             }
             if (!gTrophyRace && !gTajRace) {
@@ -900,7 +900,7 @@ s32 raceSaveResult(Race *self, s32 finished)
                         s32 prize = progressWorldBit(progressGetLastWorld(gameProgress, gameKind));
                         if (prize && !progressHasTtAmulet(gameProgress, prize)) {
                             progressAddTtAmulet(gameProgress, prize);
-                            changed = TRUE;
+                            changed = true;
                             result = 1;
                         }
                     } else {
@@ -908,7 +908,7 @@ s32 raceSaveResult(Race *self, s32 finished)
                         if (!progressHasWon(gameProgress, course)) {
                             progressSetWon(gameProgress, course);
                             progressAddBalloon(gameProgress);
-                            changed = TRUE;
+                            changed = true;
                             result = 1;
                         }
                     }

@@ -372,7 +372,7 @@ void hexCanvasClip(HexCanvas *self, s32 x, s32 y, s32 *outLeft, s32 *outRight, s
 
 #pragma thumb off
 
-/* @draft main:0205A0DC ds hexCanvasDrawPiece
+/* @implements main:0205A0DC ds hexCanvasDrawPiece
    draws a piece into its cell in the colours of the rows; below 1 the part lets the shade through */
 void hexCanvasDrawPiece(HexCanvas *self, s32 x, s32 y, s32 piece, fx32 part)
 {
@@ -388,7 +388,8 @@ void hexCanvasDrawPiece(HexCanvas *self, s32 x, s32 y, s32 piece, fx32 part)
         s32 line = atY + row;
         u16 *to;
         u16 colour = colours[line];
-        to = self->pixels + (left + (atX + self->width * line));
+        to = self->pixels;
+        to += left + (atX + self->width * line);
         u16 *shade = shades + (left + row * SHEET_WIDTH);
         u16 *ink = inks + (left + row * SHEET_WIDTH);
         s32 count = right - left + 1;

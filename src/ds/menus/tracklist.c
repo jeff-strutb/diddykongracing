@@ -245,7 +245,7 @@ void trackListFindLocked(TrackList *self)
     }
 }
 
-/* @draft ov2:020E5CDC ds trackListShowTimes
+/* @implements ov2:020E5CDC ds trackListShowTimes
    the title of the chosen track, its best race and lap with every vehicle that may race there, and who set them */
 void trackListShowTimes(TrackList *self)
 {
@@ -293,6 +293,7 @@ void trackListShowTimes(TrackList *self)
         self->trialLabel = menuPageAddIcon(self->menu, x, 0xB4000, left, right, 1 - self->screen, 0x96);
     }
     for (s32 i = 0; i < COUNT(self->medals); i++) {
+        u32 vehicle = i;
         Text *race, *lap;
         fx32 y;
         s32 left, right;
@@ -309,25 +310,25 @@ void trackListShowTimes(TrackList *self)
             self->medals[i] = menuPageAddIcon(self->menu, 0xF2000, y - 0x3000, trackTimeLabels[i].name, trackTimeLabels[i].nameEnd,
                                             1 - self->screen, 0x96);
         }
-        left = trackTimeLabels[(u32) i].race;
-        right = trackTimeLabels[(u32) i].lap;
+        left = trackTimeLabels[vehicle].race;
+        right = trackTimeLabels[vehicle].lap;
         race = objectListMakeOwn(gObjects, 0x129, 4, 0xB4000, y, 0);
         menuButtonSetProgress(race, &self->menu->layer);
         self->timeLabels[i][0] = menuPageAddIcon(self->menu, 0x8A000, y - 0x2000, left, right, 1 - self->screen, 0x96);
-        if (!self->locked[self->selected] && self->names[i][0] != NULL) {
-            self->nameSprites[i][0] = spriteListAddFile(gSprites, self->names[i][0], 0x61E, 0xDF, (y >> 12) - 2, 1 - self->screen);
-            spriteSetSize(self->nameSprites[i][0], 0x666, 0x666, 0);
-            spriteSetFlags(self->nameSprites[i][0], 0x400000);
+        if (!self->locked[self->selected] && self->names[vehicle][0] != NULL) {
+            self->nameSprites[vehicle][0] = spriteListAddFile(gSprites, self->names[vehicle][0], 0x61E, 0xDF, (y >> 12) - 2, 1 - self->screen);
+            spriteSetSize(self->nameSprites[vehicle][0], 0x666, 0x666, 0);
+            spriteSetFlags(self->nameSprites[vehicle][0], 0x400000);
         }
         row += 0x7A;
         lapY = row << 12;
         lap = objectListMakeOwn(gObjects, 0x129, 4, 0xB4000, lapY, 0);
         menuButtonSetProgress(lap, &self->menu->layer);
         self->timeLabels[i][1] = menuPageAddIcon(self->menu, 0x8A000, lapY - 0x2000, left, right, 1 - self->screen, 0x96);
-        if (!self->locked[self->selected] && self->names[(u32) i][1] != NULL) {
-            self->nameSprites[(u32) i][1] = spriteListAddFile(gSprites, self->names[(u32) i][1], 0x61E, 0xDF, (lapY >> 12) - 2, 1 - self->screen);
-            spriteSetSize(self->nameSprites[(u32) i][1], 0x666, 0x666, 0);
-            spriteSetFlags(self->nameSprites[(u32) i][1], 0x400000);
+        if (!self->locked[self->selected] && self->names[vehicle][1] != NULL) {
+            self->nameSprites[vehicle][1] = spriteListAddFile(gSprites, self->names[vehicle][1], 0x61E, 0xDF, (lapY >> 12) - 2, 1 - self->screen);
+            spriteSetSize(self->nameSprites[vehicle][1], 0x666, 0x666, 0);
+            spriteSetFlags(self->nameSprites[vehicle][1], 0x400000);
         }
         if (self->locked[self->selected]) {
             menuLabelSetAscii(race, "??:??:??", 2, 0);
@@ -416,16 +417,14 @@ void trackListSnap(TrackList *self)
 void trackListScroll(TrackList *self, s32 by)
 {
     s32 kind = self->kind;
-    TrackListRow *rows;
 
     self->scroll = fxClamp(self->scroll + by, (-trackListGetItem(self, trackListKinds[kind].count - 1)->y + 0x82) * 4,
                                  trackListKinds[(u32) kind].items->y * 4);
-    rows = self->rows;
     for (s32 i = 0; i < trackListKinds[self->kind].count; i++) {
-        TrackListRow *row = &rows[i];
+        TrackListRow *row = &self->rows[i];
         s32 frame, picture, palette;
 
-        rows[i].y = (self->scroll >> 2) + trackListGetItem(self, i)->y;
+        row->y = (self->scroll >> 2) + trackListGetItem(self, i)->y;
         frame = trackListGetItem(self, i)->frame;
         picture = trackListGetItem(self, i)->picture;
         palette = trackListGetItem(self, i)->palette;
@@ -435,8 +434,10 @@ void trackListScroll(TrackList *self, s32 by)
             palette = trackListGetItem(self, i)->lockedPalette;
         }
         if (row->y > 0 && row->y < 0xF0) {
+            s32 screen = self->screen;
+
             if (row->frame == NULL) {
-                row->frame = spriteListAdd(gSprites, frame, palette, self->screen);
+                row->frame = spriteListAdd(gSprites, frame, palette, screen);
                 spriteSetFlags(row->frame, 0x100000);
             }
             spriteMoveTo(row->frame, trackListGetItem(self, i)->x, row->y);

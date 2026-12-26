@@ -145,26 +145,25 @@ void textSpriteDrawLetter(TextSprite *self, const u16 *letter, Font *font)
     self->flow.x += glyph->width;
 }
 
-/* @draft main:0201517C ds textSpritePutCell
+/* @implements main:0201517C ds textSpritePutCell
    lays rows of eight points over the picture at any place: first to the object they begin in, then row by row, and on to the
    object below where one ends. Each point has four bits */
 void textSpritePutCell(TextSprite *self, const u32 *cell, s16 x, s16 y, s16 rows, const TextPaper *paper)
 {
-    s32 width = paper->width;
-    s32 height = paper->height;
+    u16 width = paper->width;
+    u16 height = paper->height;
     s32 objWords = width * height >> 3;
     s32 rowWords = objWords * paper->columns;
     s32 lastCell = width - 8;
     BOOL last = x >= paper->usableWidth - 8;
     u32 *to = self->pixels;
-    s32 shift, back;
 
     while ((!last && x > lastCell) || (last && x > width)) {
-        x -= lastCell;
         to += objWords;
+        x -= lastCell;
     }
     to += x & ~7;
-    shift = (x & 7) << 2;
+    x = (x & 7) << 2;                                   /* from here on how far to shift */
     while (y >= height) {
         y -= height;
         to += rowWords;
@@ -172,15 +171,15 @@ void textSpritePutCell(TextSprite *self, const u32 *cell, s16 x, s16 y, s16 rows
     to += (y >> 3) * width;
     to += y & 7;
     rows += y;
-    back = 32 - shift;
+    s32 back = 32 - x;
     do {
         y++;
-        to[0] |= *cell << shift;
+        to[0] |= *cell << x;
         to[8] |= *cell >> back;
         if (!(y & 7)) {
             if (y >= height) {
-                y -= height;
                 to = to + rowWords - objWords + lastCell;
+                y -= height;
                 rows -= height;
             } else {
                 to += lastCell;
@@ -335,22 +334,24 @@ s32 objShapeHeight(s32 shape)
     return objShapeHeights[shape];
 }
 
-/* @draft main:02015474 ds spriteFileMake
+/* @implements main:02015474 ds spriteFileMake
    a sprite file with one frame of one object, its middle at the sprite's place; the picture is left to the caller */
 SpriteFile *spriteFileMake(s32 width, s32 height, BOOL bigPalette, void **pixels)
 {
-    u32 bytes = width * height;
-    u16 tiles = bytes >> 6;
     SpriteFile *file;
     SpriteAnimation *animation;
     SpriteObj *obj;
+    u8 *at;
+    u32 bytes = width * height;
+    u16 tiles = bytes >> 6;
 
     if (!bigPalette)
         bytes >>= 1;
     file = (SpriteFile *) heapAlloc(bytes + sizeof(SpriteFile) + sizeof(SpriteAnimation) + sizeof(SpriteObj), 13);
     animation = (SpriteAnimation *) (file + 1);
-    obj = (SpriteObj *) animation;
-    obj = (SpriteObj *) ((SpriteAnimation *) obj + 1);
+    at = (u8 *) animation;
+    at += sizeof(SpriteAnimation);
+    obj = (SpriteObj *) at;
     *pixels = obj + 1;
     file->animations = 1;
     file->tiles = tiles;

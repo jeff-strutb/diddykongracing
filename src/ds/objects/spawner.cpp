@@ -190,14 +190,16 @@ Placement *spawnerGetNextOf(Spawner *self, Placement *place, s32 kind) {
     return next;
 }
 
-/* @draft main:0200EAD4 ds spawnerMeasure
+/* @implements main:0200EAD4 ds spawnerMeasure
    the length of all records */
 s32 spawnerMeasure(Spawner *self) {
     s32 i, size;
     self->cursor = self->places;
     size = 0;
-    for (i = 0; i < self->count; i++) {
+    i = 0;
+    while (i < self->count) {
         s32 length = objectRecordSize(self->cursor->kind);
+        i++;
         size += length;
         self->cursor = (Placement *) ((u8 *) self->cursor + length);
     }

@@ -313,7 +313,7 @@ void loadingVBlank(LoadingScreen *self)
     }
 }
 
-/* @draft main:02046D20 ds loadingFrame
+/* @implements main:02046D20 ds loadingFrame
    One picture, with a piece of the present step. */
 void loadingFrame(LoadingScreen *self)
 {
@@ -492,7 +492,7 @@ void loadingFrame(LoadingScreen *self)
     }
     case 3: {
         /* the pictures that depend on who races where */
-        BOOL ghosts, portraits, emblem, records, cup;
+        bool ghosts, portraits, emblem, records, cup;
 
         assetExtrasForget();
         records = FALSE;

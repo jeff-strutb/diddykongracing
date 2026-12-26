@@ -171,7 +171,7 @@ static inline fx32 angleSigned(fx32 angle) {
 
 #pragma thumb off
 
-/* @draft itcm:01FFE748 ds racerMove */
+/* @implements itcm:01FFE748 ds racerMove */
 void racerMove(Racer *self) {
     SurfaceHits5 body;
     Ray ray[WHEELS];
@@ -353,17 +353,17 @@ void racerMove(Racer *self) {
     }
     if (self->lastWaterWheels && !self->lastGroundWheels) {
         /* at speed the waves are felt less */
-        s32 sum = 0, count = 0;
-        s32 i;
+        fx32 level = 0;                         /* the sum, then the mean */
+        s32 count = 0;
         for (i = 0; i < WHEELS; i++) {
             fx32 water = self->wheelWater[i];
             if (water != NO_WATER) {
-                sum += water;
+                level += water;
                 count++;
             }
         }
         if (count != 0) {
-            fx32 mean = divideS32(sum, count);
+            level = divideS32(level, count);
             for (i = 0; i < WHEELS; i++) {
                 fx32 part, off;
                 if (self->wheelWater[i] == NO_WATER)
@@ -373,9 +373,9 @@ void racerMove(Racer *self) {
                 else
                     part = FX_Div(self->speed, FX_MUL(self->stats->topSpeed, FX_ONE));
                 part = fxClamp(part, 0, FX_ONE);
-                off = self->wheelWater[i] - mean;
+                off = self->wheelWater[i] - level;
                 part = FX_ONE - part;
-                self->wheelWater[i] = mean + FX_MUL(part, off);
+                self->wheelWater[i] = level + FX_MUL(part, off);
             }
         }
     }
@@ -385,9 +385,10 @@ void racerMove(Racer *self) {
         if (hits[i].count != 0) {
             BOOL stands = FALSE;
             for (j = 0; j < hits[i].count; j++) {
+                const Ray *down = &ray[i];
                 fx32 above;
                 hit = &hits[i].hit[j];
-                vecMultAdd64(hit->when, &ray[i].way, &ray[i].from, &ground[i]);
+                vecMultAdd64(hit->when, &down->way, (Vec *) &ray[i], &ground[i]);    /* a ray begins with its from */
                 if (self->inChute)
                     wheel[i] = ground[i];
                 self->surfaceBelow |= hit->flags;

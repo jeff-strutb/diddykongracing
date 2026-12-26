@@ -366,7 +366,7 @@ void modelScaleJoints(Model *self)
     }
 }
 
-/* @draft main:020121CC ds modelDrawJoints
+/* @implements main:020121CC ds modelDrawJoints
    the parts of a model with joints: every vertex goes with one joint. The matrices of up to 29 joints lie on the stack and
    one is picked by going up or down in it; with more, each joint's matrix is multiplied on when it is needed */
 void modelDrawJoints(Model *self, GXDLInfo *list)
@@ -474,7 +474,7 @@ void modelDrawJoints(Model *self, GXDLInfo *list)
         }
         part++;
     }
-    if (onStack && joint != -joints)
+    if (onStack && joint != -(s32) joints)              /* the cast: worked out again, not kept from above */
         G3C_PopMtx(list, -joint);
     G3C_End(list);
 }

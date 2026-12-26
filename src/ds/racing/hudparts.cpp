@@ -174,7 +174,7 @@ void hudWidgetSetSlide(HudPart *self, s32 how, s32 a, s32 b, s32 c);
 void hudWidgetLeave(HudPart *self);
 s32 hudFindPart(s32 from, s32 key, HudSpot *layout);
 HudRacer *hudFind(s32 slot, s32 kind);
-void hudDrawDigit(s32 digit, s32 x, s32 y, s32 hidden);
+void hudDrawDigit(s32 digit, s32 x, s32 y, u8 hidden);
 void hudNumberDestroyBase(HudPlace *self);
 void hudNumberReset(HudPlace *self);
 void hudNumberHide(HudPlace *self);
@@ -655,21 +655,23 @@ void hudClockSetup(HudClock *self, HudSetup *from)
     self->letterHeight = font[0x11];
 }
 
-/* @draft main:020584A4 ds hudClockDraw
+/* @implements main:020584A4 ds hudClockDraw
    each figure by itself, since they are not of one width */
 void hudClockDraw(HudClock *self, u32 why)
 {
     if ((why & DRAW_FIRST) || (why & DRAW_AGAIN) || (why & DRAW_MOVED)) {
-        s32 down, y, hidden, x, i;
+        s32 down, y;
+        bool hidden;
+        s32 x, i;
 
         self->shown = TRUE;
         i = 0;
         x = self->x + self->layout[self->spot].x;
         y = self->y;
         down = self->layout[self->spot].y;
-        hidden = 0;
+        hidden = false;
         if (self->hidden || (self->layout[self->spot].flags & SPOT_HIDDEN))
-            hidden = 1;
+            hidden = true;
         while (self->text[i] != 0) {
             s8 digit = self->text[i] - '0';
             hudDrawDigit(digit, x, y + down, hidden);

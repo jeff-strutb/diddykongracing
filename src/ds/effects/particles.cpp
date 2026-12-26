@@ -398,7 +398,7 @@ void particlesSetVelocity(Particles *self, s32 i, s16 x, s16 y, s16 z)
     v->z = z;
 }
 
-/* @draft main:02020BD8 ds particlesSetSpread
+/* @implements main:02020BD8 ds particlesSetSpread
    a speed in a cone around the way up. With loose the speed up is doubled first and then changed by up to that much. */
 void particlesSetSpread(Particles *self, s32 i, s16 up, s16 wide, s16 loose)
 {
@@ -411,7 +411,7 @@ void particlesSetSpread(Particles *self, s32 i, s16 up, s16 wide, s16 loose)
         v->z = MATH_Rand16(&gRandom16, range) - wide;
     } while (FX_MulFunc(v->x, v->x) + FX_MulFunc(v->z, v->z) > limit);
     if (loose)
-        up += up + MATH_Rand16(&gRandom16, FX_MulFunc(loose, 0x2000)) - loose;
+        up += up + (long) MATH_Rand16(&gRandom16, FX_MulFunc(loose, 0x2000)) - loose;
     v->y = up;
     VEC_Fx16Normalize(v, v);
     v->x = up * v->x >> 12;
@@ -424,9 +424,9 @@ static inline fx32 particlesSquareInline(fx32 x, fx32 y, fx32 z)
     return FX_MUL(x, x) + FX_MUL(y, y) + FX_MUL(z, z);
 }
 
-/* @draft main:02020D00 ds particlesSetVelocityIn
+/* @implements main:02020D00 ds particlesSetVelocityIn
    any way, no faster than this */
-void particlesSetVelocityIn(Particles *self, s32 i, fx32 speed)
+void particlesSetVelocityIn(Particles *self, s32 i, s16 speed)
 {
     fx32 limit;
     Vec16 *v;

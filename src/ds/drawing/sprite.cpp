@@ -28,9 +28,7 @@ static inline BOOL onMain(Sprite *self) { return self->screen == 0; }
 static inline BOOL onSub(Sprite *self) { return self->screen == 1; }
 static inline s32 tileStep(Sprite *self)
 {
-    if (onSub(self))
-        return 1 << objTileShiftSub;
-    return 1 << objTileShiftMain;
+    return onSub(self) ? 1 << objTileShiftSub : 1 << objTileShiftMain;
 }
 
 static inline void moveToPixel(Sprite *self, s32 x, s32 y) { self->moveTo(x << 12, y << 12); }
@@ -383,7 +381,7 @@ void spritePutTurned(Sprite *self, s32 *x, s32 *y, SpriteObj *obj);
 void spriteChangePalette(Sprite *self);
 void spriteSendImage(Sprite *self, void *image, s32 size);
 
-/* @draft main:020132AC ds spriteDraw */
+/* @implements main:020132AC ds spriteDraw */
 void spriteDraw(Sprite *self)
 {
     s32 x, y;
@@ -391,8 +389,11 @@ void spriteDraw(Sprite *self)
     s32 count;
     BOOL outside;
 
-    if (spritesAllFresh || self->objs == NULL || self->scaleX != FX_ONE || self->scaleY != FX_ONE || self->angle != 0)
+    if (!spritesAllFresh && self->objs != NULL && self->scaleX == FX_ONE && self->scaleY == FX_ONE && self->angle == 0) {
+        /* its objects of the frame before will do, unless something else changed */
+    } else {
         spriteSetFlags(self, SPRITE_CHANGED);
+    }
     if (!(self->flags & (SPRITE_HIDDEN | SPRITE_BLINKED_OFF))) {
         spriteGetPlace(self, &x, &y);
         dx = x - self->lastX;
@@ -409,29 +410,27 @@ void spriteDraw(Sprite *self)
         SpriteAnimation *animation;
         SpriteObj *part;
         SpriteFrame *frame;
-        SpriteObj *obj;
         s32 objs;
 
         if ((self->flags & (SPRITE_HIDDEN | SPRITE_BLINKED_OFF)) || outside)
             return;
         if (self->wantedPalette != -1)
             spriteChangePalette(self);
-        animation = spriteFileAnimation(self->file, self->animation);
-        frame = spriteAnimationFrame(animation, self->frame >> 12);
-        obj = spriteFrameObjs(animation, frame);
+        frame = spriteAnimationFrame(animation = spriteFileAnimation(self->file, self->animation), self->frame >> 12);
+        part = spriteFrameObjs(animation, frame);
         objs = frame->objs;
         self->objs = NULL;
         self->objCount = objs;
         if (self->angle == 0 && self->scaleX == FX_ONE && self->scaleY == FX_ONE) {
             spriteClearFlags(self, SPRITE_SCALED | SPRITE_TURNED);
-            spritePutPlain(self, &x, &y, obj);
+            spritePutPlain(self, &x, &y, part);
         } else if (self->angle == 0 && self->scaleX <= FX_ONE && self->scaleY <= FX_ONE) {
             spriteClearFlags(self, SPRITE_TURNED);
             spriteSetFlags(self, SPRITE_SCALED);
-            spritePutSmall(self, &x, &y, obj);
+            spritePutSmall(self, &x, &y, part);
         } else {
             spriteSetFlags(self, SPRITE_SCALED | SPRITE_TURNED);
-            spritePutTurned(self, &x, &y, obj);
+            spritePutTurned(self, &x, &y, part);
         }
         if (self->flags & SPRITE_NEW_IMAGE) {
             s32 place;
@@ -539,7 +538,20 @@ void spriteDrawSizedAt(Sprite *self, s32 x, s32 y, s32 scaleX, s32 scaleY, u16 a
 #define OBJ_FLIP_X 0x10000000
 #define OBJ_FLIP_Y 0x20000000
 
-static inline s32 tileShift(Sprite *self) { return onSub(self) ? objTileShiftSub : objTileShiftMain; }
+static inline s32 tileShift(Sprite *self)
+{
+    if (onSub(self))
+        return objTileShiftSub;
+    return objTileShiftMain;
+}
+
+/* the same for a count of tiles in place of bytes */
+static inline s32 tileCountShift(Sprite *self)
+{
+    if (onSub(self))
+        return objTileShiftSub - 5;
+    return objTileShiftMain - 5;
+}
 
 /* where the next object of its screen will lie once the list has been sent */
 static inline void objsBegin(Sprite *self)
@@ -557,7 +569,7 @@ static inline u16 pictureAfter(Sprite *self, u16 picture, s32 tiles, s32 unit, s
 
     if (unit == 32)
         return picture + tiles;
-    shift = tileShift(self) - 5;
+    shift = tileCountShift(self);
     if (tiles << 5 < unit)
         return picture + (unitTiles >> shift);
     return picture + (tiles >> shift);
@@ -565,7 +577,10 @@ static inline u16 pictureAfter(Sprite *self, u16 picture, s32 tiles, s32 unit, s
 
 static inline s32 fxTimes(s32 a, s32 b) { return a * b >> 12; }
 
-/* @draft main:02013634 ds spritePutPlain */
+/* one through what FX_InvAsync was given, as the matrix of an object takes it */
+static inline s16 inverseRead(void) { return FX_GetDivResult() >> 4; }
+
+/* @implements main:02013634 ds spritePutPlain */
 void spritePutPlain(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
 {
     s32 count = self->objCount;
@@ -599,7 +614,7 @@ void spritePutPlain(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
             top = *y += obj->y;
         }
         first = mode | OBJ_SHAPE(obj->shape) | (u8) top;
-        second = (left & 0x1FF) | OBJ_SIZE(obj->shape);
+        second = OBJ_SIZE(obj->shape) | (left & 0x1FF);
         if (onMain(self))
             objPut(first | flip | second << 16, picture);
         else
@@ -609,7 +624,7 @@ void spritePutPlain(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
     } while (--count);
 }
 
-/* @draft main:02013838 ds spritePutSmall
+/* @implements main:02013838 ds spritePutSmall
    made smaller, the picture fits into the same objects: these move together */
 void spritePutSmall(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
 {
@@ -631,7 +646,10 @@ void spritePutSmall(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
     FX_InvAsync(scaleY + 0x90);
     picture = OBJ_PICTURE(self);
     picture += self->tiles >> tileShift(self);
-    d = scaleX == scaleY ? a : (s16) (FX_GetDivResult() >> 4);
+    if (scaleX == scaleY)
+        d = a;
+    else
+        d = inverseRead();
     if (self->flags & SPRITE_FLIP_X)
         a = -a;
     if (self->flags & SPRITE_FLIP_Y)
@@ -661,7 +679,7 @@ void spritePutSmall(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
     } while (--count);
 }
 
-/* @draft main:02013AA4 ds spritePutTurned
+/* @implements main:02013AA4 ds spritePutTurned
    turned or made bigger, each object gets twice its room and is placed by its middle */
 void spritePutTurned(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
 {
@@ -687,7 +705,7 @@ void spritePutTurned(Sprite *self, s32 *x, s32 *y, SpriteObj *obj)
     if (self->scaleX == self->scaleY)
         d = a;
     else
-        d = FX_GetDivResult() >> 4;
+        d = inverseRead();
     if (self->flags & SPRITE_FLIP_X)
         a = -a;
     if (self->flags & SPRITE_FLIP_Y)

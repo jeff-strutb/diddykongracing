@@ -204,13 +204,13 @@ void hudWidgetFindAway(HudWidget *self)
     }
 }
 
-/* @draft main:020555EC ds hudWidgetUpdate
+/* @implements main:020555EC ds hudWidgetUpdate
    one step of its slide, then as much drawing as that and its changes ask for */
 void hudWidgetUpdate(HudWidget *self)
 {
     fx32 before = self->away;
     u16 how = 0;
-    BOOL isOut = FALSE;
+    bool isOut = FALSE;
     BOOL isSeen = TRUE;
     if (self->slide != SLIDE_NONE) {
         switch (self->slide) {
@@ -418,13 +418,12 @@ s32 hudFindPart(s32 from, s32 role, const HudPart *parts)
 static inline void hudMakerInit(HudMaker *self, const void *functions)
 {
     self->link.next = NULL;
-    self->link.keyLow = -2;
-    self->link.keyHigh = -1;
+    *(s64 *) &self->link.keyLow = -2;           /* no class yet; both halves at once */
     self->vt = vtHudMaker;
     self->vt = functions;
 }
 
-/* @draft main:02055984 ds hudInit */
+/* @implements main:02055984 ds hudInit */
 Hud *hudInit(Hud *self)
 {
     hudMakerInit(&self->maker0, vtHudNumberMaker);

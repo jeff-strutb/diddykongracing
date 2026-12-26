@@ -68,17 +68,15 @@ void bossDustSetKind(BossDust *self, s32 kind)
     particlesSetTexture(self, assetGet(file));
 }
 
-/* @draft main:02023880 ds bossDustSetLight
+/* @implements main:02023880 ds bossDustSetLight
    its own colour in this light */
 void bossDustSetLight(BossDust *self, fx32 light)
 {
-    s32 red, green, blue;
+    s16 red, green, blue;
 
     switch (self->dustKind) {
     case 1:
-        green = 31;
-        red = green;
-        blue = red;
+        blue = green = red = 31;
         break;
     case 2:
         red = 29;
@@ -91,9 +89,7 @@ void bossDustSetLight(BossDust *self, fx32 light)
         blue = 31;
         break;
     default:
-        green = 31;
-        red = green;
-        blue = red;
+        blue = green = red = 31;
         break;
     }
     self->drawColour = FX_MulFunc(red, light) | FX_MulFunc(green, light) << 5 | FX_MulFunc(blue, light) << 10;

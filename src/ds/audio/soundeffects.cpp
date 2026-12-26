@@ -348,7 +348,7 @@ void soundEmitterSet(SoundEmitter *self, s32 volume, s32 pitch, s32 pan)
     }
 }
 
-/* @draft main:0201D638 ds soundEmitterHear
+/* @implements main:0201D638 ds soundEmitterHear
    what the listener hears of it */
 void soundEmitterHear(SoundEmitter *self, const Vec *right, u16 *outVolume, s32 *outPitch, s32 *outPan)
 {
@@ -359,7 +359,7 @@ void soundEmitterHear(SoundEmitter *self, const Vec *right, u16 *outVolume, s32 
     self->last.y = self->pos.y;
     self->last.z = self->pos.z;
     distance = vecDistanceSquared(&self->pos, &gSoundEffects.listener);
-    s32 volume = 0;
+    u16 volume = 0;
     s32 pan = 0;
     s32 pitch = self->pitch;
     if (!(self->flags & EMITTER_PAUSED) && distance < gSoundEffects.rangeSquare) {
@@ -971,20 +971,22 @@ BOOL soundIsInGroup(u32 id, s32 group)
     return FALSE;
 }
 
-/* @draft main:0201E0A4 ds soundPauseGroup
+/* @implements main:0201E0A4 ds soundPauseGroup
    waves cannot be paused, they are ended */
 void soundPauseGroup(s32 group)
 {
+    u32 id;
+
     gSoundEffects.paused |= 1 << (group - 1);
     for (s32 i = 0; i < 16; i++) {
-        u32 id = gSoundSlots[0][i].id;
+        id = gSoundSlots[0][i].id;
 
         if (id != 0 && soundIsInGroup(id, group)) {
             soundSeqPause(SOUND_PLAYER(id), TRUE);
         }
     }
     for (s32 i = 0; i < 16; i++) {
-        u32 id = gSoundSlots[1][i].id;
+        id = gSoundSlots[1][i].id;
 
         if (id != 0 && soundIsInGroup(id, group)) {
             soundWaveStop(SOUND_PLAYER(id));

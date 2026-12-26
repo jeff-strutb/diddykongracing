@@ -32,19 +32,18 @@ typedef struct {
     s16 dark;                           /* 5E: brightness of the picture, -6 while the meter is up */
 } BoostMeter;                           /* 60 */
 
-typedef struct { s32 words[4]; Method states[11]; } BoostMeterData;
-extern const BoostMeterData boostMeterData;
-#define boostMeterOpen2 boostMeterData.states[0]
-#define boostMeterRetract3 boostMeterData.states[1]
-#define boostMeterClose4 boostMeterData.states[2]
-#define boostMeterOpen5 boostMeterData.states[3]
-#define boostMeterClose6 boostMeterData.states[4]
-#define boostMeterBoost7 boostMeterData.states[5]
-#define boostMeterMiss8 boostMeterData.states[6]
-#define boostMeterHit9 boostMeterData.states[7]
-#define boostMeterMiss10 boostMeterData.states[8]
-#define boostMeterSwing11 boostMeterData.states[9]
-#define boostMeterBoost12 boostMeterData.states[10]
+extern const Method boostMeterData[13];     /* the first two belong to other things */
+#define boostMeterOpen2 boostMeterData[2]
+#define boostMeterRetract3 boostMeterData[3]
+#define boostMeterClose4 boostMeterData[4]
+#define boostMeterOpen5 boostMeterData[5]
+#define boostMeterClose6 boostMeterData[6]
+#define boostMeterBoost7 boostMeterData[7]
+#define boostMeterMiss8 boostMeterData[8]
+#define boostMeterHit9 boostMeterData[9]
+#define boostMeterMiss10 boostMeterData[10]
+#define boostMeterSwing11 boostMeterData[11]
+#define boostMeterBoost12 boostMeterData[12]
 
 void raceLockView(Arena *scene, BOOL shown);
 void boostGateStart(void);
@@ -244,7 +243,7 @@ void boostMeterSwing(BoostMeter *self)
     }
 }
 
-/* @draft ov0:020E943C ds boostMeterHit
+/* @implements ov0:020E943C ds boostMeterHit
    state: the bar goes up again, then the racer gets the boost of this round */
 void boostMeterHit(BoostMeter *self)
 {

@@ -27,6 +27,8 @@ enum { WM_NEWS_PARENT_STARTED = 0, WM_NEWS_BEACON_SENT = 2, WM_NEWS_SCAN_STARTED
        WM_NEWS_CONNECTED = 7, WM_NEWS_BEACON_LOST = 8, WM_NEWS_GONE = 9, WM_NEWS_TALK_STARTED = 10, WM_NEWS_TALK_ENDED = 11,
        WM_NEWS_TALKED = 12, WM_NEWS_ANSWERED = 13, WM_NEWS_RECEIVED = 21, WM_NEWS_SENT_AWAY = 26 };
 
+enum { ENTRY_CLOSED, ENTRY_OPEN };              /* what the beacon says of one more player */
+
 /* what comes with the news, by the call it answers */
 typedef struct { u16 call, error; } WmAnswer;
 typedef struct { u16 call, error, news; } WmTalkAnswer;
@@ -149,17 +151,11 @@ void wirelessPortNews(void *arg);
 
 static inline BOOL wirelessScans(void) { return gWireless.state == WIRELESS_SCAN; }
 
-static inline BOOL wirelessIsOpen(void) {
-    if (gWireless.entryClosed)
-        return FALSE;
-    return TRUE;
-}
-
 /* the beacon tells how many are in, and whether one more may come */
 static inline void wirelessTellPlayers(NetDriver *self) {
     gWireless.info.players = self->countOthers() + 1;
     WM_SetGameInfo(wirelessBeaconSet, (u16 *) &gWireless.info, sizeof(GameInfo), gWireless.parent.ggid, gWireless.gameId,
-                   wirelessIsOpen());
+                   gWireless.entryClosed ? ENTRY_CLOSED : ENTRY_OPEN);
 }
 
 /* @implements main:0200B94C ds wirelessStart */
@@ -265,7 +261,7 @@ void wirelessGetName(NetDriver *self, s32 slot, u16 *out) {
     textCopy(gWireless.names[slot], out);
 }
 
-/* @draft main:0200BB90 ds wirelessAddPlayer */
+/* @implements main:0200BB90 ds wirelessAddPlayer */
 void wirelessAddPlayer(NetDriver *self, s32 slot, u16 *name) {
     gWireless.connected |= 1 << slot;
     textCopy(name, gWireless.names[slot]);
@@ -273,7 +269,7 @@ void wirelessAddPlayer(NetDriver *self, s32 slot, u16 *name) {
         wirelessTellPlayers(self);
 }
 
-/* @draft main:0200BC1C ds wirelessRemovePlayer */
+/* @implements main:0200BC1C ds wirelessRemovePlayer */
 void wirelessRemovePlayer(NetDriver *self, s32 slot) {
     gWireless.connected &= ~(1 << slot);
     if (self->isHosting())

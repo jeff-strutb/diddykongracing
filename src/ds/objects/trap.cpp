@@ -125,12 +125,13 @@ BOOL trapWayIsFree(const Vec *from, const Vec *to, fx32 radius)
     return FALSE;
 }
 
-/* @draft main:0202BDD4 ds groundFind
+/* @implements main:0202BDD4 ds groundFind
    the height of land or water under a place, whichever is higher */
 s32 groundFind(const Vec *at, fx32 *height)
 {
     fx32 water = trackPartsGetWater(gTrack, at->x, at->z, NO_WATER, FX32_MAX);
     Vec from;
+    s32 ground;
 
     from.x = at->x;
     from.y = at->y + 0x1000;
@@ -138,18 +139,22 @@ s32 groundFind(const Vec *at, fx32 *height)
     if (areaTreeFindGround(gGround->ground, &from, &from, NULL, NULL, NULL)) {
         if (water != NO_WATER) {
             if (water > from.y) {
+                ground = GROUND_WATER;
                 *height = water;
-                return GROUND_WATER;
+            } else {
+                ground = GROUND_LAND;
+                *height = from.y;
             }
+        } else {
+            ground = GROUND_LAND;
             *height = from.y;
-            return GROUND_LAND;
         }
-        *height = from.y;
-        return GROUND_LAND;
+    } else {
+        if (water != NO_WATER)
+            *height = water;
+        ground = GROUND_NONE;
     }
-    if (water != NO_WATER)
-        *height = water;
-    return GROUND_NONE;
+    return ground;
 }
 
 /* @implements main:0202BE60 ds trapsClear */

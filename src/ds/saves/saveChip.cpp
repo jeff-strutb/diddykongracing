@@ -9,11 +9,11 @@
 
 extern "C" {
 
-extern SaveChip saveChip;
+SaveChip saveChip;
 extern s32 saveDeletedSerial;                          /* -1: written over the serial of a deleted file */
 
 s32 lowestFree(s32 *numbers, u32 count);
-BOOL bytesAreSame(void *a, s32 sizeA, void *b, s32 sizeB);
+bool bytesAreSame(void *a, s32 sizeA, void *b, s32 sizeB);
 void *heapAlloc(u32 size, u32 align);
 void heapFree(void *p);
 void *arrayNewTagged(u32 size, u32 align);
@@ -53,14 +53,14 @@ s32 saveDirFindOther(SaveDir *dir, s32 id, SaveEntry *not_);
 static inline void *saveFileOf(void *data) { return (u8 *) data - sizeof(SaveHeader); }
 
 /* memory nobody has set yet is filled with DD */
-static inline void saveFill(s8 value, s8 *to, u32 size) {
-    for (u32 i = 0; i < size; i++)
-        *to++ = value;
+static inline void saveFill(s32 value, s8 *to, u32 size) {
+    for (u32 i = 0; i < size; to++, i++)
+        *to = value;
 }
 
 #pragma optimize_for_size on
 
-/* @draft main:02003008 ds saveChipInit
+/* @implements main:02003008 ds saveChipInit
    finds the chip and its first page; a chip without the title is given one, which deletes all files */
 BOOL saveChipInit(void) {
     s32 lock;
@@ -225,7 +225,7 @@ SaveJob *saveFileWrite(s32 kind, SaveHeader *header, s32 size, s32 serial) {
     return NULL;
 }
 
-/* @draft main:020032EC ds saveJobNew */
+/* @implements main:020032EC ds saveJobNew */
 SaveJob *saveJobNew(void) {
     SaveJob *job = (SaveJob *) heapAlloc(sizeof(SaveJob), 8);
     if (!job) {
@@ -778,15 +778,14 @@ void *saveFileReadIndex(s32 kind, s32 index, s32 *size) {
     return data;
 }
 
-/* @draft main:02003CF4 ds saveDirReadFile
+/* @implements main:02003CF4 ds saveDirReadFile
    the data of a file, with its header before it; NULL when its sum is wrong */
 void *saveDirReadFile(SaveDir *dir, s32 index, s32 *size) {
     SaveEntry *entries = dir->entries;
     SaveEntry *entry = &entries[index];
     s32 dataSize = saveKindSize(entry->copy.info.what);
-    s32 fileSize = dataSize + sizeof(SaveHeader);
-    void *data = heapAlloc(fileSize, 8);
-    data = (u8 *) savesReadAt(entries[index].address, fileSize, data) + sizeof(SaveHeader);
+    void *file = heapAlloc(dataSize + sizeof(SaveHeader), 8);
+    void *data = (u8 *) savesReadAt(entries[index].address, dataSize + sizeof(SaveHeader), file) + sizeof(SaveHeader);
     if (!saveSumIsRight(data, dataSize, entry->header->sum)) {
         saveChip.error = SAVE_DAMAGED;
         saveChip.badKind = dir->kind;
@@ -845,10 +844,10 @@ s32 saveDirGetFreeId(SaveDir *dir) {
     return id;
 }
 
-/* @draft main:02003E44 ds saveKindIsNew
+/* @implements main:02003E44 ds saveKindIsNew
    FALSE when a file of this kind already holds the very same data */
 BOOL saveKindIsNew(s32 kind, void *data, s32 size) {
-    BOOL same;
+    bool same;
     u32 i;
     s32 sum = saveSum(data, size);
     SaveDir *dir = savesGetDir(kind);

@@ -380,18 +380,19 @@ void hudHeldDraw(HudHeld *self, u16 how)
     }
 }
 
-/* @draft main:02056348 ds hudHeldTell
+/* @implements main:02056348 ds hudHeldTell
    the value has the item in bits 0 to 3, its level in bits 4 to 7 and the second item in bits 8 to 11 */
 void hudHeldTell(HudHeld *self, s32 what, s32 value)
 {
     switch (what) {
     case TELL_VALUE: {
         s32 level, item;
+        long held = value;                      /* long: a copy of its own */
         u8 *racer = gRacers[playersGetLocal()];
         if (racer != NULL && racer[0xA9])
             return;
-        level = (value >> 4) & 0xF;
-        item = value & 0xF;
+        level = (held >> 4) & 0xF;
+        item = held & 0xF;
         if (self->level == 4 && level != 4)
             return;
         switch (level) {
@@ -408,9 +409,9 @@ void hudHeldTell(HudHeld *self, s32 what, s32 value)
             hudSlotClear(&self->second);
             break;
         case 4:
-            value = (value >> 8) & 0xF;
+            held = (held >> 8) & 0xF;
             hudSlotSet(&self->first, characterFiles[item].cell[3], characterFiles[item].palette);
-            hudSlotSet(&self->second, characterFiles[value].cell[3], characterFiles[value].palette);
+            hudSlotSet(&self->second, characterFiles[held].cell[3], characterFiles[held].palette);
             break;
         case 0:
         default:
@@ -1021,10 +1022,17 @@ void hudIconDraw(HudIcon *self, u16 how)
         spriteSetSize(self->icon, self->scale, self->scale, self->angle);
 }
 
-/* @draft main:02057418 ds hudIconMeasure */
+/* the bytes before a part. Of an enum type, as only that keeps the product until the parts are read, like the ROM */
+typedef enum { PART_BYTES = sizeof(HudPart) } PartOffset;
+static inline const HudPart *hudPartAt(PartOffset before, const HudPart *parts)
+{
+    return (const HudPart *) ((const u8 *) parts + before);
+}
+
+/* @implements main:02057418 ds hudIconMeasure */
 void hudIconMeasure(HudIcon *self)
 {
-    self->width = self->parts[self->part].width;
+    self->width = hudPartAt((PartOffset) (self->part * PART_BYTES), self->parts)->width;
     self->height = self->parts[self->part].height;
 }
 

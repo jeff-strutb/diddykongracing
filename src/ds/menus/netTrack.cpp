@@ -234,13 +234,13 @@ void trackScreenSetScreens(TrackScreen *self)
     mpScreenSetVideo(self, FALSE, FALSE);
 }
 
-/* @draft ov2:020ED624 ds trackScreenUpdate */
+/* @implements ov2:020ED624 ds trackScreenUpdate */
 void trackScreenUpdate(TrackScreen *self)
 {
-    BOOL fresh = FALSE;
+    bool fresh = false;
 
     if (self->state != self->lastState) {
-        fresh = TRUE;
+        fresh = true;
         self->lastState = self->state;
     }
     netScreenUpdate(self);

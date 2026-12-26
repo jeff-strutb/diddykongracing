@@ -90,7 +90,14 @@ void pauseMenuSetEnabled(RaceObject *self, s32 on);
 void waterPlacesStir(void *self);
 void waterPlacesUpdate(void *self);
 
-/* @draft ov0:020E3D60 ds raceUpdateStandings
+/* the drivers by their number; read as one, the number is loaded where the ROM has it */
+typedef enum { CHARACTER_FIRST = 0, CHARACTER_LAST = 12 } Character;
+static inline Character racerGetCharacter(const RaceRacer *racer)
+{
+    return (Character) racer->setup->character;
+}
+
+/* @implements ov0:020E3D60 ds raceUpdateStandings
    each racer's way along the path, its laps and their times; the order of all; how much the computer's racers are helped;
    what the screen says when a place is won; and which racers near the camera are drawn in full */
 void raceUpdateStandings(Race *self)
@@ -240,7 +247,7 @@ void raceUpdateStandings(Race *self)
         RaceRacer *me = gRacers[local];
         if (me->place == 0 && !me->finished && wasFirst != local) {
             if (me->speed > gRacers[wasFirst]->speed + FX_ONE) {
-                hudSend(HUD_FACES, HUD_SET, 0x10 | gRacers[wasFirst]->setup->character);
+                hudSend(HUD_FACES, HUD_SET, 0x10 | racerGetCharacter(gRacers[wasFirst]));
                 soundPlaySimple(characterRandomVoice(gRacers[playersGetLocal()]->setup->character, 2), 0x1000, 3, 0);
                 soundPlaySimple(0xB, 0x1000, 4, 0);
             }

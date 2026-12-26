@@ -259,7 +259,7 @@ static inline void editorPassDots(TrackEditor *self, long from, long to)
     }
 }
 
-/* @draft ov2:020F6294 ds editorFollowDots
+/* @implements ov2:020F6294 ds editorFollowDots
    draws from dot to dot as long as the pen stays near, no further than the next corner; true when it has come round */
 BOOL editorFollowDots(TrackEditor *self)
 {
@@ -310,8 +310,8 @@ BOOL editorFollowDots(TrackEditor *self)
                     i = 0;
                 }
             }
-            end = reached > self->lastDot ? reached : self->dotCount;
-            editorPassDots(self, self->lastDot, end - 1);
+            end = reached > self->lastDot ? reached - 1 : self->dotCount - 1;
+            editorPassDots(self, self->lastDot, end);
             self->dots[reached].passed = 1;
             last = self->lastDot;
             self->lastDot = reached;

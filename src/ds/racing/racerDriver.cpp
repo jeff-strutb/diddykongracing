@@ -232,12 +232,7 @@ void racerSetUpDriver(Racer *self) {
     }
 }
 
-/* what a bone of the tail or an ear gains in speed on its way to where it wants to be */
-static inline fx32 boneGain(fx32 speed, fx32 way) {
-    return (way - speed) * 0x300 >> 12;
-}
-
-/* @draft main:0203B060 ds racerTurnTail
+/* @implements main:0203B060 ds racerTurnTail
    it swings out against the way it drives, and flutters more the faster it goes */
 void racerTurnTail(s32 bone, Mtx33 *m, Racer *self) {
     s32 i;
@@ -248,8 +243,8 @@ void racerTurnTail(s32 bone, Mtx33 *m, Racer *self) {
     if (bone == TAIL_BONE || bone == TAIL_BONE + 1 || bone == TAIL_BONE + 2) {
         paused = freezeIsOn();
         if (!paused && bone == TAIL_BONE) {
-            fx32 back = fxAtan2(-self->velocity.x, -self->velocity.z);
-            fx32 want = -(self->heading + (back & 0xFFFFF)) << 12 >> 12;
+            fx32 back = fxAtan2(-self->velocity.x, -self->velocity.z) & 0xFFFFF;
+            fx32 want = -(self->heading + back) << 12 >> 12;
             if (want > 0x40000 || want < -0x40000) {
                 if (want > 0x40000)
                     want = -want;
@@ -295,13 +290,15 @@ void racerTurnTail(s32 bone, Mtx33 *m, Racer *self) {
         }
         out -= self->headY * cos >> 12;
         if (!paused) {
+            fx32 step;
             if (self->swing.tail.time[i] == 0) {
                 self->swing.tail.time[i] = 2 + randomBelow(&gRandom, 5);
                 self->swing.tail.want[i] = base + randomBelow(&gRandom, range) - (range >> 1);
             }
-            fx32 *now = &self->swing.tail.now[i];
-            self->swing.tail.speed[i] += boneGain(self->swing.tail.speed[i], self->swing.tail.want[i] - *now);
-            *now += self->swing.tail.speed[i];
+            step = self->swing.tail.want[i] - self->swing.tail.now[i] - self->swing.tail.speed[i];
+            step = step * 0x300 >> 12;
+            self->swing.tail.speed[i] += step;
+            self->swing.tail.now[i] += self->swing.tail.speed[i];
             self->swing.tail.time[i]--;
         }
         {
@@ -314,7 +311,7 @@ void racerTurnTail(s32 bone, Mtx33 *m, Racer *self) {
     }
 }
 
-/* @draft main:0203B2D0 ds racerTurnEars
+/* @implements main:0203B2D0 ds racerTurnEars
    two of two bones each; they stay behind when the head turns */
 void racerTurnEars(s32 bone, Mtx33 *m, Racer *self) {
     racerTurnHead(bone, m, self);
@@ -322,8 +319,7 @@ void racerTurnEars(s32 bone, Mtx33 *m, Racer *self) {
         BOOL paused = freezeIsOn();
         Vec axis;
         Mtx33 turn;
-        s32 side;
-        s32 i;
+        s32 i, side;
         fx32 range, base, cos, sin, s, c, wind;
         switch (bone) {
         case EAR_BONE:
@@ -360,12 +356,15 @@ void racerTurnEars(s32 bone, Mtx33 *m, Racer *self) {
             break;
         }
         if (!paused) {
+            fx32 way, step;
             if (self->swing.ears.time[side][i] == 0) {
                 self->swing.ears.time[side][i] = 2 + randomBelow(&gRandom, 5);
                 self->swing.ears.want[side][i] = base + randomBelow(&gRandom, range) - (range >> 1);
             }
-            self->swing.ears.speed[side][i] +=
-                boneGain(self->swing.ears.speed[side][i], self->swing.ears.want[side][i] - self->swing.ears.now[side][i]);
+            way = self->swing.ears.want[side][i] - self->swing.ears.now[side][i];
+            step = way - self->swing.ears.speed[side][i];
+            step = step * 0x300 >> 12;
+            self->swing.ears.speed[side][i] += step;
             self->swing.ears.now[side][i] += self->swing.ears.speed[side][i];
             self->swing.ears.time[side][i]--;
         }
@@ -578,9 +577,9 @@ void racerShowGhostName(Racer *self, s32 number) {
         textCopy(self->ghost->name, gameNames[number]);
 }
 
-/* @draft main:0203BA8C ds racerSendState
+/* @implements main:0203BA8C ds racerSendState
    by turns where it points and how fast it goes; the bit of the receiver in sendWhole says which */
-void racerSendState(Racer *self, s32 to, BOOL all) {
+void racerSendState(Racer *self, s32 to, bool all) {
     RacerTold told;
     WholeMessage whole;
     MoveMessage move;
@@ -618,7 +617,7 @@ void racerSendState(Racer *self, s32 to, BOOL all) {
 
 /* @implements main:0203BDDC ds racerSendWay
    the short one: its buttons and where it points */
-void racerSendWay(Racer *self, s32 to, BOOL all) {
+void racerSendWay(Racer *self, s32 to, bool all) {
     RacerTold told;
     WayMessage m;
     toldSetButtons(TOLD_BUTTONS(&told), self);

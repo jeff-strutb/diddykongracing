@@ -35,10 +35,10 @@ static inline BOOL resultsButtonsAside(ResultsScreen *self, const StateWords *in
 
     if (going) {
         const StateWords *now = (const StateWords *) &self->state;
-        void *fn = now->fn;
-        void *other = inBlock->fn;
         BOOL differs = TRUE;
+        void *other = inBlock->fn;
         const StateWords *rest = (const StateWords *) ask;
+        void *fn = now->fn;
 
         if (fn == other && (now->adj == rest->adj || fn == NULL))
             differs = FALSE;
@@ -109,7 +109,7 @@ void resultsMakeArrows(ResultsScreen *self)
     spriteSetFlags(self->arrows[0], 1);
 }
 
-/* @draft ov2:020E9EF4 ds resultsSlideButtons
+/* @implements ov2:020E9EF4 ds resultsSlideButtons
    out to the left, or in to the middle */
 void resultsSlideButtons(ResultsScreen *self)
 {

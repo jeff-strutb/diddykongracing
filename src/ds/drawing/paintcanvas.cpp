@@ -98,7 +98,7 @@ void pixelSet(u16 x, u16 y, u8 *pixels, u16 stride, u16 colour)
     }
 }
 
-/* @draft main:02043150 ds pixelSetKeeping
+/* @implements main:02043150 ds pixelSetKeeping
    The same, but a dot that has the colour to be kept stays. */
 void pixelSetKeeping(u16 x, u16 y, u8 *pixels, u16 stride, u16 colour, u16 kept)
 {
@@ -114,7 +114,7 @@ void pixelSetKeeping(u16 x, u16 y, u8 *pixels, u16 stride, u16 colour, u16 kept)
         }
     } else {
         if (((two >> 4) & 0xF) != kept) {
-            pixels[at] = (two & 0xF) | (u8) (colour << 4);
+            pixels[at] = ((colour & 0xF) << 4) | (two & 0xF);
         }
     }
 }

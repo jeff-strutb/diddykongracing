@@ -136,11 +136,11 @@ ResultsList *resultsRowsDestroy(ResultsList *self)
     return self;
 }
 
-/* @draft ov2:020E6AD0 ds resultsStart
+/* @implements ov2:020E6AD0 ds resultsStart
    gives the points and the wins, keeps the record against each rival, and chooses what the screen offers next */
 void resultsStart(Results *self)
 {
-    s32 palette, frame;
+    s32 frame, palette;
 
     menuPageStart(self);
     self->saveAfter = 0;
@@ -252,8 +252,8 @@ void resultsStart(Results *self)
             palette = 0xE92;
         }
     } else if (sceneIsCoinRace(gLastScene)) {
-        frame = 0xE91;
         self->kind = 11;
+        frame = 0xE91;
         palette = 0xE92;
     } else if (playersAreMany()) {
         if (gTrophyRace) {

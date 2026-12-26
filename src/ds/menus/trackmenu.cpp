@@ -393,6 +393,8 @@ void trackListLoadNames(void *archive, s32 track, s32 vehicle, char *names[][2],
 
 static inline void trackListReset(TrackList *self)
 {
+    s32 time;
+
     *(void **) self = vtTrackList;
     self->font = savesGetDir(1);
     for (s32 i = 0; i < 28; i++) {
@@ -402,14 +404,13 @@ static inline void trackListReset(TrackList *self)
         self->rows[i].vehicles[1] = NULL;
         self->rows[i].vehicles[2] = NULL;
     }
-    s32 j;
     for (s32 i = 0; i < 2; i++) {
-        for (j = 0; j < 3; j++)
+        for (s32 j = 0; j < 3; j++)
             self->names[j][i] = NULL;
     }
     self->title = NULL;
-    for (s32 i = 0; i < sizeof(self->times) / sizeof(self->times[0][0]); i++)
-        (&self->times[0][0])[i] = NULL;
+    for (time = 0; time < sizeof(self->times) / sizeof(self->times[0][0]); time++)
+        (&self->times[0][0])[time] = NULL;
     self->captions[0] = NULL;
     self->captions[1] = NULL;
     self->scroll = 0;
@@ -421,14 +422,14 @@ static inline void trackListReset(TrackList *self)
         trackListSetKind(self, 0);
 }
 
-/* @draft ov2:020E5328 ds trackListInit */
+/* @implements ov2:020E5328 ds trackListInit */
 TrackList *trackListInit(TrackList *self)
 {
     trackListReset(self);
     return self;
 }
 
-/* @draft ov2:020E53D0 ds trackListInit2 */
+/* @implements ov2:020E53D0 ds trackListInit2 */
 TrackList *trackListInit2(TrackList *self)
 {
     trackListReset(self);
@@ -453,7 +454,7 @@ TrackList *trackListDestroy(TrackList *self)
     return self;
 }
 
-/* @draft ov2:020E54B0 ds trackListStart
+/* @implements ov2:020E54B0 ds trackListStart
    the frame round the chosen track, the rows, and with showTimes the words for the times on the other screen */
 void trackListStart(TrackList *self, Menu *menu, s32 screen, _Bool showTimes)
 {
@@ -466,7 +467,7 @@ void trackListStart(TrackList *self, Menu *menu, s32 screen, _Bool showTimes)
     if (showTimes)
         menuPageAddBack(self->menu, 1);
     self->scroller = (Scroller *) objectListMakeOwn(gObjects, 0xF5, 1, 0, 0, 0);
-    self->cursor = menuPageAddIcon(self->menu, trackListKinds[self->kind].items[0].x << 12, trackListKinds[self->kind].items[0].y << 12, 0x786, 0x788, self->screen, 0x50);
+    self->cursor = menuPageAddIcon(self->menu, trackListKinds[self->kind].items[0].x << 12, trackListKinds[(u32) self->kind].items[0].y << 12, 0x786, 0x788, self->screen, 0x50);
     if (showTimes)
         self->plate = menuPageAddIcon(self->menu, 0x80000, 0x2C000, 0xE5B, 0xE5C, 1 - self->screen, 0x96);
     for (s32 i = 0; i < 28; i++) {

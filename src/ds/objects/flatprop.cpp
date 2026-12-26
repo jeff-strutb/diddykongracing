@@ -31,15 +31,16 @@ extern void texFlipInit(void *frames, s32 file, BOOL inVram);
 extern void texFlipSetFrame(void *frames, FlatTexture *out, s32 frame);
 extern void texFlipDestroy(void *frames);
 
-/* @draft main:0202E274 ds flatPropStart */
+/* @implements main:0202E274 ds flatPropStart */
 void flatPropStart(FlatProp *self)
 {
     s32 file;
     s32 animA = -1, animB = -1;
-    fx32 size = 0x1000;
+    fx32 size;
     Vec middle;
 
     self->hasFrames = 0;
+    size = 0x1000;
     file = -1;
     switch (self->kind) {
     case 0x5B:

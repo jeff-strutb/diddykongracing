@@ -26,7 +26,8 @@ Overlays 0 to 4 share one address range and 5 to 7 another, so a place is writte
 - **Assembly**: what the ROM has as hand-written code is an `asm` function here, with C beside it: `#ifndef DS_NO_ASM`, the assembly,
   `#else`, the C. It counts for M2 only when `equiv.py` finds that C equal
   (`DKRDS_DEFINE=DS_NO_ASM python3 tools/ds/equiv.py -v FILE PLACE`). The 28 bytes the compiler itself puts before a virtual function are
-  `asm` too and need no C.
+  `asm` too and need no C. Where a function only means something for certain arguments (a copy by words: a size that is a multiple
+  of 4), `config/ds/takes.csv` names the register and the reason, and the check makes up only such arguments. It has one row.
 
 Both are counted in bytes of the ROM's code.
 
@@ -34,6 +35,8 @@ Both are counted in bytes of the ROM's code.
 
 Metrowerks CodeWarrior for Nintendo DS, `mwccarm` 2.0, `-O4,p -thumb -proc arm946e -enum int -char signed
 -interworking`, in `tools/toolchains/mwccarm`, run by `tools/toolchains/wibo`. Neither is in the repository.
+The game's questions about surfaces (`surfaceTest.cpp`, `surfacefilters.cpp`) were built with an earlier version, 1.2: a comment
+`/* @compiler 1.2/sp4 */` in the source says so and the tools follow it.
 
 The game was C++. The source here is C in its shape: one free function for each function of the ROM, with the object as
 the first parameter `self`. It is compiled as C++ for one reason: a virtual call only gives the ROM's code when it is written

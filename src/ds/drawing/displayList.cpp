@@ -45,9 +45,12 @@ typedef struct {
     u16 words;                                                  /* 08 */
     s16 next;                                                   /* 0A: the next free one */
 } KeptList;                                                     /* 0C */
-extern KeptList gKeptLists[KEPT_LISTS];
-extern s8 gKeptAges[KEPT_LISTS];
-extern s16 gKeptFree;
+typedef struct {
+    KeptList list[KEPT_LISTS];                                  /* 000 */
+    s8 age[KEPT_LISTS];                                         /* 528: frames since each was drawn */
+    s16 free;                                                   /* 596: the first free one; -1 none */
+} KeptLists;                                                    /* 598 */
+extern KeptLists gKeptLists;
 
 typedef struct {
     const void *src;                                            /* 00 */
@@ -130,16 +133,17 @@ void drawListEnd(GXDLInfo *list) {
    a display list that is kept while it is drawn; id gets its number, or -1 when there is no room. A mistake of the game: when
    the heap is full the number is lost for good */
 void keptListBegin(s32 size, s16 *id, GXDLInfo *list) {
-    s32 n = gKeptFree;
+    s16 *first = &gKeptLists.free;
+    s32 n = *first;
 
     if (n != -1) {
-        gKeptFree = gKeptLists[n].next;
-        gKeptLists[n].data = heapAllocFull(size, 0x20, 0x16, gDrawLists.heap);
-        if (gKeptLists[n].data != NULL) {
-            gKeptLists[n].words = size >> 2;
-            gKeptLists[n].owner = id;
+        *first = gKeptLists.list[n].next;
+        gKeptLists.list[n].data = heapAllocFull(size, 0x20, 0x16, gDrawLists.heap);
+        if (gKeptLists.list[n].data != NULL) {
+            gKeptLists.list[n].words = size >> 2;
+            gKeptLists.list[n].owner = id;
             *id = n;
-            G3_BeginMakeDL(list, gKeptLists[n].data, size);
+            G3_BeginMakeDL(list, gKeptLists.list[n].data, size);
         } else {
             *id = -1;
         }
@@ -151,14 +155,14 @@ void keptListBegin(s32 size, s16 *id, GXDLInfo *list) {
 /* @implements itcm:01FFC8B4 ds keptListForget
    its owner goes: nothing is written to him when the list is freed */
 void keptListForget(s32 id) {
-    gKeptLists[id].owner = NULL;
+    gKeptLists.list[id].owner = NULL;
 }
 
 /* @implements itcm:01FFC8C4 ds keptListDraw */
 void keptListDraw(s32 id) {
-    KeptList *list = &gKeptLists[id];
+    KeptList *list = &gKeptLists.list[id];
 
-    gKeptAges[id] = 0;
+    gKeptLists.age[id] = 0;
     queueAdd(list->data, list->words);
 }
 
@@ -166,12 +170,12 @@ void keptListDraw(s32 id) {
    as if it had been drawn */
 void keptListKeep(s32 id) {
     if (id != -1)
-        gKeptAges[id] = 0;
+        gKeptLists.age[id] = 0;
 }
 
 /* @implements itcm:01FFC8FC ds keptListEnd */
 void keptListEnd(s32 id, GXDLInfo *list) {
-    gKeptLists[id].words = G3_EndMakeDL(list) >> 2;
+    gKeptLists.list[id].words = G3_EndMakeDL(list) >> 2;
 }
 
 /* @implements itcm:01FFC918 ds drawListsSetRows
@@ -309,7 +313,7 @@ BOOL drawListsOpen(void) {
 
     if (gDrawLists.ready)
         return FALSE;
-    kept = gKeptAges;
+    kept = gKeptLists.age;
     for (s32 i = 0; i < KEPT_LISTS; i++) {
         s32 age = *kept;
         if (age < 2) {
@@ -355,28 +359,23 @@ void queueAdd(const void *data, s32 words) {
     }
 }
 
-static inline void keptDataFree(KeptList *lists, s32 id) {
-    if (lists[id].data != NULL) {
-        heapFree(lists[id].data);
-        lists[id].data = NULL;
-    }
-}
-
-/* @draft itcm:01FFCBE4 ds keptListFree */
+/* @implements itcm:01FFCBE4 ds keptListFree */
 void keptListFree(s16 id) {
-    KeptList *list = &gKeptLists[id];
+    KeptList *list = &gKeptLists.list[id];
+    s16 *first;
+
     if (list->data != NULL) {
         heapFree(list->data);
         list->data = NULL;
     }
-    if (gKeptLists[id].owner != NULL && *gKeptLists[id].owner == id)
-        *gKeptLists[id].owner = -1;
-    s16 *first = &gKeptFree;
+    if (gKeptLists.list[id].owner != NULL && *gKeptLists.list[id].owner == id)
+        *gKeptLists.list[id].owner = -1;
+    first = &gKeptLists.free;
     if (*first == -1) {
         *first = id;
-        gKeptLists[id].next = -1;
+        gKeptLists.list[id].next = -1;
     } else {
-        gKeptLists[id].next = *first;
+        gKeptLists.list[id].next = *first;
         *first = id;
     }
 }

@@ -26,6 +26,7 @@ typedef struct {
 typedef struct { u8 pad00[0x10]; s32 number; } PathPlace;
 
 typedef struct { u8 pad00[4]; Vec pos; } PathSpot;
+typedef struct { Vec normal; fx32 distance; } Plane;
 
 /* a fork of the course: a node has a list of the ways that begin there */
 typedef struct PathWay {
@@ -185,7 +186,7 @@ s32 coursePathGetCount(void *path);
 s32 coursePathNext(void *path, s32 node);
 s32 coursePathPrevious(void *path, s32 node);
 PathSpot *coursePathFindItem(void *path, s32 node, s32 lane);
-void coursePathPlaneAlong(void *path, s32 from, s32 to, Vec *way);
+void coursePathPlaneAlong(void *path, s32 from, s32 to, Plane *plane);
 void placedSetPos(void *self, fx32 x, fx32 y, fx32 z);
 s32 playersGetLocal(void);
 void vecMultAdd64(s64 s, const Vec *v, const Vec *add, Vec *out);
@@ -223,12 +224,12 @@ static inline void sparksSetWind(Sparks *self, fx32 x, fx32 y, fx32 z) {
     self->wind.z = z;
 }
 
-/* @draft main:0203C3C4 ds racerPutBack
+/* @implements main:0203C3C4 ds racerPutBack
    back on the course at its last node, looking along it; without a course where it started */
 void racerPutBack(Racer *self, s32 how) {
     s32 from, to;
     PathSpot *spot;
-    Vec way;
+    Plane way;
 
     if (coursePathGetCount(gCoursePath) == 0) {
         RacerSetup *setup = self->setup;
@@ -244,8 +245,8 @@ void racerPutBack(Racer *self, s32 how) {
     }
     spot = coursePathFindItem(gCoursePath, from, self->getLane());
     coursePathPlaneAlong(gCoursePath, from, to, &way);
-    vecSet(&way, -way.z, 0, way.x);
-    racerPlaceOnGround(self, spot->pos.x, spot->pos.y, spot->pos.z, fxAtan2(way.x, -way.z), how);
+    vecSet(&way.normal, -way.normal.z, 0, way.normal.x);
+    racerPlaceOnGround(self, spot->pos.x, spot->pos.y, spot->pos.z, fxAtan2(way.normal.x, -way.normal.z), how);
     if (self->setup->driver == 2)
         self->initPath();
 }
@@ -271,13 +272,14 @@ void racerGetStream(Racer *self, Vec *push) {
     }
 }
 
-/* @draft main:0203C538 ds racerHitWall
+/* @implements main:0203C538 ds racerHitWall
    a hard blow against a wall: a cry, the state of one that was hit, and many sparks */
 void racerHitWall(Racer *self, Wall *wall, Vec *velocity, fx32 speed, Vec *at, fx32 depth) {
     Vec normal;
     Vec place;
     fx32 against;
-    BOOL roof, soft;
+    BOOL roof;
+    long soft;
 
     normal.x = wall->normal.x;
     normal.y = wall->normal.y;
@@ -313,12 +315,13 @@ void racerHitWall(Racer *self, Wall *wall, Vec *velocity, fx32 speed, Vec *at, f
     }
 }
 
-/* @draft main:0203C6C8 ds racerRubWall
+/* @implements main:0203C6C8 ds racerRubWall
    along a wall: a few sparks, the rumble after the speed, and the scraping */
 void racerRubWall(Racer *self, Wall *wall, fx32 depth, Vec *at) {
     Vec place;
     Vec normal;
-    BOOL roof, soft;
+    bool roof;
+    BOOL soft;
     fx32 speed;
     s32 count, player;
 

@@ -38,7 +38,9 @@ def compile_file(path, version=None, flags=None):
     x = re.search(rb'/\*\s*@flags\s+(.*?)\s*\*/', text)
     if x:
         fl = fl + x.group(1).decode().split()
-    h = hashlib.sha1(repr((version or VERSION, fl)).encode() + text + b''.join(open(q, 'rb').read() for q in headers())).hexdigest()[:20]
+    x = re.search(rb'/\*\s*@compiler\s+(\S+)\s*\*/', text)     # the few sources the game built with another version
+    version = version or os.environ.get('DKRDS_CC') or (x and x.group(1).decode()) or VERSION
+    h = hashlib.sha1(repr((version, fl)).encode() + text + b''.join(open(q, 'rb').read() for q in headers())).hexdigest()[:20]
     os.makedirs(CACHE, exist_ok=True)
     o = os.path.join(CACHE, h + '.o')
     if not os.path.exists(o):

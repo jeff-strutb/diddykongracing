@@ -511,7 +511,7 @@ static inline BOOL cutsceneIsButtonPressed(Cutscene *self)
     return pressed;
 }
 
-/* @draft ov4:020E29F4 ds cutscenePlay
+/* @implements ov4:020E29F4 ds cutscenePlay
    plays the clips one after the other, with their lines; true when the last one is over. A button cuts a clip short,
    and with it the whole cutscene when skipsAll is set */
 BOOL cutscenePlay(Cutscene *self, const s32 *clips, u32 count, u32 *index)
@@ -554,7 +554,7 @@ BOOL cutscenePlay(Cutscene *self, const s32 *clips, u32 count, u32 *index)
                 clip = frameModelInit(clip, assetGet(clips[*index]), self->view, &self->matrix);
             }
             self->clip = clip;
-            clip->loops = self->loops;
+            self->clip->loops = self->loops;
             frameModelScaleSpeed(self->clip, cutsceneClipSpeed(self, clips[*index]));
             if (self->lines != NULL && self->linesFollowClips) {
                 self->clipStarts();

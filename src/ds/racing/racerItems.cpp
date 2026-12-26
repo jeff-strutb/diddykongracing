@@ -54,7 +54,7 @@ static inline u32 racerReadItem(Racer *self) {
     return *(u32 *) &self->item;
 }
 
-static inline void useMessageSet(UseMessage *m, s32 player, s32 item, s32 level, const Vec *pos, const Vec *rot, s32 id) {
+static inline void useMessageSet(UseMessage *m, s32 player, s32 item, u32 level, const Vec *pos, const Vec *rot, s32 id) {
     BitStream s;
     messageStart(&m->head, 0x12);
     bitStreamInit(&s, m->bits);
@@ -391,7 +391,7 @@ void racerUpgradeItem(Racer *self) {
         soundPlaySimple(0x1B, 0x1000, 4, 0);
 }
 
-/* @draft main:02035F10 ds racerUseItem
+/* @implements main:02035F10 ds racerUseItem
    one shot of what it carries; tell: the others hear of it. In the race for the eggs it puts down the egg instead */
 void racerUseItem(Racer *self, BOOL tell, s32 id) {
     BOOL used;

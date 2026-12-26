@@ -1040,7 +1040,7 @@ def run(mod, a, L, mask, long=1, runs=1200, calls=()):
     cs = constants(mod, a)
     me = takes(mod, a)
     ns = 8 if me[4] else me[2]
-    job = struct.pack('<16I', a, a + r.size, int(r.thumb), ns, mask, runs * (long & 0xffff), long, 0, L['entry'], int(L['thumb']), len(L['code']), len(L['data']),
+    job = struct.pack('<16I', a, a + r.size, int(r.thumb), ns, mask, runs * (long & 0xffff), long, takes_whole().get((mod, a), 0) << 8, L['entry'], int(L['thumb']), len(L['code']), len(L['data']),
                       len(L['syms']), len(cs), len(ps), L['size'])
     job += b''.join(map(info, ps)) + b''.join(struct.pack('<2I', *s) for s in L['syms']) + struct.pack(f'<{len(cs)}I', *cs)
     job += L['code'] + b'\0' * (-len(L['code']) % 4) + L['data']
@@ -1065,6 +1065,20 @@ def run(mod, a, L, mask, long=1, runs=1200, calls=()):
         why = drops
     why = re.sub(r'\b(calls|to) ([0-9A-F]{8})\b', lambda x: x.group() + named(mod, int(x.group(2), 16)), why)
     return dict(verdict=v, why=why, runs=int(n), good=int(good), cover=pc, map=cov, drops=drops)
+
+
+_whole = None
+
+
+def takes_whole():
+    """arguments that are always a multiple of a power of two, by the rule of the function (config/ds/takes.csv)"""
+    global _whole
+    if _whole is None:
+        _whole = {}
+        for r in csv.DictReader(open(os.path.join(rom.CONF, 'takes.csv'), encoding='utf-8')):
+            q = rom.place(r['place'])
+            _whole[q] = _whole.get(q, 0) | (int(r['multiple']).bit_length() - 1) << 4 * int(r['register'][1:])
+    return _whole
 
 
 _void = None

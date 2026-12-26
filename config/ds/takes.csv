@@ -1,0 +1,2 @@
+place,name,register,multiple,evidence
+itcm:01FFC250,MIi_CpuCopy32,r2,4,"the library's copy by words. For a size that is no multiple of 4 its jump lands between a load and its store or between two instructions, so no caller can mean one; the sizes the game's own code hands on to it (pictures of whole tiles, 0x200 of colours, lists of objects) are multiples of 32 or more"

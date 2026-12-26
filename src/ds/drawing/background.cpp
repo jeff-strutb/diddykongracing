@@ -47,8 +47,16 @@ void wideBgFillRow(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s3
 void wideBgFillColumn(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s32 subY, s32 placeX, s32 placeY);
 void drawnBgClear(DrawnBg *self);
 
+/* The library's types for the parts of a layer's control register. */
+typedef enum {
+    GX_BG_SCRSIZE_TEXT_256x256, GX_BG_SCRSIZE_TEXT_512x256, GX_BG_SCRSIZE_TEXT_256x512, GX_BG_SCRSIZE_TEXT_512x512
+} GXBGScrSizeText;
+typedef enum { GX_BG_COLORMODE_16, GX_BG_COLORMODE_256 } GXBGColorMode;
+typedef enum { GX_BG_SCRBASE_0x0000, GX_BG_SCRBASE_0xf800 = 31 } GXBGScrBase;       /* in steps of 0x800 */
+typedef enum { GX_BG_CHARBASE_0x00000, GX_BG_CHARBASE_0x3c000 = 15 } GXBGCharBase;  /* in steps of 0x4000 */
+
 #define BG_CONTROL(name, reg) \
-    static inline void name(s32 size, s32 colours, s32 screenBase, s32 charBase) { \
+    static inline void name(GXBGScrSizeText size, GXBGColorMode colours, GXBGScrBase screenBase, GXBGCharBase charBase) { \
         reg = (u16) ((reg & 0x43) | (size << 14) | (colours << 7) | (screenBase << 8) | (charBase << 2)); \
     }
 BG_CONTROL(bg0SetControl, reg_G2_BG0CNT)
@@ -493,38 +501,46 @@ BgLoader bgGetLoader(Bg *self) {
     return NULL;
 }
 
-/* @draft main:0200563C ds bgSetControl */
+/* @implements main:0200563C ds bgSetControl */
 void bgSetControl(Bg *self) {
     switch (self->screen) {
     case 0:
         switch (self->layer) {
         case 0:
-            bg0SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            bg0SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 1:
-            bg1SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            bg1SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 2:
-            bg2SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            bg2SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 3:
-            bg3SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            bg3SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         }
         break;
     case 1:
         switch (self->layer) {
         case 0:
-            subBg0SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            subBg0SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 1:
-            subBg1SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            subBg1SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 2:
-            subBg2SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            subBg2SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         case 3:
-            subBg3SetControl(self->sizeMode, self->colourMode, self->screenBase, self->charBase);
+            subBg3SetControl((GXBGScrSizeText) self->sizeMode, (GXBGColorMode) self->colourMode,
+                (GXBGScrBase) self->screenBase, (GXBGCharBase) self->charBase);
             break;
         }
         break;
@@ -684,34 +700,29 @@ void bgFillRow(Bg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s32 subY) 
         *to++ = self->firstChar + *from++;
 }
 
-/* @draft main:02005D5C ds bgFillColumn */
+/* @implements main:02005D5C ds bgFillColumn */
 void bgFillColumn(Bg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s32 subY) {
     u16 *from = &self->blocks[self->map[blockX + blockY * self->mapWidth]][subY][subX];
     u16 *to = self->column;
-    for (; subY < 4; subY++) {
+    for (; subY < 4; subY++, from += 4) {
         *to++ = self->firstChar + *from;
         count--;
-        from += 4;
     }
     while (count >= 4) {
         blockY++;
         if (blockY >= self->mapHeight)
             blockY -= self->mapHeight;
         from = &self->blocks[self->map[blockX + blockY * self->mapWidth]][0][subX];
-        for (s32 i = 0; i < 4; i++) {
+        for (s32 i = 0; i < 4; i++, from += 4)
             *to++ = self->firstChar + *from;
-            from += 4;
-        }
         count -= 4;
     }
     blockY++;
     if (blockY >= self->mapHeight)
         blockY -= self->mapHeight;
     from = &self->blocks[self->map[blockX + blockY * self->mapWidth]][0][subX];
-    while (count--) {
+    for (; count--; from += 4)
         *to++ = self->firstChar + *from;
-        from += 4;
-    }
 }
 
 /* @implements main:02005E64 ds bgDrawRow
@@ -733,10 +744,10 @@ void bgDrawRow(Bg *self) {
     }
 }
 
-/* @draft main:02005ECC ds bgDrawColumn */
+/* @implements main:02005ECC ds bgDrawColumn */
 void bgDrawColumn(Bg *self) {
-    s32 at = (self->lastY & (self->height * 8 - 1)) >> 3;
     u16 *to = self->columnPlace;
+    s32 at = (self->lastY & (self->height * 8 - 1)) >> 3;
     for (s32 i = 0; i < self->columnLength; i++) {
         *to = self->column[i];
         to += 32;
@@ -744,7 +755,7 @@ void bgDrawColumn(Bg *self) {
         if (!(at & 31)) {
             if (at == self->height) {
                 at = 0;
-                to -= (self->height - 32) * self->width + 32 * 32;
+                to -= self->width * (self->height - 32) + 32 * 32;
             } else {
                 to += (self->width - 32) * 32;
             }
@@ -792,23 +803,25 @@ u16 *bgGetScreen(Bg *self) {
     return screen;
 }
 
-/* @draft main:02005FCC ds bgGetPlace
+/* which of the pieces of 32 x 32 characters a column or row lies in, in a map of that size */
+static inline s32 bgPieceOf(s32 at, s32 size) {
+    return (at >> 5) & ((size >> 5) - 1);
+}
+
+/* @implements main:02005FCC ds bgGetPlace
    where the character at a place of the picture stands in the hardware's map */
 u16 *bgGetPlace(Bg *self, s32 x, s32 y) {
     u16 *screen = bgGetScreen(self);
-    s32 column;
-    s32 row;
     if (x < 0)
         x += 7;
     x >>= 3;
     if (y < 0)
         y += 7;
     y >>= 3;
-    column = x & (self->width - 1);
-    row = y & (self->height - 1);
-    return screen + ((column >> 5) & ((self->width >> 5) - 1)) * 0x400
-        + ((row >> 5) & ((self->height >> 5) - 1)) * (self->width * 32)
-        + (row & 31) * 32 + (column & 31);
+    x &= self->width - 1;
+    y &= self->height - 1;
+    return screen + bgPieceOf(x, self->width) * 0x400 + bgPieceOf(y, self->height) * (self->width * 32)
+        + (y & 31) * 32 + (x & 31);
 }
 
 /* @implements main:02006028 ds wideBgSetup */
@@ -909,21 +922,21 @@ void wideBgMoveRight(WideBg *self) {
         self->placeX2 = 0;
 }
 
-/* @draft main:02006330 ds wideBgFillRow
+/* @implements main:02006330 ds wideBgFillRow
    as bgFillRow; the numbers of the characters go into `rowChars`, and `row` gets the place in the hardware that each is
    loaded to, with its palette and turns */
 void wideBgFillRow(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s32 subY, s32 placeX, s32 placeY) {
-    BgBlock *blocks = self->blocks;
+    s32 i;
     u16 *to = self->row;
     u16 *chars = self->rowChars;
+    s32 left = count;
+    BgBlock *blocks = self->blocks;
     u16 *from = &blocks[self->map[blockX + blockY * self->mapWidth]][subY][subX];
     u8 *bits = self->charBits + ((u32) ((u8 *) from - (u8 *) blocks) >> 1);
-    s32 left = count;
     s32 number;
-    for (; subX < 4; subX++) {
+    for (; subX < 4; subX++, left--) {
         *to++ = *bits++ << 10;
         *chars++ = *from++;
-        left--;
     }
     while (left >= 4) {
         blockX++;
@@ -932,7 +945,7 @@ void wideBgFillRow(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s3
         blocks = self->blocks;
         from = blocks[self->map[blockX + blockY * self->mapWidth]][subY];
         bits = self->charBits + ((u32) ((u8 *) from - (u8 *) blocks) >> 1);
-        for (s32 i = 0; i < 4; i++) {
+        for (i = 0; i < 4; i++) {
             *to++ = *bits++ << 10;
             *chars++ = *from++;
         }
@@ -949,7 +962,7 @@ void wideBgFillRow(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s3
         *chars++ = *from++;
     }
     number = self->firstChar + (placeX + placeY * self->rowLength);
-    for (s32 i = 0; i < count; i++) {
+    for (i = 0; i < count; i++) {
         self->row[i] += number;
         number++;
         placeX++;
@@ -960,13 +973,14 @@ void wideBgFillRow(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s3
     }
 }
 
-/* @draft main:020064BC ds wideBgFillColumn */
+/* @implements main:020064BC ds wideBgFillColumn */
 void wideBgFillColumn(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX, s32 subY, s32 placeX, s32 placeY) {
+    s32 i;
+    u16 *chars = self->columnChars;
     s32 left = count;
     BgBlock *blocks = self->blocks;
-    u16 *chars = self->columnChars;
-    u16 *from = &blocks[self->map[blockX + blockY * self->mapWidth]][subY][subX];
     u16 *to = self->column;
+    u16 *from = &blocks[self->map[blockX + blockY * self->mapWidth]][subY][subX];
     u8 *bits = self->charBits + ((u32) ((u8 *) from - (u8 *) blocks) >> 1);
     s32 number;
     for (; subY < 4; subY++) {
@@ -983,7 +997,7 @@ void wideBgFillColumn(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX,
         blocks = self->blocks;
         from = &blocks[self->map[blockX + blockY * self->mapWidth]][0][subX];
         bits = self->charBits + ((u32) ((u8 *) from - (u8 *) blocks) >> 1);
-        for (s32 i = 0; i < 4; i++) {
+        for (i = 0; i < 4; i++) {
             *chars++ = *from;
             from += 4;
             *to++ = *bits << 10;
@@ -1004,7 +1018,7 @@ void wideBgFillColumn(WideBg *self, s32 count, s32 blockX, s32 blockY, s32 subX,
         bits += 4;
     }
     number = self->firstChar + (placeX + placeY * self->rowLength);
-    for (s32 i = 0; i < count; i++) {
+    for (i = 0; i < count; i++) {
         self->column[i] += number;
         number += self->rowLength;
         placeY++;

@@ -245,7 +245,7 @@ void shopMakeList(Shop *self)
     shopDrawList(self);
 }
 
-/* @draft main:02052A20 ds shopDrawList
+/* @implements main:02052A20 ds shopDrawList
    makes the names and prices of the rows that can be seen, removes the others, and puts everything in its place */
 void shopDrawList(Shop *self)
 {
@@ -259,10 +259,10 @@ void shopDrawList(Shop *self)
             name = self->names[i];
             if (name == NULL) {
                 const u16 *text;
-                if (item->secret && !shopIsForSale(kind) && !shopIsOwned(kind))
+                if (shopItems[kind].secret && !shopIsForSale(kind) && !shopIsOwned(kind))
                     text = textGet(0x125B, 0);
                 else
-                    text = textGet(item->name, 0);
+                    text = textGet(shopItems[kind].name, 0);
                 name = spriteListAddTextAt(gSprites, text, 2, 50, y, 1);
                 name->finish();
                 spriteSetPriority(name, 0);

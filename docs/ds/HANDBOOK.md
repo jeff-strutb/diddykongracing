@@ -150,8 +150,35 @@ What turns C into this ROM's bytes. Each line was measured on this game.
 - Two loops with one counter declared before both give other registers than a counter for each loop. Both occur in the ROM.
 - A local flag declared `bool` in place of `BOOL` changes when it is stored and which register it has; three functions became exact by it.
 
-## Two more tools
+## Found in the third pass: the last hundred functions
+
+What made them exact, the most frequent first. Each has been tried on real functions; none is a rule for every place.
+
+- **Flags as `bool`, small numbers as `u8`, `u16` or `s16`**, for locals and above all for the function's own PARAMETERS. Compare them with the
+  prototypes in the files that call it: a parameter's type explains reloads and spills and leaves no other trace.
+- **A copy that stays**: a local that is `long`, or of an `enum` type, is not replaced by the value it was given.
+- **The sides of a compare or a sum in the wrong order**: hand one of them through a `static inline` that takes or returns an `enum`. The library's
+  inlines for registers of the screen do take enums.
+- **A field read again where ours keeps it**: read it through a `static inline` with a pointer to `const`, as a member function that is `const` would.
+- **An inline that changes its own parameter** (`x >>= 8; return x;`, `p += n; return p;`): the value is kept and moved out of a loop, where
+  `return x >> 8;` is put in place each time.
+- **`b` to the next instruction, or a constant formed anew after an if**: the last statement stands in both arms, and the compiler joined them.
+- **`*p = x; p++;` and `*p++ = x;`** give other registers in the whole function. So do `i++, left--` in the head of a loop and in its body.
+- **Declarations**: C style at the top of the function, even for what is set much later; one counter for all branches or one for each; the value in
+  the declaration or in a statement of its own.
+- **One variable used twice** (a sum, then the mean of it), or one expression split in two statements.
+- **Two stores in the wrong order, or a load past a store**: neighbouring globals are one struct. **An address loaded twice, too early or too late**: the
+  file defines that table itself, so write its rows there in place of `extern`.
+- **Bytes of the frame that nothing uses**: a local is a larger struct than it seems; read the function that fills it.
+- Two neighbouring words set together can be one `s64`. A constant pointer is not folded into an address, a constant integer is.
+- Another version of the compiler: `surfaceTest.cpp` and `surfacefilters.cpp` are exact with 1.2/sp4 and with no 2.0.
+
+## More tools
 
 - `tools/ds/field.py LIST.csv [--write]` renames fields of structures (`header,struct,field,new`): the compiler finds the uses, and nothing
   is written unless every object stays the same.
 - `tools/ds/assets.py check | list | get NUMBER FILE` reads the cartridge's files.
+- `tools/ds/search/search.py PLACE` looks for the wording by itself: it rewords the function's C at random, compiles many at once and goes on from the
+  nearest. `attempt()` in it scores wordings written by hand, some 400 a second: all combinations of four to seven small choices take a minute, and
+  found more than the random search did. The head of the file says how to use both. A wording may change the meaning, so a result counts only
+  when it is byte exact, and then as the plain C it stands for.

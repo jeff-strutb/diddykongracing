@@ -237,7 +237,15 @@ void mpScreenLoadBacks(MpScreen *self, s32 flags)
     GXS_DispOn();
 }
 
-/* @draft ov2:020F118C ds mpScreenShowRows
+typedef enum { PLANE_NONE = 0, PLANE_BG0 = 1, PLANE_BG1 = 2, PLANE_BG2 = 4, PLANE_BG3 = 8, PLANE_OBJ = 0x10 } PlaneMask;
+
+/* the second background and the sprites of the main screen, and `more`. The parameter is an enum: the compiler keeps it */
+static inline void mpScreenShowMainPlanes(PlaneMask more)
+{
+    GX_SetVisiblePlane(more | (PLANE_BG2 | PLANE_OBJ));
+}
+
+/* @implements ov2:020F118C ds mpScreenShowRows
    which row of its tall pictures each background shows, two planes to a screen; -1 hides the first plane. The scene is
    moved to fit the page */
 void mpScreenShowRows(MpScreen *self, s32 mainRow, s32 subRow, s32 mainRow2, s32 subRow2)
@@ -251,7 +259,7 @@ void mpScreenShowRows(MpScreen *self, s32 mainRow, s32 subRow, s32 mainRow2, s32
         mainY = mainRow * 0xC0;
         GX_SetVisiblePlane(0x17);
     } else {
-        GX_SetVisiblePlane(self->mainPlane0 | 0x14);
+        mpScreenShowMainPlanes((PlaneMask) self->mainPlane0);
     }
     if (subRow != -1) {
         subY = subRow * 0xC0;

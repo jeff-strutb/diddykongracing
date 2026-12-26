@@ -11,6 +11,10 @@ extern "C" {
 #define FIRST_OWN_ID 0x10000000                 /* ids below come from the level's file */
 #define CHAINS 64
 
+typedef enum { KIND_NONE } ObjectKind;          /* the numbers objectMake knows */
+
+static inline ObjectKind kindOf(Object *object) { return (ObjectKind) object->kind; }
+
 typedef struct KeyNode {
     struct KeyNode *next;                       /* 0 */
     u64 key;                                    /* 4 */
@@ -198,12 +202,12 @@ Object *objectListFindId(ObjectList *self, u32 id) {
     return NULL;
 }
 
-/* @draft main:0200EFE4 ds objectListFindNext */
+/* @implements main:0200EFE4 ds objectListFindNext */
 Object *objectListFindNext(ObjectList *self) {
     if (!self->cursor)
         return NULL;
     for (self->cursor = self->cursor->next; self->cursor; self->cursor = self->cursor->next) {
-        if (self->cursor->kind == self->sought)
+        if (kindOf(self->cursor) == self->sought)
             return self->cursor;
     }
     return NULL;

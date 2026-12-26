@@ -151,7 +151,7 @@ void tilePack(const u16 *dots, u8 *out, TilePalette *palette)
     }
 }
 
-/* @draft main:0201AD60 ds imageMakeBackground
+/* @implements main:0201AD60 ds imageMakeBackground
    in blocks of four by four tiles. FALSE when sixteen palettes do not do; then it frees the parts at 4 bytes past
    their start, a mistake of the game */
 BOOL imageMakeBackground(const u16 *image, s32 width, s32 height, u16 clear, TileBank **outTiles, TileBlocks **outBlocks,
@@ -165,7 +165,7 @@ BOOL imageMakeBackground(const u16 *image, s32 width, s32 height, u16 clear, Til
     u32 tileCount = 0;
     u32 paletteCount = 0;
     s32 blockCount = 0;
-    BOOL failed = FALSE;
+    bool failed = FALSE;
     TileBank *tiles;
     TileBlocks *blocks;
     TileMap *map;
@@ -297,37 +297,38 @@ done:
     return failed ? FALSE : TRUE;
 }
 
-/* @draft main:0201B198 ds imageMakeTiles
+/* @implements main:0201B198 ds imageMakeTiles
    a sprite from a picture that has four bits for a dot already, by putting its dots in the order of tiles */
 BOOL imageMakeTiles(const u32 *image, s32 width, s32 height, void **out)
 {
     u32 *data;
 
-    void *made = spriteFileMake(width, height, FALSE, (void **) &data);
-    s32 down = height >> 3;
-    s32 across = width >> 3;
-    *out = made;
+    *out = spriteFileMake(width, height, FALSE, (void **) &data);
     u32 *to = data;
+    s32 across = width >> 3;
+    s32 down = height >> 3;
     for (s32 tileY = 0; tileY < down; tileY++) {
         for (s32 tileX = 0; tileX < across; tileX++) {
-            const u32 *from = &image[tileX + tileY * (across * 8)];
+            s32 from = tileX + tileY * (across * 8);
 
             for (s32 i = 0; i < 8; i++) {
-                *to++ = from[i * across];
+                *to = image[from + i * across];
+                to++;
             }
         }
     }
     return TRUE;
 }
 
-/* @draft main:0201B208 ds imageMakeTextureFile
+/* @implements main:0201B208 ds imageMakeTextureFile
    a texture file around dots of four bits, with room for a palette. The size of the palette goes to the wrong place,
    into the dots, a mistake of the game */
 void imageMakeTextureFile(const void *dots, s32 width, s32 height, TextureFile **out, u32 *outSize)
 {
-    s32 header = 4 + 0x14;                              /* up to the dots */
-    s32 size = height * width >> 1;
-    TextureFile *file = (TextureFile *) heapAlloc(header + size + 0x28, 0);
+    const TextureRecord *record = &((TextureFile *) 0)->texture;    /* where they are in a file that begins at 0 */
+    const u8 *data = record->data;
+    s32 size = width * height >> 1;
+    TextureFile *file = (TextureFile *) heapAlloc((u32) data + size + 0x28, 0);
     TextureRecord *texture;
 
     file->textureCount = 1;
@@ -342,7 +343,7 @@ void imageMakeTextureFile(const void *dots, s32 width, s32 height, TextureFile *
     *(u16 *) ((u8 *) texture + texture->size + 4) = 0x20;
     *out = file;
     if (outSize != NULL) {
-        *outSize = header + size + 0x28;
+        *outSize = (u32) (data + size + 0x28);
     }
 }
 
