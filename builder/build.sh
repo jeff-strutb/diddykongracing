@@ -9,8 +9,10 @@
 #                                                           and iPad, or for Android
 #     DiddyKongRacingBuilder-VERSION-Windows.zip            a folder with DiddyKongRacingBuilder.exe
 #                                                           and payload\, x64: Windows or Android
-#     DiddyKongRacingBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it:
-#                                                           Linux or Android
+#     DiddyKongRacingBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it, for a
+#     DiddyKongRacingBuilder-VERSION-Linux-arm64.AppImage   PC and for a computer with an ARM processor:
+#                                                           each builds for Linux on either, or Android
+# Every one of them builds for Android on ARM and on x86-64.
 #
 # The payload is the game as native/package_*.sh make it, without its data (ROMDATA=file), and the
 # converter: the game built without a window, which makes the data from the player's ROM.
@@ -23,11 +25,13 @@
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        DKR_ROM    the ROM (default orig/us/dkr.z64): to lay out the data for native/link.sh's own
 #                   check, and for check_payload.py
-#        PYTHON, DKR_TOOLCHAINS, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh and package_android.sh
+#        PYTHON, DKR_TOOLCHAINS, DKR_ARM_SYSROOT, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh,
+#                   tools/linuxcc.sh and package_android.sh
+#        ARM_RUNTIME   the AppImage runtime for ARM (default: ../remotecodec/app/third_party/appimage/runtime-aarch64)
 #
 # Needs what those builds need: Xcode with the iOS SDK, the Android SDK and NDK with a JDK for its
 # few classes and its signer, mingw-w64 and SDL 3 for Windows; for Linux the sysroot, SDL 3 and the AppImage runtime of
-# the toolchains' folder (its linux/setup.sh), lld and squashfs.
+# the toolchains' folder (its linux/setup.sh), the sysroot and runtime for ARM, cmake, ninja, lld and squashfs.
 set -e
 DO_MAC=1 DO_WIN=1 DO_LINUX=1
 if [ $# -gt 0 ]; then
@@ -47,6 +51,8 @@ DKR_ROM=${DKR_ROM:-$ROOT/orig/us/dkr.z64}
 [ -f "$DKR_ROM" ] || { echo "build.sh: no ROM at $DKR_ROM (DKR_ROM)" >&2; exit 1; }
 DKR_ROM=$(cd "$(dirname "$DKR_ROM")" && pwd)/$(basename "$DKR_ROM")
 DKR_TOOLCHAINS=${DKR_TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
+ARM_RUNTIME=${ARM_RUNTIME:-$(cd .. && pwd)/remotecodec/app/third_party/appimage/runtime-aarch64}
+[ -z "$DO_LINUX" ] || [ -f "$ARM_RUNTIME" ] || { echo "build.sh: no AppImage runtime for ARM at $ARM_RUNTIME (ARM_RUNTIME)" >&2; exit 1; }
 if [ -z "$PYTHON" ]; then
     for PYTHON in "$(cd .. && pwd)/brally/.venv/bin/python" "$ROOT/.venv/bin/python" "$(command -v python3)"; do
         "$PYTHON" -c 'import clang.cindex' 2>/dev/null && break
@@ -70,20 +76,22 @@ export VERSION VERSION_CODE
 NAME=DiddyKongRacingBuilder
 echo "Diddy Kong Racing Builder $VERSION, from $REV"
 
-# the game for one system: OUT HOST RENDER [CC]
+# the game for one system: OUT HOST RENDER [CC [ARCH]]
 N=build/native
 WINCC=native/tools/wincc.sh
 LINUXCC=native/tools/linuxcc.sh
 game() {
     log=$B/$(basename "$1").log
-    if ! env OUT="$1" HOST="$2" RENDER="$3" ${4:+CC="$4"} ROMDATA=file GFLAG=-g0 native/link.sh > "$log" 2>&1; then
+    if ! env OUT="$1" HOST="$2" RENDER="$3" ${4:+CC="$4"} ${5:+DKR_ARCH="$5"} ROMDATA=file GFLAG=-g0 native/link.sh > "$log" 2>&1; then
         grep -E 'error|link:|build:' "$log" | head -20
         echo "build.sh: the game did not build ($log)" >&2
         exit 1
     fi
     echo "built $(basename "$1")"
 }
-thin() { x86_64-w64-mingw32-strip -o "$2" "$1"; }                 # (its binutils read Linux's programs too)
+LLVM=$(ls -d "$(native/tools/androidcc.sh --ndk)"/toolchains/llvm/prebuilt/*/bin | head -1)
+thin() { x86_64-w64-mingw32-strip -o "$2" "$1"; }
+thin_linux() { "$LLVM/llvm-strip" -o "$2" "$1"; chmod 755 "$2"; }     # (of either processor)
 # SDL 3 names a file of the toolchains' folder in a message: the folder's name written over, as long as it was
 unname() {
     python3 - "$1" "$DKR_TOOLCHAINS" <<'EOF'
@@ -98,9 +106,14 @@ rm -rf "${B:?}/payload"
 mkdir -p "$P"
 
 # ---- the payload: Android, in all three ----------------------------------------------------------
-game $N/android-vulkan android vulkan
-native/package_android.sh --no-build
-cp $N/android-vulkan/DiddyKongRacing.apk "$B/android.apk"        # (signed again, with the player's key, once it has the data)
+game $N/android-vulkan android vulkan "" arm64
+game $N/android-x86_64-vulkan android vulkan "" x86_64
+native/package_android.sh --no-build --arch arm64
+native/package_android.sh --no-build --arch x86_64
+android() {                             # into a payload's folder (signed again, with the player's key, once they have the data)
+    cp $N/android-vulkan/DiddyKongRacing.apk "$1/android-arm64.apk"
+    cp $N/android-x86_64-vulkan/DiddyKongRacing.apk "$1/android-x86_64.apk"
+}
 
 # ---- the payload: the Mac, universal, and the iPhone ----------------------------------------------
 if [ -n "$DO_MAC" ]; then
@@ -131,7 +144,7 @@ if [ -n "$DO_MAC" ]; then
     ditto "$N/ios-device-metal/Diddy Kong Racing.app" "$P/macos/ios/Diddy Kong Racing.app"
     rm "${P:?}/macos/ios/Diddy Kong Racing.app/dkrdata.bin"
     cp builder/src/mac/ios_sign.sh "$P/macos/ios_sign.sh"
-    cp "$B/android.apk" "$P/macos/android.apk"
+    android "$P/macos"
 fi
 
 # ---- the payload: Windows -------------------------------------------------------------------------
@@ -144,22 +157,24 @@ if [ -n "$DO_WIN" ]; then
     rm "${P:?}/windows/windows/dkrdata.bin"
     thin $N/windows-d3d/diddykongracing.exe "$P/windows/windows/diddykongracing.exe"
     thin $N/null-windows/diddykongracing.exe "$P/windows/convert.exe"
-    cp "$B/android.apk" "$P/windows/android.apk"
+    android "$P/windows"
 fi
 
 # ---- the payload: Linux ---------------------------------------------------------------------------
 if [ -n "$DO_LINUX" ]; then
-    mkdir -p "$P/linux"
-    game $N/linux-vulkan linux vulkan
-    game $N/null-linux null null $LINUXCC
-    native/package_linux.sh --no-build
-    cp -R "$N/linux-vulkan/Diddy Kong Racing" "$P/linux/linux"
-    rm "${P:?}/linux/linux/dkrdata.bin"
-    thin $N/linux-vulkan/diddykongracing "$P/linux/linux/diddykongracing"
-    thin $N/null-linux/diddykongracing "$P/linux/convert"
-    unname "$P/linux/linux/diddykongracing"
-    chmod 755 "$P/linux/linux/diddykongracing" "$P/linux/convert"
-    cp "$B/android.apk" "$P/linux/android.apk"
+    mkdir -p "$P/linux" "$P/convert"
+    for ARCH in x86_64 arm64; do
+        case $ARCH in x86_64) V=$N/linux-vulkan;; arm64) V=$N/linux-arm64-vulkan;; esac
+        game $V linux vulkan "" $ARCH
+        game $N/null-linux-$ARCH null null $LINUXCC $ARCH
+        native/package_linux.sh --no-build --arch $ARCH
+        cp -R "$V/Diddy Kong Racing" "$P/linux/linux-$ARCH"
+        rm "${P:?}/linux/linux-$ARCH/dkrdata.bin"
+        thin_linux $V/diddykongracing "$P/linux/linux-$ARCH/diddykongracing"
+        thin_linux $N/null-linux-$ARCH/diddykongracing "$P/convert/$ARCH"        # (runs in the builder: of its processor alone)
+        unname "$P/linux/linux-$ARCH/diddykongracing"
+    done
+    android "$P/linux"
 fi
 python3 builder/check_payload.py "$DKR_ROM" $N/null-null/dkrdata.bin "$P"
 
@@ -204,26 +219,42 @@ EOF
     (cd "$W" && zip -qrX "$DIST/$NAME-$VERSION-Windows.zip" "Diddy Kong Racing Builder")
 fi
 
-# ---- Linux: the AppImage --------------------------------------------------------------------------------
+# ---- Linux: the AppImages -------------------------------------------------------------------------------
 # the AppImage runtime with a squashfs of the AppDir after it: the builder (GTK 3, the system's), the
-# payload in usr/share, its launcher and icon at the top
+# payload in usr/share, its launcher and icon at the top. GTK is the Steam Runtime's for both: its headers
+# are the same for either processor, and for ARM its libraries are turned into stubs, the names in them and
+# no code, which is all that is linked against
 if [ -n "$DO_LINUX" ]; then
     ID=diddy-kong-racing-builder
-    AD=$B/linux/$NAME.AppDir
     rm -rf "${B:?}/linux"
-    mkdir -p "$AD/usr/bin" "$AD/usr/share"
+    mkdir -p "$B/linux/stubs"
     SR=$DKR_TOOLCHAINS/linux/sysroot
-    GTK=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SR/usr/lib/x86_64-linux-gnu/pkgconfig:$SR/usr/share/pkgconfig \
-          pkg-config --cflags --libs gtk+-3.0)
-    $LINUXCC -O2 -Wall -Wextra -Qunused-arguments $DEFS builder/src/core/*.c builder/src/linux/main.c \
-        -Wl,--as-needed $GTK -ldl -lpthread -o "$B/linux/$NAME"
-    thin "$B/linux/$NAME" "$AD/usr/bin/$NAME"
-    chmod 755 "$AD/usr/bin/$NAME"
-    cp -R "$P/linux" "$AD/usr/share/$ID"
-    ln -s usr/bin/$NAME "$AD/AppRun"
-    cp native/icon/icon.png "$AD/$ID.png"
-    ln -s $ID.png "$AD/.DirIcon"
-    cat > "$AD/$ID.desktop" <<EOF
+    SRL=$SR/usr/lib/x86_64-linux-gnu
+    GTK=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SRL/pkgconfig:$SR/usr/share/pkgconfig \
+          pkg-config --cflags gtk+-3.0 | sed "s|-I$SR/usr/include ||")          # (the C library's are the sysroot's own)
+    GTKLIBS="gtk-3 gdk-3 pango-1.0 gdk_pixbuf-2.0 gio-2.0 gobject-2.0 glib-2.0"
+    for l in $GTKLIBS; do
+        "$LLVM/llvm-ifs" --input-format=ELF --strip-ifs-target --output-ifs="$B/linux/stubs/lib$l.ifs" "$SRL/lib$l.so"
+        "$LLVM/llvm-ifs" --input-format=IFS --arch=AArch64 --bitwidth=64 --endianness=little \
+            --output-elf="$B/linux/stubs/lib$l.so" "$B/linux/stubs/lib$l.ifs"
+    done
+    rm -f "${DIST:?}"/DiddyKongRacingBuilder-*-Linux-*.AppImage
+    for ARCH in x86_64 arm64; do
+        case $ARCH in
+            x86_64) LIBS=$SRL RUNTIME=$DKR_TOOLCHAINS/linux/appimage/runtime-x86_64;;
+            arm64) LIBS=$B/linux/stubs RUNTIME=$ARM_RUNTIME;;
+        esac
+        AD=$B/linux/$ARCH/$NAME.AppDir
+        mkdir -p "$AD/usr/bin" "$AD/usr/share"
+        DKR_ARCH=$ARCH $LINUXCC -O2 -Wall -Wextra $DEFS $GTK builder/src/core/*.c builder/src/linux/main.c \
+            -L"$LIBS" -Wl,--as-needed $(printf ' -l%s' $GTKLIBS) -ldl -lpthread -o "$B/linux/$ARCH/$NAME"
+        thin_linux "$B/linux/$ARCH/$NAME" "$AD/usr/bin/$NAME"
+        cp -R "$P/linux" "$AD/usr/share/$ID"
+        cp "$P/convert/$ARCH" "$AD/usr/share/$ID/convert"
+        ln -s usr/bin/$NAME "$AD/AppRun"
+        cp native/icon/icon.png "$AD/$ID.png"
+        ln -s $ID.png "$AD/.DirIcon"
+        cat > "$AD/$ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Diddy Kong Racing Builder
@@ -234,10 +265,11 @@ Terminal=false
 Categories=Game;
 X-AppImage-Version=$VERSION
 EOF
-    mksquashfs "$AD" "$B/linux/image.squashfs" -root-owned -noappend -no-xattrs -comp zstd -quiet -no-progress
-    rm -f "${DIST:?}"/DiddyKongRacingBuilder-*-Linux-x86_64.AppImage
-    cat "$DKR_TOOLCHAINS/linux/appimage/runtime-x86_64" "$B/linux/image.squashfs" > "$DIST/$NAME-$VERSION-Linux-x86_64.AppImage"
-    chmod 755 "$DIST/$NAME-$VERSION-Linux-x86_64.AppImage"
+        mksquashfs "$AD" "$B/linux/$ARCH.squashfs" -root-owned -noappend -no-xattrs -comp zstd -quiet -no-progress
+        IMAGE=$DIST/$NAME-$VERSION-Linux-$ARCH.AppImage
+        cat "$RUNTIME" "$B/linux/$ARCH.squashfs" > "$IMAGE"
+        chmod 755 "$IMAGE"
+    done
 fi
 # the source the files are from (release.sh --no-build): said only when all three were made from it at once
 if [ $# = 0 ]; then echo "$REV" > "$DIST/REV"; else : > "$DIST/REV"; fi

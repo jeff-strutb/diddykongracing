@@ -1,6 +1,6 @@
 /* main.c: the release builder's Windows front end (Win32, common controls 6).
  *
- *   1 what to build for: Windows, or Android
+ *   1 what to build for: Windows, or Android on ARM or x86-64
  *   2 the player's own ROM, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder or the .apk, or what went wrong
@@ -8,7 +8,7 @@
  * The game, the converter and the Android app are plain files in the payload folder beside it.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target windows|android  --dest DIR  --rom FILE  --build
+ *   --target windows|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
  * A scripted run quits when the build is done, its exit code 0 on success,
  * and writes its result to builder-result.txt beside the builder. */
 #define WIN32_LEAN_AND_MEAN
@@ -26,7 +26,7 @@
 #define WM_RB_CHECKED  (WM_APP + 2)
 #define WM_RB_DONE     (WM_APP + 3)
 
-enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE, ID_PICK_ROM, ID_WINDOWS, ID_ANDROID };
+enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE, ID_PICK_ROM, ID_TARGET };    /* ID_TARGET and up: a target's */
 #define BOTTOM 420                       /* the buttons' row */
 
 static HWND s_wnd, s_bar, s_status, s_build, s_romtext;
@@ -54,7 +54,8 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
     if ((s = wcsrchr(src, L'\\')) != NULL)
         *s = 0;
     swprintf(src + wcslen(src), MAX_PATH - wcslen(src), L"\\payload\\%ls",
-             !strcmp(name, "game") ? L"windows" : !strcmp(name, "convert") ? L"convert.exe" : !strcmp(name, "android") ? L"android.apk" : L"?");
+             !strcmp(name, "game") ? L"windows" : !strcmp(name, "convert") ? L"convert.exe" : !strcmp(name, "android-arm64") ? L"android-arm64.apk" :
+             !strcmp(name, "android-x86_64") ? L"android-x86_64.apk" : L"?");
     if (GetFileAttributesW(src) == INVALID_FILE_ATTRIBUTES) {
         snprintf(err, errlen, "the builder's payload folder is missing a piece (%s); unzip the whole download and run the "
                  "builder from that folder", name);
@@ -93,31 +94,36 @@ static HWND button(const wchar_t *s, int x, int y, int w, int id, int def)
 }
 
 /* ---- pages --------------------------------------------------------------------------------- */
-static HWND choice(const wchar_t *s, int y, int id, int first)
+static HWND choice(int target, int y, int first)
 {
-    HWND c = add(L"BUTTON", s, WS_TABSTOP | BS_AUTORADIOBUTTON | (first ? WS_GROUP : 0), 24, y, 540, 24, id, s_bold);
-    SendMessageW(c, BM_SETCHECK, (id == ID_ANDROID) == (s_target == RB_ANDROID) ? BST_CHECKED : BST_UNCHECKED, 0);
+    wchar_t t[256];
+    HWND c;
+    to16(rb_target_title(target), t, 256);
+    c = add(L"BUTTON", t, WS_TABSTOP | BS_AUTORADIOBUTTON | (first ? WS_GROUP : 0), 24, y, 540, 24, ID_TARGET + target, s_bold);
+    SendMessageW(c, BM_SETCHECK, target == s_target ? BST_CHECKED : BST_UNCHECKED, 0);
+    to16(rb_target_what(target), t, 256);
+    text(t, 44, y + 26, 520, 40, s_font);
     return c;
 }
 
 static void page_intro(void)
 {
-    HWND a, b;
+    HWND c, on = NULL;
+    int k[RB_TARGETS], n = rb_targets(k), i, y = 126;
     s_page = 1;
     clear_page();
     text(L"Diddy Kong Racing Builder", 24, 20, 540, 32, s_title);
     text(L"Diddy Kong Racing Builder makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of "
          L"it: the game as C, compiled for your device, with nothing emulated. Choose what to build it for.", 24, 60, 540, 54, s_font);
-    a = choice(L"Windows", 130, ID_WINDOWS, 1);
-    text(L"A program for this PC (Windows 10 or later, 64-bit, with Direct3D 12 or 11), for one to four players, with the "
-         L"keyboard or game controllers.", 44, 156, 520, 40, s_font);
-    b = choice(L"Android (an .apk)", 210, ID_ANDROID, 0);
-    text(L"An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played by touch or with a "
-         L"game controller.", 44, 236, 520, 40, s_font);
-    text(L"It needs your ROM of the cartridge, " RB_ROM_NAME L", once, to build.", 24, 300, 540, 24, s_font);
+    for (i = 0; i < n; i++, y += 72) {
+        c = choice(k[i], y, i == 0);
+        if (k[i] == s_target)
+            on = c;
+    }
+    text(L"It needs your ROM of the cartridge, " RB_ROM_NAME L", once, to build.", 24, y + 6, 540, 24, s_font);
     SetWindowLongPtrW(button(L"Continue", 464, BOTTOM, 100, ID_NEXT, 1), GWL_STYLE,
                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON);
-    SetFocus(s_target == RB_ANDROID ? b : a);
+    SetFocus(on);
 }
 
 static void update_build(void)
@@ -178,7 +184,7 @@ static void page_result(void)
              24, 60, 540, 40, s_font);
         to16(s_out, t, 2048);
         add(L"STATIC", t, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 24, 110, 540, 22, 0, s_mono);
-        if (s_target == RB_ANDROID) {
+        if (rb_is_android(s_target)) {
             text(L"Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from "
                  L"where you opened it. There it is called DKR.", 24, 150, 540, 40, s_font);
             text(L"It is signed with a key of your own, made the first time and kept in %APPDATA%\\Diddy Kong Racing Builder: "
@@ -191,8 +197,8 @@ static void page_result(void)
             text(L"Your saves and settings are in %APPDATA%\\Diddy Kong Racing; building again keeps them.", 24, 220, 540, 40, s_font);
             button(L"Play", 464, BOTTOM, 100, ID_PLAY, 1);
         }
-        button(L"Open Folder", s_target == RB_ANDROID ? 464 : 352, BOTTOM, 100, ID_SHOW, s_target == RB_ANDROID);
-        button(L"Done", s_target == RB_ANDROID ? 352 : 240, BOTTOM, 100, ID_DONE, 0);
+        button(L"Open Folder", rb_is_android(s_target) ? 464 : 352, BOTTOM, 100, ID_SHOW, rb_is_android(s_target));
+        button(L"Done", rb_is_android(s_target) ? 352 : 240, BOTTOM, 100, ID_DONE, 0);
     } else {
         text(L"The build did not finish", 24, 20, 540, 32, s_title);
         to16(s_err[0] ? s_err : "The build failed.", t, 2048);
@@ -337,7 +343,7 @@ static void build(void)
         }
         swprintf(msg, 4096, L"An earlier build is at %ls.\r\n\r\nReplace it? Your saves and settings are kept: "
                             L"they are %ls, not in the build.", o16,
-                 s_target == RB_ANDROID ? L"with the app on your device" : L"in your AppData folder");
+                 rb_is_android(s_target) ? L"with the app on your device" : L"in your AppData folder");
         if (!s_scripted && MessageBoxW(s_wnd, msg, L"Diddy Kong Racing Builder", MB_ICONQUESTION | MB_YESNO) != IDYES)
             return;
     }
@@ -375,13 +381,15 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
     }
     case WM_COMMAND:
+        if (LOWORD(wp) >= ID_TARGET && LOWORD(wp) < ID_TARGET + RB_TARGETS) {
+            s_target = LOWORD(wp) - ID_TARGET;
+            return 0;
+        }
         switch (LOWORD(wp)) {
         case ID_DEST:
             if (pick(1, s_dest, NULL, NULL))
                 page_rom();
             break;
-        case ID_WINDOWS: s_target = RB_WINDOWS; break;
-        case ID_ANDROID: s_target = RB_ANDROID; break;
         case ID_NEXT: page_rom(); break;
         case ID_BACK: if (s_page == 4) page_rom(); else page_intro(); break;
         case ID_PICK_ROM: {
@@ -401,7 +409,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             wchar_t o[2048], exe[2200];
             to16(s_out, o, 2048);
             if (LOWORD(wp) == ID_SHOW) {
-                if (s_target == RB_ANDROID) {              /* the .apk, chosen in its folder */
+                if (rb_is_android(s_target)) {              /* the .apk, chosen in its folder */
                     swprintf(exe, 2200, L"/select,\"%ls\"", o);
                     ShellExecuteW(w, NULL, L"explorer.exe", exe, NULL, SW_SHOWNORMAL);
                 } else {
@@ -493,18 +501,27 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     wcscpy(lf.lfFaceName, L"Consolas");
     s_mono = CreateFontIndirectW(&lf);
     {
-        int argc = 0, i;
+        int argc = 0, i, bad = 0;
         LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         for (i = 1; argv && i < argc; i++) {
             const wchar_t *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : L"";
             if (!wcscmp(k, L"--build")) { s_scripted = 1; continue; }
             if (!wcscmp(k, L"--dest")) wcsncpy(s_dest, v, MAX_PATH - 1);
             else if (!wcscmp(k, L"--rom")) wcsncpy(s_rom, v, MAX_PATH - 1);
-            else if (!wcscmp(k, L"--target")) s_target = !wcscmp(v, L"android") ? RB_ANDROID : RB_WINDOWS;
+            else if (!wcscmp(k, L"--target")) {
+                char t[64] = "";
+                to8(v, t, sizeof t);
+                bad = (s_target = rb_target_arg(t)) < 0;
+            }
             else continue;
             i++;
         }
         LocalFree(argv);
+        if (bad) {                         /* (never built for something else than what was asked for) */
+            snprintf(s_err, sizeof s_err, "--target is windows, android-arm64 or android-x86_64");
+            scripted_result();
+            return 2;
+        }
         page_intro();
         ShowWindow(s_wnd, show);
         if (s_scripted) {                  /* a scripted run: the ROM is checked by the build itself */

@@ -11,7 +11,10 @@
 #   env: HOST     null (default: no window, no sound) | macos | linux | windows | ios | android
 #        RENDER   null (default) | metal (macos, ios, null) | vulkan (linux, android) | d3d (windows: Direct3D 12,
 #                 else 11)
-#        OUT      the build's folder (default build/native/HOST-RENDER)
+#        DKR_ARCH the processor, of a Linux or Android build made on another system: x86_64 (Linux's default) |
+#                 arm64 (Android's)
+#        OUT      the build's folder (default build/native/HOST-RENDER, with DKR_ARCH in the middle where that is
+#                 not the default)
 #        DKR_ROM  your ROM of Diddy Kong Racing (USA) (default orig/us/dkr.z64, setup.sh's)
 #        ROMDATA  embed (default): the game's data is inside the program | file: it is beside
 #                 it, dkrdata.bin
@@ -33,7 +36,8 @@ set -e
 cd "$(dirname "$0")/.."
 HOST=${HOST:-null}
 RENDER=${RENDER:-null}
-OUT=${OUT:-build/native/$HOST-$RENDER}
+case "$HOST-$DKR_ARCH" in linux-arm64|android-x86_64) NAMED=$HOST-$DKR_ARCH;; *) NAMED=$HOST;; esac
+OUT=${OUT:-build/native/$NAMED-$RENDER}
 ROMDATA=${ROMDATA:-embed}
 case "$OUT" in build/*) ;; *) echo "link: OUT must be under build/ (got $OUT)" >&2; exit 2;; esac
 case "$ROMDATA" in embed|file) ;; *) echo "link: ROMDATA is embed or file" >&2; exit 2;; esac
@@ -84,8 +88,6 @@ $S/build.sh
 # ---- the platform: its files, and the system's libraries
 TL=$TOOLS/linux
 TW=$TOOLS/windows
-SYSLIB=$TL/sysroot/usr/lib/x86_64-linux-gnu
-[ "$THIS" = Linux ] && SYSLIB=
 OSINC="-I$P/host -I$P/render"           # the system's side: the system's headers, few of the game's
 LIBS=
 LD=$CC
@@ -108,7 +110,10 @@ case $HOST in
          LIBS="-landroid -llog -laaudio -shared -Wl,-soname,libdiddykongracing.so -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,-u,ANativeActivity_onCreate";;
   linux) OSSRC="$OSSRC $P/host/linux/*.c $P/host/sdl/*.c $P/host/desktop/*.c"
          [ $RENDER = vulkan ] && OSINC="$OSINC -DHOST_LINUX_VULKAN"
-         if [ -f "$TL/sdl3/lib/libSDL3.a" ]; then
+         if [ "$TARCH" = arm64 ] && [ "$THIS" != Linux ]; then
+           $S/tools/linux_sdl.sh
+           OSINC="$OSINC -I$P/host/sdl -Ibuild/native/linux-arm64-sdl3/include"; LIBS=build/native/linux-arm64-sdl3/lib/libSDL3.a
+         elif [ "$TARCH" = x86_64 ] && [ -f "$TL/sdl3/lib/libSDL3.a" ]; then
            OSINC="$OSINC -I$P/host/sdl -I$TL/sdl3/include"; LIBS="$TL/sdl3/lib/libSDL3.a"
          elif [ "$THIS" = Linux ] && pkg-config --exists sdl3; then
            OSINC="$OSINC -I$P/host/sdl $(pkg-config --cflags sdl3)"; LIBS=$(pkg-config --libs sdl3)

@@ -121,7 +121,9 @@ seconds, with nothing else to install. Download it from the
 |---|---|
 | macOS | the Mac, iPhone and iPad, Android |
 | Windows | Windows, Android |
-| Linux | Linux, Android |
+| Linux, x86-64 or ARM | Linux on either processor, Android |
+
+Android is for 64-bit ARM, which nearly every phone and tablet has, or for x86-64; every Builder makes both.
 
 It has none of the game's data in it. It takes the data from your ROM, and the ROM is not needed after that.
 
@@ -132,20 +134,20 @@ not needed after that, and nothing made from it is ever committed.
 
 ```sh
 native/package_app.sh --rom "your ROM.z64"        # build/native/macos-metal/Diddy Kong Racing.app
-native/package_linux.sh --rom "your ROM.z64"      # build/native/linux-vulkan/Diddy Kong Racing/
+native/package_linux.sh --rom "your ROM.z64"      # build/native/linux-vulkan/Diddy Kong Racing/; --arch arm64 for ARM
 native/package_windows.sh --rom "your ROM.z64"    # build/native/windows-d3d/Diddy Kong Racing/
 native/package_ios.sh --rom "your ROM.z64"        # build/native/ios-metal/Diddy Kong Racing.app, for the Simulator
-native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/DiddyKongRacing.apk
+native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/DiddyKongRacing.apk; --arch x86_64 for x86-64
 ```
 
 It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
 also need SDL 3, and Linux built on another system a sysroot: both are looked for in
 [Boss Rally's](https://github.com/jeff-strutb/brally) `tools/toolchains`, in a checkout beside this one, or where
-`DKR_TOOLCHAINS` says; the `setup.sh` in its `linux` and `windows` folders makes them. The keys and the save folder are in the `README.txt` beside the Windows and Linux games.
+`DKR_TOOLCHAINS` says; the `setup.sh` in its `linux` and `windows` folders makes them. Linux on ARM has a sysroot of its own, Ubuntu 22.04's, where `DKR_ARM_SYSROOT` says, and builds its SDL 3 itself. The keys and the save folder are in the `README.txt` beside the Windows and Linux games.
 
 iOS needs Xcode; `--device` builds for an iPhone or iPad, signed when `IOS_SIGN` and `IOS_PROFILE` name an identity and
 a profile. Android needs the SDK (build-tools and a platform, 35 or later), the NDK and a Java runtime; the game runs on
-Android 8 and later, 64-bit ARM.
+Android 8 and later, 64-bit ARM or x86-64.
 
 | | Controller | Keyboard, player 1 |
 |---|---|---|

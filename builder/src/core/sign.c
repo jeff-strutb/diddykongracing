@@ -528,6 +528,8 @@ int rb_key_get(rb_key *k, char *err, size_t errlen)
     memcpy(file + 8, k->d, 32);
     memcpy(file + 40, k->cert, k->cert_n);
     if (!rb_write_private(path, file, 40 + k->cert_n)) {
+        if (rb_exists(path))                            /* (another build made one just now: that one is the key) */
+            return rb_key_get(k, err, errlen);
         rb_err(err, errlen, "cannot keep the Android signing key at %s", path);
         return 0;
     }

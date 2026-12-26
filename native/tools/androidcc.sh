@@ -1,7 +1,7 @@
 #!/bin/sh
-# androidcc.sh: the Android NDK's clang aimed at 64-bit ARM (arm64-v8a), Android 8 (API 26) and
-# later. link.sh uses it for HOST=android.
-#   env: ANDROID_NDK_HOME  the NDK (default: Homebrew's, else the newest of the SDK's)
+# androidcc.sh: the Android NDK's clang aimed at Android 8 (API 26) and later. link.sh uses it for HOST=android.
+#   env: DKR_ARCH          the processor: arm64 (default; arm64-v8a) or x86_64
+#        ANDROID_NDK_HOME  the NDK (default: Homebrew's, else the newest of the SDK's)
 #   androidcc.sh --ndk | --glue    where the NDK is, and its native_app_glue
 N=${ANDROID_NDK_HOME:-}
 if [ -z "$N" ]; then
@@ -16,4 +16,9 @@ case "$1" in
   --glue) echo "$N/sources/android/native_app_glue"; exit;;
 esac
 for C in "$N"/toolchains/llvm/prebuilt/*/bin/clang; do :; done
-exec "$C" --target=aarch64-linux-android26 -fPIC -fno-math-errno "$@"
+case "${DKR_ARCH:-arm64}" in
+  arm64) T=aarch64;;
+  x86_64) T=x86_64;;
+  *) echo "androidcc.sh: DKR_ARCH is arm64 or x86_64 (got $DKR_ARCH)" >&2; exit 2;;
+esac
+exec "$C" --target=$T-linux-android26 -fPIC -fno-math-errno "$@"

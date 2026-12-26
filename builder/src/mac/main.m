@@ -1,13 +1,13 @@
 /* main.m: the release builder's macOS front end (AppKit).
  *
  *   1 what to build for: the Mac, the iPhone and iPad (signed with the player's own
- *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android
+ *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android on ARM or x86-64
  *   2 the player's own ROM, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the app, the .ipa or the .apk, or what went wrong
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target mac|ios|android  --dest DIR  --rom FILE  --build
+ *   --target mac|ios|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
  * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG.
  */
 #import <Cocoa/Cocoa.h>
@@ -23,7 +23,8 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
         static NSDictionary<NSString *, NSString *> *map;
         if (!map)
             map = @{ @"game": @"mac/" RB_PRODUCT ".app", @"convert": @"convert", @"ios-app": @"ios/" RB_PRODUCT ".app",
-                     @"ios-sign": @"ios_sign.sh", @"android": @"android.apk" };
+                     @"ios-sign": @"ios_sign.sh", @"android-arm64": @"android-arm64.apk",
+                     @"android-x86_64": @"android-x86_64.apk" };
         NSString *rel = map[@(name)];
         NSString *src = rel ? [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:
                                   [@"payload" stringByAppendingPathComponent:rel]] : nil;
@@ -46,6 +47,7 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
 @property BOOL romOK;
 @property (strong) NSTextField *destLabel, *romRow;
 @property (strong) NSButton *buildButton;
+@property (strong) NSMutableArray<NSButton *> *targets;
 @property (strong) NSProgressIndicator *bar;
 @property (strong) NSTextField *status;
 @end
@@ -123,12 +125,16 @@ static void progress_cb(void *ctx, double f, const char *s)
         for (i = 1; i < a.count; i++) {
             NSString *k = a[i], *v = i + 1 < a.count ? a[i + 1] : @"";
             if ([k isEqualToString:@"--build"]) { self.buildNow = YES; continue; }
-            if ([k isEqualToString:@"--target"]) self.target = [v isEqualToString:@"ios"] ? RB_IOS : [v isEqualToString:@"android"] ? RB_ANDROID : RB_MACOS;
+            if ([k isEqualToString:@"--target"]) self.target = rb_target_arg(v.UTF8String);
             else if ([k isEqualToString:@"--dest"]) { self.dest = v; self.destChosen = YES; }
             else if ([k isEqualToString:@"--rom"]) self.rom = v;
             else continue;
             i++;
         }
+    }
+    if (self.target < 0) {
+        fprintf(stderr, RB_BUILDER ": --target is mac, ios, android-arm64 or android-x86_64\n");
+        exit(2);
     }
     if (!self.destChosen)
         self.dest = usual_dest(self.target);
@@ -213,41 +219,41 @@ static void progress_cb(void *ctx, double f, const char *s)
 /* ---- 1: what to build for ------------------------------------------------------------------------ */
 - (void)showTarget
 {
-    NSButton *mac = [NSButton radioButtonWithTitle:@"Mac" target:self action:@selector(pickTarget:)];
-    NSButton *ios = [NSButton radioButtonWithTitle:@"iPhone and iPad (an .ipa)" target:self action:@selector(pickTarget:)];
-    NSButton *android = [NSButton radioButtonWithTitle:@"Android (an .apk)" target:self action:@selector(pickTarget:)];
-    NSTextField *macWhat = label(@"An app for this Mac (macOS 12 or later, Apple silicon and Intel), for one to four players; "
-                                 @"a keyboard or game controllers.", 12, NO);
-    NSTextField *iosWhat = label(@"An app for the iPhone and iPad (iOS 15 or later), played by touch or with a game controller.", 12, NO);
-    NSTextField *androidWhat = label(@"An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played by "
-                                     @"touch or with a game controller.", 12, NO);
-    NSTextField *sign;
-    mac.tag = RB_MACOS;
-    ios.tag = RB_IOS;
-    android.tag = RB_ANDROID;
-    (self.target == RB_IOS ? ios : self.target == RB_ANDROID ? android : mac).state = NSControlStateValueOn;
-    macWhat.textColor = iosWhat.textColor = androidWhat.textColor = NSColor.secondaryLabelColor;
-    if (self.signing) {
-        sign = label([NSString stringWithFormat:@"It is signed with your Xcode signing (%@), ready to install on your iPhone or iPad.",
-                                                self.signing], 12, NO);
-        sign.textColor = NSColor.secondaryLabelColor;
-    } else {
-        sign = label(@"No Xcode signing certificate with a provisioning profile was found on this Mac, so it will be an unsigned "
-                     @".ipa: you sign and install it yourself (for example with AltStore or Sideloadly).", 12, NO);
-        sign.textColor = NSColor.systemRedColor;
-    }
-    for (NSTextField *t in @[ macWhat, iosWhat, sign, androidWhat ])
-        [t.widthAnchor constraintEqualToConstant:520].active = YES;
-    NSButton *next = [self button:@"Continue" action:@selector(toRom:)];
-    next.keyEquivalent = @"\r";
-    [self setPage:vstack(@[
+    int k[RB_TARGETS], n = rb_targets(k), i;
+    NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[
         label(@RB_BUILDER, 20, YES),
         label(@RB_BUILDER " makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of it: "
               @"the game as C, compiled for your device, with nothing emulated. Choose what to build it for.", 13, NO),
-        vstack(@[ mac, macWhat ], 2),
-        vstack(@[ ios, iosWhat, sign ], 2),
-        vstack(@[ android, androidWhat ], 2),
-    ], 16) buttons:@[ next ]];
+    ]];
+    self.targets = [NSMutableArray array];
+    for (i = 0; i < n; i++) {
+        NSButton *b = [NSButton radioButtonWithTitle:@(rb_target_title(k[i])) target:self action:@selector(pickTarget:)];
+        NSTextField *what = label(@(rb_target_what(k[i])), 12, NO);
+        NSMutableArray<NSView *> *row = [NSMutableArray arrayWithArray:@[ b, what ]];
+        b.tag = k[i];
+        [self.targets addObject:b];
+        b.state = self.target == k[i] ? NSControlStateValueOn : NSControlStateValueOff;
+        what.textColor = NSColor.secondaryLabelColor;
+        [what.widthAnchor constraintEqualToConstant:520].active = YES;
+        if (k[i] == RB_IOS) {
+            NSTextField *sign;
+            if (self.signing) {
+                sign = label([NSString stringWithFormat:@"It is signed with your Xcode signing (%@), ready to install on your iPhone or iPad.",
+                                                        self.signing], 12, NO);
+                sign.textColor = NSColor.secondaryLabelColor;
+            } else {
+                sign = label(@"No Xcode signing certificate with a provisioning profile was found on this Mac, so it will be an unsigned "
+                             @".ipa: you sign and install it yourself (for example with AltStore or Sideloadly).", 12, NO);
+                sign.textColor = NSColor.systemRedColor;
+            }
+            [sign.widthAnchor constraintEqualToConstant:520].active = YES;
+            [row addObject:sign];
+        }
+        [rows addObject:vstack(row, 2)];
+    }
+    NSButton *next = [self button:@"Continue" action:@selector(toRom:)];
+    next.keyEquivalent = @"\r";
+    [self setPage:vstack(rows, 14) buttons:@[ next ]];
 }
 
 - (void)pickTargetValue:(int)t
@@ -257,7 +263,13 @@ static void progress_cb(void *ctx, double f, const char *s)
         self.dest = usual_dest(t);
 }
 
-- (void)pickTarget:(NSButton *)b { [self pickTargetValue:(int)b.tag]; }
+/* (AppKit clears the others only of buttons in one view, and each is in a row of its own) */
+- (void)pickTarget:(NSButton *)b
+{
+    for (NSButton *o in self.targets)
+        o.state = o == b ? NSControlStateValueOn : NSControlStateValueOff;
+    [self pickTargetValue:(int)b.tag];
+}
 
 - (void)chooseDest:(id)s
 {
@@ -434,7 +446,7 @@ static void progress_cb(void *ctx, double f, const char *s)
         NSArray<NSButton *> *buttons;
         show.identifier = out;
         if (self.target != RB_MACOS) {
-            if (self.target == RB_ANDROID)
+            if (rb_is_android(self.target))
                 how = @"Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from "
                       @"where you opened it. There it is called DKR. It is signed with a key of your own, made the first time and kept in your Library "
                       @"(Application Support, " RB_BUILDER "): builds from this Mac install over each other and keep your saves. "

@@ -13,7 +13,9 @@
 # Saves (the Controller Paks), keys.cfg and display.cfg are in ~/.local/share/Diddy Kong Racing
 # ($XDG_DATA_HOME).
 #
-# Usage: native/package_linux.sh [--rom FILE] [--icon FILE] [--no-build]
+# Usage: native/package_linux.sh [--arch x86_64|arm64] [--rom FILE] [--icon FILE] [--no-build]
+#   --arch       the processor (default: x86_64, or this machine's when it is Linux); arm64 is made in
+#                build/native/linux-arm64-vulkan/
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64, where
 #                setup.sh puts it)
 #   --icon FILE  the icon, .png (default: $DKR_ICON, else native/icon/icon.png)
@@ -21,9 +23,12 @@
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
+ARCH=x86_64
+if [ "$(uname -s)" = Linux ]; then case $(uname -m) in aarch64|arm64) ARCH=arm64;; esac; fi
 ICON=${DKR_ICON:-native/icon/icon.png}
 while [ $# -gt 0 ]; do
     case $1 in
+        --arch) ARCH=${2:?package_linux: --arch names no processor}; shift 2 ;;
         --rom) DKR_ROM=${2:?package_linux: --rom names no file}; export DKR_ROM; shift 2 ;;
         --icon) ICON=${2:?package_linux: --icon names no file}; shift 2 ;;
         --no-build) BUILD=0; shift ;;
@@ -32,10 +37,14 @@ while [ $# -gt 0 ]; do
 done
 [ -z "$ICON" ] || [ -f "$ICON" ] || { echo "package_linux: no icon at $ICON" >&2; exit 1; }
 
-OUT=build/native/linux-vulkan
+case $ARCH in
+    x86_64) OUT=build/native/linux-vulkan ;;
+    arm64) OUT=build/native/linux-arm64-vulkan ;;
+    *) echo "package_linux: --arch is x86_64 or arm64 (got $ARCH)" >&2; exit 2 ;;
+esac
 DIR="$OUT/Diddy Kong Racing"
 if [ $BUILD = 1 ]; then
-    OUT=$OUT HOST=linux RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
+    DKR_ARCH=$ARCH OUT=$OUT HOST=linux RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
 fi
 [ -f $OUT/diddykongracing ] || { echo "package_linux: no build at $OUT/diddykongracing" >&2; exit 1; }
 

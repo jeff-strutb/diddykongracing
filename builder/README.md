@@ -8,7 +8,9 @@ game data.
 |---|---|
 | macOS | the Mac (`.app`), iPhone and iPad (`.ipa`), Android (`.apk`) |
 | Windows | Windows (a folder), Android |
-| Linux | Linux (a folder), Android |
+| Linux, x86-64 or ARM | Linux on either processor (a folder), Android |
+
+Android is for 64-bit ARM or for x86-64, whatever the builder runs on.
 
 1. What to build for.
 2. The ROM and the folder to build into: the No-Intro dump of Diddy Kong Racing (USA) (En,Fr), `.z64` (the
@@ -47,7 +49,7 @@ game data.
 | `src/mac/` | the AppKit front end, its Info.plist, and `ios_sign.sh` |
 | `src/win/` | the Win32 front end, its manifest and resources |
 | `src/linux/` | the GTK 3 front end |
-| `build.sh` | builds the three downloads into `build/builder/dist/` |
+| `build.sh` | builds the four downloads into `build/builder/dist/` |
 | `release.sh` | builds and publishes them as a GitHub release |
 | `check_payload.py` | proves that the payload holds none of the cartridge's data |
 
@@ -63,7 +65,7 @@ It runs on a Mac, and builds from a commit (`REV`, default HEAD) and not from th
 head of `build.sh` says what it needs. The icon is `native/icon/`'s.
 
 The macOS builder and game are universal (macOS 12 or later). Windows is x64 (10 or later). Linux is x86-64
-with glibc 2.31 or later; there is no arm64 Linux build.
+with glibc 2.31 or later, or 64-bit ARM with glibc 2.35 or later.
 
 ## Without a hand on it
 
@@ -71,8 +73,8 @@ Every front end takes `--target`, `--dest DIR`, `--rom FILE` and `--build`, whic
 
 | | `--target` | when the build is done |
 |---|---|---|
-| macOS | `mac`, `ios`, `android` | it quits, 0 on success |
-| Windows | `windows`, `android` | it quits, 0 on success, its result in `builder-result.txt` beside it |
-| Linux | `linux`, `android` | with `--cli` in place of `--build` there is no window: it prints what it does and exits, 0 on success |
+| macOS | `mac`, `ios`, `android-arm64`, `android-x86_64` | it quits, 0 on success |
+| Windows | `windows`, `android-arm64`, `android-x86_64` | it quits, 0 on success, its result in `builder-result.txt` beside it |
+| Linux | `linux-x86_64`, `linux-arm64`, `android-arm64`, `android-x86_64` | with `--cli` in place of `--build` there is no window: it prints what it does and exits, 0 on success |
 
-`RB_SNAPSHOT=DIR` makes the macOS app write each page it shows to DIR as a PNG.
+`android` is `android-arm64`, and `linux` the processor the builder runs on. `RB_SNAPSHOT=DIR` makes the macOS app write each page it shows to DIR as a PNG.

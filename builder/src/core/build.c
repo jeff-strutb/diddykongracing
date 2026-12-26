@@ -33,14 +33,75 @@
 #define ROM_CODE 0x1000u                    /* where the program begins in the ROM */
 #define ROM_DATA 0xDCE60u                   /* and its data (native/tools/assets.py) */
 
-const char *rb_target_name(int t)
+/* the computer the builder runs on */
+#ifdef __APPLE__
+#define HERE RB_MACOS
+#elif defined(_WIN32)
+#define HERE RB_WINDOWS
+#elif defined(__aarch64__)
+#define HERE RB_LINUX_ARM
+#else
+#define HERE RB_LINUX
+#endif
+
+/* in the order of rb.h's: what --target calls it, its name after "for", where it is chosen, what the build is
+ * called, its piece of the payload, and what it makes */
+static const struct { const char *arg, *name, *title, *output, *payload, *what; } k_target[RB_TARGETS] = {
+    { "mac", "the Mac", "Mac", RB_PRODUCT ".app", "game",
+      "An app for this Mac (macOS 12 or later, Apple silicon and Intel), for one to four players; a keyboard or game controllers." },
+    { "ios", "iPhone and iPad", "iPhone and iPad (an .ipa)", RB_PRODUCT ".ipa", "ios-app",
+      "An app for the iPhone and iPad (iOS 15 or later), played by touch or with a game controller." },
+    { "windows", "Windows", "Windows", RB_PRODUCT, "game",
+      "A program for this PC (Windows 10 or later, 64-bit, with Direct3D 12 or 11), for one to four players, with the keyboard or "
+      "game controllers." },
+    { "linux-x86_64", "Linux (x86-64)", "Linux on x86-64", RB_PRODUCT " (x86-64)", "linux-x86_64",
+      "A program for PCs and the Steam Deck (64-bit x86, glibc 2.31 or later, with Vulkan), for one to four players, with the "
+      "keyboard or game controllers." },
+    { "linux-arm64", "Linux (ARM)", "Linux on ARM", RB_PRODUCT " (ARM)", "linux-arm64",
+      "A program for computers and handhelds with a 64-bit ARM processor (glibc 2.35 or later, with Vulkan), for one to four "
+      "players, with the keyboard or game controllers." },
+    { "android-arm64", "Android (ARM)", "Android on ARM (an .apk)", RB_PRODUCT ".apk", "android-arm64",
+      "An app for nearly every Android phone and tablet (Android 8 or later, 64-bit ARM, with Vulkan), played by touch or with a "
+      "game controller." },
+    { "android-x86_64", "Android (x86)", "Android on x86 (an .apk)", RB_PRODUCT " (x86).apk", "android-x86_64",
+      "The same app for Android devices, PCs and emulators with a 64-bit Intel or AMD processor." },
+};
+
+const char *rb_target_name(int t) { return k_target[t].name; }
+const char *rb_target_title(int t) { return k_target[t].title; }
+const char *rb_target_what(int t) { return k_target[t].what; }
+int rb_is_android(int t) { return t == RB_ANDROID || t == RB_ANDROID_X86; }
+int rb_runs_here(int t) { return t == HERE; }
+
+int rb_targets(int out[RB_TARGETS])
 {
-    return t == RB_MACOS ? "the Mac" : t == RB_IOS ? "iPhone and iPad" : t == RB_LINUX ? "Linux" : t == RB_ANDROID ? "Android" : "Windows";
+    int n = 0;
+    out[n++] = HERE;
+    if (HERE == RB_MACOS)
+        out[n++] = RB_IOS;
+    if (HERE == RB_LINUX || HERE == RB_LINUX_ARM)
+        out[n++] = HERE == RB_LINUX ? RB_LINUX_ARM : RB_LINUX;
+    out[n++] = RB_ANDROID;
+    out[n++] = RB_ANDROID_X86;
+    return n;
+}
+
+int rb_target_arg(const char *s)
+{
+    int t[RB_TARGETS], n = rb_targets(t), i;
+    if (!strcmp(s, "android"))
+        return RB_ANDROID;
+    if (!strcmp(s, "linux"))
+        s = k_target[HERE == RB_LINUX_ARM ? RB_LINUX_ARM : RB_LINUX].arg;
+    for (i = 0; i < n; i++)
+        if (!strcmp(s, k_target[t[i]].arg))
+            return t[i];
+    return -1;
 }
 
 const char *rb_output_name(int t)
 {
-    return t == RB_IOS ? RB_PRODUCT ".ipa" : t == RB_MACOS ? RB_PRODUCT ".app" : t == RB_ANDROID ? RB_PRODUCT ".apk" : RB_PRODUCT;
+    return (t == RB_LINUX || t == RB_LINUX_ARM) && rb_runs_here(t) ? RB_PRODUCT : k_target[t].output;
 }
 
 void rb_output_path(const rb_job *job, char *out, size_t n)
@@ -170,7 +231,7 @@ int rb_output_exists(const rb_job *job, int *ours)
     if (ours) {
         if (job->target == RB_IOS) {
             *ours = zip_has(out, "Payload/" IOS_APP "/" MARKER);
-        } else if (job->target == RB_ANDROID) {
+        } else if (rb_is_android(job->target)) {
             *ours = zip_has(out, RB_APK_MARKER);
         } else {
             snprintf(dir, sizeof dir, "%s", out);
@@ -240,7 +301,7 @@ static int stage(ctx *c)
         return 0;
     }
     rb_join(c->made, sizeof c->made, c->root, rb_output_name(t));
-    if (t == RB_ANDROID)
+    if (rb_is_android(t))
         return 1;
     if (t == RB_IOS) {
         rb_join(dir, sizeof dir, c->root, "Payload");
@@ -249,12 +310,12 @@ static int stage(ctx *c)
             return 0;
         }
         rb_join(c->res, sizeof c->res, dir, IOS_APP);
-        return payload(c, "ios-app", c->res);
+        return payload(c, k_target[t].payload, c->res);
     }
     snprintf(c->res, sizeof c->res, "%s", c->made);
     if (t == RB_MACOS)
         rb_join(c->res, sizeof c->res, c->made, "Contents/Resources");
-    return payload(c, "game", c->made);
+    return payload(c, k_target[t].payload, c->made);
 }
 
 /* what the conversion reads (native/platform/os/romdata.c): the ROM from its data on, then the sum
@@ -334,10 +395,10 @@ static int seal(ctx *c)
 {
     char path[2048];
     int t = c->job->target;
-    if (t == RB_ANDROID) {
+    if (rb_is_android(t)) {
         char base[2048];
         say(c, 0.6, "Packing and signing the .apk");
-        return rb_host_payload("android", base, sizeof base, c->err, c->errlen) &&
+        return rb_host_payload(k_target[t].payload, base, sizeof base, c->err, c->errlen) &&
                rb_apk_make(base, c->data, c->made, c->err, c->errlen);
     }
     say(c, 0.6, "Putting the data into the game");

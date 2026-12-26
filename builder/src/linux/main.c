@@ -1,7 +1,7 @@
 /* main.c: the release builder's Linux front end (GTK 3), on a desktop or a Steam Deck in its
  * desktop mode.
  *
- *   1 what to build for: Linux, or Android
+ *   1 what to build for: Linux or Android, each on ARM or x86-64
  *   2 the player's own ROM, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder (which the player can add to the desktop's applications, where
@@ -11,7 +11,7 @@
  * usr/share/diddy-kong-racing-builder beside usr/bin; else payload/ beside the builder.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target linux|android  --dest DIR  --rom FILE  --build
+ *   --target linux|linux-x86_64|linux-arm64|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
  * --cli builds without a window (the same arguments), its progress on the terminal: over SSH, say. */
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -24,7 +24,7 @@
 #define PRG "diddy-kong-racing-builder"
 
 static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext;
-static int s_page, s_target = RB_LINUX;
+static int s_page, s_target = -1;
 static char s_dest[2048], s_rom[2048];
 static int s_checking, s_checked;       /* checks running; s_check is s_rom's */
 static rb_check s_check;
@@ -53,7 +53,7 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
 {
     char dir[2048];
     payload_dir(dir, sizeof dir);
-    snprintf(path, n, "%s/%s", dir, !strcmp(name, "game") ? "linux" : !strcmp(name, "android") ? "android.apk" : name);
+    snprintf(path, n, "%s/%s%s", dir, name, !strncmp(name, "android-", 8) ? ".apk" : "");
     if (access(path, R_OK) != 0) {
         snprintf(err, errlen, "the builder is missing its copy of the game (%s); download it again", name);
         return 0;
@@ -114,6 +114,8 @@ static GtkWidget *label(const char *markup, int wrap)
     gtk_label_set_xalign(GTK_LABEL(l), 0);
     gtk_label_set_line_wrap(GTK_LABEL(l), wrap);
     gtk_label_set_max_width_chars(GTK_LABEL(l), 70);
+    if (wrap)                          /* (else the window is made as high as the text would be at its narrowest) */
+        gtk_label_set_width_chars(GTK_LABEL(l), 60);
     return l;
 }
 
@@ -181,30 +183,24 @@ static void on_next(void) { page_rom(); }
 
 static void page_target(void)
 {
-    static const struct { int target; const char *name, *what; } k[] = {
-        { RB_LINUX, "Linux", "A program for this machine (64-bit x86, glibc 2.31 or later, with Vulkan; the Steam Deck too), for one to "
-                             "four players, with the keyboard or game controllers." },
-        { RB_ANDROID, "Android (an .apk)", "An app for Android phones and tablets (Android 8 or later, 64-bit ARM, with Vulkan), played "
-                                           "by touch or with a game controller." },
-    };
     GtkWidget *group = NULL;
-    int i;
+    int k[RB_TARGETS], n = rb_targets(k), i;
     s_page = 1;
     clear_page();
     title(RB_BUILDER);
     text(RB_BUILDER " makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of it: the game as C, "
          "compiled for your device, with nothing emulated. Choose what to build it for.");
-    for (i = 0; i < 2; i++) {
-        char *m = g_markup_printf_escaped("<b>%s</b>", k[i].name);
+    for (i = 0; i < n; i++) {
+        char *m = g_markup_printf_escaped("<b>%s</b>", rb_target_title(k[i]));
         GtkWidget *r = gtk_radio_button_new_from_widget(group ? GTK_RADIO_BUTTON(group) : NULL);
         gtk_container_add(GTK_CONTAINER(r), label(m, 0));
         g_free(m);
         group = r;
-        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(r), k[i].target == s_target);
-        g_signal_connect(r, "toggled", G_CALLBACK(on_target), GINT_TO_POINTER(k[i].target));
-        gtk_widget_set_margin_top(r, 12);
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(r), k[i] == s_target);
+        g_signal_connect(r, "toggled", G_CALLBACK(on_target), GINT_TO_POINTER(k[i]));
+        gtk_widget_set_margin_top(r, 8);
         put(r);
-        gtk_widget_set_margin_start(text(k[i].what), 26);
+        gtk_widget_set_margin_start(text(rb_target_what(k[i])), 26);
     }
     button(buttons(), "_Continue", G_CALLBACK(on_next), 1);
     gtk_widget_show_all(s_win);
@@ -443,7 +439,7 @@ static void build(void)
             return;
         }
         snprintf(t, sizeof t, "It is at %s. Your saves and settings are kept: they are %s, not in the build.", out,
-                 s_target == RB_ANDROID ? "with the app on your device" : "in your home folder (~/.local/share)");
+                 rb_is_android(s_target) ? "with the app on your device" : "in your home folder (~/.local/share)");
         if (!message(GTK_MESSAGE_QUESTION, 1, "Replace the earlier build?", t))
             return;
     }
@@ -464,7 +460,7 @@ static void build(void)
 /* ---- 4: the result --------------------------------------------------------------------------- */
 static void on_show(void)
 {
-    char *dir = s_target == RB_ANDROID ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
+    char *dir = rb_is_android(s_target) ? g_path_get_dirname(s_out) : g_strdup(s_out), *uri = g_filename_to_uri(dir, NULL, NULL);
     if (uri)
         gtk_show_uri_on_window(GTK_WINDOW(s_win), uri, GDK_CURRENT_TIME, NULL);
     g_free(uri);
@@ -506,12 +502,15 @@ static void page_result(void)
         r = path_label(s_out);
         gtk_label_set_selectable(GTK_LABEL(r), TRUE);
         put(r);
-        if (s_target == RB_ANDROID) {
+        if (rb_is_android(s_target)) {
             text("Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from where you "
                  "opened it. There it is called DKR.");
             text("It is signed with a key of your own, made the first time and kept in ~/.local/share/" RB_BUILDER ": builds from this "
                  "machine install over each other and keep your saves. To go on from another computer, copy that folder there. Removing "
                  "the app deletes its saves.");
+        } else if (!rb_runs_here(s_target)) {
+            text("It is for another processor than this computer's. Copy the whole folder to the computer it is for and start "
+                 "diddykongracing in it; install.sh puts the game in the desktop's menu there.");
         } else {
             text("Alt+Enter or F11 switches to full screen and back. Game controllers work as they are connected, up to four; on the "
                  "keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the "
@@ -521,11 +520,11 @@ static void page_result(void)
                  "then plays in Game Mode).");
         }
         r = buttons();
-        if (s_target == RB_LINUX) {
+        if (rb_runs_here(s_target)) {
             button(r, "_Play", G_CALLBACK(on_play), 1);
             button(r, "_Add to Applications", G_CALLBACK(on_add_apps), 0);
         }
-        button(r, "_Open Folder", G_CALLBACK(on_show), s_target == RB_ANDROID);
+        button(r, "_Open Folder", G_CALLBACK(on_show), !rb_runs_here(s_target));
         button(r, "_Done", G_CALLBACK(on_done), 0);
     } else {
         title(s_cancel ? "The build was cancelled" : "The build did not finish");
@@ -563,17 +562,22 @@ static void take_path(char *out, size_t n, const char *v)
 int main(int argc, char **argv)
 {
     int i, go = 0, nogui = 0;
+    const char *named = "linux";
     snprintf(s_dest, sizeof s_dest, "%s/Games", g_get_home_dir());
     for (i = 1; i < argc; i++) {
         const char *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(k, "--build")) { go = 1; continue; }
         if (!strcmp(k, "--cli")) { nogui = 1; continue; }
         if (!strcmp(k, "--version")) { printf(RB_BUILDER " %s\n", RB_VERSION); return 0; }
-        if (!strcmp(k, "--target")) s_target = !strcmp(v, "android") ? RB_ANDROID : RB_LINUX;
+        if (!strcmp(k, "--target")) { s_target = rb_target_arg(v); named = v; }
         else if (!strcmp(k, "--dest")) take_path(s_dest, sizeof s_dest, v);
         else if (!strcmp(k, "--rom")) take_path(s_rom, sizeof s_rom, v);
         else continue;
         i++;
+    }
+    if (s_target < 0 && (s_target = rb_target_arg(named)) < 0) {
+        fprintf(stderr, PRG ": --target is linux, linux-x86_64, linux-arm64, android-arm64 or android-x86_64 (got %s)\n", named);
+        return 2;
     }
     if (nogui)
         return cli();
@@ -588,7 +592,7 @@ int main(int argc, char **argv)
     {
         char icon[2200], dir[2048];
         payload_dir(dir, sizeof dir);
-        snprintf(icon, sizeof icon, "%s/linux/icon.png", dir);
+        snprintf(icon, sizeof icon, "%s/linux-x86_64/icon.png", dir);
         gtk_window_set_icon_from_file(GTK_WINDOW(s_win), icon, NULL);
     }
     g_signal_connect(s_win, "delete-event", G_CALLBACK(on_close), NULL);

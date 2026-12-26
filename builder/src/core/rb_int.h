@@ -24,7 +24,8 @@ int      rb_mkdirs(const char *path);                 /* mkdir -p; 1 on success 
 int      rb_rmtree(const char *path);                 /* rm -rf; 1 on success */
 int      rb_rename(const char *from, const char *to);
 int      rb_write_file(const char *path, const void *p, size_t n);
-int      rb_write_private(const char *path, const void *p, size_t n);   /* a new file only this user can read */
+int      rb_write_private(const char *path, const void *p, size_t n);   /* a new file only this user can read, there whole or
+                                                       * not at all; 0 also when there is one already */
 void    *rb_read_file(const char *path, size_t *n);   /* malloc'd; NULL when unreadable */
 void     rb_join(char *out, size_t n, const char *a, const char *b);
 void     rb_dirname(char *out, size_t n, const char *path);

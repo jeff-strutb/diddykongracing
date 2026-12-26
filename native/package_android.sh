@@ -1,6 +1,6 @@
 #!/bin/sh
 # package_android.sh: build DiddyKongRacing.apk: the native game (link.sh, Android host, Vulkan
-# renderer), for Android 8 and later on 64-bit ARM. The game's data is made from your cartridge's ROM
+# renderer), for Android 8 and later on 64-bit ARM, or on x86-64. The game's data is made from your cartridge's ROM
 # while it builds and is part of the library, so the app needs no ROM. Its few
 # classes (platform/host/android/java: nearby play) need a JDK's javac.
 #
@@ -8,7 +8,9 @@
 #
 # Saves (the Controller Paks), keys.cfg and display.cfg are in the app's own files.
 #
-# Usage: native/package_android.sh [--rom FILE] [--icon FILE] [--no-build]
+# Usage: native/package_android.sh [--arch arm64|x86_64] [--rom FILE] [--icon FILE] [--no-build]
+#   --arch       the processor: arm64 (default; nearly every phone and tablet) or x86_64, which is made in
+#                build/native/android-x86_64-vulkan/
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
 #   --icon FILE  the app's icon, a square .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
@@ -21,9 +23,11 @@
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
+ARCH=arm64
 ICON=${DKR_ICON:-native/icon/icon.png}
 while [ $# -gt 0 ]; do
     case $1 in
+        --arch) ARCH=${2:?package_android: --arch names no processor}; shift 2 ;;
         --rom) DKR_ROM=${2:?package_android: --rom names no file}; export DKR_ROM; shift 2 ;;
         --icon) ICON=${2:?package_android: --icon names no file}; shift 2 ;;
         --no-build) BUILD=0; shift ;;
@@ -40,18 +44,22 @@ for d in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/ho
 done
 [ -n "$SDK" ] || { echo "package_android: no Android SDK with build-tools and a platform, 35 or later (ANDROID_HOME)" >&2; exit 1; }
 
-OUT=build/native/android-vulkan
+case $ARCH in
+    arm64) OUT=build/native/android-vulkan ABI=arm64-v8a ;;
+    x86_64) OUT=build/native/android-x86_64-vulkan ABI=x86_64 ;;
+    *) echo "package_android: --arch is arm64 or x86_64 (got $ARCH)" >&2; exit 2 ;;
+esac
 APK=$OUT/DiddyKongRacing.apk
 if [ $BUILD = 1 ]; then
-    OUT=$OUT HOST=android RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
+    DKR_ARCH=$ARCH OUT=$OUT HOST=android RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
 fi
 [ -f $OUT/libdiddykongracing.so ] || { echo "package_android: no build at $OUT/libdiddykongracing.so" >&2; exit 1; }
 
 D=$OUT/apk
 rm -rf "$D" "$APK"
-mkdir -p "$D/lib/arm64-v8a" "$D/res/values" "$D/res/values-v28" "$D/res/values-v30"
+mkdir -p "$D/lib/$ABI" "$D/res/values" "$D/res/values-v28" "$D/res/values-v30"
 STRIP=$(ls "$(native/tools/androidcc.sh --ndk)"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)
-"$STRIP" --strip-unneeded -o "$D/lib/arm64-v8a/libdiddykongracing.so" $OUT/libdiddykongracing.so
+"$STRIP" --strip-unneeded -o "$D/lib/$ABI/libdiddykongracing.so" $OUT/libdiddykongracing.so
 ICONKEY=
 if [ -n "$ICON" ]; then
     # an adaptive icon: the launcher shows the middle 72 of its 108 units, cut to its own shape, and may

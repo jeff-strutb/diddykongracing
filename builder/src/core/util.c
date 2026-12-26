@@ -10,6 +10,7 @@
 #include <shlobj.h>
 #else
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -187,7 +188,21 @@ int rb_copy_tree(const char *from, const char *to)
     return ok;
 }
 /* (the player's own AppData, which other users of the machine cannot read) */
-int rb_write_private(const char *path, const void *p, size_t n) { return rb_write_file(path, p, n); }
+int rb_write_private(const char *path, const void *p, size_t n)
+{
+    char part[2100];
+    wchar_t *from, *to;
+    int ok;
+    snprintf(part, sizeof part, "%s.%lu", path, (unsigned long)GetCurrentProcessId());
+    from = wide(part);
+    to = wide(path);
+    ok = from && to && rb_write_file(part, p, n) && MoveFileExW(from, to, MOVEFILE_WRITE_THROUGH);     /* (it replaces none) */
+    if (!ok && from)
+        DeleteFileW(from);
+    free(from);
+    free(to);
+    return ok;
+}
 
 int rb_random(uint8_t *p, size_t n)
 {
@@ -282,15 +297,20 @@ int rb_copy_tree(const char *from, const char *to)
 
 int rb_write_private(const char *path, const void *p, size_t n)
 {
-    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
-    FILE *f = fd >= 0 ? fdopen(fd, "wb") : NULL;
-    int ok;
+    char part[2100];
+    FILE *f;
+    int fd, ok;
+    snprintf(part, sizeof part, "%s.%ld", path, (long)getpid());
+    unlink(part);
+    fd = open(part, O_WRONLY | O_CREAT | O_EXCL, 0600);
+    f = fd >= 0 ? fdopen(fd, "wb") : NULL;
     if (!f)
         return 0;
     ok = fwrite(p, 1, n, f) == n;
     ok = fclose(f) == 0 && ok;
-    if (!ok)
-        unlink(path);
+    if (ok && link(part, path) != 0)                    /* (a link replaces none; some file systems have no links) */
+        ok = errno != EEXIST && !rb_exists(path) && rename(part, path) == 0;
+    unlink(part);
     return ok;
 }
 
