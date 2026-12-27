@@ -133,7 +133,12 @@ game is made without them, and is the same otherwise: every tick, picture and so
 the N64 game drive, the camera, the menus and the adventure are the N64 game's. Taj's shop and the speed it sells are not taken, and his tent is left out of the island (`TentRemove`).
 
 **The racers** (`racers.h`, `convert/dsracers.c`, `src/menus/roster.c`): Tiny, Dixie, Taj and Wizpig, numbers 10 to 13
-behind the N64 game's ten, open from the start.
+behind the N64 game's ten.
+- Tiny and Dixie are open from the start. Taj comes when the first adventure is won and Wizpig when the second is, each by
+  the last race against Wizpig, in space, as in the DS game (`newcomersOpen`, `rosterAdventureWon`). It holds for all save
+  files, as Drumstick and T.T. do: Taj by the setting that opens the second adventure, Wizpig by a bit the cartridge leaves
+  free (`SETTING_ADVENTURE_TWO`), which a save file with a second adventure won before sets too (`rosterFromSaves`).
+  A build without the DS cartridge keeps both as well. Erasing the bonuses closes them. The computer draws its racers from those who are open.
 - Each has a car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being
   hit, an item), stands and dances on Player Select, and has its own voice, portrait and colour on the map.
 - With a player at the wheel they drive as in the DS game: see "The driving of the four" below.
@@ -143,8 +148,9 @@ behind the N64 game's ten, open from the start.
   never a table of ten by its number.
 - Their models are objects of the N64 game's kind: the drivers' bones are worked out into places of the vertices, `FINER`
   keys to one of the N64 game's. The numbers of the objects are free ones of the cartridge (`OBJECT_NEW_RACERS`).
-- Player Select stands in two rows of seven (`SELECT_BACK_ROW`, `SELECT_FRONT_ROW`). Drumstick and T.T. have their
-  places in them and come when they are won; until then the others close up. The signs with the players' numbers and
+- Player Select stands in two rows of seven (`SELECT_BACK_ROW`, `SELECT_FRONT_ROW`). Drumstick, T.T., Taj and
+  Wizpig have their places in them and come when they are won; until then the others close up. The scene has a set of
+  animations for each lot of characters that can be open, twelve in all (`conv_select_places`, `rosterScene`). The signs with the players' numbers and
   the taps follow.
 - The choice of an adventure or the tracks comes before Player Select, in every build (`selectOpenGame`, `selectOpen`); the
   cartridge has it behind. For an adventure only the N64 game's racers can be chosen and race, in the scene as the

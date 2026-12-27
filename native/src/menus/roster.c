@@ -8,9 +8,12 @@
 #include "objectmap.h"
 #include "racehud.h"
 #include "racers.h"
+#include "gamestate.h"
 
 #define PICTURE_PORTRAITS 50            /* of the menus' pictures: ten, by the character */
 #define VEHICLES_NEW 3                  /* what the new ones have a model for */
+
+#define LAST_BOSS 0x20                  /* of GameState.bosses: Wizpig in space */
 
 /* the first sound of each kind that racers.h does not have, for the character of number 0 */
 #define SOUND_ALL_BANANAS 123
@@ -161,6 +164,56 @@ static void listFill(s8 *list, s32 length, const s8 *row, s32 count, s32 from, s
     }
 }
 
+/* newcomersOpen: how many of the new ones can be chosen, the first of them in their order: Taj comes when the first
+   adventure is won and Wizpig when the second is, as in the DS game, each by the last race against Wizpig
+   exit: 0 without the DS cartridge */
+s32 newcomersOpen(void) {
+    u64 won;
+
+    if (characterCount() == OLD_RACERS) {
+        return 0;
+    }
+    won = menuSettingsGet();
+    if (!(won & SETTING_ADVENTURE_ONE)) {
+        return NEW_RACERS_FREE;
+    }
+    return NEW_RACERS_FREE + 1 + ((won & SETTING_ADVENTURE_TWO) != 0);
+}
+
+/* rosterAdventureWon: the adventure that is played is won: kept for all save files, also without the DS cartridge */
+void rosterAdventureWon(void) {
+    menuSettingsSet(menuIsAdventureTwo() ? SETTING_ADVENTURE_ONE | SETTING_ADVENTURE_TWO : SETTING_ADVENTURE_ONE);
+}
+
+/* rosterFromSaves: a second adventure that was won before that was kept
+   entry: the three save files, just read; exit: TRUE: the settings are others now and have to be written */
+s32 rosterFromSaves(GameState **files) {
+    s32 i;
+
+    if ((menuSettingsGet() & (SETTING_ADVENTURE_ONE | SETTING_ADVENTURE_TWO)) != SETTING_ADVENTURE_ONE) {
+        return FALSE;
+    }
+    for (i = 0; i < 3; i++) {
+        if (!files[i]->newGame && (files[i]->cutsceneFlags & FLAG_SECOND_ADVENTURE) && (files[i]->bosses & LAST_BOSS)) {
+            *menuSettingsAddress() |= SETTING_ADVENTURE_TWO;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* rosterScene: which of the sets of Player Select's scene has those who are open
+   entry: whether it is for an adventure, whose scene is the cartridge's; exit: the number of the cutscene */
+s32 rosterScene(s32 adventure) {
+    s32 set;
+
+    set = (menuCodeBit1() ? 1 : 0) ^ (menuCodeBit0() ? 3 : 0);
+    if (!adventure && characterCount() > OLD_RACERS) {
+        set += SELECT_SETS * (newcomersOpen() - NEW_RACERS_FREE);
+    }
+    return set;
+}
+
 /* rosterPlaces: the places of Player Select for those who are open here, as the cartridge has them for its own;
    with the new ones they are made here: they come behind the others, and the stick goes by the two rows
    entry: where their number goes, whether it is for an adventure, which the new ones are not in; exit: the places */
@@ -191,7 +244,7 @@ SelectPlace *rosterPlaces(s32 *count, s32 adventure) {
     for (i = 0; i < *count; i++) {
         sPlaces[i].character = places[i].character;
     }
-    for (i = OLD_RACERS; i < CHARACTERS; i++) {
+    for (i = OLD_RACERS; i < OLD_RACERS + newcomersOpen(); i++) {
         sPlaces[(*count)++].character = i;
     }
     for (i = 0; i < 2; i++) {

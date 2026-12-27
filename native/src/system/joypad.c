@@ -69,6 +69,9 @@ s32 joypadRead(s32 saves, s32 updateRate) {
             for (i = 0; i < 3; i++) {
                 gameLoad(i, files[i]);
             }
+            if (rosterFromSaves(files)) {   /* (what is asked for in here is forgotten) */
+                settingsSave(menuSettingsAddress());
+            }
         }
         if (saves & SAVE_LOAD_FILE) {
             gameLoad((saves >> 8) & 3, state);

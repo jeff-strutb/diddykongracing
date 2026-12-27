@@ -19,8 +19,10 @@ s32 conv_dssky(s32 file, s32 like);
 s32 conv_header_model(s32 header, s32 which, f32 *scale, s32 *count);
 
 /* objects.c: the new ones take their places among the others where they are chosen. The map has so much room
- * behind its entries */
-#define CONV_SELECT_MORE (4 * NEW_RACERS * (s32) sizeof(ActorKey))
+ * behind its so many bytes of entries */
+#define SELECT_STEPS (NEW_RACERS - NEW_RACERS_FREE + 1) /* how far the new ones can be won */
+#define CONV_SELECT_MORE(entries) ((SELECT_STEPS - 1) * (s32) (entries) \
+                                   + SELECT_STEPS * SELECT_SETS * NEW_RACERS * (s32) sizeof(ActorKey))
 void conv_select_places(ObjectMap *map);
 
 /* What models.c leaves room for in a model of this cartridge: nothing but for a racer's vehicle, which gets

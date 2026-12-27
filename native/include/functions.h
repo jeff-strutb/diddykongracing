@@ -1029,6 +1029,10 @@ s32 characterPicture(s32 character);
 void rosterPortraits(void);
 struct MenuTexture *characterPortrait(s32 character);
 void rosterWithDiddy(s32 picture, void (*each)(s32 picture));
+s32 newcomersOpen(void);
+void rosterAdventureWon(void);
+s32 rosterFromSaves(struct GameState **files);
+s32 rosterScene(s32 adventure);
 struct SelectPlace *rosterPlaces(s32 *count, s32 adventure);
 
 /* menus/saveoptions.c */

@@ -438,7 +438,7 @@ static void MapMake(const u8 *packed, u32 packed_size, const s8 *behaviours, s32
         conv_stop("object map %d of 0x%X bytes says it has 0x%X", number, size, entries);
     }
     select = ds_present() && number == SelectMap() && made == number;
-    map = dkr_pack_alloc(sizeof(ObjectMap) + entries + (select ? CONV_SELECT_MORE : 0) + conv_dsways_room(number));
+    map = dkr_pack_alloc(sizeof(ObjectMap) + entries + (select ? CONV_SELECT_MORE(entries) : 0) + conv_dsways_room(number));
     map->size = (s32) entries;
     memcpy(map->entries, from + MAP_HEADER_BYTES, entries);
     MapEntries(map, behaviours, behaviour_count, number);

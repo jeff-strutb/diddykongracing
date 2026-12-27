@@ -282,7 +282,7 @@ void bossRaceEnd(Racer *racer, s8 *stage) {
                 }
             } else {
                 if (place == 1) {
-                    menuSettingsSet(1);
+                    rosterAdventureWon();
                     levelPush(-2, 0, 0, 0);
                     levelPush(levelC, 0, -1, 0);
                     levelPush(levelB, 0, -1, 0);

@@ -651,15 +651,8 @@ void raceUpdate(s32 updateRate) {
                     gameOpenMenu(22, 34, 0);
                     break;
                 case TO_TRACKS:
-                    i = 0;
-                    if (menuCodeBit1()) {
-                        i ^= 1;
-                    }
-                    if (menuCodeBit0()) {
-                        i ^= 3;
-                    }
                     gameSetKind(1, NULL);
-                    gameOpenMenu(3, 22, i);
+                    gameOpenMenu(3, 22, rosterScene(FALSE));
                     break;
                 case TO_RESULTS:
                     gMenuKeepsScene = TRUE;

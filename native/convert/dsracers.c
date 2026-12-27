@@ -1001,8 +1001,7 @@ static void SelectMake(s32 racer) {
 
 /* The scene there has a set of its animations for each lot of characters that can be open. In each all stand
  * anew in two rows, as wide as they are, each turned to the camera, which goes back for it with what is right
- * before it */
-#define SELECT_SETS 4
+ * before it. Taj and Wizpig have to be won, so all sets are there three times: without the two, with Taj, with both */
 #define SELECT_KEY 148                  /* the object that is a key of an animation */
 #define SELECT_CAMERA 0x97              /* the objects they move: the camera, */
 #define SELECT_BACK 20                  /* so far it goes */
@@ -1024,8 +1023,8 @@ static void SelectRow(ActorKey **keys, const s8 *row, f32 width, const ActorKey 
     for (i = 0; i < SELECT_ROW_LENGTH; i++) {
         all += keys[row[i]] != NULL ? sSelectWidths[row[i]] : 0;
     }
-    /* the middle of the picture */
-    at = camera->common.x + tanf((s8) -camera->yaw * (3.14159265f / 128.0f)) * (camera->common.z - keys[row[1]]->common.z)
+    /* the middle of the picture, as far off as the third, Diddy and Tiptup, who are always there */
+    at = camera->common.x + tanf((s8) -camera->yaw * (3.14159265f / 128.0f)) * (camera->common.z - keys[row[2]]->common.z)
          - width / 2.0f;
     for (i = 0; i < SELECT_ROW_LENGTH; i++) {
         ActorKey *key = keys[row[i]];
@@ -1058,7 +1057,22 @@ void conv_select_places(ObjectMap *map) {
             entry->z += SELECT_BACK;
         }
     }
-    for (set = 0; set < SELECT_SETS; set++) {
+    for (entry = map->entries; (u8 *) entry < end; entry = mapEntryNext(entry)) {
+        key = (ActorKey *) entry;
+        if (mapEntryObject(entry) != SELECT_KEY || key->cutscene == KEY_ANY_CUTSCENE) {
+            continue;
+        }
+        if (key->cutscene < 0 || key->cutscene >= SELECT_SETS) {
+            conv_stop("the characters to be chosen have a set %d", key->cutscene);
+        }
+        for (i = 1; i < SELECT_STEPS; i++) {
+            key = (ActorKey *) ((u8 *) map->entries + map->size);
+            map->size += mapEntrySize(entry);
+            memcpy(key, entry, mapEntrySize(entry));
+            key->cutscene += i * SELECT_SETS;
+        }
+    }
+    for (set = 0; set < SELECT_STEPS * SELECT_SETS; set++) {
         memset(keys, 0, sizeof(keys));
         camera = NULL;
         end = (u8 *) map->entries + map->size;
@@ -1080,7 +1094,7 @@ void conv_select_places(ObjectMap *map) {
             conv_stop("the characters to be chosen do not stand as they should in set %d", set);
         }
         camera->common.z += SELECT_BACK;
-        for (i = OLD_RACERS; i < CHARACTERS; i++) {
+        for (i = OLD_RACERS; i < OLD_RACERS + NEW_RACERS_FREE + set / SELECT_SETS; i++) {
             like = i == CHARACTER_TINY || i == CHARACTER_DIXIE ? CHARACTER_TIPTUP : CHARACTER_DIDDY;
             key = (ActorKey *) ((u8 *) map->entries + map->size);
             map->size += mapEntrySize(&keys[like]->common);

@@ -101,7 +101,7 @@ static void selectTuneStart(s32 character) {
    entry: 0 adventure, 1 tracks */
 void selectOpen(s32 kind) {
     gameSetKind(kind, NULL);
-    menuChangeScene(LEVEL_CHARACTER_SELECT, -1, (menuCodeBit1() ? 1 : 0) ^ (menuCodeBit0() ? 3 : 0));
+    menuChangeScene(LEVEL_CHARACTER_SELECT, -1, rosterScene(selectIsAdventure()));
     menuOpen(MENU_CHARACTER_SELECT);
 }
 

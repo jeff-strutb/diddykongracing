@@ -22,6 +22,10 @@ enum {
 #define OBJECT_NEW_SELECT (OBJECT_NEW_RACERS + 3 * NEW_RACERS)
 #define NEW_OBJECTS (4 * NEW_RACERS)
 
+/* Tiny and Dixie are open from the start, as in the DS game; behind them comes Taj when the first adventure is won, and
+ * Wizpig when the second is */
+#define NEW_RACERS_FREE 2
+
 /* Player Select with all of them: how they stand, from the left. The converter puts them there, and the stick
  * goes the same way. Those that are not open leave no gap */
 #define SELECT_BACK_ROW { CHARACTER_KRUNCH, CHARACTER_TAJ, CHARACTER_DIDDY, CHARACTER_DRUMSTICK, CHARACTER_BUMPER, \
@@ -29,6 +33,8 @@ enum {
 #define SELECT_FRONT_ROW { CHARACTER_CONKER, CHARACTER_TINY, CHARACTER_TIPTUP, CHARACTER_TT, CHARACTER_PIPSY, \
                            CHARACTER_DIXIE, CHARACTER_TIMBER }
 #define SELECT_ROW_LENGTH (CHARACTERS / 2)
+#define SELECT_SETS 4                   /* the scene's sets of animations, by whether Drumstick and T.T. are open; the
+                                           converter makes as many again for each new one that is won */
 #define TRACK_NEW_SELECT 13             /* the tracks of the animations that make the new ones there */
 
 /* which of the ten a new one is in this cartridge's tables, where they still hold (the computer's racers, the sound of

@@ -206,6 +206,8 @@ extern s8 gMenuStickY[4];               /* 0x80126464  1: up */
 extern u64 gMenuSettings;               /* 0x80126448  options and progress kept in the cartridge */
 #define SETTING_BONUSES 0xFFFFF0ULL
 #define SETTING_SUBTITLES 0x2000000ULL
+#define SETTING_ADVENTURE_ONE 1ULL      /* the first adventure is won: the second is open, and Taj */
+#define SETTING_ADVENTURE_TWO 0x4000000ULL      /* the second is won too, which the cartridge does not keep: Wizpig is open */
 
 extern u8 gMenuSpriteR;                 /* 0x800DF4A4  the colour menuSpriteDraw draws with */
 extern u8 gMenuSpriteG;                 /* 0x800DF4A8 */
