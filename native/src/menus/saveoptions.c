@@ -608,7 +608,7 @@ s32 saveOptionsListTargets(void) {
         case SAVE_PAK_GHOSTS:
             gSaveTargets[gSaveTargetCount].type = SAVE_GHOSTS;
             gSaveTargetCount++;
-            result = saveOptionsAddFreeSpace(1, &gSaveTargetPakState, gSaveTargets, &gSaveTargetCount, ghostFileBytes(), gSaveSources[gSaveSource].slot);
+            result = saveOptionsAddFreeSpace(1, &gSaveTargetPakState, gSaveTargets, &gSaveTargetCount, gSaveSources[gSaveSource].size, gSaveSources[gSaveSource].slot);
             break;
     }
     gSaveTargets[gSaveTargetCount].type = SAVE_ERASE;

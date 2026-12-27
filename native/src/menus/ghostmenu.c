@@ -1,6 +1,7 @@
-/* ghostmenu.c: the ghosts saved on a controller pak: up to six, three on the screen, each can be erased. */
+/* ghostmenu.c: the ghosts saved on a controller pak: three on the screen, each can be erased. */
 #include "menuscreens.h"
 #include "assets.h"
+#include "save.h"
 #include "dkr_touch.h"
 
 /* gMenuStage */
@@ -12,6 +13,7 @@
 
 #define GHOST_NONE 255                  /* as the level of a file */
 #define GHOST_ROWS 3
+#define LIST_MOST 64                    /* the track list is not longer */
 #define ROW_HEIGHT 54
 #define NAME_LETTERS 63
 #define MENU_SAVES 14
@@ -30,15 +32,15 @@
 extern s32 gGhostController;            /* whose pak */
 extern s32 gGhostCount;
 extern s32 gGhostCursor;
-extern u8 gGhostFileLevels[GHOSTS];     /* as they are on the pak */
-extern u8 gGhostFileCharacters[GHOSTS];
-extern u8 gGhostFileVehicles[GHOSTS];
-extern u16 gGhostFileTimes[GHOSTS];
+u8 gGhostFileLevels[GHOSTS];            /* as they are on the pak */
+u8 gGhostFileCharacters[GHOSTS];
+u8 gGhostFileVehicles[GHOSTS];
+u16 gGhostFileTimes[GHOSTS];
 u8 gGhostOrder[GHOSTS];                 /* the numbers of the files, sorted by track and vehicle */
-extern u8 gGhostLevels[GHOSTS];         /* sorted */
-extern u8 gGhostCharacters[GHOSTS];
-extern u8 gGhostVehicles[GHOSTS];
-extern u16 gGhostTimes[GHOSTS];
+u8 gGhostLevels[GHOSTS];                /* sorted */
+u8 gGhostCharacters[GHOSTS];
+u8 gGhostVehicles[GHOSTS];
+u16 gGhostTimes[GHOSTS];
 extern s16 gGhostPlaces[10];
 extern s8 gGhostOutline[8];             /* x and y of each: the name is written dark on four sides of itself */
 extern MenuTexture *gGhostPanels[5];    /* a panel for each world: two rows of five pieces */
@@ -55,7 +57,8 @@ extern MenuTexture gPlanePicture[];
 
 /* @implements 0x8009963C us ghostMenuSort
    WHAT IT DOES: sorts the ghosts of the pak by track, then vehicle
-   HOW: a bubble sort by 8 times the place in the track list and the vehicle
+   HOW: a bubble sort by 8 times the place in the track list and the vehicle. The DS cartridge's tracks are not in that
+        list and come after it, by their numbers
    WAITS: no
    entry: the arrays gGhostFile; exit: gGhostCount, gGhostOrder and the sorted arrays */
 void ghostMenuSort(void) {
@@ -74,7 +77,12 @@ void ghostMenuSort(void) {
             while (order[j] != GHOST_NONE && order[j] != gGhostFileLevels[i]) {
                 j++;
             }
-            if (order[j] != GHOST_NONE) {
+            if (order[j] == GHOST_NONE && levelIsBonus(gGhostFileLevels[i])) {
+                j = LIST_MOST + levelIsBonus(gGhostFileLevels[i]);
+            } else if (order[j] == GHOST_NONE) {
+                j = -1;                 /* no track this game has */
+            }
+            if (j >= 0) {
                 gGhostOrder[gGhostCount] = i;
                 keys[gGhostCount] = gGhostFileVehicles[i] + (j << 3);
                 gGhostCount++;

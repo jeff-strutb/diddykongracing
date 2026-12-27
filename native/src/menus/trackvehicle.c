@@ -62,12 +62,12 @@ void trackVehicleDraw(s32 updateRate, s32 stage, s32 silverCoins) {
                     fontDrawAt(&gMenuDlist, 88, 72, gMenuText[TEXT_BEST_TIME], ALIGN_CENTRE);
                     fontDrawAt(&gMenuDlist, 88, 92, gMenuText[TEXT_BEST_LAP], ALIGN_CENTRE);
                     fontSetColour(255, 128, 255, 96, 255);
-                    nameUnpack(state->recordsC[gTrackVehicles[0]][level], name, 3);
+                    nameUnpack(state->recordsC[menuRecordVehicle()][level], name, 3);
                     fontDrawAt(&gMenuDlist, 258, 72, name, ALIGN_CENTRE);
-                    nameUnpack(state->recordsA[gTrackVehicles[0]][level], name, 3);
+                    nameUnpack(state->recordsA[menuRecordVehicle()][level], name, 3);
                     fontDrawAt(&gMenuDlist, 258, 92, name, ALIGN_CENTRE);
-                    menuDrawTime(state->recordsD[gTrackVehicles[0]][state->levelReturn->levels[gTrackLevel]], 26, 53, 128, 255, 255, 0);
-                    menuDrawTime(state->recordsB[gTrackVehicles[0]][state->levelReturn->levels[gTrackLevel]], 26, 33, 255, 192, 255, 0);
+                    menuDrawTime(state->recordsD[menuRecordVehicle()][state->levelReturn->levels[gTrackLevel]], 26, 53, 128, 255, 255, 0);
+                    menuDrawTime(state->recordsB[menuRecordVehicle()][state->levelReturn->levels[gTrackLevel]], 26, 33, 255, 192, 255, 0);
                 }
                 glow = gMenuBlink * 8;
                 if (glow >= 256) {

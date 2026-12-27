@@ -94,8 +94,8 @@ void dkr_touch_draw(float w, float h);      /* the display's thread, last in a p
 
 int  dkr_can_quit(void);                    /* the program may end itself (host_can_quit) */
 
-/* ---- the Controller Paks and the EEPROM (os/io.c) ------------------------------- */
-void dkr_paks_init(const char *dir);        /* where their files are; NULL: kept in memory only */
+/* ---- the saves and the Controller Paks (os/io.c) -------------------------------- */
+void dkr_saves_init(const char *dir);        /* where their files are; NULL: kept in memory only */
 
 /* ---- the picture (gfx/gfx.c) ---------------------------------------------- */
 void dkr_gfx_init(void);

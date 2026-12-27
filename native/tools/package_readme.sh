@@ -35,9 +35,13 @@ The window takes any size and shape. Full screen: the pause menu, or $2.
 The game stands still while its window is in the background.
 
 Saves and settings are in $1:
-  eeprom                           the game's saves, as the cartridge holds them
-  controller-pak-1.mpk to -4.mpk   each player's Controller Pak, as a real one holds it
+  adventures                       the three adventures
+  settings                         the game's own settings, and what was won for good
+  times                            the record times
+  pak-1 to pak-4                   each player's Controller Pak: copies and ghosts
   keys.cfg                         the keys and buttons; edit it to change them, delete it
                                    to have these again
   display.cfg                      full screen and the FPS counter
+A save of the cartridge (eeprom, 512 bytes) or a real Controller Pak (controller-pak-1.mpk
+to -4.mpk) in that folder is taken over where the new file is missing, and stays as it is.
 EOF

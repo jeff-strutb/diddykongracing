@@ -32,6 +32,8 @@
 #define TAKES_OFF 34.0f
 #define TOUCHES_DOWN 22.0f
 
+#define AFLOAT 20.0f                    /* so high over water and lava nothing of him or his carpet dips in */
+#define WAVE 25.0f                      /* a wave may be so much higher than he is and still be under him */
 #define OVER_HEAD 4.0f                  /* room he leaves there */
 #define AHEAD 10.0f                     /* ticks: so far ahead he looks for something low */
 #define NEAREST 80.0f                   /* the camera, before it is taken so many times */
@@ -92,8 +94,14 @@ s32 objectIsBigRacer(const Object *obj) {
     return Big(obj) != NULL;
 }
 
-/* the ground or water under a place, and what is over it: NO_CEILING when there is nothing */
-static f32 Between(const Object *obj, f32 x, f32 z, f32 *ground) {
+/* nobody runs on water and lava */
+static s32 IsLiquid(s32 surface) {
+    return surface == SURFACE_WATER || surface == SURFACE_WATER_BLOCK || surface == SURFACE_LAVA;
+}
+
+/* the ground, water or lava under a place and which kind it is, and what is over it: NO_CEILING when there is
+ * nothing */
+static f32 Between(const Object *obj, f32 x, f32 z, f32 *ground, s32 *surface) {
     SurfaceHeight **heights;
     f32 ceiling;
     f32 y;
@@ -102,13 +110,16 @@ static f32 Between(const Object *obj, f32 x, f32 z, f32 *ground) {
 
     ceiling = NO_CEILING;
     *ground = -NO_CEILING;
+    *surface = 0;
     y = obj->trans.y + STANDING;
     count = surfaceHeightsAt(obj->cell, x, z, &heights);
     for (i = 0; i < count; i++) {
         if (heights[i]->y > y && heights[i]->normalY < 0.0f) {
             ceiling = MIN(ceiling, heights[i]->y);
-        } else if (heights[i]->y <= y && heights[i]->normalY > 0.0f) {
-            *ground = MAX(*ground, heights[i]->y);
+        } else if (heights[i]->normalY > 0.0f && heights[i]->y > *ground
+                   && heights[i]->y <= y + (IsLiquid(heights[i]->surface) ? WAVE : 0.0f)) {
+            *ground = heights[i]->y;
+            *surface = heights[i]->surface;
         }
     }
     return ceiling;
@@ -116,14 +127,16 @@ static f32 Between(const Object *obj, f32 x, f32 z, f32 *ground) {
 
 /* Under something low he goes as low as his head needs it, but not into the ground: a plane is much lower than he is,
  * and only that hits the ceiling */
-static void KeepUnder(Object *obj, Racer *racer, const BigRacer *big, f32 *ground, s32 ticks) {
+static void KeepUnder(Object *obj, Racer *racer, const BigRacer *big, f32 *ground, s32 *surface,
+                      s32 ticks) {
     f32 ceiling;
     f32 there;
     f32 down;
     s32 i;
 
-    there = Between(obj, obj->trans.x + obj->velX * AHEAD, obj->trans.z + obj->velZ * AHEAD, ground);
-    ceiling = MIN(there, Between(obj, obj->trans.x, obj->trans.z, ground));
+    there = Between(obj, obj->trans.x + obj->velX * AHEAD, obj->trans.z + obj->velZ * AHEAD, ground,
+                    surface);
+    ceiling = MIN(there, Between(obj, obj->trans.x, obj->trans.z, ground, surface));
     racer->bigRoom = ceiling - obj->trans.y;
     down = obj->trans.y - STANDING + big->height + OVER_HEAD - ceiling;
     down = MIN(down, obj->trans.y - STANDING - *ground);
@@ -240,7 +253,8 @@ static void Steps(Object *obj, s16 before) {
 
 /* bigRacerUpdate
    WHAT IT DOES: a tick of Taj's or Wizpig's, after the plane's
-   HOW: his head stays under the ceiling; near the ground Wizpig runs, over it he flies, and on the ground he is upright
+   HOW: his head stays under the ceiling; near the ground Wizpig runs, over it, over water and over lava
+        he flies, and on the ground he is upright
    whatever a plane there does. A ghost of theirs comes here too, and is only animated
    entry: the object, ticks; exit: his place, animation and how he stands */
 void bigRacerUpdate(Object *obj, s32 ticks) {
@@ -249,6 +263,7 @@ void bigRacerUpdate(Object *obj, s32 ticks) {
     f32 ground;
     f32 high;
     f32 share;
+    s32 surface;
     s16 upright;
     s16 before;
 
@@ -259,16 +274,18 @@ void bigRacerUpdate(Object *obj, s32 ticks) {
     racer = obj->data.racer;
     if (racer->vehicle == VEHICLE_LOOP) {   /* its top is no ceiling, and he runs on it all the way */
         ground = obj->trans.y - STANDING;
+        surface = 0;
         racer->bigRoom = NO_CEILING;
     } else if (obj->behaviorId == RACES) {
-        KeepUnder(obj, racer, big, &ground, ticks);
+        KeepUnder(obj, racer, big, &ground, &surface, ticks);
     } else {
-        Between(obj, obj->trans.x, obj->trans.z, &ground);
+        Between(obj, obj->trans.x, obj->trans.z, &ground, &surface);
         racer->forwardSpeed = -10.0f;
     }
     high = obj->trans.y - STANDING - ground;
-    racer->bigFlies = high > (racer->bigFlies ? TOUCHES_DOWN : TAKES_OFF);
+    racer->bigFlies = high > (racer->bigFlies ? TOUCHES_DOWN : TAKES_OFF) || IsLiquid(surface);
     share = tickShare(0.25f, ticks);
+    racer->bigAfloat += ((IsLiquid(surface) ? MIN(MAX(AFLOAT - high, 0.0f), AFLOAT) : 0.0f) - racer->bigAfloat) * share;
     before = racer->bigPlace;
     if (big == &sTaj) {
         if (racer->bigMotion != TAJ_RIDES) {
@@ -338,7 +355,7 @@ void bigRacerPose(Object *obj, s32 on) {
         return;
     }
     racer = obj->data.racer;
-    obj->trans.y += on ? big->lift : -big->lift;
+    obj->trans.y += on ? big->lift + racer->bigAfloat : -(big->lift + racer->bigAfloat);
     obj->trans.pitch += on ? racer->bigPitch : -racer->bigPitch;
     obj->trans.roll += on ? racer->bigRoll : -racer->bigRoll;
 }

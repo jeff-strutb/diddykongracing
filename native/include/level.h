@@ -174,12 +174,12 @@ typedef struct LevelTexture {
     s8 surface;                 /* what one drives on: 11 and 14 are water */
 } LevelTexture;
 
+#define SURFACE_LAVA 5                  /* where it has no waves; with waves it is water */
 #define SURFACE_WATER 11
 #define SURFACE_WATER_BLOCK 14
 #define SURFACE_15 15
 /* the ground of the DS tracks: there grass and sand throw dust but slow no car. Such a kind drives as
  * the road does and looks like the kind it is named after */
-#define BONUS_LEVELS 8                  /* the most there may be: the room of their saved times */
 #define SURFACE_GRASS_ROAD 19
 #define SURFACE_SAND_ROAD 20
 #define SURFACE_DRIVES(surface) ((surface) == SURFACE_GRASS_ROAD || (surface) == SURFACE_SAND_ROAD ? 0 : (surface))

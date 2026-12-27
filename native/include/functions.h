@@ -837,6 +837,7 @@ s32 menuNextLevel(void);
 s8 menuControllerOf(s32 player);
 s8 menuControllerOf2(s32 player);
 s8 menuVehicleOf(s32 player);
+s32 menuRecordVehicle(void);
 void menuSetVehicleOf(s32 player, s32 vehicle);
 s8 *menuCharacters(void);
 s32 menuCharacterOf(s32 player);
@@ -1298,6 +1299,18 @@ Object *nodeGet(s32 number);
 
 /* objects/animate.c */
 s32 objectAnimate(Object *obj);
+
+/* objects/bigracer.c */
+s32 characterIsBig(s32 character);
+s32 characterVehicle(s32 character, s32 vehicle);
+s32 objectIsBigRacer(const Object *obj);
+void bigRacerUpdate(Object *obj, s32 ticks);
+void bigRacerCamera(const Object *obj, f32 *distance, f32 *height);
+void bigRacerShield(const Object *obj, Transform *shield, f32 *stretch);
+f32 bigRacerMagnet(const Object *obj);
+void bigRacerPose(Object *obj, s32 on);
+s32 bigRacerCarpet(Object *obj);
+void bigRacerCarpetEnd(Object *obj);
 
 /* objects/boosteffects.c */
 void boostsInit(void);
@@ -2127,7 +2140,7 @@ s16 ghostChecksum(const u8 *ghost);
 void ghostPack(u8 *ghost, s16 character, s16 time, s16 nodeCount, const struct GhostNode *nodes);
 s32 ghostFileBytes(void);
 s32 pakLoadGhost(s32 controller, s16 level, s16 vehicle, s16 *character, s16 *time, s16 *nodeCount, struct GhostNode *nodes);
-s32 pakNewGhostFile(s32 controller, s16 level, s16 vehicle, s16 character, s16 time, s16 nodeCount, const struct GhostNode *nodes);
+s32 pakNewGhostFile(s32 controller, s32 file, const u8 *others, s32 size, s16 level, s16 vehicle, s16 character, s16 time, s16 nodeCount, const struct GhostNode *nodes);
 s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time, s16 nodeCount, const struct GhostNode *nodes);
 s32 pakDeleteGhost(s32 controller, s32 slot);
 s32 pakListGhosts(s32 controller, u8 *levels, u8 *vehicles, u8 *characters, s16 *times);
@@ -2145,11 +2158,8 @@ void rumbleTick(s32 ticks);
 
 /* saves/savefile.c */
 u32 packRead(s32 bits);
-void packWrite(s32 bits, u32 value);
 void gameUnpack(struct GameState *game, u8 *data);
 void gamePack(struct GameState *game, u8 *data);
-void bonusTimesLoad(struct GameState *game, u8 halves);
-void bonusTimesSave(struct GameState *game, u8 halves);
 void timesUnpack(struct GameState *game, u8 *data, u8 halves);
 void timesPack(struct GameState *game, u8 *data);
 s32 pakGameBytes(void);

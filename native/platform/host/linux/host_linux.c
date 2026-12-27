@@ -92,8 +92,11 @@ const char *host_resource_dir(void)
 
 void host_init(int argc, char **argv)
 {
-    (void)argc;
-    (void)argv;
+    int i;
+    /* without a window nobody asks for events, and SDL would keep a request to stop for itself */
+    for (i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--headless"))
+            SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
     SDL_SetAppMetadata(APP_NAME, NULL, APP_ID);
     if (!SDL_Init(SDL_INIT_VIDEO))
         fprintf(stderr, "host: SDL: %s\n", SDL_GetError());

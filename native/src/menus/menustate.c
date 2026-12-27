@@ -1,6 +1,7 @@
 /* menustate.c: the menus' camera, their input from the sticks, and what the rest of the game asks
  * them: who plays, with what character and vehicle, which level is next, which codes are on.
  */
+#include "bigracer.h"
 #include "menuscreens.h"
 #include "netrace.h"
 
@@ -222,6 +223,13 @@ s8 menuControllerOf2(s32 player) {
    entry: the player; exit: the vehicle */
 s8 menuVehicleOf(s32 player) {
     return gTrackVehicles[player];
+}
+
+/* menuRecordVehicle: the vehicle whose records are the first player's: Taj's and Wizpig's are a plane's, whichever
+   they chose
+   entry: nothing; exit: the vehicle */
+s32 menuRecordVehicle(void) {
+    return characterVehicle(gRacerCharacters[0], gTrackVehicles[0]);
 }
 
 /* @implements 0x8009C264 us menuSetVehicleOf (unreached)

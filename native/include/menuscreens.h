@@ -57,8 +57,6 @@
 #define CUTSCENE_TABLE 25
 #define ALPHABET_SIZE 31
 
-#define GHOSTS 6
-
 /* a list of cutscenes: three bytes each, a level, its players and its cutscene; -1 ends it */
 #define CUTSCENE_SIZE 3
 

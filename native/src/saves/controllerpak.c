@@ -22,10 +22,6 @@ static s32 pakResult(s32 error) {
             return PAK_OK;
         case MACHINE_PAK_NONE:
             return PAK_MISSING;
-        case MACHINE_PAK_DAMAGED:
-            return PAK_INCONSISTENT;
-        case MACHINE_PAK_NO_ID:
-            return PAK_BAD_ID;
         case MACHINE_PAK_INVALID:
             return PAK_NOT_FOUND;
         case MACHINE_PAK_NO_PAGES:
@@ -314,7 +310,7 @@ s32 pakReadFile(s32 controller, s32 file, void *data, s32 size) {
 
 /* @implements 0x800766D4 us pakWriteFile
    WHAT IT DOES: writes a file, a new one or over an old one
-   HOW: the size goes up to whole pages. A new file (-1) may take the place of one with the same names;
+   HOW: an old one gets the new size. The size goes up to whole pages. A new file (-1) may take the place of one with the same names;
    an old one must have the number given
    WAITS: no
    entry: controller, file or -1, name, extension, data, bytes; exit: a PAK_ result */
@@ -343,7 +339,7 @@ s32 pakWriteFile(s32 controller, s32 file, char *name, char *extension, void *da
         }
     }
     if (result == PAK_OK) {
-        result = pakResult(MachinePakWrite(controller, found, 0, size, data));
+        result = pakResult(MachinePakWrite(controller, found, size, data));
         if (result == PAK_NOT_FOUND) {
             result = PAK_ERROR;
         }
@@ -442,12 +438,15 @@ s32 pakFileType(s32 controller, s32 file) {
     if (pakReadFile(controller, file, data, PAGE_BYTES) == PAK_OK) {
         switch (savedGet32(data)) {
             case FILE_GAME:
+            case FILE_ALL_GAME:
                 type = PAK_FILE_GAME;
                 break;
             case FILE_TIMES:
+            case FILE_ALL_TIMES:
                 type = PAK_FILE_TIMES;
                 break;
             case FILE_GHOSTS:
+            case FILE_ALL_GHOSTS:
                 type = PAK_FILE_GHOSTS;
                 break;
         }

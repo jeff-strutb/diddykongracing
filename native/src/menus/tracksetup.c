@@ -198,12 +198,12 @@ void trackSetUpDraw(s32 updateRate) {
             fontDrawAt(&gMenuDlist, 56, offsetY + 72, gMenuText[TEXT_BEST_TIME], 8);
             fontDrawAt(&gMenuDlist, 56, offsetY + 92, gMenuText[TEXT_BEST_LAP], 8);
             fontSetColour(255, 128, 255, 96, gMenuSpriteOpacity);
-            nameUnpack(state->recordsC[gTrackVehicles[0]][gTrackLevel], name, 3);
+            nameUnpack(state->recordsC[menuRecordVehicle()][gTrackLevel], name, 3);
             fontDrawAt(&gMenuDlist, 250, offsetY + 72, name, ALIGN_CENTRE);
-            nameUnpack(state->recordsA[gTrackVehicles[0]][gTrackLevel], name, 3);
+            nameUnpack(state->recordsA[menuRecordVehicle()][gTrackLevel], name, 3);
             fontDrawAt(&gMenuDlist, 250, offsetY + 92, name, ALIGN_CENTRE);
-            menuDrawTime(state->recordsD[gTrackVehicles[0]][gTrackLevel], 22, 53, 128, 255, 255, 0);
-            menuDrawTime(state->recordsB[gTrackVehicles[0]][gTrackLevel], 22, 33, 255, 192, 255, 0);
+            menuDrawTime(state->recordsD[menuRecordVehicle()][gTrackLevel], 22, 53, 128, 255, 255, 0);
+            menuDrawTime(state->recordsB[menuRecordVehicle()][gTrackLevel], 22, 33, 255, 192, 255, 0);
             if (gMenuStage != SET_UP_ADVENTURE) {
                 if (gMenuControllers == 1) {
                     textWindowSetBox(WINDOW_MENU, 134, offsetY + 112, 186, offsetY + 137);

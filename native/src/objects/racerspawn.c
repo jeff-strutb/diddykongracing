@@ -176,7 +176,8 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         }
     }
     gStartVehicle = vehicle;
-    gPlayerVehicle = gStartVehicle;
+    /* the times, records and ghosts of Taj and Wizpig are a plane's, whichever vehicle was chosen */
+    gPlayerVehicle = characterVehicle(SIGNED(state->racers[0].character), gStartVehicle);
     players = playerCount + 1;
     gRacerCount = MAX_RACERS;
     gSharedRace = FALSE;

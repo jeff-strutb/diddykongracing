@@ -31,9 +31,9 @@ void MachinePadsRead(OSContPad pads[4]);
 s32 MachineRumblePresent(s32 pad);
 void MachineRumbleSet(s32 pad, s32 on);
 
-/* The Controller Pak in a pad: 16 notes in 123 pages of 256 bytes, laid out as a real
- * one is, in a file of its own. It lies beside the Rumble Pak, not in its place. Each
- * call gives 0 when it was done, else what was wrong. */
+/* The Controller Pak in a pad: 16 notes, each as large as what is written to it, in a file of
+ * its own. It lies beside the Rumble Pak, not in its place. Each call gives 0 when it was
+ * done, else what was wrong. */
 enum {
     MACHINE_PAK_NONE = 1,       /* no pad there, or no file can be made for it */
     MACHINE_PAK_FAILED = 4,     /* it could not be written */
@@ -41,9 +41,7 @@ enum {
     MACHINE_PAK_EMPTY = 6,      /* the note was made and never written */
     MACHINE_PAK_NO_PAGES = 7,
     MACHINE_PAK_NO_NOTES = 8,
-    MACHINE_PAK_EXISTS = 9,
-    MACHINE_PAK_DAMAGED = 10,   /* its tables cannot be read until they are repaired */
-    MACHINE_PAK_NO_ID = 11      /* nothing says that it is a pak: it has to be made new */
+    MACHINE_PAK_EXISTS = 9
 };
 
 typedef struct PakFile {
@@ -55,7 +53,7 @@ typedef struct PakFile {
 } PakFile;
 
 s32 MachinePakOpen(s32 pad);        /* look what is there; before the others, each time */
-s32 MachinePakRepair(s32 pad);      /* make a damaged one good, empty if need be */
+s32 MachinePakRepair(s32 pad);      /* opens it: a damaged one is put aside then */
 s32 MachinePakFormat(s32 pad);      /* make it new and empty, whatever it holds */
 /* the note with these codes and names (file_size is not looked at) */
 s32 MachinePakFind(s32 pad, const PakFile *file, s32 *number);
@@ -63,19 +61,23 @@ s32 MachinePakMake(s32 pad, const PakFile *file, s32 *number);
 s32 MachinePakErase(s32 pad, const PakFile *file);
 s32 MachinePakState(s32 pad, s32 number, PakFile *file);    /* file is left alone for no note */
 s32 MachinePakRead(s32 pad, s32 number, s32 offset, s32 size, u8 *data);
-s32 MachinePakWrite(s32 pad, s32 number, s32 offset, s32 size, const u8 *data);
+s32 MachinePakWrite(s32 pad, s32 number, s32 size, const u8 *data);     /* all of it: it gets so large */
 s32 MachinePakNotes(s32 pad, s32 *most, s32 *used);
 s32 MachinePakSpace(s32 pad, s32 *bytes);                   /* what is free */
 
-/* The cartridge's EEPROM: 512 bytes, in a file of the save folder. It is written at once; without a
- * folder it lasts as long as the run. A new one is all zeros */
-void MachineEepromRead(s32 offset, s32 size, u8 *data);
-void MachineEepromWrite(s32 offset, s32 size, const u8 *data);
-
-/* The record times of the DS cartridge's tracks, for which the EEPROM has no room: a file beside it, kept
- * in the same way. size: at most 512, always the same */
-void MachineBonusTimesRead(s32 size, u8 *data);
-void MachineBonusTimesWrite(s32 size, const u8 *data);
+/* What the game keeps besides: each a file of the save folder, all zeros when it is missing. It is written at once;
+ * without a folder it lasts as long as the run. The OLD ones are only read */
+enum {
+    MACHINE_SAVE_ADVENTURES,
+    MACHINE_SAVE_SETTINGS,
+    MACHINE_SAVE_TIMES,
+    MACHINE_SAVE_OLD_EEPROM,        /* the cartridge's 512 bytes, which had all three before */
+    MACHINE_SAVE_OLD_DS_TIMES,      /* and the times of the DS cartridge's tracks */
+    MACHINE_SAVES
+};
+#define MACHINE_SAVE_MOST 8192      /* the most bytes one may have */
+void MachineSaveRead(s32 which, s32 offset, s32 size, u8 *data);
+void MachineSaveWrite(s32 which, s32 size, const u8 *data);     /* the whole file, always the same size */
 
 /* The mixer's thread and the game's both use the sound's state: whoever does holds
  * this. It may be taken again by the thread that has it. */

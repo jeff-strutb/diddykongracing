@@ -1,27 +1,22 @@
-/* io.c: the players' Controller Paks and the cartridge's EEPROM (include/machine.h).
+/* io.c: what is kept in the save folder (include/machine.h): the game's saves and the players' Controller Paks.
  *
- * Each of the four pads has a pak of its own, a file in the save folder:
- * controller-pak-1.mpk to -4.mpk. The file is the 32 KB a real Controller Pak holds,
- * laid out as the console lays it out, so a dump of a real pak can be put in its place
- * and a pak written here can be written to a real one:
+ * "adventures", "settings" and "times" are the game's own, each a file whose bytes src/saves/savefile.c lays out.
+ * Each is read once, and written whole with every change, to a file beside it that then takes its name, so that a run
+ * stopped in the middle leaves the old one or the new one.
  *
- *   page 0      the pak's ID, four copies of it
- *   page 1, 2   which pages are free and which page follows which, twice
- *   page 3, 4   the 16 notes: codes, first page, names
- *   page 5-127  the notes' contents, 123 pages of 256 bytes
+ * Each of the four pads has a pak of its own, "pak-1" to "pak-4": up to 16 files of any size, by the names and codes
+ * the game gives them. All numbers in it are big-endian:
  *
- * All numbers in it are big-endian. A pak that is missing is made, formatted and
- * empty. MachinePakOpen reads the file anew, as plugging a pak in does; every change
- * is written at once, to a file beside it that then takes its name, so that a run
- * stopped in the middle leaves the old pak or the new one. Without a folder
- * (dkr_paks_init(NULL): a scripted run) the paks are empty and last as long as the
- * run.
+ *   PAK_MARK, the sum of all that follows, how many files
+ *   for each file: its number, 1 when it was written, its codes and names, its size, and its bytes
  *
- * The EEPROM is the 512 bytes the cartridge holds, as they lie in it, in the file
- * "eeprom" beside the paks: a save of the cartridge can be put in its place. It is read
- * once, and written whole with every change, in the same careful way.
+ * MachinePakOpen reads it anew each time, and every change is written at once, in the same careful way.
  *
- * The record times of the DS cartridge's tracks are in the file "ds-times", kept as the EEPROM is. */
+ * Without a folder (dkr_saves_init(NULL): a scripted run) all is empty and lasts as long as the run.
+ *
+ * Before there were these files the saves lay as the console has them: the cartridge's 512 bytes in "eeprom", the DS
+ * tracks' times in "ds-times", and each pak as the 32 KB of a real one in "controller-pak-1.mpk" to -4.mpk. They are
+ * read when a new file is missing, and never written: a save of the cartridge or a dump of a pak can be brought in. */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,78 +26,10 @@
 #include "plat.h"
 #include "dkr_core.h"
 
-#define PADS 4
-#define PAGE 256
-#define PAGES 128
-#define PAK_SIZE (PAGE * PAGES)
-#define FIRST_PAGE 5                /* the ones before it are the pak's own */
-#define NOTES 16
-#define NOTE_SIZE 32
-
-#define ID_SIZE 32
-static const int k_ids[4] = { 0x20, 0x60, 0x80, 0xC0 };     /* the ID's copies */
-
-/* what the table of pages says of one, if not the page that follows it */
-#define PAGE_LAST 1
-#define PAGE_FREE 3
-
-#define NOTE_WRITTEN 2              /* a note's status, once its contents were written */
-
-/* a note's place in the pak, and what is where in it */
-#define NOTE(n) (3 * PAGE + (n) * NOTE_SIZE)
-enum { N_GAME = 0, N_COMPANY = 4, N_START = 6, N_STATUS = 8, N_SUM = 10, N_EXT = 12, N_NAME = 16 };
-
-typedef struct Pak {
-    char path[1100];                /* its file, empty: it is kept in memory only */
-    int made;                       /* one without a file has been formatted */
-    int good;                       /* it was opened and is sound */
-    uint8_t b[PAK_SIZE];
-} Pak;
-static Pak s_pak[PADS];
-
 static void wr16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
 static void wr32(uint8_t *p, uint32_t v) { wr16(p, v >> 16); wr16(p + 2, v & 0xFFFF); }
 
-#define EEPROM_SIZE 512
-typedef struct Kept {
-    const char *name;
-    const char *lost;               /* what is not saved when it cannot be written */
-    char path[1100];                /* empty: it is kept in memory only */
-    uint8_t b[EEPROM_SIZE];
-} Kept;
-static Kept s_eeprom = { "eeprom", "the game is", "", { 0 } };
-static Kept s_bonus = { "ds-times", "the record times are", "", { 0 } };
-
 /* ---- the files ------------------------------------------------------------------ */
-static void kept_open(Kept *k, const char *dir)
-{
-    FILE *f;
-    k->path[0] = 0;
-    memset(k->b, 0, EEPROM_SIZE);
-    if (!dir)
-        return;
-    snprintf(k->path, sizeof k->path, "%s/%s", dir, k->name);
-    if ((f = fopen(k->path, "rb"))) {
-        size_t n = fread(k->b, 1, EEPROM_SIZE, f);
-        memset(k->b + n, 0, EEPROM_SIZE - n);
-        fclose(f);
-    } else if (errno != ENOENT) {
-        fprintf(stderr, "dkr: %s cannot be read\n", k->path);
-    }
-}
-
-void dkr_paks_init(const char *dir)
-{
-    int i;
-    for (i = 0; i < PADS; i++) {
-        s_pak[i].path[0] = 0;
-        if (dir)
-            snprintf(s_pak[i].path, sizeof s_pak[i].path, "%s/controller-pak-%d.mpk", dir, i + 1);
-    }
-    kept_open(&s_eeprom, dir);
-    kept_open(&s_bonus, dir);
-}
-
 /* a file's new contents, under another name until they are whole */
 static int file_write(const char *path, const uint8_t *b, size_t size)
 {
@@ -120,272 +47,342 @@ static int file_write(const char *path, const uint8_t *b, size_t size)
     return 1;
 }
 
-static void kept_write(Kept *k, s32 offset, s32 size, s32 whole, const u8 *data)
+/* A file that is not what its name says goes aside under another one, for a new one in its place. 1 when it is gone */
+static int file_aside(const char *path)
 {
-    if (!memcmp(k->b + offset, data, (size_t)size))
-        return;
-    memcpy(k->b + offset, data, (size_t)size);
-    if (k->path[0] && !file_write(k->path, k->b, (size_t)whole))
-        fprintf(stderr, "dkr: %s cannot be written: %s not saved\n", k->path, k->lost);
-}
-
-void MachineEepromRead(s32 offset, s32 size, u8 *data)
-{
-    memcpy(data, s_eeprom.b + offset, (size_t)size);
-}
-
-void MachineEepromWrite(s32 offset, s32 size, const u8 *data)
-{
-    kept_write(&s_eeprom, offset, size, EEPROM_SIZE, data);
-}
-
-void MachineBonusTimesRead(s32 size, u8 *data)
-{
-    memcpy(data, s_bonus.b, (size_t)size);
-}
-
-void MachineBonusTimesWrite(s32 size, const u8 *data)
-{
-    kept_write(&s_bonus, 0, size, size, data);
-}
-
-static int pak_write(Pak *p)
-{
-    return !p->path[0] || file_write(p->path, p->b, PAK_SIZE) ? 0 : MACHINE_PAK_FAILED;
-}
-
-/* the file's bytes, zeros where it is too short: 1; 0 when there is no file; -1 when it
- * cannot be read. A pak dumped by a DexDrive has a header before it, which is passed over
- * (and gone once the pak is written) */
-static int pak_read(Pak *p)
-{
-    FILE *f = fopen(p->path, "rb");
-    char head[12];
-    if (!f)
-        return errno == ENOENT ? 0 : -1;
-    memset(p->b, 0, PAK_SIZE);
-    memset(head, 0, sizeof head);
-    if (fread(head, 1, sizeof head, f) == sizeof head && !memcmp(head, "123-456-STD", 11))
-        fseek(f, 0x1040, SEEK_SET);
-    else
-        fseek(f, 0, SEEK_SET);
-    if (fread(p->b, 1, PAK_SIZE, f) == 0)
-        memset(p->b, 0, PAK_SIZE);
-    fclose(f);
+    char aside[1110];
+    snprintf(aside, sizeof aside, "%s.bad", path);
+    if (!host_rename(path, aside))
+        return 0;
+    fprintf(stderr, "dkr: %s is spoiled: it is now %s\n", path, aside);
     return 1;
 }
 
-/* ---- the ID --------------------------------------------------------------------- */
-/* its two sums: of the 14 numbers before them, and what is left of 0xFFF2 */
-static uint16_t id_sum(const uint8_t *id)
+/* ---- the game's saves ------------------------------------------------------------ */
+static struct {
+    const char *name;
+    char path[1100];                /* empty: it is kept in memory only */
+    uint8_t b[MACHINE_SAVE_MOST];   /* zeros where the file is too short, or missing */
+} s_save[MACHINE_SAVES] = {
+    [MACHINE_SAVE_ADVENTURES] = { .name = "adventures" },
+    [MACHINE_SAVE_SETTINGS] = { .name = "settings" },
+    [MACHINE_SAVE_TIMES] = { .name = "times" },
+    [MACHINE_SAVE_OLD_EEPROM] = { .name = "eeprom" },
+    [MACHINE_SAVE_OLD_DS_TIMES] = { .name = "ds-times" },
+};
+
+static void save_open(int which, const char *dir)
 {
-    uint16_t sum = 0;
+    FILE *f;
+    s_save[which].path[0] = 0;
+    memset(s_save[which].b, 0, MACHINE_SAVE_MOST);
+    if (!dir)
+        return;
+    snprintf(s_save[which].path, sizeof s_save[which].path, "%s/%s", dir, s_save[which].name);
+    if ((f = fopen(s_save[which].path, "rb"))) {
+        size_t n = fread(s_save[which].b, 1, MACHINE_SAVE_MOST, f);
+        memset(s_save[which].b + n, 0, MACHINE_SAVE_MOST - n);
+        fclose(f);
+    } else if (errno != ENOENT) {
+        fprintf(stderr, "dkr: %s cannot be read\n", s_save[which].path);
+    }
+}
+
+void MachineSaveRead(s32 which, s32 offset, s32 size, u8 *data)
+{
+    memcpy(data, s_save[which].b + offset, (size_t)size);
+}
+
+void MachineSaveWrite(s32 which, s32 size, const u8 *data)
+{
+    if (!memcmp(s_save[which].b, data, (size_t)size))
+        return;
+    memcpy(s_save[which].b, data, (size_t)size);
+    if (s_save[which].path[0] && !file_write(s_save[which].path, data, (size_t)size))
+        fprintf(stderr, "dkr: %s cannot be written: not saved\n", s_save[which].path);
+}
+
+/* ---- the paks -------------------------------------------------------------------- */
+#define PADS 4
+#define PAGE 256                    /* a file's size is a multiple of it */
+#define NOTES 16
+#define PAK_MOST (16 << 20)         /* bytes: far more than all ghosts there can be. The room the game is told of */
+#define PAK_MARK 0x444B5250u        /* "DKRP" */
+#define PAK_HEAD 12
+#define NOTE_HEAD 32
+enum { N_NUMBER = 0, N_WRITTEN = 1, N_COMPANY = 2, N_GAME = 4, N_SIZE = 8, N_EXT = 12, N_NAME = 16 };
+
+typedef struct Note {
+    PakFile file;                   /* company_code 0: there is none */
+    int written;
+    uint8_t *b;
+} Note;
+
+typedef struct Pak {
+    char path[1100];                /* its file, empty: it is kept in memory only */
+    char old[1100];                 /* the console's pak it is made of when it has no file */
+    int made;                       /* one without a file has been begun */
+    int good;                       /* it was opened */
+    Note note[NOTES];
+} Pak;
+static Pak s_pak[PADS];
+
+static int pages_of(s32 size) { return (int)((size + PAGE - 1) / PAGE); }
+
+static void pak_empty(Pak *p)
+{
     int i;
-    for (i = 0; i < 28; i += 2)
-        sum = (uint16_t)(sum + dkr_rd16(id + i));
+    for (i = 0; i < NOTES; i++)
+        free(p->note[i].b);
+    memset(p->note, 0, sizeof p->note);
+}
+
+/* room for a file's bytes, all zero */
+static int note_room(Note *n, uint32_t size)
+{
+    uint8_t *b = calloc(1, size);
+    if (!b)
+        return 0;
+    free(n->b);
+    n->b = b;
+    n->file.file_size = size;
+    return 1;
+}
+
+static uint32_t pak_sum(const uint8_t *b, size_t size)
+{
+    uint32_t sum = 2166136261u;
+    size_t i;
+    for (i = 0; i < size; i++)
+        sum = (sum ^ b[i]) * 16777619u;
     return sum;
 }
 
-static int id_good(const uint8_t *id)
+static int pak_write(const Pak *p)
 {
-    uint16_t sum = id_sum(id);
-    return dkr_rd16(id + 28) == sum && dkr_rd16(id + 30) == (uint16_t)(0xFFF2 - sum) &&
-           (id[25] & 1) && id[26] == 1;         /* a pak, of one bank */
-}
-
-/* a new ID, unlike any other pak's */
-static void id_make(Pak *p)
-{
-    uint8_t *id = p->b + k_ids[0];
-    uint64_t t = host_ticks_ns() * 0x9E3779B97F4A7C15ull + (uint64_t)(p - s_pak);
-    uint16_t sum;
-    int i;
-    memset(p->b, 0, PAGE);
-    wr32(id, 0xFFFFFFFFu);                  /* what the console writes for one it repaired */
-    for (i = 4; i < 24; i += 4) {
-        t = (t ^ t >> 29) * 0xBF58476D1CE4E5B9ull;
-        wr32(id + i, (uint32_t)(t >> 32));
+    size_t size = PAK_HEAD, at = PAK_HEAD;
+    uint8_t *b;
+    int i, count = 0, ok;
+    if (!p->path[0])
+        return 0;
+    for (i = 0; i < NOTES; i++)
+        if (p->note[i].file.company_code) {
+            size += NOTE_HEAD + p->note[i].file.file_size;
+            count++;
+        }
+    if (!(b = calloc(1, size)))
+        return MACHINE_PAK_FAILED;
+    for (i = 0; i < NOTES; i++) {
+        const Note *n = &p->note[i];
+        uint8_t *to = b + at;
+        if (!n->file.company_code)
+            continue;
+        to[N_NUMBER] = (uint8_t)i;
+        to[N_WRITTEN] = (uint8_t)n->written;
+        wr16(to + N_COMPANY, n->file.company_code);
+        wr32(to + N_GAME, n->file.game_code);
+        wr32(to + N_SIZE, n->file.file_size);
+        memcpy(to + N_EXT, n->file.ext_name, 4);
+        memcpy(to + N_NAME, n->file.game_name, 16);
+        memcpy(to + NOTE_HEAD, n->b, n->file.file_size);
+        at += NOTE_HEAD + n->file.file_size;
     }
-    wr16(id + 24, 1);
-    id[26] = 1;
-    id[27] = 0;
-    sum = id_sum(id);
-    wr16(id + 28, sum);
-    wr16(id + 30, (uint16_t)(0xFFF2 - sum));
-    for (i = 1; i < 4; i++)
-        memcpy(p->b + k_ids[i], id, ID_SIZE);
+    wr32(b, PAK_MARK);
+    wr32(b + 8, (uint32_t)count);
+    wr32(b + 4, pak_sum(b + 8, size - 8));
+    ok = file_write(p->path, b, size);
+    free(b);
+    return ok ? 0 : MACHINE_PAK_FAILED;
 }
 
-/* ---- the table of pages ---------------------------------------------------------- */
-static uint8_t table_sum(const uint8_t *table)
+/* the whole of a file in memory of its own, NULL when it has nothing; *there: 1, 0 when there is none, -1 when it
+ * cannot be read */
+static uint8_t *file_read(const char *path, size_t most, size_t *size, int *there)
+{
+    FILE *f = fopen(path, "rb");
+    uint8_t *b = NULL;
+    long n;
+    *size = 0;
+    *there = f ? 1 : errno == ENOENT ? 0 : -1;
+    if (!f)
+        return NULL;
+    if (fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) > 0 && fseek(f, 0, SEEK_SET) == 0) {
+        if ((size_t)n > most)
+            n = (long)most;
+        b = malloc((size_t)n);
+        if (!b || fread(b, 1, (size_t)n, f) != (size_t)n) {
+            free(b);
+            b = NULL;
+            *there = -1;
+        }
+        *size = b ? (size_t)n : 0;
+    }
+    fclose(f);
+    return b;
+}
+
+/* 1: the pak is as its bytes say; 0: they are no pak */
+static int pak_take(Pak *p, const uint8_t *b, size_t size)
+{
+    size_t at = PAK_HEAD;
+    uint32_t i;
+    if (size < PAK_HEAD || dkr_rd32(b) != PAK_MARK || dkr_rd32(b + 4) != pak_sum(b + 8, size - 8))
+        return 0;
+    for (i = dkr_rd32(b + 8); i > 0; i--) {
+        const uint8_t *from = b + at;
+        Note *n;
+        uint32_t length;
+        if (size - at < NOTE_HEAD || from[N_NUMBER] >= NOTES)
+            return 0;
+        length = dkr_rd32(from + N_SIZE);
+        if (length == 0 || length > size - at - NOTE_HEAD)
+            return 0;
+        n = &p->note[from[N_NUMBER]];
+        if (!note_room(n, length))
+            return 0;
+        n->written = from[N_WRITTEN];
+        n->file.company_code = dkr_rd16(from + N_COMPANY);
+        n->file.game_code = dkr_rd32(from + N_GAME);
+        memcpy(n->file.ext_name, from + N_EXT, 4);
+        memcpy(n->file.game_name, from + N_NAME, 16);
+        memcpy(n->b, from + NOTE_HEAD, length);
+        at += NOTE_HEAD + length;
+    }
+    return 1;
+}
+
+/* ---- the console's pak ------------------------------------------------------------ */
+/* 32 KB, all numbers big-endian:
+ *   page 0      the pak's ID, four copies of it
+ *   page 1, 2   which pages are free and which page follows which, twice
+ *   page 3, 4   the 16 notes: codes, first page, names
+ *   page 5-127  the notes' contents */
+#define OLD_PAGES 128
+#define OLD_SIZE (PAGE * OLD_PAGES)
+#define OLD_FIRST_PAGE 5
+#define OLD_LAST 1                  /* what the table says after a note's last page */
+#define OLD_WRITTEN 2               /* a note's status, once its contents were written */
+#define OLD_DEXDRIVE 0x1040         /* a pak dumped by a DexDrive has a header so long before it */
+#define OLD_NOTE(n) (3 * PAGE + (n) * 32)
+enum { O_GAME = 0, O_COMPANY = 4, O_START = 6, O_STATUS = 8, O_EXT = 12, O_NAME = 16 };
+
+static int old_table_good(const uint8_t *table)
 {
     uint8_t sum = 0;
     int i;
-    for (i = 2 * FIRST_PAGE; i < PAGE; i++)
+    for (i = 2 * OLD_FIRST_PAGE; i < PAGE; i++)
         sum = (uint8_t)(sum + table[i]);
-    return sum;
+    return table[1] == sum;
 }
 
-static int page_next(const Pak *p, int page) { return dkr_rd16(p->b + PAGE + 2 * page); }
-static void page_set(Pak *p, int page, int next) { wr16(p->b + PAGE + 2 * page, (uint16_t)next); }
-
-/* the table changed: its sum, and its copy */
-static void table_done(Pak *p)
+/* takes over the notes that are whole; a table whose sum is wrong gives way to its copy */
+static void pak_take_old(Pak *p)
 {
-    p->b[PAGE + 1] = table_sum(p->b + PAGE);
-    memcpy(p->b + 2 * PAGE, p->b + PAGE, PAGE);
-}
-
-static void tables_make(Pak *p)
-{
-    int i;
-    memset(p->b + PAGE, 0, 4 * PAGE);
-    for (i = FIRST_PAGE; i < PAGES; i++)
-        page_set(p, i, PAGE_FREE);
-    table_done(p);
-}
-
-static int page_real(int page) { return page >= FIRST_PAGE && page < PAGES; }
-
-static int note_used(const uint8_t *n) { return dkr_rd32(n + N_GAME) != 0 && dkr_rd16(n + N_COMPANY) != 0; }
-
-/* how many pages a note has, 0 when the pages do not follow one another to a last one */
-static int note_pages(const Pak *p, const uint8_t *n)
-{
-    int page = dkr_rd16(n + N_START), count = 0;
-    while (page_real(page) && count < PAGES) {
-        count++;
-        page = page_next(p, page);
-        if (page == PAGE_LAST)
-            return count;
+    size_t size;
+    int i, there;
+    const uint8_t *b, *table;
+    uint8_t *file;
+    if (!p->old[0] || !(file = file_read(p->old, OLD_DEXDRIVE + OLD_SIZE, &size, &there)))
+        return;
+    b = file;
+    if (size >= OLD_DEXDRIVE && !memcmp(b, "123-456-STD", 11)) {
+        b += OLD_DEXDRIVE;
+        size -= OLD_DEXDRIVE;
     }
-    return 0;
-}
-
-/* The pak made to agree with itself, as the console does when one is plugged in: a table
- * whose sum is wrong gives way to its copy, a note whose pages are not a whole chain, or
- * another note's, goes, and a page of no note is free. 0 when both tables are bad; *changed
- * when something was put right. */
-static int pak_check(Pak *p, int *changed)
-{
-    uint8_t owned[PAGES];
-    int i, page;
-    if (p->b[PAGE + 1] != table_sum(p->b + PAGE)) {
-        if (p->b[2 * PAGE + 1] != table_sum(p->b + 2 * PAGE))
-            return 0;
-        memcpy(p->b + PAGE, p->b + 2 * PAGE, PAGE);
-        *changed = 1;
-    } else if (memcmp(p->b + PAGE, p->b + 2 * PAGE, PAGE)) {
-        *changed = 1;
+    table = b + (size >= OLD_SIZE && old_table_good(b + PAGE) ? 1 : 2) * PAGE;
+    if (size < OLD_SIZE || !old_table_good(table)) {
+        fprintf(stderr, "dkr: %s is not a Controller Pak\n", p->old);
+        free(file);
+        return;
     }
-    memset(owned, 0, sizeof owned);
     for (i = 0; i < NOTES; i++) {
-        uint8_t *n = p->b + NOTE(i);
-        int whole;
-        if (!note_used(n))
+        const uint8_t *from = b + OLD_NOTE(i);
+        Note *n = &p->note[i];
+        int page, count = 0, first = dkr_rd16(from + O_START);
+        if (!dkr_rd32(from + O_GAME) || !dkr_rd16(from + O_COMPANY))
             continue;
-        whole = note_pages(p, n) != 0;
-        for (page = dkr_rd16(n + N_START); whole && page != PAGE_LAST; page = page_next(p, page))
-            whole = !owned[page];
-        if (!whole) {
-            memset(n, 0, NOTE_SIZE);
-            *changed = 1;
+        for (page = first; page >= OLD_FIRST_PAGE && page < OLD_PAGES && count < OLD_PAGES; page = dkr_rd16(table + 2 * page))
+            count++;
+        if (page != OLD_LAST || count == 0 || !note_room(n, (uint32_t)count * PAGE))
             continue;
-        }
-        for (page = dkr_rd16(n + N_START); page != PAGE_LAST; page = page_next(p, page))
-            owned[page] = 1;
+        n->written = (from[O_STATUS] & OLD_WRITTEN) != 0;
+        n->file.game_code = dkr_rd32(from + O_GAME);
+        n->file.company_code = dkr_rd16(from + O_COMPANY);
+        memcpy(n->file.ext_name, from + O_EXT, 4);
+        memcpy(n->file.game_name, from + O_NAME, 16);
+        for (page = first, count = 0; page != OLD_LAST; page = dkr_rd16(table + 2 * page), count++)
+            memcpy(n->b + count * PAGE, b + page * PAGE, PAGE);
     }
-    for (page = FIRST_PAGE; page < PAGES; page++)
-        if (!owned[page] && page_next(p, page) != PAGE_FREE) {
-            page_set(p, page, PAGE_FREE);
-            *changed = 1;
-        }
-    if (*changed)
-        table_done(p);
-    return 1;
+    free(file);
 }
 
 /* ---- what the game asks ---------------------------------------------------------- */
-static int pad_there(s32 pad) { return pad >= 0 && pad < PADS && (MachinePadsPresent() >> pad & 1); }
-
-/* the pad's pak, opened and sound; NULL when it is not */
-static Pak *pak_of(s32 pad) { return pad_there(pad) && s_pak[pad].good ? &s_pak[pad] : NULL; }
-
-/* A file that is not a pak at all goes aside under another name, for a new pak in its place: the game
- * asks for it to be pulled out, which nobody can do here. 1 when it is gone from its place */
-static int pak_aside(const Pak *p)
-{
-    char aside[1110];
-    if (!p->path[0])
-        return 0;
-    snprintf(aside, sizeof aside, "%s.bad", p->path);
-    if (!host_rename(p->path, aside))
-        return 0;
-    fprintf(stderr, "dkr: %s is not a Controller Pak: it is now %s\n", p->path, aside);
-    return 1;
-}
-
-/* the first good ID of the four, 4: none is */
-static int id_first_good(const Pak *p)
+void dkr_saves_init(const char *dir)
 {
     int i;
-    for (i = 0; i < 4 && !id_good(p->b + k_ids[i]); i++)
-        ;
-    return i;
+    for (i = 0; i < MACHINE_SAVES; i++)
+        save_open(i, dir);
+    for (i = 0; i < PADS; i++) {
+        s_pak[i].path[0] = s_pak[i].old[0] = 0;
+        if (dir) {
+            snprintf(s_pak[i].path, sizeof s_pak[i].path, "%s/pak-%d", dir, i + 1);
+            snprintf(s_pak[i].old, sizeof s_pak[i].old, "%s/controller-pak-%d.mpk", dir, i + 1);
+        }
+    }
+}
+
+static int pad_there(s32 pad) { return pad >= 0 && pad < PADS && (MachinePadsPresent() >> pad & 1); }
+
+/* the pad's pak, opened; NULL when it is not */
+static Pak *pak_of(s32 pad) { return pad_there(pad) && s_pak[pad].good ? &s_pak[pad] : NULL; }
+
+/* the note with this number, NULL when there is none */
+static Note *note_at(Pak *p, s32 number)
+{
+    return number >= 0 && number < NOTES && p->note[number].file.company_code ? &p->note[number] : NULL;
 }
 
 s32 MachinePakOpen(s32 pad)
 {
     Pak *p;
-    int i, there, changed = 0;
+    uint8_t *b;
+    size_t size;
+    int there = 0, good;
     if (!pad_there(pad))
         return MACHINE_PAK_NONE;
     p = &s_pak[pad];
     p->good = 0;
-    there = p->path[0] ? pak_read(p) : p->made;
-    if (there < 0)
-        return MACHINE_PAK_NONE;
-    if (there && id_first_good(p) == 4 && pak_aside(p))
-        there = 0;
+    if (p->path[0]) {
+        b = file_read(p->path, SIZE_MAX / 4, &size, &there);
+        if (there < 0)
+            return MACHINE_PAK_NONE;
+        pak_empty(p);
+        good = b && pak_take(p, b, size);
+        free(b);
+        if (there && !good) {
+            pak_empty(p);
+            if (!file_aside(p->path))
+                return MACHINE_PAK_NONE;
+            there = 0;
+        }
+    } else {
+        there = p->made;
+    }
     if (!there) {                                   /* a new one */
-        memset(p->b, 0, PAK_SIZE);
-        id_make(p);
-        tables_make(p);
+        pak_empty(p);
+        pak_take_old(p);
         if (pak_write(p) != 0)
             return MACHINE_PAK_NONE;
         p->made = 1;
     }
-    i = id_first_good(p);
-    if (i == 4)
-        return MACHINE_PAK_NO_ID;
-    if (i != 0) {                                   /* the first ID is bad, a copy of it is good */
-        memcpy(p->b + k_ids[0], p->b + k_ids[i], ID_SIZE);
-        changed = 1;
-    }
-    if (!pak_check(p, &changed))
-        return MACHINE_PAK_DAMAGED;
-    if (changed)
-        pak_write(p);                               /* (one that cannot be written can still be read) */
     p->good = 1;
     return 0;
 }
 
-/* a new ID; the notes stay if their tables are sound, else the pak is empty */
+/* (one that is spoiled was put aside when it was opened) */
 s32 MachinePakRepair(s32 pad)
 {
-    Pak *p;
-    int changed = 0;
-    if (!pad_there(pad))
-        return MACHINE_PAK_NONE;
-    p = &s_pak[pad];
-    if (id_first_good(p) == 4)
-        id_make(p);
-    if (!pak_check(p, &changed))
-        tables_make(p);
-    if (pak_write(p) != 0)
-        return MACHINE_PAK_FAILED;
-    p->good = 1;
-    return 0;
+    return MachinePakOpen(pad);
 }
 
 s32 MachinePakFormat(s32 pad)
@@ -394,101 +391,75 @@ s32 MachinePakFormat(s32 pad)
     if (!pad_there(pad))
         return MACHINE_PAK_NONE;
     p = &s_pak[pad];
-    memset(p->b, 0, PAK_SIZE);
-    id_make(p);
-    tables_make(p);
-    if (pak_write(p) != 0)
-        return MACHINE_PAK_FAILED;
-    p->made = 1;
-    p->good = 1;
-    return 0;
-}
-
-static uint8_t *note_find(Pak *p, const PakFile *file, s32 *number)
-{
-    int i;
-    for (i = 0; i < NOTES; i++) {
-        uint8_t *n = p->b + NOTE(i);
-        if (note_used(n) && dkr_rd32(n + N_GAME) == file->game_code && dkr_rd16(n + N_COMPANY) == file->company_code &&
-            !memcmp(n + N_NAME, file->game_name, 16) && !memcmp(n + N_EXT, file->ext_name, 4)) {
-            if (number)
-                *number = i;
-            return n;
-        }
-    }
-    return NULL;
+    pak_empty(p);
+    p->good = p->made = 1;
+    return pak_write(p);
 }
 
 s32 MachinePakFind(s32 pad, const PakFile *file, s32 *number)
 {
     Pak *p = pak_of(pad);
+    int i;
     if (!p)
         return MACHINE_PAK_NONE;
-    return note_find(p, file, number) ? 0 : MACHINE_PAK_INVALID;
+    for (i = 0; i < NOTES; i++) {
+        const PakFile *f = &p->note[i].file;
+        if (f->company_code && f->company_code == file->company_code && f->game_code == file->game_code &&
+            !memcmp(f->game_name, file->game_name, 16) && !memcmp(f->ext_name, file->ext_name, 4)) {
+            *number = i;
+            return 0;
+        }
+    }
+    return MACHINE_PAK_INVALID;
 }
 
 s32 MachinePakSpace(s32 pad, s32 *bytes)
 {
     Pak *p = pak_of(pad);
-    int page, n = 0;
+    int i;
     if (!p)
         return MACHINE_PAK_NONE;
-    for (page = FIRST_PAGE; page < PAGES; page++)
-        n += page_next(p, page) == PAGE_FREE;
-    *bytes = n * PAGE;
+    *bytes = PAK_MOST;
+    for (i = 0; i < NOTES; i++)
+        *bytes -= (s32)p->note[i].file.file_size;
     return 0;
 }
 
 s32 MachinePakNotes(s32 pad, s32 *most, s32 *used)
 {
     Pak *p = pak_of(pad);
-    int i, n = 0;
+    int i;
     if (!p)
         return MACHINE_PAK_NONE;
-    for (i = 0; i < NOTES; i++)
-        n += note_used(p->b + NOTE(i));
     *most = NOTES;
-    *used = n;
+    *used = 0;
+    for (i = 0; i < NOTES; i++)
+        *used += note_at(p, i) != NULL;
     return 0;
 }
 
 s32 MachinePakMake(s32 pad, const PakFile *file, s32 *number)
 {
     Pak *p = pak_of(pad);
-    int i, page, last = 0, want = (int)((file->file_size + PAGE - 1) / PAGE);
-    s32 space = 0;
-    uint8_t *n;
+    s32 space, i;
     if (!p)
         return MACHINE_PAK_NONE;
-    if (want == 0 || file->game_code == 0 || file->company_code == 0)
+    if (file->file_size == 0 || file->game_code == 0 || file->company_code == 0)
         return MACHINE_PAK_INVALID;
-    if (note_find(p, file, NULL))
+    if (MachinePakFind(pad, file, &i) == 0)
         return MACHINE_PAK_EXISTS;
-    for (i = 0; i < NOTES && note_used(p->b + NOTE(i)); i++)
+    for (i = 0; i < NOTES && note_at(p, i); i++)
         ;
     if (i == NOTES)
         return MACHINE_PAK_NO_NOTES;
     MachinePakSpace(pad, &space);
-    if (want > space / PAGE)
+    if (file->file_size > (u32)space || !note_room(&p->note[i], (uint32_t)pages_of((s32)file->file_size) * PAGE))
         return MACHINE_PAK_NO_PAGES;
-    n = p->b + NOTE(i);
-    memset(n, 0, NOTE_SIZE);
-    wr32(n + N_GAME, file->game_code);
-    wr16(n + N_COMPANY, file->company_code);
-    memcpy(n + N_EXT, file->ext_name, 4);
-    memcpy(n + N_NAME, file->game_name, 16);
-    for (page = FIRST_PAGE; want > 0; page++) {
-        if (page_next(p, page) != PAGE_FREE)
-            continue;
-        if (last)
-            page_set(p, last, page);
-        else
-            wr16(n + N_START, (uint16_t)page);
-        page_set(p, page, PAGE_LAST);
-        last = page;
-        want--;
-    }
-    table_done(p);
+    p->note[i].written = 0;
+    p->note[i].file.game_code = file->game_code;
+    p->note[i].file.company_code = file->company_code;
+    memcpy(p->note[i].file.ext_name, file->ext_name, 4);
+    memcpy(p->note[i].file.game_name, file->game_name, 16);
     *number = i;
     return pak_write(p);
 }
@@ -496,97 +467,57 @@ s32 MachinePakMake(s32 pad, const PakFile *file, s32 *number)
 s32 MachinePakErase(s32 pad, const PakFile *file)
 {
     Pak *p = pak_of(pad);
-    uint8_t *n;
-    int page;
+    s32 number, ret;
     if (!p)
         return MACHINE_PAK_NONE;
-    if (!(n = note_find(p, file, NULL)))
-        return MACHINE_PAK_INVALID;
-    for (page = dkr_rd16(n + N_START); page_real(page);) {
-        int next = page_next(p, page);
-        page_set(p, page, PAGE_FREE);
-        page = next;
-    }
-    memset(n, 0, NOTE_SIZE);
-    table_done(p);
+    if ((ret = MachinePakFind(pad, file, &number)) != 0)
+        return ret;
+    free(p->note[number].b);
+    memset(&p->note[number], 0, sizeof p->note[number]);
     return pak_write(p);
-}
-
-/* a note that is there, by its number */
-static uint8_t *note_at(Pak *p, s32 number)
-{
-    uint8_t *n;
-    if (number < 0 || number >= NOTES)
-        return NULL;
-    n = p->b + NOTE(number);
-    return note_used(n) ? n : NULL;
 }
 
 s32 MachinePakState(s32 pad, s32 number, PakFile *file)
 {
     Pak *p = pak_of(pad);
-    uint8_t *n;
+    Note *n;
     if (!p)
         return MACHINE_PAK_NONE;
     if (!(n = note_at(p, number)))
         return MACHINE_PAK_INVALID;
-    file->file_size = (u32)note_pages(p, n) * PAGE;
-    file->game_code = dkr_rd32(n + N_GAME);
-    file->company_code = dkr_rd16(n + N_COMPANY);
-    memcpy(file->ext_name, n + N_EXT, 4);
-    memcpy(file->game_name, n + N_NAME, 16);
-    return 0;
-}
-
-/* size bytes of a note from offset on, copied page by page: out of the pak, or into it */
-static s32 note_copy(Pak *p, const uint8_t *n, s32 offset, s32 size, u8 *out, const u8 *in)
-{
-    int page = dkr_rd16(n + N_START);
-    if (offset < 0 || size <= 0 || offset + size > note_pages(p, n) * PAGE)
-        return MACHINE_PAK_INVALID;
-    for (; offset >= PAGE; offset -= PAGE)
-        page = page_next(p, page);
-    while (size > 0) {
-        s32 k = PAGE - offset < size ? PAGE - offset : size;
-        if (out) {
-            memcpy(out, p->b + page * PAGE + offset, (size_t)k);
-            out += k;
-        } else {
-            memcpy(p->b + page * PAGE + offset, in, (size_t)k);
-            in += k;
-        }
-        size -= k;
-        offset = 0;
-        page = page_next(p, page);
-    }
+    *file = n->file;
     return 0;
 }
 
 s32 MachinePakRead(s32 pad, s32 number, s32 offset, s32 size, u8 *data)
 {
     Pak *p = pak_of(pad);
-    uint8_t *n;
+    Note *n;
     if (!p)
         return MACHINE_PAK_NONE;
     if (!(n = note_at(p, number)))
         return MACHINE_PAK_INVALID;
-    if (!(n[N_STATUS] & NOTE_WRITTEN))
+    if (!n->written)
         return MACHINE_PAK_EMPTY;
-    return note_copy(p, n, offset, size, data, NULL);
+    if (offset < 0 || size <= 0 || (u32)offset > n->file.file_size || (u32)size > n->file.file_size - (u32)offset)
+        return MACHINE_PAK_INVALID;
+    memcpy(data, n->b + offset, (size_t)size);
+    return 0;
 }
 
-s32 MachinePakWrite(s32 pad, s32 number, s32 offset, s32 size, const u8 *data)
+s32 MachinePakWrite(s32 pad, s32 number, s32 size, const u8 *data)
 {
     Pak *p = pak_of(pad);
-    uint8_t *n;
-    s32 ret;
+    Note *n;
+    s32 space;
     if (!p)
         return MACHINE_PAK_NONE;
-    if (!(n = note_at(p, number)))
+    if (!(n = note_at(p, number)) || size <= 0)
         return MACHINE_PAK_INVALID;
-    ret = note_copy(p, n, offset, size, NULL, data);
-    if (ret != 0)
-        return ret;
-    n[N_STATUS] |= NOTE_WRITTEN;
+    MachinePakSpace(pad, &space);
+    if (size > space + (s32)n->file.file_size || !note_room(n, (uint32_t)pages_of(size) * PAGE))
+        return MACHINE_PAK_NO_PAGES;
+    memcpy(n->b, data, (size_t)size);
+    n->written = 1;
     return pak_write(p);
 }

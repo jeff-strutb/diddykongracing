@@ -142,11 +142,18 @@ behind the N64 game's ten.
 - Each stands and dances on Player Select, and has its own voice, portrait and colour on the map. Tiny and Dixie have a
   car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being hit, an item).
 - With a player at the wheel Tiny and Dixie drive as in the DS game: see "The driving of the four" below.
+- Saves have none of the console's sizes. `adventures`, `settings` and `times` are files of their own with every value at
+  its full size (`src/saves/savefile.c`), the times for every track with every vehicle. A Controller Pak is a file too,
+  `pak-1` to `pak-4`, with 16 notes as large as they need to be (`platform/os/io.c`), and its ghost file holds a ghost for
+  every track with every vehicle (`src/saves/ghostfile.c`). `eeprom`, `ds-times` and `controller-pak-N.mpk`, from before
+  or from a real console, are read where the new file is missing, and never written. A pak's files in the cartridge's
+  forms still load.
+- The records and ghosts of Taj and Wizpig are a plane's, whichever vehicle was chosen (`menuRecordVehicle`).
 - Taj and Wizpig are the N64 game's own large models (`bigracer.h`, `src/objects/bigracer.c`; `BigMake`, `BigSelectMake`):
   Taj on the carpet of his challenges, Wizpig as he runs in the first race against him. Whichever vehicle is chosen they
   move as a plane (`characterVehicle`), by `planeUpdate`, also in the hands of the computer. Wizpig runs near the ground
-  and flies over it, with the boss's animations for both and for what is between them. He is 110 high, as the lowest
-  tunnel of all tracks is 120 (level 20), and Taj 65. Under a ceiling they go as low as their heads need (`KeepUnder`), but
+  and flies over it, and always over water and lava (`IsLiquid`), with the boss's animations for both and for what is
+  between them. He is 110 high, as the lowest tunnel of all tracks is 120 (level 20), and Taj 65. Under a ceiling they go as low as their heads need (`KeepUnder`), but
   not in a loop. The camera is a plane's, farther off and higher (`bigRacerCamera`), also in loops and after the finish;
   shield and magnet are as large as they are. They have no engine: Wizpig has the boss's steps and Taj is silent, as
   in his challenges. Doors and bridges that keep a vehicle out let them through, for they cannot take another.
@@ -222,8 +229,7 @@ they have there before anybody paints them. They are only seen: speed, handling 
 - Of the DS shapes' pictures with holes (trees, vines, grass) each point that is there hides what is behind it, as on
   that console: their faces have `BATCH_BIT_4`, the N64 game's own flag for such pictures. Without it they would hide
   nothing, and what is far off would show on top of them wherever the blocks are not drawn from far to near.
-- Their best times start with the DS cartridge's own and are kept in `ds-times`, beside `eeprom`, which stays as the
-  N64 game writes it.
+- Their best times start with the DS cartridge's own.
 - A level can have 64 checkpoints here (`CHECKPOINTS`): one of these tracks has more than the console's 60.
 
 **The levels both games have** (`convert/dslevels.c`): the hubs, the tracks and the arenas in `sLevels`.

@@ -41,7 +41,7 @@ void ghostLoop(Object *obj, s32 updateRate) {
     emittersUpdate(obj, updateRate);
     racerObj = racerGet(0);
     racer = racerObj->data.racer;
-    if (obj->attach->count == 1) {
+    if (obj->attach != NULL && obj->attach->count == 1) {     /* Taj and Wizpig have no parts */
         switch (racer->vehicle) {
         case 1:
         case 2:

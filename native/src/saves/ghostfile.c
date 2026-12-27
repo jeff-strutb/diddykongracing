@@ -1,21 +1,21 @@
-/* ghostfile.c: the file of ghosts on a controller pak: up to six time trial ghosts, each of its own
- * course and vehicle, packed one after the other behind a small table. The file is handled as the
- * bytes it has on the pak.
+/* ghostfile.c: the file of ghosts on a controller pak: time trial ghosts, each of its own course and vehicle, as many as
+ * there are of those, one after the other. The file is handled as the bytes it has on the pak.
  */
 #include "save.h"
 
 #define COLOUR_LOAD 0xFF
 #define NO_SLOT -1
 #define MOST_NODES 360                  /* the most nodes of a ghost */
-#define SLOT_IS_BETTER -2               /* the pak has a faster ghost already */
-#define PAGE_BYTES 256
 
-/* an entry of the table, 4 bytes: the level, the vehicle, and where the ghost begins from the file's
-   start; the next entry's place is its end */
-#define ENTRY(file, i) ((file) + 4 + (i) * 4)
-#define ENTRY_LEVEL(file, i) ENTRY(file, i)[0]
-#define ENTRY_VEHICLE(file, i) ENTRY(file, i)[1]
-#define ENTRY_OFFSET(file, i) ((s16) savedGet16(ENTRY(file, i) + 2))
+/* The file: the word FILE_ALL_GHOSTS, how many ghosts (2 bytes, and 2 of 0), then for each its level, its vehicle, 2 bytes
+   of 0, and the ghost */
+#define FILE_HEAD 8
+#define FILE_COUNT(file) savedGet16((file) + 4)
+#define PLACE_BYTES 4
+#define PLACE_LEVEL(place) (place)[0]
+#define PLACE_VEHICLE(place) (place)[1]
+#define PLACE_GHOST(place) ((place) + PLACE_BYTES)
+#define PLACE_SIZE(place) (PLACE_BYTES + GHOST_SIZE(PLACE_GHOST(place)))
 
 /* a ghost: the checksum, the character, a byte of 0, the time, how many nodes, then those */
 #define GHOST_CHECKSUM(ghost) ((s16) savedGet16(ghost))
@@ -24,30 +24,15 @@
 #define GHOST_NODES(ghost) ((s16) savedGet16((ghost) + 6))
 #define GHOST_HEAD_BYTES 8
 #define NODE_BYTES 12
+#define GHOST_SIZE(ghost) (GHOST_HEAD_BYTES + GHOST_NODES(ghost) * NODE_BYTES)
 
-/* the room of one ghost, in whole pages */
-#define GHOST_BYTES ((MOST_NODES * NODE_BYTES + GHOST_HEAD_BYTES + PAGE_BYTES - 1) & ~(PAGE_BYTES - 1))
-
-/* sets an entry's place */
-static void ghostSetOffset(u8 *file, s32 slot, s32 offset) {
-    savedPut16(ENTRY(file, slot) + 2, offset);
-}
-
-/* whether the table's places lie in the file one behind the other */
-static s32 ghostTableIsGood(const u8 *file, s32 size) {
-    s32 i;
-
-    if (size < GHOST_DATA_START || savedGet32(file) != FILE_GHOSTS || ENTRY_OFFSET(file, 0) < GHOST_DATA_START
-        || ENTRY_OFFSET(file, GHOST_SLOTS) > size) {
-        return FALSE;
-    }
-    for (i = 0; i < GHOST_SLOTS; i++) {
-        if (ENTRY_OFFSET(file, i) > ENTRY_OFFSET(file, i + 1)) {
-            return FALSE;
-        }
-    }
-    return TRUE;
-}
+/* The cartridge's file, which is still read: the word FILE_GHOSTS, a table of six entries and an end mark, then the
+   ghosts. An entry has 4 bytes: the level, the vehicle, and where the ghost begins from the file's start; the next
+   entry's place is its end */
+#define OLD_SLOTS 6
+#define OLD_DATA_START 256
+#define OLD_ENTRY(file, i) ((file) + 4 + (i) * 4)
+#define OLD_OFFSET(file, i) ((s16) savedGet16(OLD_ENTRY(file, i) + 2))
 
 /* @implements 0x80074A4C us ghostChecksum
    WHAT IT DOES: the checksum of a ghost
@@ -114,17 +99,85 @@ static void ghostUnpackNodes(const u8 *ghost, GhostNode *nodes) {
 }
 
 /* @implements 0x80074B1C us ghostFileBytes
-   WHAT IT DOES: the size of a new ghost file
-   HOW: six ghosts and a page for the table
+   WHAT IT DOES: the size a new ghost file may have
+   HOW: with one ghost, as long as one can be
    WAITS: no
    entry: nothing; exit: bytes */
 s32 ghostFileBytes(void) {
-    return GHOST_BYTES * GHOST_SLOTS + GHOST_DATA_START;
+    return FILE_HEAD + PLACE_BYTES + GHOST_HEAD_BYTES + MOST_NODES * NODE_BYTES;
 }
 
-/* the whole ghost file, to be freed, its number and size; NULL and the reason when it cannot be had */
+/* whether a ghost lies whole at this place, with so many bytes left in the file */
+static s32 ghostIsWhole(const u8 *place, s32 left) {
+    return left >= PLACE_BYTES + GHOST_HEAD_BYTES && GHOST_NODES(PLACE_GHOST(place)) >= 0
+           && GHOST_NODES(PLACE_GHOST(place)) <= MOST_NODES && PLACE_SIZE(place) <= left;
+}
+
+/* the place of a ghost by its number, for the number behind the last one the file's end; NULL when what comes before it
+   is not whole */
+static u8 *ghostAt(u8 *file, s32 size, s32 number) {
+    u8 *place;
+
+    for (place = file + FILE_HEAD; number > 0; number--, place += PLACE_SIZE(place)) {
+        if (!ghostIsWhole(place, file + size - place)) {
+            return NULL;
+        }
+    }
+    return place;
+}
+
+/* the number of the ghost of a course and vehicle, NO_SLOT when there is none */
+static s32 ghostFind(u8 *file, s16 level, s16 vehicle) {
+    u8 *place;
+    s32 i;
+
+    for (i = 0, place = file + FILE_HEAD; i < FILE_COUNT(file); i++, place += PLACE_SIZE(place)) {
+        if (level == PLACE_LEVEL(place) && vehicle == PLACE_VEHICLE(place)) {
+            return i;
+        }
+    }
+    return NO_SLOT;
+}
+
+/* the cartridge's file as one of today's, to be freed; NULL when it is none. A ghost that is spoiled stays out */
+static u8 *ghostFromOld(const u8 *old, s32 size) {
+    u8 *file;
+    u8 *place;
+    const u8 *ghost;
+    s32 count;
+    s32 i;
+
+    if (size < OLD_DATA_START || OLD_OFFSET(old, 0) < OLD_DATA_START || OLD_OFFSET(old, OLD_SLOTS) > size) {
+        return NULL;
+    }
+    for (i = 0; i < OLD_SLOTS; i++) {
+        if (OLD_OFFSET(old, i) > OLD_OFFSET(old, i + 1)) {
+            return NULL;
+        }
+    }
+    file = memAllocSafe(FILE_HEAD + OLD_SLOTS * PLACE_BYTES + size, COLOUR_LOAD);
+    place = file + FILE_HEAD;
+    count = 0;
+    for (i = 0; i < OLD_SLOTS; i++) {
+        ghost = old + OLD_OFFSET(old, i);
+        if (OLD_ENTRY(old, i)[0] != GHOST_FREE && ghostIsGood(ghost, OLD_OFFSET(old, i + 1) - OLD_OFFSET(old, i))) {
+            PLACE_LEVEL(place) = OLD_ENTRY(old, i)[0];
+            PLACE_VEHICLE(place) = OLD_ENTRY(old, i)[1];
+            memcpy(PLACE_GHOST(place), ghost, GHOST_SIZE(ghost));
+            place += PLACE_SIZE(place);
+            count++;
+        }
+    }
+    savedPut32(file, FILE_ALL_GHOSTS);
+    savedPut16(file + 4, count);
+    return file;
+}
+
+/* the whole ghost file, to be freed, its number, and where its last ghost ends; NULL and the reason when it cannot be
+   had */
 static u8 *ghostReadFile(s32 controller, s32 *file, s32 *size, s32 *result) {
     u8 *data;
+    u8 *old;
 
     *result = pakFindFile(controller, "DKRACING-GHOSTS", "", file);
     if (*result == PAK_OK) {
@@ -135,38 +188,24 @@ static u8 *ghostReadFile(s32 controller, s32 *file, s32 *size, s32 *result) {
     }
     data = memAllocSafe(*size, COLOUR_LOAD);
     *result = pakReadFile(controller, *file, data, *size);
-    if (*result == PAK_OK && !ghostTableIsGood(data, *size)) {
+    if (*result == PAK_OK && *size >= FILE_HEAD && savedGet32(data) == FILE_GHOSTS) {
+        old = data;
+        data = ghostFromOld(old, *size);
+        *size += FILE_HEAD + OLD_SLOTS * PLACE_BYTES;
+        memFree(old);
+    }
+    if (*result == PAK_OK && (data == NULL || *size < FILE_HEAD || savedGet32(data) != FILE_ALL_GHOSTS
+                              || ghostAt(data, *size, FILE_COUNT(data)) == NULL)) {
         *result = PAK_ERROR;
     }
     if (*result != PAK_OK) {
-        memFree(data);
+        if (data != NULL) {
+            memFree(data);
+        }
         return NULL;
     }
+    *size = ghostAt(data, *size, FILE_COUNT(data)) - data;
     return data;
-}
-
-/* the entry of a course and vehicle, NO_SLOT when there is none */
-static s32 ghostFindSlot(const u8 *data, s16 level, s16 vehicle) {
-    s32 i;
-
-    for (i = 0; i < GHOST_SLOTS; i++) {
-        if (level == ENTRY_LEVEL(data, i) && vehicle == ENTRY_VEHICLE(data, i)) {
-            return i;
-        }
-    }
-    return NO_SLOT;
-}
-
-/* an entry nothing is in, NO_SLOT when there is none */
-static s32 ghostFindFree(const u8 *data) {
-    s32 i;
-
-    for (i = 0; i < GHOST_SLOTS; i++) {
-        if (ENTRY_LEVEL(data, i) == GHOST_FREE) {
-            return i;
-        }
-    }
-    return NO_SLOT;
 }
 
 /* @implements 0x80074B34 us pakLoadGhost
@@ -196,12 +235,12 @@ s32 pakLoadGhost(s32 controller, s16 level, s16 vehicle, s16 *character, s16 *ti
     }
     data = ghostReadFile(controller, &file, &size, &result);
     if (data != NULL) {
-        slot = ghostFindSlot(data, level, vehicle);
+        slot = ghostFind(data, level, vehicle);
         if (slot == NO_SLOT) {
-            result = ghostFindFree(data) == NO_SLOT ? PAK_NO_GHOST_SLOT : PAK_GHOST_SLOT_FREE;
+            result = FILE_COUNT(data) < GHOSTS ? PAK_GHOST_SLOT_FREE : PAK_NO_GHOST_SLOT;
         } else if (character != NULL) {
-            ghost = data + ENTRY_OFFSET(data, slot);
-            if (ghostIsGood(ghost, ENTRY_OFFSET(data, slot + 1) - ENTRY_OFFSET(data, slot))) {
+            ghost = PLACE_GHOST(ghostAt(data, size, slot));
+            if (ghostIsGood(ghost, GHOST_SIZE(ghost))) {
                 *character = GHOST_CHARACTER(ghost);
                 *time = GHOST_TIME(ghost);
                 *nodeCount = GHOST_NODES(ghost);
@@ -225,45 +264,58 @@ s32 pakLoadGhost(s32 controller, s16 level, s16 vehicle, s16 *character, s16 *ti
 }
 
 /* @implements 0x80074EB8 us pakNewGhostFile
-   WHAT IT DOES: makes the ghost file with its first ghost
-   HOW: the other entries are free and all begin where the first ghost's room ends
+   WHAT IT DOES: writes a ghost behind others: the ghost file anew, or for the first time
+   HOW: the others are copied as they are
    WAITS: no
-   entry: controller, level, vehicle, character, time, nodes; exit: a PAK_ result */
-s32 pakNewGhostFile(s32 controller, s16 level, s16 vehicle, s16 character, s16 time, s16 nodeCount,
-                    const GhostNode *nodes) {
+   entry: controller, the file or -1, the others' file and its size without the end's rest (NULL, 0: none), level,
+   vehicle, character, time, nodes; exit: a PAK_ result */
+s32 pakNewGhostFile(s32 controller, s32 file, const u8 *others, s32 size, s16 level, s16 vehicle, s16 character,
+                    s16 time, s16 nodeCount, const GhostNode *nodes) {
     u8 *data;
-    s32 i;
+    u8 *place;
     s32 result;
 
-    data = memAllocSafe(ghostFileBytes(), COLOUR_LOAD);
-    savedPut32(data, FILE_GHOSTS);
-    ENTRY_LEVEL(data, 0) = level;
-    ENTRY_VEHICLE(data, 0) = vehicle;
-    ghostSetOffset(data, 0, GHOST_DATA_START);
-    for (i = 1; i <= GHOST_SLOTS; i++) {
-        ENTRY_LEVEL(data, i) = GHOST_FREE;
-        ghostSetOffset(data, i, GHOST_DATA_START + GHOST_BYTES);
+    if (others == NULL) {
+        size = FILE_HEAD;
     }
-    ghostPack(data + GHOST_DATA_START, character, time, nodeCount, nodes);
-    result = pakWriteFile(controller, -1, "DKRACING-GHOSTS", "", data, ghostFileBytes());
+    data = memAllocSafe(size + ghostFileBytes(), COLOUR_LOAD);
+    if (others != NULL) {
+        memcpy(data, others, size);
+    }
+    savedPut32(data, FILE_ALL_GHOSTS);
+    savedPut16(data + 4, FILE_COUNT(data) + 1);
+    place = data + size;
+    PLACE_LEVEL(place) = level;
+    PLACE_VEHICLE(place) = vehicle;
+    ghostPack(PLACE_GHOST(place), character, time, nodeCount, nodes);
+    result = pakWriteFile(controller, file, "DKRACING-GHOSTS", "", data, size + PLACE_SIZE(place));
     memFree(data);
     return result;
 }
 
+/* takes a ghost out of the file's bytes: the later ones move down; exit: where the last one ends now */
+static s32 ghostTakeOut(u8 *data, s32 size, s32 slot) {
+    u8 *place;
+    s32 taken;
+
+    place = ghostAt(data, size, slot);
+    taken = PLACE_SIZE(place);
+    memmove(place, place + taken, data + size - (place + taken));
+    memset(data + size - taken, 0, taken);
+    savedPut16(data + 4, FILE_COUNT(data) - 1);
+    return size - taken;
+}
+
 /* @implements 0x80075000 us pakSaveGhost
    WHAT IT DOES: saves a ghost in the ghost file
-   HOW: over the ghost of the same course and vehicle unless that is faster, else in a free entry; the
-   ghosts after it are moved to make room; without a file makes one
+   HOW: in the place of the ghost of the same course and vehicle unless that is faster; without a file makes one
    WAITS: no
    entry: controller, level, vehicle, character, time, nodes; exit: a PAK_ result */
 s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time, s16 nodeCount,
                  const GhostNode *nodes) {
     u8 *data;
-    u8 *newData;
     s32 result;
-    s32 i;
     s32 slot;
-    s32 shift;
     s32 size;
     s32 file;
 
@@ -273,46 +325,21 @@ s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time
     }
     data = ghostReadFile(controller, &file, &size, &result);
     if (result == PAK_NOT_FOUND) {
-        return pakNewGhostFile(controller, level, vehicle, character, time, nodeCount, nodes);
+        return pakNewGhostFile(controller, -1, NULL, 0, level, vehicle, character, time, nodeCount, nodes);
     }
     if (data == NULL) {
         return result;
     }
-    slot = ghostFindSlot(data, level, vehicle);
-    if (slot == NO_SLOT) {
-        slot = ghostFindFree(data);
-    } else if (ENTRY_OFFSET(data, slot + 1) - ENTRY_OFFSET(data, slot) >= GHOST_HEAD_BYTES
-               && GHOST_TIME(data + ENTRY_OFFSET(data, slot)) < time) {
-        slot = SLOT_IS_BETTER;
-    }
-    if (slot == SLOT_IS_BETTER) {
+    slot = ghostFind(data, level, vehicle);
+    if (slot != NO_SLOT && GHOST_TIME(PLACE_GHOST(ghostAt(data, size, slot))) < time) {
         result = PAK_OK;
-    } else if (slot == NO_SLOT) {
+    } else if (slot == NO_SLOT && FILE_COUNT(data) >= GHOSTS) {
         result = PAK_NO_GHOST_SLOT;
     } else {
-        shift = ENTRY_OFFSET(data, slot) + (GHOST_BYTES - ENTRY_OFFSET(data, slot + 1));
-        if (ENTRY_OFFSET(data, GHOST_SLOTS) + shift > size) {
-            memFree(data);
-            return PAK_ERROR;
+        if (slot != NO_SLOT) {
+            size = ghostTakeOut(data, size, slot);
         }
-        newData = memAllocSafe(size, COLOUR_LOAD);
-        savedPut32(newData, FILE_GHOSTS);
-        ENTRY_LEVEL(newData, GHOST_SLOTS) = GHOST_FREE;
-        ghostSetOffset(newData, GHOST_SLOTS, ENTRY_OFFSET(data, GHOST_SLOTS) + shift);
-        for (i = 0; i < GHOST_SLOTS; i++) {
-            ENTRY_LEVEL(newData, i) = ENTRY_LEVEL(data, i);
-            ENTRY_VEHICLE(newData, i) = ENTRY_VEHICLE(data, i);
-            ghostSetOffset(newData, i, ENTRY_OFFSET(data, i) + (i <= slot ? 0 : shift));
-            if (i != slot) {
-                memcpy(newData + ENTRY_OFFSET(newData, i), data + ENTRY_OFFSET(data, i),
-                       ENTRY_OFFSET(data, i + 1) - ENTRY_OFFSET(data, i));
-            }
-        }
-        ghostPack(newData + ENTRY_OFFSET(newData, slot), character, time, nodeCount, nodes);
-        ENTRY_LEVEL(newData, slot) = level;
-        ENTRY_VEHICLE(newData, slot) = vehicle;
-        result = pakWriteFile(controller, file, "DKRACING-GHOSTS", "", newData, size);
-        memFree(newData);
+        result = pakNewGhostFile(controller, file, data, size, level, vehicle, character, time, nodeCount, nodes);
     }
     memFree(data);
     return result;
@@ -322,13 +349,10 @@ s32 pakSaveGhost(s32 controller, s16 level, s16 vehicle, s16 character, s16 time
    WHAT IT DOES: takes a ghost out of the ghost file
    HOW: moves the later ones down and writes the whole file again
    WAITS: no
-   entry: controller, which of the six; exit: a PAK_ result */
+   entry: controller, its number in the file; exit: a PAK_ result */
 s32 pakDeleteGhost(s32 controller, s32 slot) {
     u8 *data;
-    u8 *newData;
     s32 result;
-    s32 i;
-    s32 shift;
     s32 file;
     s32 size;
 
@@ -340,19 +364,12 @@ s32 pakDeleteGhost(s32 controller, s32 slot) {
     if (data == NULL) {
         return result;
     }
-    shift = ENTRY_OFFSET(data, slot) - ENTRY_OFFSET(data, slot + 1);
-    newData = memAllocSafe(size, COLOUR_LOAD);
-    memcpy(newData, data, ENTRY_OFFSET(data, slot));
-    memcpy(newData + ENTRY_OFFSET(data, slot), data + ENTRY_OFFSET(data, slot + 1),
-           ENTRY_OFFSET(data, GHOST_SLOTS) - ENTRY_OFFSET(data, slot + 1));
-    for (i = slot; i < GHOST_SLOTS; i++) {
-        ENTRY_LEVEL(newData, i) = ENTRY_LEVEL(data, i + 1);
-        ENTRY_VEHICLE(newData, i) = ENTRY_VEHICLE(data, i + 1);
-        ghostSetOffset(newData, i, ENTRY_OFFSET(data, i + 1) + shift);
+    if (slot < 0 || slot >= FILE_COUNT(data)) {
+        result = PAK_ERROR;
+    } else {
+        size = ghostTakeOut(data, size, slot);
+        result = pakWriteFile(controller, file, "DKRACING-GHOSTS", "", data, size);
     }
-    ghostSetOffset(newData, GHOST_SLOTS, ENTRY_OFFSET(newData, GHOST_SLOTS - 1));
-    result = pakWriteFile(controller, file, "DKRACING-GHOSTS", "", newData, size);
-    memFree(newData);
     memFree(data);
     return result;
 }
@@ -361,10 +378,11 @@ s32 pakDeleteGhost(s32 controller, s32 slot) {
    WHAT IT DOES: says which ghosts the ghost file has
    HOW: reads the whole file; stops at a ghost with a wrong checksum
    WAITS: no
-   entry: controller, six levels, vehicles, characters and times to fill; exit: those, a level of
+   entry: controller, room for the levels, vehicles, characters and times of GHOSTS; exit: those, a level of
    GHOST_FREE where there is none; a PAK_ result */
 s32 pakListGhosts(s32 controller, u8 *levels, u8 *vehicles, u8 *characters, s16 *times) {
     u8 *data;
+    u8 *place;
     u8 *ghost;
     s32 result;
     s32 i;
@@ -375,7 +393,7 @@ s32 pakListGhosts(s32 controller, u8 *levels, u8 *vehicles, u8 *characters, s16 
     if (result != PAK_OK) {
         return result;
     }
-    for (i = 0; i < GHOST_SLOTS; i++) {
+    for (i = 0; i < GHOSTS; i++) {
         levels[i] = GHOST_FREE;
         vehicles[i] = characters[i] = times[i] = 0;
     }
@@ -383,18 +401,16 @@ s32 pakListGhosts(s32 controller, u8 *levels, u8 *vehicles, u8 *characters, s16 
     if (data == NULL) {
         return result;
     }
-    for (i = 0; i < GHOST_SLOTS; i++) {
-        if (ENTRY_LEVEL(data, i) != GHOST_FREE) {
-            ghost = data + ENTRY_OFFSET(data, i);
-            if (!ghostIsGood(ghost, ENTRY_OFFSET(data, i + 1) - ENTRY_OFFSET(data, i))) {
-                result = PAK_ERROR;
-                break;
-            }
-            levels[i] = ENTRY_LEVEL(data, i);
-            vehicles[i] = ENTRY_VEHICLE(data, i);
-            characters[i] = GHOST_CHARACTER(ghost);
-            times[i] = GHOST_TIME(ghost);
+    for (i = 0, place = data + FILE_HEAD; i < FILE_COUNT(data) && i < GHOSTS; i++, place += PLACE_SIZE(place)) {
+        ghost = PLACE_GHOST(place);
+        if (!ghostIsGood(ghost, GHOST_SIZE(ghost))) {
+            result = PAK_ERROR;
+            break;
         }
+        levels[i] = PLACE_LEVEL(place);
+        vehicles[i] = PLACE_VEHICLE(place);
+        characters[i] = GHOST_CHARACTER(ghost);
+        times[i] = GHOST_TIME(ghost);
     }
     memFree(data);
     return result;

@@ -22,7 +22,7 @@
  *     frames N     the run ends after N retraces (--frames goes before it)
  *     # ...        a comment, also after a line
  *
- * A scripted run's EEPROM and Controller Paks are empty ones in memory (main.c). */
+ * A scripted run's saves and Controller Paks are empty ones in memory (main.c). */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

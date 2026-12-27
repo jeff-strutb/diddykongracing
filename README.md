@@ -111,7 +111,7 @@ to the same code.*
 - **More from Diddy Kong Racing DS.** With your own ROM of that game as well, the build adds four racers, Tiny Kong, Dixie
   Kong, Taj and Wizpig, with their voices: they stand among the others on Player Select for the tracks. Tiny and Dixie have
   cars, hovercraft and planes. Taj and Wizpig are the N64 game's own large characters and need no vehicle: Taj rides his
-  flying carpet, and Wizpig runs on the ground and flies above it. Both handle like a plane on every track.
+  flying carpet, and Wizpig runs on the ground and flies above it and over water and lava. Both handle like a plane on every track.
   Tiny and Dixie are there from the start, Taj joins when the first adventure is won and Wizpig when the second is, and
   Drumstick and T.T. join when they are won, as ever. It adds the four tracks only that game has, with their music, by car,
   hovercraft and plane: Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine, in a row of their own in

@@ -591,10 +591,10 @@ s32 postRaceLoop(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
                     transitionBegin(gFadeMenuOut);
                     gMenuStage = STAGE_LEAVE;
                 } else if (state->isTimeTrial) {
-                    gPostRaceRecords[3].content.time = &state->recordsD[gTrackVehicles[0]][state->level];
-                    gPostRaceRecords[6].content.time = &state->recordsB[gTrackVehicles[0]][state->level];
-                    nameUnpack(state->recordsC[gTrackVehicles[0]][state->level], gPostRaceTimeName, 3);
-                    nameUnpack(state->recordsA[gTrackVehicles[0]][state->level], gPostRaceLapName, 3);
+                    gPostRaceRecords[3].content.time = &state->recordsD[menuRecordVehicle()][state->level];
+                    gPostRaceRecords[6].content.time = &state->recordsB[menuRecordVehicle()][state->level];
+                    nameUnpack(state->recordsC[menuRecordVehicle()][state->level], gPostRaceTimeName, 3);
+                    nameUnpack(state->recordsA[menuRecordVehicle()][state->level], gPostRaceLapName, 3);
                     if (state->racers[0].newRecords != 0) {
                         gMenuStage = STAGE_SIGN;
                         if (gTracksMode == 0 && gPostRaceTakeName != 0) {
@@ -620,12 +620,12 @@ s32 postRaceLoop(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
         case STAGE_SIGN:
             if (nameEntryLoop(updateRate)) {
                 if (state->racers[0].newRecords & RECORD_LAPS) {
-                    state->recordsA[gTrackVehicles[0]][state->level] = namePack(gPostRaceInitials, 3);
-                    nameUnpack(state->recordsA[gTrackVehicles[0]][state->level], gPostRaceLapName, 3);
+                    state->recordsA[menuRecordVehicle()][state->level] = namePack(gPostRaceInitials, 3);
+                    nameUnpack(state->recordsA[menuRecordVehicle()][state->level], gPostRaceLapName, 3);
                 }
                 if (state->racers[0].newRecords & RECORD_RACE) {
-                    state->recordsC[gTrackVehicles[0]][state->level] = namePack(gPostRaceInitials, 3);
-                    nameUnpack(state->recordsC[gTrackVehicles[0]][state->level], gPostRaceTimeName, 3);
+                    state->recordsC[menuRecordVehicle()][state->level] = namePack(gPostRaceInitials, 3);
+                    nameUnpack(state->recordsC[menuRecordVehicle()][state->level], gPostRaceTimeName, 3);
                 }
                 menuElementsStart(gPostRaceRecords, 0.5f, 15.0f, 0.5f, 0, 0);
                 gMenuStage = STAGE_RECORDS;

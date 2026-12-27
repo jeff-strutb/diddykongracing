@@ -135,7 +135,7 @@ int main(int argc, char **argv)
        paks and saves that are gone after it, unless a folder is named for them */
     keep = (!dkr_scripted() && !dkr_config.headless) || getenv("DKR_SAVEDIR") != NULL;
     dkr_keys_load(keep ? host_save_dir() : NULL);
-    dkr_paks_init(keep ? host_save_dir() : NULL);
+    dkr_saves_init(keep ? host_save_dir() : NULL);
     dkr_settings_load(keep ? host_save_dir() : NULL);
     dkr_gfx_init();
     dkr_audio_init();

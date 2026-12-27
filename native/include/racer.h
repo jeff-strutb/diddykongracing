@@ -202,6 +202,7 @@ typedef struct Racer {
     f32 bigPlace;                   /* of Taj and Wizpig (objects/bigracer.c): where their animation is */
     f32 bigCarpet;                  /* and the carpet's */
     f32 bigRoom;                    /* from him to what is over him */
+    f32 bigAfloat;                  /* how much higher he is drawn over water and lava */
     s16 bigPitch;                   /* how he is drawn, on top of drawPitch and drawRoll */
     s16 bigRoll;
     s8 bigMotion;                   /* his animation: the plane's code has numbers of its own for it */
