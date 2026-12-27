@@ -167,7 +167,11 @@ upgrades of Taj's shop.
   as it is held, and the steering, a plane's lean, turn and dip, and the car's body follow it by the shares of the way the
   N64 game takes in a frame (`FOLLOW_SIDE`, `FOLLOW_DOWN`, `FOLLOW_LEAN`, `BODY_MOST`). How far a racer turns with the stick
   at its end is his own number of that game's: `steerSlow` and `steerFast` of a car, at rest and at speed, `hoverTurnMost`,
-  `planeTurnRate`, as the N64 game has a number for each of its ten. In a drift the stick goes evenly between what that
+  `planeTurnRate`, as the N64 game has a number for each of its ten. Not so Taj and Wizpig (`HeavyTurns`, `convert/dsdrive.c`):
+  there their cars turn at full speed as at rest, and their hovercraft and planes as the lightest racers', so that a key
+  held turned the two heaviest sharper than anybody and a slide was of no use. Their cars' `steerFast` is a sixteenth of
+  `steerSlow`, as all the others' is, and their planes' is Krunch's. Every hovercraft of that game turns its nose far faster
+  than one here, Krunch's too, so theirs turn at most as Krunch's does here (`HOVER_TURN`); hops still bring them round a bend. In a drift the stick goes evenly between what that
   game does with it to the one side, left alone and to the other. Of the N64 game too: the brake turns a car further, and
   the stick held back a hovercraft, which then has less push. With nobody steering every number is still that program's.
 - One unit here is 64 there, and a velocity 2048. The heading there is this one with the other sign.

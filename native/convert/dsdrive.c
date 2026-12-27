@@ -1,6 +1,6 @@
 /* dsdrive.c: what the racers of the Nintendo DS cartridge drive with (dsdrive.h): the numbers of its program
  * that say how each of its racers drives, and the ground of its own tracks as its wheels and walls are
- * tried there. All of it is taken over as it stands. */
+ * tried there. All of it is taken over as it stands, but for how far Taj and Wizpig turn (HeavyTurns). */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,6 +76,23 @@ static const u8 *StatsOf(s32 driver) {
     return ds_program(le32(ds_program(DRIVER_STATS + driver * 8, 4)), STATS_BYTES);
 }
 
+/* Taj and Wizpig turn there at full speed as they do at rest, and in the air and over water as the lightest do. A key or
+ * a stick at its end would so turn the two heaviest sharper than anybody, with no need to slide. So their cars lose
+ * at speed what everyone else's do, and their planes turn as Krunch's. Every hovercraft there turns its nose far faster
+ * than those of this game, so theirs turn as Krunch's does here */
+#define STEER_LOST 16                   /* steerSlow to steerFast, of all the others */
+#define HOVER_TURN (561 << 4)           /* the most Krunch's turns in a frame with the stick at its end (hoverUpdate), measured */
+
+static void HeavyTurns(DsStats *stats) {
+    s32 i;
+
+    for (i = CHARACTER_TAJ; i <= CHARACTER_WIZPIG; i++) {
+        stats[i].steerFast = stats[i].steerSlow / STEER_LOST;
+        stats[i].hoverTurnMost = HOVER_TURN;
+        stats[i].planeTurnRate = stats[CHARACTER_KRUNCH].planeTurnRate;
+    }
+}
+
 static void WordsRead(u32 address, s32 *to, s32 count) {
     const u8 *from;
     s32 i;
@@ -127,6 +144,7 @@ void conv_dsdrive(void) {
             StatsRead(StatsOf(sDrivers[i]), &tables->stats[i]);
         }
     }
+    HeavyTurns(tables->stats);
     StatsRead(ds_program(BOSS_STATS, STATS_BYTES), &tables->bossStats);
     StatsRead(StatsOf(MACHINE_DRIVER), &tables->machineStats);
     from = ds_program(BOOST_KINDS, DS_BOOST_KINDS * BOOST_BYTES);
