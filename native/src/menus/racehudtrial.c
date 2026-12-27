@@ -551,7 +551,7 @@ void hudDrawChallengeBananas(Racer *racer) {
 
     y = gHud[HUD_CHALLENGE_BANANA].y;
     if (gHudViews < 3 || (gHudViews == 3 && racer->playerIndex == -1)) {
-        gHud[HUD_PORTRAIT].asset = racer->characterId + ASSET_PORTRAITS;
+        gHud[HUD_PORTRAIT].asset = characterHudPortrait(racer->characterId);
         hudDrawNumber(&gHud[HUD_PORTRAIT], racer->racerIndex);
     }
     for (i = 0; i < 10; i++) {

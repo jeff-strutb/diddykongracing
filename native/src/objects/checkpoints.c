@@ -4,9 +4,9 @@
 #include "game.h"
 #include "racepath.h"
 #include "kinds.h"
+#include "objectmap.h"
 
 #define BEHAVIOR_CHECKPOINT 13
-#define MAX_CHECKPOINTS 60
 #define BRANCH_ID 255
 #define NO_CHECKPOINT -1
 #define PATHS 4
@@ -71,7 +71,7 @@ void checkpointsInit(void) {
     for (i = 0; i < gObjectCount; i++) {
         obj = gObjects[i];
         if (!(obj->trans.flags & 0x8000) && obj->behaviorId == BEHAVIOR_CHECKPOINT
-            && gCheckpointCount < MAX_CHECKPOINTS) {
+            && gCheckpointCount < CHECKPOINTS) {
             entry = (CheckpointEntry *) obj->entry;
             if (entry->path == gCheckpointPath) {
                 gCheckpoints[gCheckpointCount].obj = obj;

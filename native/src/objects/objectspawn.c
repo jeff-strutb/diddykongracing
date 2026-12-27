@@ -273,6 +273,7 @@ Object *objectSpawn(ObjectEntry *entry, s32 flags) {
         gObjectCount++;
     }
     kindInit(obj, entry);
+    dsThingInit(obj);
     if (obj->interaction != NULL) {
         obj->interaction->x = obj->trans.x;
         obj->interaction->y = obj->trans.y;

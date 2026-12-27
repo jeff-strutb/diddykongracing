@@ -105,6 +105,18 @@ typedef struct SceneryEntry {
     u8 height;                  /* 0x0B  of what one can bump into, 0: nothing */
 } SceneryEntry;
 
+/* (2, 17, 28, 36, 57, 67, 82, 88, 93, 110) a thing on a track of the DS cartridge (racing/ds/dsthings.c); lengths are
+ * 64 to a unit */
+typedef struct DsThingEntry {
+    ObjectEntry common;         /* 0x00 */
+    u8 own[4];                  /* 0x08  what the entry of its kind has there */
+    u16 scale;                  /* 0x0C  of its header's, 0x1000 is 1 */
+    s16 reach;                  /* 0x0E  of its sphere or cylinder; a buoy's height */
+    s16 above;                  /* 0x10  its middle above its place; of a buoy, its place above its foot */
+    s16 shadow;                 /* 0x12  half as wide */
+} DsThingEntry;
+#define DS_BALLOON_TIME 140             /* ticks until a balloon that was taken there is as large as before */
+
 /* (116) */
 typedef struct ShotData {
     struct SoundState *sound;

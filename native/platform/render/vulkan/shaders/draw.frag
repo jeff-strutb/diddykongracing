@@ -7,6 +7,7 @@ layout(set = 1, binding = 0) uniform sampler2D t0t;
 layout(set = 2, binding = 0) uniform sampler2D t1t;
 layout(location = 0) in vec2 v_st;
 layout(location = 1) noperspective in vec4 v_rgba;
+layout(location = 2) in float v_w;
 layout(location = 0) out vec4 o_col;
 
 float noise8(vec2 p, int sd)     /* the console's random value for each pixel, 0..1, new each frame */
@@ -72,6 +73,14 @@ vec4 inp(int c, vec4 comb, vec4 t0, vec4 t1, vec4 sh)
     }
 }
 
+/* how much of a pixel so far away is fog */
+float fog_of(float w)
+{
+    float at = clamp((w - u.fog_at.x) / u.fog_at.y, 0.0, 31.0);
+    int i = min(int(at), 30);
+    return mix(u.fog_share[i >> 2][i & 3], u.fog_share[(i + 1) >> 2][(i + 1) & 3], at - float(i));
+}
+
 void main()
 {
     vec4 t0 = vec4(0.0), t1 = vec4(0.0), comb = vec4(0.0);
@@ -93,7 +102,7 @@ void main()
     if (u.alpha_cmp == 3 && comb.a < 0.5) discard;
     if (u.alpha_cmp == 4 && comb.a < 1.0 / 255.0) discard;
     if (u.fog_blend != 0)
-        comb.rgb = mix(comb.rgb, u.fog.rgb, sh.a);
+        comb.rgb = mix(comb.rgb, u.fog.rgb, u.fog_at.z != 0.0 ? fog_of(v_w) : sh.a);
     if (u.balpha == 1)
         comb.a = u.fog.a;
     else if (u.balpha == 2)

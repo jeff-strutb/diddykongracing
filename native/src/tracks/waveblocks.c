@@ -6,7 +6,6 @@
 #define POOL_COLOUR 0xFFFFFF
 #define WAVE_BATCH_MASK 0x01002100
 #define WAVE_BATCH 0x01002000           /* water that moves and is not hidden */
-#define BATCH_WAVE_LEVEL 0x00400000     /* its first vertex is the level of the water */
 #define COLOUR_CYCLE_MASK 0x70000000
 #define PLACE_ROUNDING 8
 #define CURVE_POINTS 128
@@ -71,6 +70,13 @@ void wavesFindTexture(LevelModel *model, LevelHeader *header) {
     gWaveBlockDepth = bounds->z2 - bounds->z1;
     gWaveBlockX = bounds->x1;
     gWaveBlockZ = bounds->z1;
+    gWaveGrid = header->waveCell != 0;
+    if (gWaveGrid) {
+        gWaveBlockWidth = header->waveCell;
+        gWaveBlockDepth = header->waveCellZ;
+        gWaveBlockX = header->waveX;
+        gWaveBlockZ = header->waveZ;
+    }
     gWaterBatch = batch;
     gWaterTexture = model->textures[batch->textureIndex].texture;
     colour = (batch->flags & COLOUR_CYCLE_MASK) >> BATCH_COLOUR_SHIFT;
@@ -140,7 +146,8 @@ void wavesPlacePatches(LevelModel *model) {
     if (gWavePatches != NULL) {
         memFree(gWavePatches);
     }
-    gWavePatches = memAllocSafe(model->blockCount * sizeof(WavePatch), POOL_COLOUR);
+    gWavePatches = memAllocSafe((gWaveGrid ? gWaveColumns * gWaveRows : model->blockCount) * sizeof(WavePatch),
+                                POOL_COLOUR);
     if (gSwells != NULL) {
         memFree(gSwells);
     }
@@ -165,6 +172,10 @@ void wavesPlacePatches(LevelModel *model) {
     }
     for (i = 0; i < WAVE_ROWS_MAX; i++) {
         gWaveRowMasks[i] = 0;
+    }
+    if (gWaveGrid) {
+        waveGridPlace(model);
+        return;
     }
     gWavePatchCount = model->blockCount;
     for (i = 0; i < gWavePatchCount; i++) {
@@ -303,6 +314,10 @@ void wavesMeasureDepths(LevelModel *model) {
     WaveCell *cells;
     WaveCorners *corners;
 
+    if (gWaveGrid) {
+        waveGridDepths(model);
+        return;
+    }
     tiles = gWaves.tiles;
     if (gWaves.halved) {
         tiles *= 2;

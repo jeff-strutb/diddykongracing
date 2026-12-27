@@ -139,10 +139,14 @@ void objectCollidePair(Object *obj, Object *other) {
     f32 dz;
     f64 keep;
     s32 hurt;
+    Vec3f speed;    /* before the push: a racer of the DS cartridge is pushed by its own rule */
+    Vec3f otherSpeed;
     ObjectInteraction *hit;
     ObjectInteraction *otherHit;
     Racer *racer;
     Racer *otherRacer;
+    Vec3f sphere;   /* where it is that runs into the other, from the object's place */
+    f32 room;       /* a plant of the DS cartridge: how near it lets that come, 0: it is none */
 
     dx = other->trans.x - obj->trans.x;
     dy = other->trans.y - obj->trans.y;
@@ -150,7 +154,17 @@ void objectCollidePair(Object *obj, Object *other) {
     otherHit = other->interaction;
     hit = obj->interaction;
     bounce = 1.0f / gLastTicks;
-    if (otherHit->type == HIT_CYLINDER) {
+    sphere = (Vec3f) { 0.0f, 0.0f, 0.0f };
+    room = 0.0f;
+    if (obj->behaviorId == KIND_RACER && dsIsPlant(other)) {
+        room = dsPlantRoom(other, obj, &sphere);
+        if (dsPlantIsUnder(-dy, room)) {
+            return;
+        }
+        dx -= sphere.x;
+        dy = 0.0f;
+        dz -= sphere.z;
+    } else if (otherHit->type == HIT_CYLINDER) {
         dy = -dy;
         if (dy < otherHit->cylinderBottom * 10.0f) {
             return;
@@ -188,7 +202,7 @@ void objectCollidePair(Object *obj, Object *other) {
         otherHit->distance = near;
     }
     if (otherHit->flags & HIT_PUSHED) {
-        radius = otherHit->hitboxRadius + hit->hitboxRadius;
+        radius = room > 0.0f ? room : otherHit->hitboxRadius + hit->hitboxRadius;
         moveX = obj->trans.x - hit->x;
         moveY = obj->trans.y - hit->y;
         pz = obj->trans.z - hit->z;
@@ -198,21 +212,21 @@ void objectCollidePair(Object *obj, Object *other) {
         }
         force = moveX * moveX + moveY * moveY + moveZ * moveZ;
         if (force > 1.0) {
-            along = ((other->trans.x - hit->x) * moveX + (other->trans.y - hit->y) * moveY +
-                 (other->trans.z - hit->z) * moveZ) / force;
+            along = ((other->trans.x - sphere.x - hit->x) * moveX + (other->trans.y - hit->y) * moveY +
+                 (other->trans.z - sphere.z - hit->z) * moveZ) / force;
             if (along >= 0.0f && along <= 1.0) {
                 px = hit->x + along * moveX;
                 py = hit->y + along * moveY;
                 pz = hit->z + along * moveZ;
-                dist = sqrtf((px - other->trans.x) * (px - other->trans.x)
+                dist = sqrtf((px + sphere.x - other->trans.x) * (px + sphere.x - other->trans.x)
                                      + (py - other->trans.y) * (py - other->trans.y)
-                                     + (pz - other->trans.z) * (pz - other->trans.z));
+                                     + (pz + sphere.z - other->trans.z) * (pz + sphere.z - other->trans.z));
             }
         }
         if (dist < radius && dist > 0.0f) {
-            px = otherHit->x - hit->x;
+            px = otherHit->x - sphere.x - hit->x;
             py = otherHit->y - hit->y;
-            pz = otherHit->z - hit->z;
+            pz = otherHit->z - sphere.z - hit->z;
             if (otherHit->type == HIT_CYLINDER) {
                 py = 0.0f;
             }
@@ -236,6 +250,10 @@ void objectCollidePair(Object *obj, Object *other) {
             dist *= bounce;
             hit->flags |= HIT_TOUCHED;
             otherHit->flags |= HIT_TOUCHED;
+            if (room > 0.0f) {
+                speed = (Vec3f) { obj->velX, obj->velY, obj->velZ };
+                dsPlantHit(other, &speed);
+            }
             if (otherHit->weight == 0) {
                 obj->trans.x -= dx;
                 obj->trans.y -= dy;
@@ -245,7 +263,12 @@ void objectCollidePair(Object *obj, Object *other) {
                 if (obj->behaviorId == 1) {
                     racer = obj->data.racer;
                     hurt = FALSE;
-                    if (racer->vehicle == 1) {
+                    if (dsDriverPush(obj, other, otherHit->type == HIT_CYLINDER, NULL)) {
+                        if (dist > 1.0) {
+                            hurt = TRUE;
+                            otherHit->flags |= HIT_BUMPED;
+                        }
+                    } else if (racer->vehicle == 1) {
                         if (dist > 0.3) {
                             if (dist > 1.0) {
                                 hurt = TRUE;
@@ -331,14 +354,20 @@ void objectCollidePair(Object *obj, Object *other) {
                         dz = dz * 0.5;
                     }
                     if (hurt) {
+                        speed = (Vec3f) { obj->velX, obj->velY, obj->velZ };
+                        otherSpeed = (Vec3f) { other->velX, other->velY, other->velZ };
                         if (hit->weight != 0) {
-                            radius = 2.0 - force;
-                            obj->velX -= dx * radius;
-                            obj->velZ -= dz * radius;
+                            if (!dsDriverPush(obj, other, FALSE, &otherSpeed)) {
+                                radius = 2.0 - force;
+                                obj->velX -= dx * radius;
+                                obj->velZ -= dz * radius;
+                            }
                             racerBump(obj, racer);
                         }
-                        other->velX += dx * force;
-                        other->velZ += dz * force;
+                        if (!dsDriverPush(other, obj, FALSE, &speed)) {
+                            other->velX += dx * force;
+                            other->velZ += dz * force;
+                        }
                         racerBump(other, otherRacer);
                     }
                 }

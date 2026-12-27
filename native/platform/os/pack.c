@@ -809,8 +809,14 @@ int dkr_convert(const char *out, int pass2)
     conv_models();
     dkr_lift();
     conv_program();
+    conv_dsportraits();
     conv_objects();
     conv_tables();
+    conv_dsdrive();
+    conv_dstracks();
+    conv_dsracers();
+    conv_dsfilm();
+    conv_dstunes();
     conv_sounds();
     conv_check();
     pack_build(&pk);

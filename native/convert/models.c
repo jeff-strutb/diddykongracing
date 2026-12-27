@@ -2,7 +2,9 @@
  * record with offsets counted from its own start; here each part becomes an array of its own, and each
  * offset a pointer. What the game works out when it loads a model (level.h, model.h say what) is left
  * empty: what the files hold there means nothing. */
+#include "dstrack.h"
 #include "convert.h"
+#include "dsracers.h"
 #include "level.h"
 #include "model.h"
 
@@ -85,7 +87,8 @@ static s32 OffsetsCount(const u8 *offsets, u32 size) {
     conv_stop("a table of offsets has no end");
 }
 
-static ModelSkin *SkinsMake(const Model *model, u32 offset, s32 count) {
+/* more: so many are left empty behind them */
+static ModelSkin *SkinsMake(const Model *model, u32 offset, s32 count, s32 more) {
     const u8 *from;
     ModelSkin *skins;
     s32 i;
@@ -94,7 +97,7 @@ static ModelSkin *SkinsMake(const Model *model, u32 offset, s32 count) {
         return NULL;
     }
     from = Part(model, offset, count, SKIN_BYTES);
-    skins = dkr_pack_alloc(count * sizeof(ModelSkin));
+    skins = dkr_pack_alloc((count + more) * sizeof(ModelSkin));
     for (i = 0; i < count; i++, from += SKIN_BYTES) {
         skins[i].number = be32(from);
         skins[i].width = from[4];
@@ -105,13 +108,13 @@ static ModelSkin *SkinsMake(const Model *model, u32 offset, s32 count) {
     return skins;
 }
 
-static Vertex *VerticesMake(const Model *model, u32 offset, s32 count) {
+static Vertex *VerticesMake(const Model *model, u32 offset, s32 count, s32 more) {
     const u8 *from;
     Vertex *vertices;
     s32 i;
 
     from = Part(model, offset, count, VERTEX_BYTES);
-    vertices = dkr_pack_alloc(count * sizeof(Vertex));
+    vertices = dkr_pack_alloc((count + more) * sizeof(Vertex));
     for (i = 0; i < count; i++, from += VERTEX_BYTES) {
         vertices[i].x = Half(from);
         vertices[i].y = Half(from + 2);
@@ -124,13 +127,13 @@ static Vertex *VerticesMake(const Model *model, u32 offset, s32 count) {
     return vertices;
 }
 
-static Triangle *TrianglesMake(const Model *model, u32 offset, s32 count) {
+static Triangle *TrianglesMake(const Model *model, u32 offset, s32 count, s32 more) {
     const u8 *from;
     Triangle *triangles;
     s32 i;
 
     from = Part(model, offset, count, TRIANGLE_BYTES);
-    triangles = dkr_pack_alloc(count * sizeof(Triangle));
+    triangles = dkr_pack_alloc((count + more) * sizeof(Triangle));
     for (i = 0; i < count; i++, from += TRIANGLE_BYTES) {
         memcpy(triangles[i].vi.v, from, 4);
         triangles[i].u0 = Half(from + 4);
@@ -146,7 +149,7 @@ static Triangle *TrianglesMake(const Model *model, u32 offset, s32 count) {
 /* The batches and the one that ends the last. Each is looked through: its texture, and its triangles'
  * corners, which are counted from its first vertex */
 static TriangleBatch *BatchesMake(const Model *model, u32 offset, s32 count, s32 textures, const Triangle *triangles,
-                                  s32 triangle_count, s32 vertex_count) {
+                                  s32 triangle_count, s32 vertex_count, s32 more) {
     const u8 *from;
     TriangleBatch *batches;
     s32 i;
@@ -154,7 +157,7 @@ static TriangleBatch *BatchesMake(const Model *model, u32 offset, s32 count, s32
     s32 k;
 
     from = Part(model, offset, count + 1, BATCH_BYTES);
-    batches = dkr_pack_alloc((count + 1) * sizeof(TriangleBatch));
+    batches = dkr_pack_alloc((count + 1 + more) * sizeof(TriangleBatch));
     for (i = 0; i <= count; i++, from += BATCH_BYTES) {
         batches[i].textureIndex = from[0];
         batches[i].bodyVertexCount = (s8) from[1];
@@ -187,7 +190,7 @@ static TriangleBatch *BatchesMake(const Model *model, u32 offset, s32 count, s32
 }
 
 /* count halves in a row, NULL for none */
-static s16 *HalvesMake(const Model *model, u32 offset, s32 count) {
+static s16 *HalvesMake(const Model *model, u32 offset, s32 count, s32 more) {
     const u8 *from;
     s16 *halves;
     s32 i;
@@ -196,7 +199,7 @@ static s16 *HalvesMake(const Model *model, u32 offset, s32 count) {
         return NULL;
     }
     from = Part(model, offset, count, 2);
-    halves = dkr_pack_alloc(count * sizeof(s16));
+    halves = dkr_pack_alloc((count + more) * sizeof(s16));
     for (i = 0; i < count; i++) {
         halves[i] = Half(from + i * 2);
     }
@@ -236,11 +239,19 @@ static void BlockMake(const Model *model, LevelBlock *block, const u8 *from, s32
     block->hasWaves = (s8) from[0x2B];
     block->flags = be32(from + 0x3C);
     block->opaqueBatchCount = from[0x40];
-    block->vertices = VerticesMake(model, be32(from), block->vertexCount);
-    block->triangles = TrianglesMake(model, be32(from + 4), block->triangleCount);
+    block->vertices = VerticesMake(model, be32(from), block->vertexCount, 0);
+    block->triangles = TrianglesMake(model, be32(from + 4), block->triangleCount, 0);
     block->batches = BatchesMake(model, be32(from + 0xC), block->batchCount, textures, block->triangles, block->triangleCount,
-                                 block->vertexCount);
+                                 block->vertexCount, 0);
     block->facets = FacetsMake(model, be32(from + 0x14), block->triangleCount);
+}
+
+const u8 *conv_level_model(s32 number, u32 *size) {
+    Model model;
+
+    model = ModelUnpack("level model", FILE_LEVELS, conv_file(FILE_LEVEL_OFFSETS, size), number);
+    *size = model.size;
+    return model.bytes;
 }
 
 static void LevelMake(s32 number, const u8 *offsets) {
@@ -277,7 +288,7 @@ static void LevelMake(s32 number, const u8 *offsets) {
     if (level->blockCount <= 0) {
         conv_stop("level model %d has no blocks", number);
     }
-    level->textures = (LevelTexture *) SkinsMake(&model, be32(head), level->textureCount);
+    level->textures = (LevelTexture *) SkinsMake(&model, be32(head), level->textureCount, 0);
 
     from = Part(&model, be32(head + 4), level->blockCount, BLOCK_BYTES);
     level->blocks = dkr_pack_alloc(level->blockCount * sizeof(LevelBlock));
@@ -324,6 +335,7 @@ static void LevelMake(s32 number, const u8 *offsets) {
         }
     }
     dkr_pack_end(level);
+    conv_dsground_like(number, level);
 }
 
 /* ---- the objects' models ------------------------------------------------------------------- */
@@ -352,6 +364,7 @@ static MotionData *MotionMake(const u8 *offsets, s32 number, s32 places, s32 *fr
     motion->heads = heads;
     motion->first = first;
     motion->steps = steps;
+    motion->finer = 1;
     Part(&model, 4 + HEAD_BYTES + places * PLACE_BYTES, *frames - 1, HEAD_BYTES + places * STEP_BYTES);
     from = Part(&model, 4, 1, HEAD_BYTES + places * PLACE_BYTES);
     for (i = 0; i < *frames; i++) {
@@ -380,10 +393,31 @@ static MotionData *MotionMake(const u8 *offsets, s32 number, s32 places, s32 *fr
     return motion;
 }
 
+void conv_object_box(s32 model, f32 *box) {
+    Model file;
+    const u8 *head;
+    const u8 *vertex;
+    u32 size;
+    s32 i;
+
+    file = ModelUnpack("object model", FILE_MODELS, conv_file(FILE_MODEL_OFFSETS, &size), model);
+    head = Part(&file, 0, 1, MODEL_BYTES);
+    vertex = Part(&file, be32(head + 4), Half(head + 0x24), VERTEX_BYTES);
+    box[0] = box[2] = 32767.0f;
+    box[1] = box[3] = -32768.0f;
+    for (i = 0; i < Half(head + 0x24); i++, vertex += VERTEX_BYTES) {
+        box[0] = MIN(box[0], Half(vertex));
+        box[1] = MAX(box[1], Half(vertex));
+        box[2] = MIN(box[2], Half(vertex + 2));
+        box[3] = MAX(box[3], Half(vertex + 2));
+    }
+}
+
 static void ObjectModelMake(s32 number, const u8 *offsets, const u8 *motion_offsets, s32 first_motion, s32 motion_count) {
     Model file;
     ObjectModel *model;
     const u8 *head;
+    ModelMore more;
     MotionData *motions[128];
     s32 frames[128];
     s32 places;
@@ -398,6 +432,8 @@ static void ObjectModelMake(s32 number, const u8 *offsets, const u8 *motion_offs
     for (i = 0; i < motion_count; i++) {
         motions[i] = MotionMake(motion_offsets, first_motion + i, places, &frames[i]);
     }
+    memset(&more, 0, sizeof(more));
+    conv_dsparts_make(number, &more);
 
     dkr_pack_begin(PACK_ID(PACK_OBJECT_MODEL, number));
     model = dkr_pack_alloc(sizeof(ObjectModel));
@@ -411,13 +447,13 @@ static void ObjectModelMake(s32 number, const u8 *offsets, const u8 *motion_offs
     model->animatedVertexCount = places;
     model->animatedBatches = Half(head + 0x50);
     model->numberOfAnimations = motion_count;
-    model->textures = SkinsMake(&file, be32(head), model->numberOfTextures);
-    model->vertices = VerticesMake(&file, be32(head + 4), model->numberOfVertices);
-    model->triangles = TrianglesMake(&file, be32(head + 8), model->numberOfTriangles);
-    model->attachPoints = HalvesMake(&file, be32(head + 0x14), model->attachPointCount);
-    model->balls = HalvesMake(&file, be32(head + 0x1C), model->ballsLength);
+    model->textures = SkinsMake(&file, be32(head), model->numberOfTextures, more.textures);
+    model->vertices = VerticesMake(&file, be32(head + 4), model->numberOfVertices, more.vertices);
+    model->triangles = TrianglesMake(&file, be32(head + 8), model->numberOfTriangles, more.triangles);
+    model->attachPoints = HalvesMake(&file, be32(head + 0x14), model->attachPointCount, 0);
+    model->balls = HalvesMake(&file, be32(head + 0x1C), model->ballsLength, 0);
     model->batches = BatchesMake(&file, be32(head + 0x38), model->numberOfBatches, model->numberOfTextures, model->triangles,
-                                 model->numberOfTriangles, model->numberOfVertices);
+                                 model->numberOfTriangles, model->numberOfVertices, more.batches);
     for (i = 0; i < model->attachPointCount; i++) {
         if (model->attachPoints[i] < 0 || model->attachPoints[i] >= model->numberOfVertices) {
             conv_stop("object model %d holds something at vertex %d, which it has not", number, model->attachPoints[i]);
@@ -429,7 +465,7 @@ static void ObjectModelMake(s32 number, const u8 *offsets, const u8 *motion_offs
         }
     }
     if (motion_count != 0) {
-        model->movingPlaces = HalvesMake(&file, be32(head + 0x4C), model->numberOfVertices);
+        model->movingPlaces = HalvesMake(&file, be32(head + 0x4C), model->numberOfVertices, more.vertices);
         for (i = 0; i < model->numberOfVertices; i++) {
             if (model->movingPlaces[i] < -1 || model->movingPlaces[i] >= places) {
                 conv_stop("object model %d: vertex %d moves with place %d of %d", number, i, model->movingPlaces[i], places);
@@ -440,6 +476,9 @@ static void ObjectModelMake(s32 number, const u8 *offsets, const u8 *motion_offs
             model->animations[i].data = motions[i];
             model->animations[i].frames = frames[i];
         }
+    }
+    if (more.batches != 0) {
+        conv_dsparts_add(model);
     }
     dkr_pack_end(model);
 }
@@ -459,7 +498,9 @@ void conv_models(void) {
     offsets = conv_file(FILE_LEVEL_OFFSETS, &size);
     count = OffsetsCount(offsets, size);
     for (i = 0; i < count; i++) {
-        LevelMake(i, offsets);
+        if (!conv_dslevel(i)) {
+            LevelMake(i, offsets);
+        }
     }
 
     offsets = conv_file(FILE_MODEL_OFFSETS, &size);

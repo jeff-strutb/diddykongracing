@@ -140,7 +140,9 @@ void buoyInit(Object *obj, ObjectEntry *entry, s32 again) {
    WAITS: no
    entry: the object, the frame's ticks; exit: the object's height */
 void buoyUpdate(Object *obj, s32 updateRate) {
-    if (obj->data.any != NULL) {
+    if (dsThingOf(obj) != NULL) {
+        dsBuoyUpdate(obj);
+    } else if (obj->data.any != NULL) {
         obj->trans.y = waveTrackNext(obj->data.any, updateRate);
     }
     obj->animFrame += updateRate * 8;
@@ -182,6 +184,10 @@ void logUpdate(Object *obj, s32 updateRate) {
     f32 dx;
     f32 dz;
 
+    if (dsThingOf(obj) != NULL) {
+        dsLogUpdate(obj, updateRate);
+        return;
+    }
     if (obj->data.any != NULL) {
         obj->trans.y = waveTrackNext(obj->data.any, updateRate);
     } else {

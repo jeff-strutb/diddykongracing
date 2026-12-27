@@ -89,7 +89,7 @@ s32 cutsceneMenuLoop(s32 updateRate) {
     if (gCutscenePortraits != NULL) {
         gxAnchor(gMenuDlist++, GX_LEFT);
         for (i = 0; gCutscenePortraits[i] != -1; i++) {
-            texturesDraw(&gMenuDlist, gPortraits[gCutscenePortraits[i]], 24, (i * 44) + 16, 255, 255, 255, 255);
+            texturesDraw(&gMenuDlist, characterPortrait(gCutscenePortraits[i]), 24, (i * 44) + 16, 255, 255, 255, 255);
         }
         gxAnchor(gMenuDlist++, GX_CENTRE);
     }

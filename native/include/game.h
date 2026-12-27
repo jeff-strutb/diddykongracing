@@ -25,7 +25,7 @@ typedef struct Transform {
     f32 z;                      /* 0x14 */
 } Transform;
 
-/* A camera: 0x44 bytes, four for the players and four for cutscenes */
+/* A camera, four for the players and four for cutscenes */
 typedef struct Camera {
     Transform trans;            /* 0x00 */
     f32 cam_18;                  /* 0x18 */
@@ -45,13 +45,16 @@ typedef struct Camera {
     u8 cam_3E;                   /* 0x3E */
     u8 cam_3F;                   /* 0x3F */
     f32 cam_40;                  /* 0x40 */
+    f32 clearX;                 /* how far a wall keeps it from its place, on the DS cartridge's tracks */
+    f32 clearY;
+    f32 clearZ;
 } Camera;
 
 /* A texture. One that moves is an array of its frames, each a Texture (textureFrame picks one).
  * In the pack it is as the converter made it; textureLoad makes the copy the game draws with */
 typedef struct Texture {
-    u8 width;
-    u8 height;
+    u16 width;
+    u16 height;
     u8 format;                  /* format in the low 4 bits (TEX_...) */
     s8 spriteX;
     s8 spriteY;

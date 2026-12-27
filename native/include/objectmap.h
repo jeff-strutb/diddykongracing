@@ -10,7 +10,8 @@
  * and goes on as the entry type of its object's kind (kinds.h) */
 typedef struct ObjectMap {
     s32 size;                   /* of the entries, in bytes */
-    s32 zeros[3];
+    s32 adventure;              /* the map to take in its place when Player Select is an adventure's; 0: this one */
+    s32 zeros[2];
     ObjectEntry entries[1];
 } ObjectMap;
 
@@ -39,7 +40,7 @@ typedef struct ModelContact {
 #define OBJECT_LIST_ROOM 2048           /* of gObjects and gObjectsToFree; the cartridge has 512 and 200 */
 #define SOLID_OBJECTS 20
 #define ACTOR_KEYS 512
-#define CHECKPOINTS 60
+#define CHECKPOINTS 64                  /* the cartridge has 60 */
 #define KIND_10_OBJECTS 20
 #define RACERS_ROOM 10
 #define NODES_ROOM 128

@@ -6,17 +6,16 @@
 
 #include "menucalls.h"
 #include "level.h"
+#include "racers.h"
 
 #define PLAYERS 4
 #define ALL_PLAYERS 4                   /* the entry after the players': all of them together */
-#define CHARACTERS 10
 
 /* menu numbers menu.h does not have */
 #define MENU_FILE_SELECT 6
 #define MENU_TRACK_SELECT 15
 #define MENU_GAME_SELECT 19
 #define MENU_TROPHY_ROUND 20
-#define MENU_CUTSCENE 23
 #define MENU_CREDITS 25
 #define MENU_CAUTION 28
 
@@ -110,7 +109,7 @@ extern s8 gSelectPlayerPlace[8];
 extern s8 gRacerCharacters[8];          /* the characters of the next race */
 extern s32 gPlayersReady;               /* how many have taken a character or a vehicle */
 extern SelectTune gSelectTuneNow;
-extern u8 gCharacterChannels[CHARACTERS][2];
+extern u8 gCharacterChannels[OLD_RACERS][2];
 extern s32 gGameKind;                   /* 0: adventure, 1: tracks, 2: a save file's */
 extern s32 gGameKindFile;
 extern s32 gCautionShown;
@@ -145,6 +144,8 @@ extern MenuTexture gStaffTimeSign[];
 
 /* the track select screen */
 #define TRACK_WORLDS 5                  /* rows */
+#define ROW_BONUS TRACK_WORLDS          /* and one more with the tracks of the DS cartridge */
+#define TRACK_ROWS (TRACK_WORLDS + 1)
 #define WORLD_TRACKS 6                  /* columns: four tracks, the trophy race, the challenge */
 #define COLUMN_TROPHY 4
 #define COLUMN_CHALLENGE 5
@@ -165,6 +166,7 @@ extern s32 gTrackScreen;
 extern s32 gTrackColumn;
 extern s32 gTrackRow;
 extern s16 gTrackGrid[TRACK_WORLDS][WORLD_TRACKS]; /* the levels, -1: not open */
+extern s16 gTrackBonus[WORLD_TRACKS];   /* the levels of the row more, -1: none */
 extern s32 gTrackLevel;                 /* the one under the cursor */
 extern s32 gTrackWorld;                 /* its row, counted from 1 */
 extern s32 gTrackShownColumn;           /* the one that runs in the window */

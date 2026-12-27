@@ -19,7 +19,9 @@
  *
  * The EEPROM is the 512 bytes the cartridge holds, as they lie in it, in the file
  * "eeprom" beside the paks: a save of the cartridge can be put in its place. It is read
- * once, and written whole with every change, in the same careful way. */
+ * once, and written whole with every change, in the same careful way.
+ *
+ * The record times of the DS cartridge's tracks are in the file "ds-times", kept as the EEPROM is. */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,10 +64,33 @@ static void wr16(uint8_t *p, unsigned v) { p[0] = (uint8_t)(v >> 8); p[1] = (uin
 static void wr32(uint8_t *p, uint32_t v) { wr16(p, v >> 16); wr16(p + 2, v & 0xFFFF); }
 
 #define EEPROM_SIZE 512
-static char s_eeprom_path[1100];    /* empty: it is kept in memory only */
-static uint8_t s_eeprom[EEPROM_SIZE];
+typedef struct Kept {
+    const char *name;
+    const char *lost;               /* what is not saved when it cannot be written */
+    char path[1100];                /* empty: it is kept in memory only */
+    uint8_t b[EEPROM_SIZE];
+} Kept;
+static Kept s_eeprom = { "eeprom", "the game is", "", { 0 } };
+static Kept s_bonus = { "ds-times", "the record times are", "", { 0 } };
 
 /* ---- the files ------------------------------------------------------------------ */
+static void kept_open(Kept *k, const char *dir)
+{
+    FILE *f;
+    k->path[0] = 0;
+    memset(k->b, 0, EEPROM_SIZE);
+    if (!dir)
+        return;
+    snprintf(k->path, sizeof k->path, "%s/%s", dir, k->name);
+    if ((f = fopen(k->path, "rb"))) {
+        size_t n = fread(k->b, 1, EEPROM_SIZE, f);
+        memset(k->b + n, 0, EEPROM_SIZE - n);
+        fclose(f);
+    } else if (errno != ENOENT) {
+        fprintf(stderr, "dkr: %s cannot be read\n", k->path);
+    }
+}
+
 void dkr_paks_init(const char *dir)
 {
     int i;
@@ -74,19 +99,8 @@ void dkr_paks_init(const char *dir)
         if (dir)
             snprintf(s_pak[i].path, sizeof s_pak[i].path, "%s/controller-pak-%d.mpk", dir, i + 1);
     }
-    s_eeprom_path[0] = 0;
-    memset(s_eeprom, 0, EEPROM_SIZE);
-    if (dir) {
-        FILE *f;
-        snprintf(s_eeprom_path, sizeof s_eeprom_path, "%s/eeprom", dir);
-        if ((f = fopen(s_eeprom_path, "rb"))) {
-            size_t n = fread(s_eeprom, 1, EEPROM_SIZE, f);
-            memset(s_eeprom + n, 0, EEPROM_SIZE - n);
-            fclose(f);
-        } else if (errno != ENOENT) {
-            fprintf(stderr, "dkr: %s cannot be read\n", s_eeprom_path);
-        }
-    }
+    kept_open(&s_eeprom, dir);
+    kept_open(&s_bonus, dir);
 }
 
 /* a file's new contents, under another name until they are whole */
@@ -106,18 +120,33 @@ static int file_write(const char *path, const uint8_t *b, size_t size)
     return 1;
 }
 
+static void kept_write(Kept *k, s32 offset, s32 size, s32 whole, const u8 *data)
+{
+    if (!memcmp(k->b + offset, data, (size_t)size))
+        return;
+    memcpy(k->b + offset, data, (size_t)size);
+    if (k->path[0] && !file_write(k->path, k->b, (size_t)whole))
+        fprintf(stderr, "dkr: %s cannot be written: %s not saved\n", k->path, k->lost);
+}
+
 void MachineEepromRead(s32 offset, s32 size, u8 *data)
 {
-    memcpy(data, s_eeprom + offset, (size_t)size);
+    memcpy(data, s_eeprom.b + offset, (size_t)size);
 }
 
 void MachineEepromWrite(s32 offset, s32 size, const u8 *data)
 {
-    if (!memcmp(s_eeprom + offset, data, (size_t)size))
-        return;
-    memcpy(s_eeprom + offset, data, (size_t)size);
-    if (s_eeprom_path[0] && !file_write(s_eeprom_path, s_eeprom, EEPROM_SIZE))
-        fprintf(stderr, "dkr: %s cannot be written: the game is not saved\n", s_eeprom_path);
+    kept_write(&s_eeprom, offset, size, EEPROM_SIZE, data);
+}
+
+void MachineBonusTimesRead(s32 size, u8 *data)
+{
+    memcpy(data, s_bonus.b, (size_t)size);
+}
+
+void MachineBonusTimesWrite(s32 size, const u8 *data)
+{
+    kept_write(&s_bonus, 0, size, size, data);
 }
 
 static int pak_write(Pak *p)

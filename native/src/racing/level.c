@@ -297,6 +297,26 @@ s8 levelGetHub(s32 world) {
     return hubs[world];
 }
 
+/* levelIsBonus: whether a level is a track of the DS cartridge
+   Entry: the level; exit: its number among them, from 1, or 0 */
+s32 levelIsBonus(s32 level) {
+    if (level < 0 || level >= gLevelCount) {
+        return 0;
+    }
+    return ((const LevelHeader *) packFile(PACK_LEVEL_HEADER, level))->bonus;
+}
+
+/* levelCountOwn: how many levels the cartridge itself has: the ones its save knows. The others come after */
+s32 levelCountOwn(void) {
+    s32 count;
+
+    count = gLevelCount;
+    while (count > 0 && levelIsBonus(count - 1)) {
+        count--;
+    }
+    return count;
+}
+
 /* @implements 0x8006B224 us levelGetCounts
    WHAT IT DOES: how many levels and worlds there are
    HOW: copies them out

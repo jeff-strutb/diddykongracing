@@ -16,6 +16,8 @@
 #        OUT      the build's folder (default build/native/HOST-RENDER, with DKR_ARCH in the middle where that is
 #                 not the default)
 #        DKR_ROM  your ROM of Diddy Kong Racing (USA) (default orig/us/dkr.z64, setup.sh's)
+#        DKR_DSROM  your ROM of Diddy Kong Racing DS (USA), for the tracks taken from it (default
+#                 orig/ds/dkrds.nds; without one the game is made without them)
 #        ROMDATA  embed (default): the game's data is inside the program | file: it is beside
 #                 it, dkrdata.bin
 #        DKR_TOOLCHAINS  where linux/ (sysroot, SDL 3) and windows/ (SDL 3) are (default Boss
@@ -162,7 +164,14 @@ if [ -n "$RUNS" ]; then
   $LD $DKR_LDFLAGS -o "$OUT/convert$EXE" $OBJS $LIBS $OSLIBS
   python3 $S/tools/assets.py "$OUT/assets"
   rm -f "$PACK"
-  DKR_ROMDATA="$(pwd)/$OUT/assets/romdata.bin" "$OUT/convert$EXE" --convert "$PACK"
+  DS=${DKR_DSROM:-orig/ds/dkrds.nds}
+  if [ -n "$DKR_DSROM" ] || [ -f "$DS" ]; then
+    python3 $S/tools/assets.py --ds "$DS"
+    case "$DS" in /*|[A-Za-z]:*) ;; *) DS="$(pwd)/$DS";; esac
+  else
+    DS=
+  fi
+  DKR_DSROM="$DS" DKR_ROMDATA="$(pwd)/$OUT/assets/romdata.bin" "$OUT/convert$EXE" --convert "$PACK"
 else
   N=build/native/null-null
   echo "link: the data for $DKR_TARGET is made by this machine's build, $N"

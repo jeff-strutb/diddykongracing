@@ -31,6 +31,7 @@
 #include "machine.h"
 #include "plat.h"
 #include "dkr_keys.h"
+#include "dkr_touch.h"
 #include "../render/rdr_batch.h"
 
 s32 gameGetMode(void);              /* src/system/game.c */
@@ -447,13 +448,49 @@ int dkr_input_back(int down)
     return 1;
 }
 
-/* the stick from four ways: full tilt, at the corners of the console stick's gate */
-static void stick_from_ways(State *s, int up, int down, int left, int right)
+/* The stick from four ways, full tilt at the corners of the console stick's gate. The console has no other steering
+ * than the stick, and a thumb takes it through all that lies between: so at the wheel a way that is held moves it
+ * out in WAY_OUT ticks, and let go or turned round it is back in the middle in WAY_BACK. A short press steers a
+ * little, a long one all the way. In a menu it is there at once.
+ * The two numbers are measured, not the console's: of those tried, the races driven with keys are the quickest and
+ * the steering the evenest with them. */
+#define WAY_OUT 16
+#define WAY_BACK 4
+#define WAY_DEAD 8                  /* the game takes no notice of less (joypadDeadZone) */
+typedef struct Ways { float x, y; } Ways;
+static Ways s_key_ways[DKR_KEY_SETS], s_pad_ways[PADS];
+static int s_wheel;                 /* somebody is at the wheel, in this tick */
+
+static float way_moved(float at, float to)
+{
+    const float whole = 80 - WAY_DEAD;
+    float step;
+    if (!s_wheel)
+        return to;
+    if (to == 0 || at * to < 0) {
+        step = whole / WAY_BACK;
+        if (fabsf(at) > WAY_DEAD + step)
+            return at > 0 ? at - step : at + step;
+        at = 0;                     /* (and on to the other side in the same tick) */
+    }
+    if (to == 0)
+        return 0;
+    step = whole / WAY_OUT;
+    if (fabsf(at) < WAY_DEAD)
+        at = to > 0 ? WAY_DEAD : -WAY_DEAD;
+    if (fabsf(to - at) <= step)
+        return to;
+    return at < to ? at + step : at - step;
+}
+
+static void stick_from_ways(State *s, Ways *w, int up, int down, int left, int right)
 {
     int x = right - left, y = up - down, far = x && y ? 70 : 80;
-    if (x || y) {
-        s->x = x * far;
-        s->y = y * far;
+    w->x = way_moved(w->x, (float)(x * far));
+    w->y = way_moved(w->y, (float)(y * far));
+    if (w->x != 0 || w->y != 0) {
+        s->x = (int)lroundf(w->x);
+        s->y = (int)lroundf(w->y);
     }
 }
 
@@ -466,7 +503,8 @@ static State keyboard(int set)
         if (held[in])
             s.buttons |= dkr_inputs[in].button;
     }
-    stick_from_ways(&s, held[DKR_IN_STICK_UP], held[DKR_IN_STICK_DOWN], held[DKR_IN_STICK_LEFT], held[DKR_IN_STICK_RIGHT]);
+    stick_from_ways(&s, &s_key_ways[set], held[DKR_IN_STICK_UP], held[DKR_IN_STICK_DOWN], held[DKR_IN_STICK_LEFT],
+                    held[DKR_IN_STICK_RIGHT]);
     return s;
 }
 
@@ -506,7 +544,8 @@ static State controller(int player, const host_pad *p)
         if (held[in])
             s.buttons |= dkr_inputs[in].button;
     }
-    stick_from_ways(&s, held[DKR_IN_STICK_UP], held[DKR_IN_STICK_DOWN], held[DKR_IN_STICK_LEFT], held[DKR_IN_STICK_RIGHT]);
+    stick_from_ways(&s, &s_pad_ways[player], held[DKR_IN_STICK_UP], held[DKR_IN_STICK_DOWN], held[DKR_IN_STICK_LEFT],
+                    held[DKR_IN_STICK_RIGHT]);
     return s;
 }
 
@@ -921,6 +960,11 @@ void MachinePadsRead(OSContPad pads[4])
         }
         nothing = s_menu_open || s_menu_over;
         dkr_os_unlock();
+        s_wheel = touchDrives();
+        if (nothing) {
+            memset(s_key_ways, 0, sizeof s_key_ways);
+            memset(s_pad_ways, 0, sizeof s_pad_ways);
+        }
     }
     for (i = 0; i < PADS; i++) {
         State s = { 0, 0, 0 };

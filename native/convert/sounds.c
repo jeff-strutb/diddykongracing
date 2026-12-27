@@ -4,10 +4,15 @@
  * Cartridge file 39 holds all of it, file 38 says where in it each part begins. A bank is as the
  * console's audio library had it: records that name each other by their place in the bank, and waves
  * packed four bits to a sample, 16 samples in 9 bytes.
+ *
+ * What the racers of the DS cartridge say comes behind this one's: the last sounds of the bank, and the last
+ * rows of the table. How far one is heard is as with the racer of this cartridge they are like.
  */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "convert.h"
+#include "dsracers.h"
 #include "audio.h"
 
 /* the parts of file 39, words of file 38 */
@@ -35,6 +40,8 @@ enum {
 #define FRAME_BYTES 9           /* a packed frame */
 #define FRAME 16                /* its samples */
 #define MOST_WAVES 1024
+
+#define MIDDLE_C 60             /* the key of a wave that is played as fast as the sound goes */
 
 #define SOUND_ROW 10            /* the tables' rows in the cartridge */
 #define MUSIC_ROW 3
@@ -64,6 +71,12 @@ typedef struct BankFile {
 } BankFile;
 
 static BankFile gBank;
+
+static DsVoice sVoices[NEW_RACERS * NEW_VOICES];
+static ALWaveTable *sVoiceWaves[NEW_RACERS * NEW_VOICES];
+static s32 sVoiceCount;
+static const s8 sLike[NEW_RACERS] = NEW_LIKE;
+static s32 sVoiceFirst;                 /* the number of the first in the bank */
 
 static s16 bes16(const u8 *p) {
     return (s16) be16(p);
@@ -279,6 +292,41 @@ static ALSound *soundMake(u32 at) {
     return sound;
 }
 
+/* the waves of the new racers' voices */
+static void voicesMake(void) {
+    s32 i;
+
+    sVoiceCount = conv_dsvoices(sVoices);
+    for (i = 0; i < sVoiceCount; i++) {
+        sVoiceWaves[i] = dkr_pack_alloc(sizeof(ALWaveTable));
+        sVoiceWaves[i]->count = sVoices[i].count;
+        sVoiceWaves[i]->samples = (s16 *) sVoices[i].samples;
+    }
+}
+
+/* one of them as a sound: played once, as high as it was recorded */
+static ALSound *voiceSoundMake(s32 voice) {
+    ALSound *sound;
+    ALEnvelope *envelope;
+    ALKeyMap *keyMap;
+    s32 cents;
+
+    sound = dkr_pack_alloc(sizeof(ALSound));
+    envelope = dkr_pack_alloc(sizeof(ALEnvelope));
+    keyMap = dkr_pack_alloc(sizeof(ALKeyMap));
+    envelope->decayTime = (s32) (sVoices[voice].count * 1000000.0 / SOUND_RATE);
+    envelope->attackVolume = envelope->decayVolume = 127;
+    cents = (s32) floor(1200.0 * log2(sVoices[voice].rate / SOUND_RATE) + 0.5) + MIDDLE_C * 100;
+    keyMap->keyBase = cents / 100;
+    keyMap->detune = cents % 100;
+    sound->envelope = envelope;
+    sound->keyMap = keyMap;
+    sound->wavetable = sVoiceWaves[voice];
+    sound->samplePan = 64;
+    sound->sampleVolume = 127;
+    return sound;
+}
+
 /* A bank: first the waves, which many sounds share, then the record with all else.
    Some instruments ask for a tremble, bytes 4 to 11 of theirs; the game's players never did it
    entry: its record's number, its place and size in file 39, its samples' */
@@ -289,6 +337,7 @@ static void bankMake(s32 record, u32 at, u32 size, u32 samples, u32 samplesSize)
     const u8 *row;
     s32 instruments;
     s32 sounds;
+    s32 more;
     s32 i;
     s32 j;
 
@@ -316,24 +365,53 @@ static void bankMake(s32 record, u32 at, u32 size, u32 samples, u32 samplesSize)
         }
     }
 
+    if (record == PACK_SOUND_BANK) {
+        voicesMake();
+    }
+
     dkr_pack_begin(PACK_ID(PACK_SOUND, record));
     bank = dkr_pack_alloc(sizeof(ALBank) + instruments * sizeof(bank->instArray[0]));
     bank->instCount = instruments;
     for (i = 0; i < instruments; i++) {
         row = bankAt(be32(header + 12 + 4 * i), 16);
         sounds = be16(row + 14);
-        instrument = dkr_pack_alloc(sizeof(ALInstrument) + sounds * sizeof(instrument->soundArray[0]));
+        more = record == PACK_SOUND_BANK && i == 0 ? sVoiceCount : 0;
+        instrument = dkr_pack_alloc(sizeof(ALInstrument) + (sounds + more) * sizeof(instrument->soundArray[0]));
         instrument->volume = row[0];
         instrument->pan = row[1];
         instrument->priority = row[2];
         instrument->bendRange = bes16(row + 12);
-        instrument->soundCount = sounds;
+        instrument->soundCount = sounds + more;
         for (j = 0; j < sounds; j++) {
             instrument->soundArray[j] = soundMake(be32(row + 16 + 4 * j));
+        }
+        if (more != 0) {
+            sVoiceFirst = sounds + 1;
+            for (j = 0; j < more; j++) {
+                instrument->soundArray[sounds + j] = voiceSoundMake(j);
+            }
         }
         bank->instArray[i] = instrument;
     }
     dkr_pack_end(bank);
+}
+
+s32 conv_tune_count(void) {
+    const u8 *parts;
+    const u8 *file;
+    u32 size;
+    u32 at;
+
+    parts = conv_file(FILE_PARTS, &size);
+    if (size < 4 * PARTS) {
+        conv_stop("sound: file %d has %u bytes", FILE_PARTS, size);
+    }
+    at = be32(parts + 4 * PART_SEQUENCES);
+    file = conv_file(FILE_SOUND, &size);
+    if (size < 4 || at > size - 4) {
+        conv_stop("sound: the tunes begin at 0x%X of 0x%X", at, size);
+    }
+    return be16(file + at + 2);
 }
 
 /* the tunes: the 16 places and the division at the head of each are read, its bytes stay as they are */
@@ -384,12 +462,14 @@ static void soundTableMake(void) {
     SoundDef *row;
     const u8 *from;
     s32 count;
+    s32 kind;
+    s32 like;
     s32 i;
 
     count = (gPart[PART_VEHICLES] - gPart[PART_SOUND_TABLE]) / SOUND_ROW;
     dkr_pack_begin(PACK_ID(PACK_SOUND, PACK_SOUND_TABLE));
-    table = dkr_pack_alloc(sizeof(SoundTable) + (count + 1) * sizeof(SoundDef));
-    table->count = count;
+    table = dkr_pack_alloc(sizeof(SoundTable) + (count + sVoiceCount + 1) * sizeof(SoundDef));
+    table->count = count + sVoiceCount;
     for (i = 0; i <= count; i++) {
         row = &table->sounds[i];
         from = gFile + gPart[PART_SOUND_TABLE] + i * SOUND_ROW;
@@ -401,6 +481,17 @@ static void soundTableMake(void) {
         row->range = be16(from + 6);
         row->priority = from[8];
         row->pad9 = from[9];
+    }
+    for (i = 0; i < sVoiceCount; i++) {
+        kind = i % NEW_VOICES;
+        row = &table->sounds[count + 1 + i];
+        like = kind == NEW_VOICE_CHOSEN ? SOUND_TAKEN
+               : kind < NEW_VOICE_CRY   ? SOUND_CHEER + VOICE_STEP * (kind - NEW_VOICE_CHEER)
+                                        : SOUND_CRY + VOICE_STEP * (kind - NEW_VOICE_CRY);
+        *row = table->sounds[like + sLike[i / NEW_VOICES]];
+        row->soundId = sVoiceFirst + i;
+        row->volume = 127;              /* there they are all as loud */
+        row->pitch = 100;
     }
     dkr_pack_end(table);
 }

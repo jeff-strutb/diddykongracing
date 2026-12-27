@@ -45,7 +45,7 @@ void bananaGateUpdate(Object *obj, s32 updateRate) {
                         if (racer->bananas < MAX_BANANAS) {
                             racer->bananas = MAX_BANANAS;
                             soundPointPlay(SOUND_BANANA, racerObj->trans.x, racerObj->trans.y, racerObj->trans.z, 4, NULL);
-                            soundPlayAt(racer->characterId + VOICE_ALL_BANANAS, racerObj->trans.x, racerObj->trans.y,
+                            soundPlayAt(characterSound(VOICE_ALL_BANANAS, 0, racer->characterId), racerObj->trans.x, racerObj->trans.y,
                                           racerObj->trans.z, NULL);
                         }
                     }

@@ -72,6 +72,7 @@ typedef struct DkrTouchGame {
     int back;                   /* a menu that B leads out of: it has the arrow. Never in a race */
 } DkrTouchGame;
 void touchGame(DkrTouchGame *g);
+int touchDrives(void);              /* whether anybody is at the wheel */
 
 /* The game's own large letters and wood, for what is drawn over it. Any thread; they stay where they are */
 struct DkrImage;

@@ -1,6 +1,7 @@
 /* music.c: the tunes, the jingles over them, and the way in for every sound effect. One sequence
  * player plays the level's tune, a second one jingles; both wait for the old tune to end before
- * the next begins.
+ * the next begins. The tunes of the DS cartridge have the numbers behind the cartridge's own; for them the
+ * player of tuneplayer.c takes the first one's place.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -133,6 +134,13 @@ void audioFullVolume(u8 mode) {
     }
 }
 
+/* the volume of the tune's player, whichever it is
+   entry: 0 to 32767; exit: nothing */
+static void musicPlayerSetVolume(s32 volume) {
+    alCSPSetVol(gMusicPlayer, volume);
+    tuneSetVolume(volume);
+}
+
 /* @implements 0x80000968 us audioSetMuteMode
    WHAT IT DOES: picks which volume groups are heard
    HOW: 0 all; 1 (paused) only group 1, the music at a quarter; 2 all but group 0; 3 only group 1
@@ -145,7 +153,7 @@ void audioSetMuteMode(s32 mode) {
             soundSetGroupVolume(1, GROUP_FULL);
             soundSetGroupVolume(2, 0);
             soundSetGroupVolume(4, 0);
-            alCSPSetVol(gMusicPlayer, (gMusicLevel * gMusicMasterVolume) >> 2);
+            musicPlayerSetVolume((gMusicLevel * gMusicMasterVolume) >> 2);
             alCSPSetVol(gJinglePlayer, 0);
             break;
         case 2:
@@ -165,7 +173,7 @@ void audioSetMuteMode(s32 mode) {
             soundSetGroupVolume(1, GROUP_FULL);
             soundSetGroupVolume(2, GROUP_FULL);
             soundSetGroupVolume(4, GROUP_FULL);
-            alCSPSetVol(gMusicPlayer, gMusicLevel * gMusicMasterVolume);
+            musicPlayerSetVolume(gMusicLevel * gMusicMasterVolume);
             alCSPSetVol(gJinglePlayer, soundGetMasterVolume() * gJingleVolume);
             break;
     }
@@ -569,6 +577,7 @@ void musicScaleTempo(f32 scale) {
 void musicSetTempo(s32 tempo) {
     if (tempo != 0) {
         alCSPSetTempo(gMusicPlayer, 1.0f / tempo * 60000000.0f);
+        tuneSetTempo(tempo);
         gMusicTempo = tempo;
     }
 }
@@ -588,7 +597,7 @@ s16 musicGetTempo(void) {
    WAITS: no
    entry: nothing; exit: 1 when it does */
 u8 musicIsPlaying(void) {
-    return alCSPGetState(gMusicPlayer) == AL_PLAYING;
+    return alCSPGetState(gMusicPlayer) == AL_PLAYING || tuneIsPlaying();
 }
 
 /* @implements 0x800015F8 us musicBeat
@@ -704,7 +713,7 @@ void jingleStop(void) {
    WAITS: no
    entry: nothing; exit: the tune, 0 for none */
 u8 musicGetPlaying(void) {
-    if (gMusicId != 0 && gMusicPlayer->state == AL_PLAYING) {
+    if (gMusicId != 0 && (gMusicPlayer->state == AL_PLAYING || tuneIsPlaying())) {
         return gMusicId;
     }
     return 0;
@@ -741,7 +750,7 @@ void musicSetVolume(u8 volume) {
 
     gMusicLevel = volume;
     level = gMusicLevel * gMusicMasterVolume * gMusicFade;
-    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * level) >> 8);
+    musicPlayerSetVolume((s32) (gAudioVolume * level) >> 8);
 }
 
 /* @implements 0x80001A3C us musicSetMasterVolume
@@ -757,7 +766,7 @@ void musicSetMasterVolume(u32 volume) {
     }
     gMusicMasterVolume = volume;
     level = gMusicLevel * gMusicMasterVolume * gMusicFade;
-    alCSPSetVol(gMusicPlayer, (s32) (gAudioVolume * level) >> 8);
+    musicPlayerSetVolume((s32) (gAudioVolume * level) >> 8);
 }
 
 /* @implements 0x80001AEC us musicGetVolume
@@ -980,11 +989,11 @@ u16 soundBankCount(void) {
 
 /* @implements 0x80002110 us musicSequenceCount
    WHAT IT DOES: gives how many tunes there are
-   HOW: from the sequence file
+   HOW: from the sequence file, and those of the DS cartridge
    WAITS: no
    entry: nothing; exit: the number */
 u8 musicSequenceCount(void) {
-    return gSequences->count;
+    return gSequences->count + tuneCount();
 }
 
 /* @implements 0x80002128 us soundGetTable
@@ -1055,7 +1064,7 @@ ALCSPlayer *musicNewPlayer(void) {
    entry: the sequence, the player; exit: nothing */
 void musicQueue(u8 id, ALCSPlayer *seqp) {
     musicStopPlayer(seqp);
-    if (id < gSequences->count) {
+    if (id < (seqp == gMusicPlayer ? musicSequenceCount() : gSequences->count)) {
         if (seqp == gMusicPlayer) {
             gMusicNext = id;
         } else {
@@ -1074,7 +1083,16 @@ void musicStartQueued(ALCSPlayer *seqp, u8 *buffer, u8 *next, ALCSeq *seq) {
     s32 i;
 
     MachineSoundLock();
-    if (alCSPGetState(seqp) == AL_STOPPED && *next != 0) {
+    if (alCSPGetState(seqp) == AL_STOPPED && *next >= gSequences->count) {
+        if (!tuneIsBusy()) {
+            musicSetVolume(127);
+            tunePlay(*next - gSequences->count);
+            gMusicTempo = tuneGetTempo();
+            musicSetReverb(TRUE);       /* all tunes of the cartridge have it */
+            gMusicId = *next;
+            *next = 0;
+        }
+    } else if (alCSPGetState(seqp) == AL_STOPPED && *next != 0 && (seqp != gMusicPlayer || !tuneIsBusy())) {
         tune = &gSequences->sequences[*next];
         memcpy(buffer, tune->bytes, tune->size);
         alCSeqNew(seq, tune, buffer);
@@ -1118,6 +1136,7 @@ void musicStartQueued(ALCSPlayer *seqp, u8 *buffer, u8 *next, ALCSeq *seq) {
 void musicStopPlayer(ALCSPlayer *seqp) {
     if (seqp == gMusicPlayer && gMusicStarted) {
         alCSPStop(seqp);
+        tuneStop();
         gMusicStarted = FALSE;
         gMusicId = 0;
         gMusicNext = 0;

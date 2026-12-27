@@ -30,7 +30,7 @@ typedef struct LevelHeader {
     s16 fogG;
     s16 fogB;
     u8 lvl_44[5];
-    s8 skyDome;                 /* -1: a textured plane, 0: the dome follows the camera */
+    s8 skyDome;                 /* -1: a textured plane, 0: the dome follows the camera, 1, 2: it stands still */
     s8 speedLimit;
     s8 laps;
     s8 raceType;                /* bit 6: a challenge; read as u8 in places */
@@ -101,6 +101,19 @@ typedef struct LevelHeader {
     u8 skyBottomR;
     u8 skyBottomG;
     u8 skyBottomB;
+    u8 bonus;                   /* 0, or a track of the DS cartridge, from 1: it has no world, and is not in the
+                                   cartridge's save. These come after all others */
+    u16 firstRace[3];           /* such a track's records of a new game, by vehicle */
+    u16 firstLap[3];
+    s16 waveCell;               /* 0, or the side of a cell of the moving water's grid (wavegrid.c) */
+    s16 waveCellZ;              /* its other side */
+    s16 waveX;                  /* and a corner of one */
+    s16 waveZ;
+    s16 waveWhole;              /* 1: a cell with water has it on all of its tiles */
+    s8 fogByTable;              /* 1: how much fog there is goes by fogTable and not by near and far */
+    f32 skyScale;               /* 0, or for a sky of the DS cartridge how large it is (skyDrawObject) */
+    FogTable fogTable;
+    s16 hasPits;                /* 1: a shape of the DS cartridge, where one can fall off the road */
 } LevelHeader;
 
 /* How well the computer drives a level: the pack's PACK_AI n. The pairs are the chances for the
@@ -155,8 +168,8 @@ typedef struct LightCycle {
 typedef struct LevelTexture {
     Texture *texture;           /* NULL in the pack */
     s32 number;                 /* of the texture, as textureLoad wants it */
-    u8 width;
-    u8 height;
+    u16 width;
+    u16 height;
     u8 format;
     s8 surface;                 /* what one drives on: 11 and 14 are water */
 } LevelTexture;
@@ -164,6 +177,13 @@ typedef struct LevelTexture {
 #define SURFACE_WATER 11
 #define SURFACE_WATER_BLOCK 14
 #define SURFACE_15 15
+/* the ground of the DS tracks: there grass and sand throw dust but slow no car. Such a kind drives as
+ * the road does and looks like the kind it is named after */
+#define BONUS_LEVELS 8                  /* the most there may be: the room of their saved times */
+#define SURFACE_GRASS_ROAD 19
+#define SURFACE_SAND_ROAD 20
+#define SURFACE_DRIVES(surface) ((surface) == SURFACE_GRASS_ROAD || (surface) == SURFACE_SAND_ROAD ? 0 : (surface))
+#define SURFACE_LOOKS(surface) ((surface) == SURFACE_GRASS_ROAD ? 1 : (surface) == SURFACE_SAND_ROAD ? 2 : (surface))
 
 #define BATCH_NO_TEXTURE 0xFF
 
@@ -172,6 +192,8 @@ typedef struct LevelTexture {
 #define BATCH_HIDDEN       0x00000100
 #define BATCH_NOT_SOLID    0x00000300
 #define BATCH_BIT_11       0x00000800
+#define BATCH_CLIFF        0x00800000   /* a wall though it leans: pushes level (tracks/collision.c) */
+#define BATCH_MOVING_WATER 0x01000000   /* with BATCH_WATER: it has waves (tracks/waveblocks.c) */
 #define BATCH_WATER        0x00002000
 #define BATCH_ANIMATED     0x00010000
 #define BATCH_LIGHT_CYCLE  0x00040000
@@ -259,6 +281,8 @@ typedef struct LevelModel {
     s16 yMax;
     s16 zMin;
     s16 zMax;
+    s32 ownWater;               /* 1: a shape of the DS cartridge, with water only where its triangles are
+                                   (waterOver in tracks/heights.c) */
 } LevelModel;
 
 #define BLOCK_HEIGHTS 20                /* the room blockHeightsAt wants in the list it is given */
@@ -277,6 +301,7 @@ typedef struct Hit {
     const CollisionFacet *facet;
     const Plane *planes;        /* its block's */
     s8 surface;
+    s8 cliff;                   /* it pushes level and nothing stands on it */
 } Hit;
 
 #define MAX_HITS 8192           /* no level has more triangles */

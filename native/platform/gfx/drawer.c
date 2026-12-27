@@ -375,6 +375,8 @@ static struct {
     int billboard;
     uint32_t geom;
     float fog_mul, fog_ofs;
+    int fog_shared;                                   /* 1: it goes by fog_table */
+    FogTable fog_table;
     int tile;                                         /* the slot triangles are drawn with */
     uint32_t omh, oml;                                /* the other modes, as the lists' commands keep them */
     int slot[SLOTS];                                  /* which corner lies in each, NONE */
@@ -836,6 +838,12 @@ static int state(int tile, int depth, int textured)
     memcpy(st->env, s_env, sizeof st->env);
     memcpy(st->fog, s_fogc, sizeof st->fog);
     memcpy(st->blend, s_blendc, sizeof st->blend);
+    if (depth && S.fog_shared && (S.geom & GEOM_FOG)) {
+        st->fog_shared = 1;
+        st->fog_from = S.fog_table.from;
+        st->fog_step = S.fog_table.step;
+        memcpy(st->fog_share, S.fog_table.share, sizeof st->fog_share);
+    }
     st->prim_lod_frac = s_prim_lod;
     if (textured && uses_texel(st, 0))
         fill_tile(&st->tile[0], tile);
@@ -1223,6 +1231,11 @@ static void run(const Gfx *g)
         case GX_BIND_WRAP: bind_wrap(c); break;
         case GX_WINDOW: bind_window(c); break;
         case GX_FILLCOLOR: s_fill = c->a; break;
+        case GX_FOGTABLE:
+            S.fog_shared = c->p != NULL;
+            if (c->p != NULL)
+                S.fog_table = *(const FogTable *)c->p;
+            break;
         case GX_FOGCOLOR: rgba32f(c->a, s_fogc); break;
         case GX_BLENDCOLOR: rgba32f(c->a, s_blendc); break;
         case GX_PRIMCOLOR:

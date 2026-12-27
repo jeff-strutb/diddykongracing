@@ -87,10 +87,10 @@ void trophyRankingsSetUp(s32 rankings) {
             }
             gTrophyElements[element + 2].g = 255 - (j * 64);
             if (rankings) {
-                gTrophyElements[element].content.texture = gPortraits[state->racers[gTrophyRanking[i]].character];
+                gTrophyElements[element].content.texture = characterPortrait(state->racers[gTrophyRanking[i]].character);
                 gTrophyElements[element + 2].content.number = &state->racers[gTrophyRanking[i]].points;
             } else {
-                gTrophyElements[element].content.texture = gPortraits[state->racers[gTrophyOrder[i]].character];
+                gTrophyElements[element].content.texture = characterPortrait(state->racers[gTrophyOrder[i]].character);
                 gTrophyElements[element + 2].content.number = &gTrophyPoints[i];
             }
             element += 3;

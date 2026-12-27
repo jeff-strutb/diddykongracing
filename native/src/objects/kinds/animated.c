@@ -5,6 +5,8 @@
 #include "kinds.h"
 #include "racepath.h"
 #include "level.h"
+#include "model.h"
+#include "racers.h"
 
 #define SOUND_LASER 307
 #define CHARACTER_HEIGHT 60.0f          /* of those to be selected */
@@ -16,6 +18,10 @@ extern u8 gCharactersWithA[];           /* the first only, */
 extern u8 gCharactersAll[];             /* both */
 extern u8 gCharacterFrames[];           /* for each character: frames of this player's number, */
 extern u8 gCharacterShown[];            /* and whose number is shown */
+OUTSIDE_RACE static u8 sNewFrames[NEW_RACERS];  /* the same for the new ones */
+OUTSIDE_RACE static u8 sNewShown[NEW_RACERS];
+OUTSIDE_RACE static f32 sNewBeat[NEW_RACERS];   /* where the music was, and how often it went on from there */
+OUTSIDE_RACE static u8 sNewBeats[NEW_RACERS];
 
 /* @implements 0x80037A18 us animationInit
    WHAT IT DOES: sets one step of an animation up and makes the object it moves
@@ -323,11 +329,25 @@ void solidNoisyLoop(Object *obj, s32 updateRate) {
 void animatedNothing2(Object *obj, ObjectEntry *entry) {
 }
 
+/* beatRound: how far a new character's dance has gone round, 0 to 1, when it takes so many times two beats
+   entry: which of them, where the music is in its two beats, how many; exit: the part */
+static f32 beatRound(s32 which, f32 beat, s32 loops) {
+    if (which < 0 || which >= NEW_RACERS) {
+        return beat;
+    }
+    if (beat < sNewBeat[which]) {
+        sNewBeats[which]++;
+    }
+    sNewBeat[which] = beat;
+    return (sNewBeats[which] % loops + beat) / loops;
+}
+
 /* @implements 0x8003833C us characterSelectLoop
    WHAT IT DOES: moves a character of the selection screen
    HOW: one that players stand on dances and shows their numbers in turn, 16 frames each, on the
    batches with the first four textures; one whose player has chosen makes particles. Animations
-   marked so keep time with the music's beat, there and back
+   marked so keep time with the music's beat, there and back; one of the new characters' that ends as
+   it began goes round
    WAITS: no
    entry: the object, frames; exit: animationId, animFrame, the model's batches */
 void characterSelectLoop(Object *obj, s32 updateRate) {
@@ -340,6 +360,8 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     ObjectModel *model;
     s8 *chosen;
     u8 *characters;
+    u8 *frames;
+    u8 *shown;
     u8 players[4];
     u8 playerCount;
     f32 beat;
@@ -384,6 +406,15 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
     }
     if (found) {
         character--;
+        frames = &gCharacterFrames[character];
+        shown = &gCharacterShown[character];
+    } else if (data->track >= TRACK_NEW_SELECT && data->track < TRACK_NEW_SELECT + NEW_RACERS) {
+        found = TRUE;
+        character = count + data->track - TRACK_NEW_SELECT;
+        frames = &sNewFrames[character - count];
+        shown = &sNewShown[character - count];
+    }
+    if (found) {
         if (cameraProject(obj->trans.x, obj->trans.y, obj->trans.z, &feetX, &feetY, NULL) &&
             cameraProject(obj->trans.x, obj->trans.y + CHARACTER_HEIGHT, obj->trans.z, &headX, &headY, NULL)) {
             selectTouch(character, feetX, headY, feetY);
@@ -394,13 +425,13 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
                 players[playerCount++] = found;
             }
         }
-        gCharacterFrames[character] += updateRate;
-        if (gCharacterFrames[character] >= 16) {
-            gCharacterFrames[character] &= 0xF;
-            gCharacterShown[character]++;
+        *frames += updateRate;
+        if (*frames >= 16) {
+            *frames &= 0xF;
+            (*shown)++;
         }
-        if (gCharacterShown[character] >= playerCount) {
-            gCharacterShown[character] = 0;
+        if (*shown >= playerCount) {
+            *shown = 0;
         }
         if (playerCount > 0) {
             chosen = menuCharacters();
@@ -413,7 +444,7 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
             for (i = 0; i < model->numberOfBatches; i++) {
                 if (((TriangleBatch *) model->batches)[i].textureIndex >= 0
                     && ((TriangleBatch *) model->batches)[i].textureIndex < 4) {
-                    ((TriangleBatch *) model->batches)[i].textureIndex = players[gCharacterShown[character]];
+                    ((TriangleBatch *) model->batches)[i].textureIndex = players[*shown];
                 }
             }
             obj->animationId = 0;
@@ -424,7 +455,10 @@ void characterSelectLoop(Object *obj, s32 updateRate) {
         character <<= 4;
         if (data->loopMode == 1) {
             beat = musicBeat();
-            if (beat > 0.5) {
+            if (((ModelMotion *) model->animations)[obj->animationId].data->loops != 0) {
+                obj->animFrame = character * beatRound(data->track - TRACK_NEW_SELECT, beat,
+                                                       ((ModelMotion *) model->animations)[obj->animationId].data->loops);
+            } else if (beat > 0.5) {
                 beat = beat - 0.5;
                 beat = beat * 2.0;
                 obj->animFrame = character - beat * character;
@@ -446,9 +480,16 @@ void cameraAnimatedLoop(Object *obj, s32 updateRate) {
     s32 taken;
     ActorState *data;
 
+    data = obj->data.any;
+    if (cutsceneGetId() == 0 && dsFlightIs(data->view)) {
+        obj->trans.flags |= OBJECT_HIDDEN;
+        if (dsFlightUpdate(data->view)) {
+            actorClaimPriority(data->priority);
+        }
+        return;
+    }
     done = actorUpdate(obj, updateRate, obj);
     obj->trans.flags |= OBJECT_HIDDEN;
-    data = obj->data.any;
     if (done == 0) {
         if (cameraGetLayout() == 0) {
             taken = actorClaimPriority(data->priority);

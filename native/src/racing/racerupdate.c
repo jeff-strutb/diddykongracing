@@ -7,11 +7,14 @@
 #include "racerinput.h"
 #include "assets.h"
 #include "netrace.h"
+#include "dsdrive.h"
 
 #define LONGEST_LAP 36000               /* ten minutes, in sixtieths */
 #define CHEAT_MIRROR_STICK 0x4
 #define CHEAT_SHOW_PLACE 0x200
 #define NO_RESULT -100
+#define DS_UNIT 64.0f                   /* to one of this game */
+#define DRIVES_AS_DS 100                /* in the place of a vehicle: dsdriver.c */
 
 extern Vec3f gRacerWaterNormal;
 extern s8 gRacerInWater;
@@ -24,6 +27,7 @@ extern s8 gCameraFliesOut;
 extern s8 gPlayerStartBoost;
 s8 gBattleHunters[4];
 extern s8 gRacerSurfaceCount;
+extern s32 gCheckpointCount;
 extern SurfaceHeight **gRacerSurfaces;
 
 /* @implements 0x8004D95C us racerUpdateAsPlane
@@ -129,6 +133,9 @@ void racerInit(Object *obj, RacerEntry *entry) {
         gRacerCamera->cam_3E = 255;
         gRacerCamera->cam_3F = 255;
         gRacerCamera->cam_18 = 0.0f;
+        gRacerCamera->clearX = 0.0f;
+        gRacerCamera->clearY = 0.0f;
+        gRacerCamera->clearZ = 0.0f;
         racerUpdateCamera(obj, racer, 1.0f);
     }
     if (gRacerTalkState == 0) {
@@ -158,6 +165,50 @@ void racerInit(Object *obj, RacerEntry *entry) {
     racer->lamps = 0;
 }
 
+/* racerPutBack: a racer that has fallen under a track with a shape of the DS cartridge is put back on the last
+   checkpoint it passed: some of those have no ground beside the road. A shape of this game has ground everywhere
+   Entry: object, racer; exit: both, standing over the road */
+#define LOWEST_FALL 320.0f              /* under the lowest place of the track */
+#define PUT_ABOVE 30.0f
+
+static void racerPutBack(Object *obj, Racer *racer) {
+    Checkpoint *point;
+    s32 lane;
+    s32 j;
+
+    if (!levelGetHeader()->hasPits || gCheckpointCount == 0 || obj->trans.y >= trackGetLevelModel()->yMin - LOWEST_FALL) {
+        return;
+    }
+    point = checkpointGet((racer->nextCheckpoint + gCheckpointCount - 1) % gCheckpointCount, racer->onBranch);
+    lane = racer->pathIndex & 3;
+    obj->trans.x = point->x + point->scale * point->dirZ * point->offsetX[lane];
+    obj->trans.y = point->y + point->scale * point->offsetY[lane] + PUT_ABOVE;
+    obj->trans.z = point->z - point->scale * point->dirX * point->offsetX[lane];
+    obj->trans.yaw = point->obj->trans.yaw;
+    obj->trans.pitch = 0;
+    obj->trans.roll = 0;
+    obj->velX = 0.0f;
+    obj->velY = 0.0f;
+    obj->velZ = 0.0f;
+    obj->cell = blockAt(obj->trans.x, obj->trans.y, obj->trans.z);
+    obj->interaction->x = obj->trans.x;
+    obj->interaction->y = obj->trans.y;
+    obj->interaction->z = obj->trans.z;
+    racer->heading = obj->trans.yaw;
+    racer->cameraYaw = obj->trans.yaw;
+    racer->forwardSpeed = 0.0f;
+    racer->sideSpeed = 0.0f;
+    racer->tumbling = 0;
+    racer->prevX = obj->trans.x;
+    racer->prevY = obj->trans.y;
+    racer->prevZ = obj->trans.z;
+    for (j = 0; j < 4; j++) {
+        racer->wheelPlaces[j * 3] = obj->trans.x;
+        racer->wheelPlaces[j * 3 + 1] = obj->trans.y + 30.0f;
+        racer->wheelPlaces[j * 3 + 2] = obj->trans.z;
+    }
+}
+
 /* @implements 0x8004DE38 us racerUpdate
    WHAT IT DOES: a racer's frame: limits, timers, the pad, water, its vehicle, the checkpoints,
                  laps, sounds and the camera
@@ -184,12 +235,15 @@ void racerUpdate(Object *obj, s32 updateRate) {
     Racer *racer;
     const s8 *heights;
     ObjectEntry marker;
+    DsVec place;
+    fx32 height;
 
     gRacerViews = cameraGetLayout() + 1;
     gRacerSurface = 0;
     gRacerCountdown = raceCountdown();
     updateRateF = updateRate;
     racer = obj->data.racer;
+    racerPutBack(obj, racer);
     if (obj->velX > 50.0) {
         obj->velX = 50.0f;
     }
@@ -241,6 +295,12 @@ void racerUpdate(Object *obj, s32 updateRate) {
     }
     level = levelGetHeader();
     gRacerMaxHeight = level->maxHeight;
+    if (gDsGround != NULL && gDsGround->lidCount != 0) {
+        dsVecSet(&place, obj->trans.x * DS_UNIT, obj->trans.y * DS_UNIT, obj->trans.z * DS_UNIT);
+        if (dsLidHeight(&place, &height)) {
+            gRacerMaxHeight = height / DS_UNIT;
+        }
+    }
     racer->aNotHeld = 0;
     if (racer->playerIndex == COMPUTER) {
         racerUpdateComputer(obj, racer, updateRate, updateRateF);
@@ -271,14 +331,14 @@ void racerUpdate(Object *obj, s32 updateRate) {
         racer->hitTime = 0;
     }
     gRacerStats = assetGet(9);
-    gRacerGravity = gRacerStats[racer->characterId] * 0.45;
+    gRacerGravity = gRacerStats[characterLike(racer->characterId)] * 0.45;
     if (racer->slowTime > 0) {
         gRacerGravity = -0.02f;
     }
     gRacerStats = assetGet(10);
-    gRacerHandling = gRacerStats[racer->characterId];
+    gRacerHandling = gRacerStats[characterLike(racer->characterId)];
     gRacerStats = assetGet(11);
-    gRacerUnusedStat = gRacerStats[racer->characterId];
+    gRacerUnusedStat = gRacerStats[characterLike(racer->characterId)];
     if (racer->boxEffect == 3) {
         gRacerGravity *= (f32) racer->boxStrength / 256;
     }
@@ -345,7 +405,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
     if (!(gRacerButtons & PAD_A)) {
         racer->aNotHeld = 1;
     }
-    if (cameraInCutscene() || gRacerCountdown == 100 || racer->tumbling != 0 || gRacersBrake != 0 || racer->holder != NULL || racer->slowTime > 0) {
+    if (cameraInCutscene() || gRacerCountdown == 100 || racer->tumbling != 0 || gRacersBrake != 0 || racer->holder != NULL || (racer->slowTime > 0 && !dsDrives(racer))) {
         gRacerStickX = 0;
         gRacerStickY = 0;
         gRacerButtons = 0;
@@ -353,7 +413,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
         gRacerButtonsReleased = 0;
         racer->steering = 0;
     }
-    if (racer->slowTime > 0) {
+    if (racer->slowTime > 0 && !dsDrives(racer)) {
         racer->slowTime -= updateRate;
         racer->forwardSpeed *= tickKeep(0.9f, updateRate);
         obj->velX *= tickKeep(0.87f, updateRate);
@@ -426,7 +486,10 @@ void racerUpdate(Object *obj, s32 updateRate) {
         }
     }
     hitSetMode(0);
-    switch (racer->vehicle) {
+    switch (dsDriverTakes(racer) ? DRIVES_AS_DS : racer->vehicle) {
+        case DRIVES_AS_DS:
+            dsDriverUpdate(updateRate, updateRateF, obj, racer);
+            break;
         case 0:
             carUpdate(updateRate, updateRateF, obj, racer);
             break;
@@ -629,7 +692,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
     if (racer->positionArrow != NULL && gRacerCountdown == 0) {
         racer->positionArrow->trans.x = obj->trans.x;
         heights = assetGet(ASSET_ARROW_HEIGHTS);
-        racer->positionArrow->trans.y = heights[racer->characterId] + obj->trans.y;
+        racer->positionArrow->trans.y = heights[characterLike(racer->characterId)] + obj->trans.y;
         racer->positionArrow->trans.z = obj->trans.z;
         racer->positionArrow->trans.scale = obj->cameraDistance / ARROW_DEPTH;
         if ((cameraGetLayout() == 0 && obj->cameraDistance < ARROW_NEAREST) || (menuActiveCodes() & CHEAT_MIRROR_STICK)) {

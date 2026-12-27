@@ -536,16 +536,7 @@ s32 titleLoop(s32 updateRate) {
         titleFree();
         transitionsEnable();
         if (gTitleCursor == 0) {
-            next = 0;
-            if (menuCodeBit1()) {
-                next = 1;
-            }
-            if (menuCodeBit0()) {
-                next ^= 3;
-            }
-            menuChangeScene(22, -1, next);
-            gameSetKind(0, NULL);
-            menuOpen(MENU_CHARACTER_SELECT);
+            selectOpenGame(TRUE);
             return 0;
         }
         gMenuChoice = 0;

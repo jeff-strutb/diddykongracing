@@ -10,6 +10,7 @@
 #include "machine.h"
 #include "plat.h"
 #include "dkr_syms.h"
+#include "files.h"
 
 #define NETWORKS 8
 #define HELD 1024
@@ -186,6 +187,7 @@ u32 MachineNetRandom(void)
 u32 MachineNetBuild(void)
 {
     uint64_t hash = dkr_source_hash ^ dkr_layout_hash;
+    hash ^= (uint64_t)packCount(PACK_LEVEL_HEADER) << 48;   /* (the DS cartridge's tracks are in it, or not) */
     return (u32)hash ^ (u32)(hash >> 32);
 }
 

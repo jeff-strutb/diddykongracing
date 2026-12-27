@@ -503,7 +503,11 @@ void shadowBuild(Object *obj, s32 isWater) {
     gShadowOneShade = -1;
     for (i = 0; i < count; i++) {
         if (cells[i] >= 0) {
-            if (isWater && gLevelModel->blocks[cells[i]].hasWaves && gWaveBlockCount) {
+            if (isWater && gWaveBlockCount && gWaveGrid) {
+                if (i == 0) {
+                    shadowCutWaveGrid();
+                }
+            } else if (isWater && gLevelModel->blocks[cells[i]].hasWaves && gWaveBlockCount) {
                 shadowCutWaves(cells[i]);
             } else {
                 cellMask = blockCellMask(&gLevelModel->bounds[cells[i]], obj->trans.x - gShadowHalfX,
@@ -524,6 +528,18 @@ void shadowBuild(Object *obj, s32 isWater) {
         obj->shadow->meshEnd = gShadowBatchCount;
     } else {
         obj->waterEffect->meshEnd = gShadowBatchCount;
+    }
+}
+
+/* shadowCutWaveGrid: as shadowCutWaves, where the patches of the waves are not blocks
+   Entry: the shadow's object; exit: the same */
+void shadowCutWaveGrid(void) {
+    s32 patch;
+
+    patch = -1;
+    while ((patch = waveGridPatchIn(patch, gShadowObject->trans.x - gShadowHalfX, gShadowObject->trans.z - gShadowHalfZ,
+                                    gShadowObject->trans.x + gShadowHalfX, gShadowObject->trans.z + gShadowHalfZ)) >= 0) {
+        shadowCutWaves(patch);
     }
 }
 

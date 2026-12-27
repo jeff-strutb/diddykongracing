@@ -246,6 +246,9 @@ void objectMapLoad(s32 mapId, s32 slot) {
     if (mapId >= packCount(PACK_OBJECT_MAP)) {
         mapId = 0;
     }
+    if (selectIsAdventure() && ((const ObjectMap *) packFile(PACK_OBJECT_MAP, mapId))->adventure != 0) {
+        mapId = ((const ObjectMap *) packFile(PACK_OBJECT_MAP, mapId))->adventure;
+    }
     map = packCopy(PACK_OBJECT_MAP, mapId, COLOUR_OBJECTS, MAP_ROOM, NULL);
     gObjectMaps[slot] = map;
     gObjectMapEntries[slot] = map->entries;

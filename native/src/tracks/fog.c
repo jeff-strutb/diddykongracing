@@ -150,11 +150,13 @@ void fogTurn(s32 view) {
 
 /* fogDraw
    WHAT IT DOES: writes the commands that set the fog of a viewport
-   HOW: the colour, then the factor and offset that near and far give
-   entry: the viewport; exit: gTrackDL moved on by two */
+   HOW: the colour, then the factor and offset that near and far give, then the level's table if it
+        has one
+   entry: the viewport; exit: gTrackDL moved on by three */
 void fogDraw(s32 view) {
     gDPSetFogColor(gTrackDL++, gFogs[view].r >> 16, gFogs[view].g >> 16, gFogs[view].b >> 16, 255);
     gSPFogPosition(gTrackDL++, gFogs[view].near >> 16, gFogs[view].far >> 16);
+    gSPFogTable(gTrackDL++, gTrackHeader->fogByTable ? &gTrackHeader->fogTable : NULL);
 }
 
 /* fogChangerUpdate

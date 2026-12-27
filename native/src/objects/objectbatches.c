@@ -8,6 +8,7 @@
 
 #define MODE_SEE_THROUGH 4
 #define TEXTURE_BIT_3 8
+#define TEXTURE_CUT 0x10                /* solid but for the holes in its picture */
 
 #define HEAD_SLOT 2
 #define MODEL_SLOT 1
@@ -162,6 +163,9 @@ s32 objectDrawBatches(ObjectModel *model, Object *obj, s32 first, s32 mode, s32 
         flags = batch->flags | TEXTURE_BIT_3;
         if ((mode & MODE_SEE_THROUGH) && !(batch->flags & (mode & ~MODE_SEE_THROUGH))) {
             flags |= MODE_SEE_THROUGH;
+            if (batch->flags & MODEL_BATCH_COLOURED) {
+                flags &= ~TEXTURE_CUT;  /* one of the DS cartridge's: all of it fades, not only what is solid */
+            }
         }
         textureSetFrame(&gObjectDL, texture, flags, frame);
         if (bodyCount == vertexCount) {

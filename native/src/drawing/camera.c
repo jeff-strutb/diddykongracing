@@ -1027,6 +1027,32 @@ void cameraDrawFlat(Gfx **dlist, Mtx **mtx) {
     memcpy(gViewProjection, gFlatMatrix, sizeof(MtxF));
 }
 
+/* cameraDrawFilm: sets up the whole window for a film, whose camera is none of the eight
+   Entry: display list, the matrix of what it sees, degrees up and down in a 4:3 picture, how near and far
+   it sees; exit: the list moved on, gViewProjection */
+void cameraDrawFilm(Gfx **dlist, MtxF view, f32 fov, f32 nearZ, f32 farZ) {
+    MtxF perspective;
+    Pane pane;
+
+    cutSet(dlist, FALSE);
+    paneFromLayout(&pane, 0);
+    perspectiveMake(perspective, fov, pane.stretchX, pane.stretchY);
+    perspective[2][2] = (nearZ + farZ) / (nearZ - farZ);
+    perspective[3][2] = 2.0f * nearZ * farZ / (nearZ - farZ);
+    mtxMultiply(view, perspective, gViewProjection);
+    gxScissorWide((*dlist)++, pane.left, pane.top, pane.right, pane.bottom);
+    gxViewportWide((*dlist)++, viewportNew(pane.middleX, pane.middleY, pane.halfWidth, pane.halfHeight));
+}
+
+/* cameraPutFilm: loads the matrix of one of a film's things
+   Entry: display list, matrices, where the thing is; exit: both moved on */
+void cameraPutFilm(Gfx **dlist, Mtx **mtx, MtxF place) {
+    MtxF product;
+
+    mtxMultiply(place, gViewProjection, product);
+    matrixPut(dlist, mtx, product, 0);
+}
+
 /* cameraDrawFlatView: the same for the active camera's part of the screen
    160 to each side and 120 up and down are its picture as large as it is drawn there; of two rows each
    shows the middle of it. The scissor stays
@@ -1445,6 +1471,12 @@ void cameraTurn(s32 yaw, s32 pitch, s32 roll) {
     gCameras[gActiveCamera].trans.yaw += yaw;
     gCameras[gActiveCamera].trans.pitch += pitch;
     gCameras[gActiveCamera].trans.roll += roll;
+}
+
+/* cameraGetPlayers: the players' own cameras, also while a cutscene has others
+   Entry: nothing; exit: the first of four */
+Camera *cameraGetPlayers(void) {
+    return gCameras;
 }
 
 /* cameraGetPlayer: the active player's camera, also during a cutscene

@@ -51,23 +51,25 @@ void airZipperLoop(Object *obj, s32 updateRate) {
     Object **racers;
     Object *racerObj;
     Racer *racer;
+    const DsThingEntry *thing;
 
-    if (airZippersAreShown() == 0) {
+    thing = dsThingOf(obj);
+    if (thing != NULL ? thing->own[3] != 0 && !dsPlanesRace() : airZippersAreShown() == 0) {
         obj->trans.flags |= OBJECT_HIDDEN;
     } else {
         obj->trans.flags &= ~OBJECT_HIDDEN;
     }
-    if (obj->interaction->distance < 100 && !(obj->trans.flags & OBJECT_HIDDEN)) {
+    if ((obj->interaction->distance < 100 || thing != NULL) && !(obj->trans.flags & OBJECT_HIDDEN)) {
         racers = racersGet(&count);
         for (i = 0; i < count; i++) {
             racerObj = racers[i];
             racer = racerObj->data.racer;
-            if (racer->airZipperHit == 0 && racer->boostTime < BOOSTING) {
+            if (racer->airZipperHit == 0 && (racer->boostTime < BOOSTING || dsDrives(racer))) {
                 dx = racerObj->trans.x - obj->trans.x;
                 dy = racerObj->trans.y - obj->trans.y;
                 dz = racerObj->trans.z - obj->trans.z;
                 distance = sqrtf(dx * dx + dy * dy + dz * dz);
-                if (distance < 100) {
+                if (thing != NULL ? dsThingMeets(obj, thing, racerObj) : distance < 100) {
                     racer->airZipperHit = 1;
                     racer->airZipper = obj;
                 }
@@ -128,21 +130,23 @@ void groundZipperLoop(Object *obj, s32 updateRate) {
     f32 dx;
     f32 dy;
     f32 dz;
+    const DsThingEntry *thing;
 
+    thing = dsThingOf(obj);
     obj->trans.flags &= ~OBJECT_HIDDEN;
     obj->trans.flags |= 0x1000;
-    if (obj->interaction->distance < obj->prop0.i) {
+    if (obj->interaction->distance < obj->prop0.i || thing != NULL) {
         racers = racersGet(&count);
         for (i = 0; i < count; i++) {
             racerObj = racers[i];
             racer = racerObj->data.racer;
-            if (racer->boostTime < BOOSTING && racer->wheelsDown != 0) {
+            if ((racer->boostTime < BOOSTING && racer->wheelsDown != 0) || dsDrives(racer)) {
                 dx = racerObj->trans.x - obj->trans.x;
                 dy = racerObj->trans.y - obj->trans.y;
                 dz = racerObj->trans.z - obj->trans.z;
                 distance = sqrtf(dx * dx + dy * dy + dz * dz);
-                if (distance < obj->prop0.i) {
-                    if (racer->playerIndex != -1) {
+                if (thing != NULL ? dsThingMeets(obj, thing, racerObj) : distance < obj->prop0.i) {
+                    if (racer->playerIndex != -1 && racer->boostTime < BOOSTING) {
                         soundPlayAt(SOUND_ZIPPER, racerObj->trans.x, racerObj->trans.y, racerObj->trans.z, NULL);
                     }
                     racer->boostTime = racerTicks(45);

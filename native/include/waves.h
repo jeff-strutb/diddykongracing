@@ -15,7 +15,9 @@
 #define SWELLS_MAX 32
 #define SWELL_LIST 8                    /* swells over one column of tiles */
 #define NO_SWELL 255
+#define BATCH_WAVE_LEVEL 0x00400000     /* its first vertex is the level of the water */
 #define WAVE_FADE_MAX 128
+#define WAVE_TILES_MAX 15               /* of a patch of wavegrid.c, along a side */
 
 /* How the waves of the level move, worked out from its header */
 typedef struct WaveSettings {
@@ -52,9 +54,12 @@ typedef struct WaveTexCoord {
     s16 v;
 } WaveTexCoord;
 
-/* The water of one block */
+/* The water of one block, or of one cell (wavegrid.c) */
 typedef struct WavePatch {
-    LevelBlock *block;
+    LevelBlock *block;          /* NULL: a cell's */
+    u64 blocks;                 /* of a cell: a bit for each block that has water in it */
+    u16 wet[WAVE_TILES_MAX];    /* of a cell: for each row a bit for each tile with water */
+    s16 whole;                  /* of a cell: 1: all its tiles have water, and wet is not used */
     s16 x;
     s16 y;
     s16 z;
@@ -159,6 +164,8 @@ extern s32 gWaveOriginZ;
 extern s32 gWaveColumns;
 extern s32 gWaveRows;
 extern s32 gWavePatchCount;
+extern s32 gWaveBlockCount;
+extern s32 gWaveGrid;
 extern s32 gWaveRowMasks[WAVE_ROWS_MAX];
 extern s16 gWaveVisible[WAVE_VISIBLE_MAX];
 extern WaveView gWaveView[WAVE_VIEW_MAX];

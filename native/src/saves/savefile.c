@@ -2,12 +2,14 @@
  * cartridge's EEPROM and as files on a controller pak.
  */
 #include "save.h"
+#include "level.h"
 
 #define COLOUR_LOAD 0xFF
 #define COLOUR_SAVE 0xFFFFFFFF
 #define SETTINGS_BYTES 8
 #define TIMES_ROOM 512                  /* for timesPack, whose races have no end but the levels' */
 #define CHECKSUM_START 5
+#define BONUS_TIMES_BYTES (2 + BONUS_LEVELS * VEHICLES * 8)
 #define LETTER_FIRST 'A'
 #define LETTER_LAST 'Z'
 
@@ -92,6 +94,7 @@ void gameUnpack(GameState *game, u8 *data) {
 
     gameStateClear(game);
     levelGetCounts(&levels, &worlds);
+    levels = levelCountOwn();
     gPackData = data;
     gPackByte = gPackBit = 0;
     sum = packRead(16) - CHECKSUM_START;
@@ -149,6 +152,7 @@ void gamePack(GameState *game, u8 *data) {
     u8 flags;
 
     levelGetCounts(&levels, &worlds);
+    levels = levelCountOwn();
     gPackData = data;
     gPackByte = 0;
     gPackBit = 128;
@@ -196,6 +200,101 @@ void gamePack(GameState *game, u8 *data) {
     packWrite(16, sum);
 }
 
+/* the sum of the bonus tracks' saved times, over all but its own two bytes */
+static s32 bonusTimesSum(const u8 *data) {
+    s32 i;
+    s32 sum;
+
+    sum = CHECKSUM_START;
+    for (i = 2; i < BONUS_TIMES_BYTES; i++) {
+        sum += data[i];
+    }
+    return sum & 0xFFFF;
+}
+
+static s32 bonusTimeGet(const u8 *at) {
+    return at[0] << 8 | at[1];
+}
+
+static void bonusTimePut(u8 *at, s32 value) {
+    at[0] = value >> 8;
+    at[1] = value;
+}
+
+/* where a bonus track's times for a vehicle are: the lap, who made it, the race, who made it */
+#define BONUS_TIMES_AT(bonus, vehicle) (2 + (((bonus) - 1) * VEHICLES + (vehicle)) * 8)
+
+/* bonusTimesLoad: the record times of the DS cartridge's tracks. The cartridge's save has no room for them:
+   they are in a file of their own. What was never saved stays as it is
+   Entry: the game, which halves; exit: its records */
+void bonusTimesLoad(GameState *game, u8 halves) {
+    u8 data[BONUS_TIMES_BYTES];
+    u8 *at;
+    s32 levels;
+    s32 worlds;
+    s32 level;
+    s32 vehicle;
+    s32 bonus;
+
+    MachineBonusTimesRead(BONUS_TIMES_BYTES, data);
+    if (bonusTimeGet(data) != bonusTimesSum(data)) {
+        return;
+    }
+    levelGetCounts(&levels, &worlds);
+    for (level = levelCountOwn(); level < levels; level++) {
+        bonus = levelIsBonus(level);
+        for (vehicle = 0; vehicle < VEHICLES && bonus <= BONUS_LEVELS; vehicle++) {
+            at = &data[BONUS_TIMES_AT(bonus, vehicle)];
+            if ((halves & TIMES_LAPS) && bonusTimeGet(at) != 0) {
+                game->recordsB[vehicle][level] = bonusTimeGet(at);
+                game->recordsA[vehicle][level] = bonusTimeGet(at + 2);
+            }
+            if ((halves & TIMES_RACES) && bonusTimeGet(at + 4) != 0) {
+                game->recordsD[vehicle][level] = bonusTimeGet(at + 4);
+                game->recordsC[vehicle][level] = bonusTimeGet(at + 6);
+            }
+        }
+    }
+}
+
+/* bonusTimesSave: saves them; those of a track this game was built without stay as they are
+   Entry: the game, which halves; exit: nothing */
+void bonusTimesSave(GameState *game, u8 halves) {
+    u8 data[BONUS_TIMES_BYTES];
+    u8 *at;
+    s32 levels;
+    s32 worlds;
+    s32 level;
+    s32 vehicle;
+    s32 bonus;
+
+    levelGetCounts(&levels, &worlds);
+    level = levelCountOwn();
+    if (level == levels) {
+        return;
+    }
+    MachineBonusTimesRead(BONUS_TIMES_BYTES, data);
+    if (bonusTimeGet(data) != bonusTimesSum(data)) {
+        memset(data, 0, BONUS_TIMES_BYTES);
+    }
+    for (; level < levels; level++) {
+        bonus = levelIsBonus(level);
+        for (vehicle = 0; vehicle < VEHICLES && bonus <= BONUS_LEVELS; vehicle++) {
+            at = &data[BONUS_TIMES_AT(bonus, vehicle)];
+            if (halves & TIMES_LAPS) {
+                bonusTimePut(at, game->recordsB[vehicle][level]);
+                bonusTimePut(at + 2, game->recordsA[vehicle][level]);
+            }
+            if (halves & TIMES_RACES) {
+                bonusTimePut(at + 4, game->recordsD[vehicle][level]);
+                bonusTimePut(at + 6, game->recordsC[vehicle][level]);
+            }
+        }
+    }
+    bonusTimePut(data, bonusTimesSum(data));
+    MachineBonusTimesWrite(BONUS_TIMES_BYTES, data);
+}
+
 /* @implements 0x80073588 us timesUnpack
    WHAT IT DOES: reads the record times out of their bytes, laps, whole races or both
    HOW: sets them to the game's own first; a half with a wrong checksum keeps those
@@ -210,6 +309,8 @@ void timesUnpack(GameState *game, u8 *data, u8 halves) {
 
     gameStateLoadTimes(game, halves);
     levelGetCounts(&levels, &worlds);
+    levels = levelCountOwn();
+    bonusTimesLoad(game, halves);
     if (halves & TIMES_LAPS) {
         gPackData = data;
         gPackByte = 0;
@@ -282,6 +383,7 @@ void timesPack(GameState *game, u8 *data) {
     s16 vehicles;
 
     levelGetCounts(&levels, &worlds);
+    levels = levelCountOwn();
     gPackData = data;
     gPackByte = 0;
     gPackBit = 128;
@@ -643,6 +745,7 @@ s32 timesSave(GameState *game, u8 halves) {
 
     data = memAllocSafe(TIMES_ROOM, COLOUR_SAVE);
     timesPack(game, data);
+    bonusTimesSave(game, halves);
     if (halves & TIMES_LAPS) {
         MachineEepromWrite(EEPROM_OFFSET(LAPS_FIRST_BLOCK), TIMES_BYTES, data);
     }

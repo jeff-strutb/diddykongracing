@@ -463,6 +463,9 @@ void objectDrawModel(Object *obj) {
                             obj->shading->primaryB, alpha);
             drawPlainOn();
         }
+        if (turned) {                   /* its parts have put theirs in the place of the head's */
+            matrixLoadHead(&gObjectDL, &gObjectMtx, instance, racer->headYaw);
+        }
         objectDrawBatches(model, obj, next, DRAW_SEE_THROUGH, turned);
         if (obj->header->litFromSides != 0) {
             drawPlainOff();
@@ -711,7 +714,7 @@ void objectDrawPrepare(Object *obj) {
                 away += 1.0f;
                 obj->trans.scale *= away;
                 scales = assetGet(ASSET_DISTANCE_SCALES);
-                distance *= scales[racer->characterId];
+                distance *= scales[characterLike(racer->characterId)];
                 if (distance < -50) {
                     index = 5;
                 } else {

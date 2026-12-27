@@ -47,6 +47,8 @@ enum {
                            those before it had set, for they keep a word of their own */
     GX_TEXTURE,         /* y: the slot triangles are drawn with, and the next one, as texels 0 and 1 */
     GX_FOGFACTOR,       /* a: multiplier (16 bits) << 16 | offset (16 bits) */
+    GX_FOGTABLE,        /* p: a FogTable: from here on how much fog there is goes by it and not by the
+                           factor above; NULL: by that again */
     GX_TEXRECT,         /* x: tile; a: x0 | y0 << 16; b: x1 | y1 << 16 (10.2); then two GX_HALF */
     GX_HALF1,           /* a: a rectangle's s << 16 | t (texrect) */
     GX_HALF2,           /* a: its dsdx << 16 | dtdy */
@@ -109,6 +111,15 @@ typedef struct Triangle {
     int16_t u1, v1;
     int16_t u2, v2;
 } Triangle;
+
+/* fog as the DS has it: a share of the fog's colour for how far a pixel is. share[0] of it up to `from',
+ * each next one `step' farther, even between two, the last from there on. In the world's units */
+#define FOG_SHARES 32
+typedef struct FogTable {
+    float from;
+    float step;
+    float share[FOG_SHARES];
+} FogTable;
 
 typedef struct Vp_t {                /* the viewport: scale and translation, in quarter pixels */
     int16_t vscale[4];
@@ -300,6 +311,8 @@ enum { GX_CENTRE, GX_LEFT, GX_RIGHT };
     GX_CMD(pkt, GX_FOGFACTOR, 0, 0, 0, _SHIFTL(fm, 16, 16) | _SHIFTL(fo, 0, 16), 0, NULL)
 #define gSPFogPosition(pkt, min, max) \
     gSPFogFactor(pkt, (500 * 0x100) / ((max) - (min)), (500 - (min)) * 0x100 / ((max) - (min)))
+#define gSPFogTable(pkt, table) \
+    GX_CMD(pkt, GX_FOGTABLE, 0, 0, 0, 0, 0, table)
 #define gDPSetFogColor(pkt, r, g, b, a) \
     GX_CMD(pkt, GX_FOGCOLOR, 0, 0, 0, _SHIFTL(r, 24, 8) | _SHIFTL(g, 16, 8) | _SHIFTL(b, 8, 8) | _SHIFTL(a, 0, 8), 0, NULL)
 #define gDPSetEnvColor(pkt, r, g, b, a) \

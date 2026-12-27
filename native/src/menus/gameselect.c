@@ -85,7 +85,7 @@ void gameSelectInit(void) {
     menuPanelsAlloc(PANELS);
     fontLoad(2);
     musicPlay(TUNE_SELECT);
-    for (i = 0; i < CHARACTERS; i++) {
+    for (i = 0; i < OLD_RACERS; i++) {
         if (i != gSelectTuneNow.character) {
             musicChannelOff(gCharacterChannels[i][0]);
             musicChannelOff(gCharacterChannels[i][1]);
@@ -145,13 +145,12 @@ void gameSelectDraw(s32 updateRate) {
 /* @implements 0x8008C7BC us gameSelectLoop
    WHAT IT DOES: runs the choice of the game
    HOW: the last choice is the tracks; the save files are joined on the third of the console's frames, when the screen
-        is up
+        is up. It comes before Player Select, where the cartridge has it behind that: who can be chosen goes by it
    WAITS: for the save files
    entry: frames since the last call; exit: 0 */
 s32 gameSelectLoop(s32 updateRate) {
     s32 buttons;
     s32 stickY;
-    s32 cutscene;
 
     selectFadeMusic(updateRate);
     gMenuBlink = (gMenuBlink + updateRate) & 0x3F;
@@ -172,32 +171,20 @@ s32 gameSelectLoop(s32 updateRate) {
     if (gMenuDelay > 30) {
         gameSelectFree();
         if (gMenuChoice == gMenuStage) {
-            musicUnlock();
-            gTracksMode = 1;
-            gameStateSetRacers();
-            menuChangeScene(-1, -1, 0);
-            menuOpen(MENU_TRACK_SELECT);
+            selectOpen(1);
             return 0;
         }
         gIsSecondAdventure = gMenuChoice;
         gTracksMode = 0;
         gTrackVehicles[0] = VEHICLE_CAR;
         gameSetVehicle(0);
-        menuOpen(MENU_FILE_SELECT);
+        selectOpen(0);
         return 0;
     }
     if (gMenuDelay < -30) {
         gameSelectFree();
-        cutscene = 0;
-        if (menuCodeBit1()) {
-            cutscene = 1;
-        }
-        if (menuCodeBit0()) {
-            cutscene ^= 3;
-        }
-        menuChangeScene(LEVEL_CHARACTER_SELECT, -1, cutscene);
-        gameSetKind(0, NULL);
-        menuOpen(MENU_CHARACTER_SELECT);
+        musicUnlock();
+        menuOpen(MENU_TITLE);
         return 0;
     }
     gameSelectDraw(updateRate);
@@ -212,9 +199,6 @@ s32 gameSelectLoop(s32 updateRate) {
             gMenuChoice = dkr_touch_picked();
         }
         if (buttons & BUTTONS_ACCEPT) {
-            if (gMenuChoice == gMenuStage) {
-                musicFade(-128);
-            }
             transitionBegin(gFadeMenuOut);
             gMenuDelay = 1;
             soundPlay(SOUND_SELECT, NULL);

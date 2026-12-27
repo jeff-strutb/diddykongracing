@@ -70,7 +70,7 @@ void fileSelectInit(void) {
     transitionBegin(gFadeMenuIn);
     fontLoad(2);
     musicPlay(TUNE_SELECT);
-    for (i = 0; i < CHARACTERS; i++) {
+    for (i = 0; i < OLD_RACERS; i++) {
         if (i != gSelectTuneNow.character) {
             musicChannelOff(gCharacterChannels[i][0]);
             musicChannelOff(gCharacterChannels[i][1]);
@@ -639,7 +639,7 @@ s32 fileSelectLoop(s32 updateRate) {
                 state->cutsceneFlags |= FLAG_SECOND_ADVENTURE;
             }
             cutsceneMenuSetList(assetGet(ASSET_CUTSCENES), 0, gMenuControllers, 0, 0, 0);
-            menuOpen(MENU_CUTSCENE);
+            menuOpen(storyIsThere() ? MENU_STORY : MENU_CUTSCENE);
             return 0;
         } else {
             if (state->cutsceneFlags & FLAG_SECOND_ADVENTURE) {
@@ -651,7 +651,7 @@ s32 fileSelectLoop(s32 updateRate) {
         }
     } else if (gMenuDelay < -35) {
         fileSelectFree();
-        menuOpen(MENU_GAME_SELECT);
+        selectOpen(0);
         return 0;
     }
     return 0;

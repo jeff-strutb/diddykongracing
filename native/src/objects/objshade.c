@@ -4,11 +4,27 @@
  */
 #include "model.h"
 
+/* the light on a vertex: the grey the console's game gives, over the vertex' own colour if it has one */
+static inline void VertexLight(Vertex *vertex, const Vertex *own, s32 coloured, s32 level) {
+    if (coloured) {
+        level = MIN(level, 255);
+        vertex->r = own->r * level / 255;
+        vertex->g = own->g * level / 255;
+        vertex->b = own->b * level / 255;
+    } else {
+        level |= level << 8;
+        vertex->r = level >> 8;
+        vertex->g = level;
+        vertex->b = level >> 8;
+    }
+    vertex->a = 255;
+}
+
 /* @draft 0x800245F0 us objShadeStill
    WHAT IT DOES: lights an object whose light's direction is known in its own directions already
    HOW: the ambient light times 160, and up to half as much again where a normal looks into the light
    WAITS: no
-   entry: the model, the object, the brightness, 1 for full; exit: the colours of vertices, all grey */
+   entry: the model, the object, the brightness, 1 for full; exit: the colours of vertices, all grey but in batches with colours of their own */
 void objShadeStill(ObjectModel *model, Object *obj, f32 brightness) {
     ObjectShading *shading;
     ModelBatch *batch;
@@ -53,11 +69,7 @@ void objShadeStill(ObjectModel *model, Object *obj, f32 brightness) {
                         level = 255;
                     }
                 }
-                level |= level << 8;
-                vertex->r = level >> 8;
-                vertex->g = level;
-                vertex->b = level >> 8;
-                vertex->a = 255;
+                VertexLight(vertex, model->vertices + (vertex - obj->vertices), batch->flags & MODEL_BATCH_COLOURED, level);
                 vertex++;
             } while (--count != 0);
         }
@@ -71,7 +83,7 @@ void objShadeStill(ObjectModel *model, Object *obj, f32 brightness) {
    then as objShadeStill, with an ambient and a direct part of their own
    WAITS: no
    entry: the object, the model, 0 for a light fixed in the world and not to the camera, the
-   brightness, 1 for full; exit: the colours of vertices, all grey */
+   brightness, 1 for full; exit: the colours of vertices, all grey but in batches with colours of their own */
 void objShadeTurning(Object *obj, ObjectModel *model, s32 lightFollowsCamera, f32 brightness) {
     ObjectShading *shading;
     ModelBatch *batch;
@@ -140,11 +152,7 @@ void objShadeTurning(Object *obj, ObjectModel *model, s32 lightFollowsCamera, f3
                         level = 255;
                     }
                 }
-                level |= level << 8;
-                vertex->r = level >> 8;
-                vertex->g = level;
-                vertex->b = level >> 8;
-                vertex->a = 255;
+                VertexLight(vertex, model->vertices + (vertex - obj->vertices), batch->flags & MODEL_BATCH_COLOURED, level);
                 vertex++;
             } while (--count != 0);
         }

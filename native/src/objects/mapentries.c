@@ -29,9 +29,9 @@ void mapFinish(s32 slot) {
 
     map = gObjectMaps[slot];
     map->size = gObjectMapSizes[slot];
-    map->zeros[2] = 0;
     map->zeros[1] = 0;
     map->zeros[0] = 0;
+    map->adventure = 0;
     end = (u8 *) gObjectMapEntries[slot] + gObjectMapSizes[slot];
     for (i = 0; i < 16; i++) { end[i] = 0; }
 }

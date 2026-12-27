@@ -254,6 +254,10 @@ static void uniforms(const RdrState *st, RdrdU *u)
     u->cycle = st->cycle;
     u->filter = st->filter;
     u->fog_blend = st->fog_blend;
+    u->fog_at[0] = st->fog_from;
+    u->fog_at[1] = st->fog_step;
+    u->fog_at[2] = (float)st->fog_shared;
+    memcpy(u->fog_share, st->fog_share, sizeof u->fog_share);
     u->alpha_cmp = st->alpha_compare;
     u->balpha = st->blend_alpha;
     u->fb[0] = s_fb_w;

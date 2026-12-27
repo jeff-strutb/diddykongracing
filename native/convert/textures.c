@@ -91,6 +91,73 @@ static const u8 *LinesTurn(const u8 *texels, s32 pitch, s32 height, s32 half) {
     return turned;
 }
 
+/* what of each texture of the sprites is not clear: left, right, top, bottom */
+#define SEEN_TEXTURES 2048
+static s16 sSeen[SEEN_TEXTURES][4];
+
+static void SeenFind(const Texture *texture, s32 number) {
+    s16 *seen;
+    s32 x;
+    s32 y;
+
+    if (number >= SEEN_TEXTURES) {
+        conv_stop("there are more than %d textures", SEEN_TEXTURES);
+    }
+    seen = sSeen[number];
+    seen[0] = texture->width;
+    seen[2] = texture->height;
+    seen[1] = seen[3] = 0;
+    for (y = 0; y < texture->height; y++) {
+        for (x = 0; x < texture->width; x++) {
+            if (dkr_rgba_a(texture->image->rgba[y * texture->image->w + x]) >= 128) {
+                seen[0] = MIN(seen[0], x);
+                seen[1] = MAX(seen[1], x + 1);
+                seen[2] = MIN(seen[2], y);
+                seen[3] = MAX(seen[3], y + 1);
+            }
+        }
+    }
+}
+
+void conv_sprite_box(s32 sprite, f32 *box) {
+    const u8 *data;
+    const u8 *table;
+    const u8 *from;
+    const u8 *header;
+    const u8 *textures;
+    const s16 *seen;
+    s32 x;
+    s32 y;
+    s32 i;
+    u32 size;
+
+    TableRead(FILE_SPRITES, FILE_SPRITE_TABLE, &data, &table);
+    from = data + be32(table + sprite * 4);
+    TableRead(FILE_TEXTURES_3D, FILE_TABLE_3D, &textures, &table);
+    box[0] = box[2] = 1.0e6f;
+    box[1] = box[3] = -1.0e6f;
+    for (i = from[SPRITE_HEADER]; i < from[SPRITE_HEADER + be16(from + 2)]; i++) {
+        header = textures + be32(table + (be16(from) + i) * 4);
+        size = be32(table + (be16(from) + i) * 4 + 4) - be32(table + (be16(from) + i) * 4);
+        if (header[0x1D]) {
+            header = conv_unpack(header + TEXTURE_HEADER, size - TEXTURE_HEADER, &size);
+        }
+        seen = sSeen[be16(from) + i];
+        if (seen[0] >= seen[1]) {
+            continue;
+        }
+        x = (s8) header[3] - (s16) be16(from + 4);
+        y = (s16) be16(from + 6) - (s8) header[4];
+        box[0] = MIN(box[0], x + seen[0]);
+        box[1] = MAX(box[1], x + seen[1]);
+        box[2] = MIN(box[2], y - seen[3]);
+        box[3] = MAX(box[3], y - seen[2]);
+    }
+    if (box[0] >= box[1]) {
+        conv_stop("nothing of sprite %d can be seen", sprite);
+    }
+}
+
 /* One frame from its header and texels. Exit: its bytes in the file. */
 static u32 FrameMake(Texture *texture, const u8 *from, u32 left, s32 number) {
     const u8 *texels;
@@ -171,6 +238,9 @@ static void TexturesMake(u32 kind, s32 file, s32 table_file) {
             }
             step = FrameMake(&texture[j], from + at, size - at, i);
             at += step;
+        }
+        if (kind == PACK_TEXTURE_3D) {
+            SeenFind(texture, i);
         }
         dkr_pack_end(texture);
     }

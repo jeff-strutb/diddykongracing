@@ -54,7 +54,9 @@ void sceneryInit(Object *obj, SceneryEntry *entry) {
 void sceneryLoop(Object *obj, s32 updateRate) {
     s32 effect;
 
-    if (obj->interaction != NULL) {
+    if (dsIsPlant(obj)) {
+        dsPlantUpdate(obj);
+    } else if (obj->interaction != NULL) {
         if (obj->prop1.h[TIMER] > 0) {
             obj->prop1.h[TIMER] -= updateRate;
         }

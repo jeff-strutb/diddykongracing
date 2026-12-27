@@ -41,6 +41,46 @@ static f32 hoverRide(Object *obj, Racer *racer, f32 prevY, f32 weight, f32 updat
     return speed - (obj->trans.y - prevY) / updateRateF;
 }
 
+/* hoverCameraAfterWay: turns the camera's way toward the way the craft moves
+   Entry: the craft, its speed over the ground, more than 0.25; exit: moveYaw, cameraYaw */
+static void hoverCameraAfterWay(Object *obj, Racer *racer, f32 speed) {
+    s32 angle;
+    f32 part;
+
+    racer->moveYaw = mathAtan2f(obj->velX, obj->velZ) + 0x8000;
+    angle = ((0x8000 - racer->moveYaw) & 0xFFFF) - (racer->cameraYaw & 0xFFFF);
+    WRAP_ANGLE(angle);
+    part = speed - 0.25;
+    if (part > 8.0) {
+        part = 8.0f;
+    }
+    part *= 0.125;
+    angle = angle * part * 0.75;
+    racer->cameraYaw += tickSplit(angle * 2 >> 4);
+}
+
+/* hoverCameraAfterHeading: and toward where the craft points */
+static void hoverCameraAfterHeading(Racer *racer) {
+    s32 angle;
+
+    angle = (0x8000 - racer->heading) - (racer->cameraYaw & 0xFFFF);
+    WRAP_ANGLE(angle);
+    angle = (f32) angle * 1.75;
+    racer->cameraYaw += tickSplit(angle * 2 >> 6);
+}
+
+/* hoverTurnCamera: both, for a craft that drives as in the Nintendo DS game (racing/ds/dsdriver.c): the camera is this
+   game's there too */
+void hoverTurnCamera(Object *obj, Racer *racer) {
+    f32 speed;
+
+    speed = sqrtf(obj->velZ * obj->velZ + obj->velX * obj->velX);
+    if (speed > 0.25) {
+        hoverCameraAfterWay(obj, racer, speed);
+    }
+    hoverCameraAfterHeading(racer);
+}
+
 /* @implements 0x80046524 us hoverUpdate
    WHAT IT DOES: moves a racer in a hovercraft for one tick
    HOW: works the pedals, the turn, the drag and the slide out into a velocity, moves by that, keeps
@@ -421,16 +461,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
     /* The camera's way turns after the way the craft moves, and the craft after that */
     amount = sqrtf(obj->velZ * obj->velZ + obj->velX * obj->velX);
     if (amount > 0.25) {
-        racer->moveYaw = mathAtan2f(obj->velX, obj->velZ) + 0x8000;
-        angle = ((0x8000 - racer->moveYaw) & 0xFFFF) - (racer->cameraYaw & 0xFFFF);
-        WRAP_ANGLE(angle);
-        part = amount - 0.25;
-        if (part > 8.0) {
-            part = 8.0f;
-        }
-        part *= 0.125;
-        angle = angle * part * 0.75;
-        racer->cameraYaw += tickSplit(angle * 2 >> 4);
+        hoverCameraAfterWay(obj, racer, amount);
         angle = (0x8000 - racer->cameraYaw) - (racer->heading & 0xFFFF);
         WRAP_ANGLE(angle);
         if (amount > 10.0) {
@@ -444,10 +475,7 @@ void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer) {
         racer->heading += tickSplit(angle * 2 >> 7);
     }
     grip = 1.0f;
-    angle = (0x8000 - racer->heading) - (racer->cameraYaw & 0xFFFF);
-    WRAP_ANGLE(angle);
-    angle = (f32) angle * 1.75 * grip;
-    racer->cameraYaw += tickSplit(angle * 2 >> 6);
+    hoverCameraAfterHeading(racer);
 
     /* The velocity */
     if (racer->airZipperHit == 0) {

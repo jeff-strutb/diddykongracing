@@ -4,13 +4,34 @@
  * read them. */
 #include <stdlib.h>
 #include "convert.h"
+#include "ds.h"
+#include "dsracers.h"
+#include "dstrack.h"
 #include "objectmap.h"
+#include "racers.h"
 
 #define FILE_MAP_OFFSETS 20
 #define FILE_MAPS 21
 #define FILE_HEADER_OFFSETS 33
 #define FILE_HEADERS 34
 #define FILE_KINDS 35
+#define BEHAVIOUR_BATCH_MOVER 4
+#define BEHAVIOUR_TEXTURE_MOVER 29
+/* what stands or lies on the ground of a level, and what hangs or flies there */
+#define STANDS(behaviour) (1ull << (behaviour))
+static const u64 sStanding[2] = {
+    STANDS(2) | STANDS(3) | STANDS(11) | STANDS(14) | STANDS(16) | STANDS(17) | STANDS(31) | STANDS(32) | STANDS(36) | STANDS(39)
+        | STANDS(62),
+    /* from 64 on */
+    STANDS(64 - 64) | STANDS(65 - 64) | STANDS(67 - 64) | STANDS(68 - 64) | STANDS(77 - 64) | STANDS(79 - 64) | STANDS(82 - 64)
+        | STANDS(87 - 64) | STANDS(88 - 64) | STANDS(93 - 64) | STANDS(100 - 64) | STANDS(109 - 64) | STANDS(110 - 64) | STANDS(111 - 64)
+};
+static const u64 sHanging[2] = { STANDS(10) | STANDS(28) | STANDS(57) | STANDS(61), 0 };
+#define LEVEL_MODEL 0x34                /* in a level's header */
+#define LEVEL_SELECT 22                 /* where the characters are chosen */
+#define LEVEL_FIRST_MAP 0x36
+#define LEVEL_SECOND_MAP 0xBA
+#define NO_KIND 512                     /* what the file says of a number that is free */
 
 #define HEADER_BYTES 0x78
 #define EMITTER_BYTES 8
@@ -93,6 +114,8 @@ static const EntryShape sShapes[] = {
 };
 #define SHAPES ((s32) (sizeof(sShapes) / sizeof(sShapes[0])))
 
+#define BEHAVIOR_FLAG 47                /* a flag with a racer's portrait on it */
+
 static s16 Half(const u8 *at) {
     return (s16) be16(at);
 }
@@ -142,6 +165,8 @@ static s32 *HeaderNumbers(const u8 *from, s32 count) {
 
 static void HeaderMake(const u8 *from, u32 size, s32 number) {
     ObjectHeader *header;
+    s32 *numbers;
+    s32 i;
 
     if (size < HEADER_BYTES) {
         conv_stop("object header %d has only 0x%X bytes", number, size);
@@ -195,6 +220,16 @@ static void HeaderMake(const u8 *from, u32 size, s32 number) {
 
     header->modelIds = HeaderNumbers(HeaderPart(from, size, be32(from + 0x10), header->numberOfModelIds, 4, number),
                                      header->numberOfModelIds);
+    if (header->behaviorId == BEHAVIOR_FLAG && header->numberOfModelIds == OLD_RACERS && conv_portrait(0) >= 0) {
+        /* a portrait for each racer, the new ones' too */
+        numbers = dkr_pack_alloc(CHARACTERS * sizeof(s32));
+        memcpy(numbers, header->modelIds, OLD_RACERS * sizeof(s32));
+        for (i = 0; i < NEW_RACERS; i++) {
+            numbers[OLD_RACERS + i] = conv_portrait(i);
+        }
+        header->modelIds = numbers;
+        header->numberOfModelIds = CHARACTERS;
+    }
     header->vehiclePartIds = HeaderNumbers(HeaderPart(from, size, be32(from + 0x14), header->attachPointCount, 4, number),
                                            header->attachPointCount);
     header->vehiclePartIndices = dkr_pack_alloc((size_t) header->attachPointCount + 1);
@@ -206,6 +241,91 @@ static void HeaderMake(const u8 *from, u32 size, s32 number) {
         conv_stop("object header %d has %d lights: none is known to have any", number, header->lightSourceCount);
     }
     dkr_pack_end(header);
+}
+
+/* the bytes of one of the cartridge's headers */
+static const u8 *HeaderBytes(s32 number, u32 *size) {
+    const u8 *offsets;
+    const u8 *headers;
+    u32 all;
+
+    offsets = conv_file(FILE_HEADER_OFFSETS, &all);
+    headers = conv_file(FILE_HEADERS, &all);
+    *size = be32(offsets + number * 4 + 4) - be32(offsets + number * 4);
+    return headers + be32(offsets + number * 4);
+}
+
+s32 conv_header_model(s32 header, s32 which, f32 *scale, s32 *count) {
+    const u8 *from;
+    u32 size;
+
+    from = HeaderBytes(header, &size);
+    *scale = bef32(from + 0x0C);
+    *count = from[0x55];
+    return which < *count ? (s32) be32(from + be32(from + 0x10) + which * 4) : -1;
+}
+
+s32 conv_kind_header(s32 object) {
+    u32 size;
+
+    return Half(conv_file(FILE_KINDS, &size) + object * 2);
+}
+
+static void Put32(u8 *to, u32 value) {
+    to[0] = value >> 24;
+    to[1] = value >> 16;
+    to[2] = value >> 8;
+    to[3] = value;
+}
+
+static void PutF32(u8 *to, f32 value) {
+    u32 bits;
+
+    memcpy(&bits, &value, sizeof(bits));
+    Put32(to, bits);
+}
+
+void conv_scenery(s32 like, s32 sprite, f32 scale, f32 shadow) {
+    const u8 *from;
+    u8 *header;
+    u32 size;
+
+    from = HeaderBytes(like, &size);
+    header = malloc(size);
+    if (header == NULL) {
+        conv_stop("out of memory");
+    }
+    memcpy(header, from, size);
+    PutF32(header + 0x04, shadow);
+    PutF32(header + 0x0C, scale);
+    Put32(header + be32(header + 0x10), sprite);
+    header[0x55] = 1;                   /* models */
+    HeaderMake(header, size, packCount(PACK_OBJECT_HEADER));
+    free(header);
+}
+
+void conv_header_like(s32 like, s32 model, s32 models, f32 scale) {
+    const u8 *from;
+    u8 *header;
+    u32 size;
+    s32 i;
+
+    from = HeaderBytes(like, &size);
+    if (models > from[0x55]) {
+        conv_stop("object header %d has only %d models", like, from[0x55]);
+    }
+    header = malloc(size);
+    if (header == NULL) {
+        conv_stop("out of memory");
+    }
+    memcpy(header, from, size);
+    PutF32(header + 0x0C, scale);
+    for (i = 0; i < models; i++) {
+        Put32(header + be32(header + 0x10) + i * 4, model);
+    }
+    header[0x55] = models;
+    HeaderMake(header, size, packCount(PACK_OBJECT_HEADER));
+    free(header);
 }
 
 static const EntryShape *ShapeOf(s32 behaviour) {
@@ -252,13 +372,59 @@ static void MapEntries(ObjectMap *map, const s8 *behaviours, s32 behaviour_count
     }
 }
 
-static void MapMake(const u8 *packed, u32 packed_size, const s8 *behaviours, s32 behaviour_count, s32 number) {
+/* In a level with the shape of the DS cartridge the ground is not quite where it was, and the batches have
+ * other numbers: what moves one of them gets the number of the texture it has there in place of the batch's */
+static void MapMovers(ObjectMap *map, const s8 *behaviours, s32 number) {
+    ObjectEntry *entry;
+    const u8 *header;
+    u8 *at;
+    s32 model;
+    s32 texture;
+    s32 behaviour;
+    s32 i;
+
+    model = -1;
+    for (i = 0; i < conv_level_count(); i++) {
+        header = conv_level_header(i);
+        if (Half(header + LEVEL_FIRST_MAP) == number || Half(header + LEVEL_SECOND_MAP) == number) {
+            model = Half(header + LEVEL_MODEL);
+        }
+    }
+    for (at = (u8 *) map->entries; at < (u8 *) map->entries + map->size; at += mapEntrySize(entry)) {
+        entry = (ObjectEntry *) at;
+        behaviour = behaviours[mapEntryObject(entry)];
+        if (behaviour >= 0 && behaviour < 128 && ((sStanding[behaviour / 64] | sHanging[behaviour / 64]) >> behaviour % 64 & 1)) {
+            if (!conv_dsways_place(number, model, &entry->x)) {
+                conv_dslevel_place(model, sHanging[behaviour / 64] >> behaviour % 64 & 1, &entry->x);
+            }
+        }
+        if (behaviour != BEHAVIOUR_BATCH_MOVER) {
+            continue;
+        }
+        texture = conv_dslevel_moved(model, &(LevelMover) { entry->x, entry->y, entry->z, (s8) at[8] });
+        if (texture >= 0) {
+            at[8] = (u8) (-1 - texture);
+        }
+    }
+    conv_dsways(map, behaviours, number, model);
+}
+
+static s32 SelectMap(void) {
+    return Half(conv_level_header(LEVEL_SELECT) + LEVEL_FIRST_MAP);
+}
+
+/* entry: where it lies on the cartridge, the behaviours of all objects, its number, how many there are, the number it
+ * gets. The scene of Player Select has the new racers in it, and lies behind all others once more as the cartridge has it,
+ * for an adventure */
+static void MapMake(const u8 *packed, u32 packed_size, const s8 *behaviours, s32 behaviour_count, s32 number,
+                    s32 count, s32 made) {
     ObjectMap *map;
     const u8 *from;
     u32 size;
     u32 entries;
+    s32 select;
 
-    dkr_pack_begin(PACK_ID(PACK_OBJECT_MAP, number));
+    dkr_pack_begin(PACK_ID(PACK_OBJECT_MAP, made));
     if (packed_size == 0) {
         dkr_pack_end(dkr_pack_alloc(sizeof(ObjectMap)));        /* a level without objects */
         return;
@@ -271,11 +437,64 @@ static void MapMake(const u8 *packed, u32 packed_size, const s8 *behaviours, s32
     if (entries > size - MAP_HEADER_BYTES || be32(from + 4) != 0 || be32(from + 8) != 0 || be32(from + 12) != 0) {
         conv_stop("object map %d of 0x%X bytes says it has 0x%X", number, size, entries);
     }
-    map = dkr_pack_alloc(sizeof(ObjectMap) + entries);
+    select = ds_present() && number == SelectMap() && made == number;
+    map = dkr_pack_alloc(sizeof(ObjectMap) + entries + (select ? CONV_SELECT_MORE : 0) + conv_dsways_room(number));
     map->size = (s32) entries;
     memcpy(map->entries, from + MAP_HEADER_BYTES, entries);
     MapEntries(map, behaviours, behaviour_count, number);
+    if (select) {
+        conv_select_places(map);
+        map->adventure = count;
+    }
+    MapMovers(map, behaviours, number);
     dkr_pack_end(map);
+}
+
+s32 conv_moved(s32 model, u8 *moved, s32 count, LevelMover *movers) {
+    const u8 *header;
+    const u8 *offsets;
+    const u8 *maps;
+    const u8 *kinds;
+    const u8 *from;
+    const u8 *at;
+    const u8 *own;
+    u32 size;
+    u32 bytes;
+    s32 map;
+    s32 object;
+    s32 made;
+    s32 i;
+    s32 j;
+
+    made = 0;
+    offsets = conv_file(FILE_MAP_OFFSETS, &size);
+    maps = conv_file(FILE_MAPS, &size);
+    kinds = conv_file(FILE_KINDS, &size);
+    memset(moved, 0, count);
+    for (i = 0; i < conv_level_count(); i++) {
+        header = conv_level_header(i);
+        for (j = 0; j < 2 && Half(header + LEVEL_MODEL) == model; j++) {
+            map = Half(header + (j == 0 ? LEVEL_FIRST_MAP : LEVEL_SECOND_MAP));
+            if (map < 0 || be32(offsets + map * 4 + 4) == be32(offsets + map * 4)) {
+                continue;
+            }
+            from = conv_unpack(maps + be32(offsets + map * 4), be32(offsets + map * 4 + 4) - be32(offsets + map * 4), &size);
+            for (at = from + MAP_HEADER_BYTES; at < from + MAP_HEADER_BYTES + be32(from); at += at[1] & MAP_ENTRY_SIZE) {
+                object = at[0] | (at[1] & 0x80) << 1;
+                own = HeaderBytes(be16(kinds + object * 2) < NO_KIND ? be16(kinds + object * 2) : 0, &bytes);
+                if (own[0x54] == BEHAVIOUR_TEXTURE_MOVER && be16(at + 8) < count) {
+                    moved[be16(at + 8)] = TRUE;
+                }
+                if (own[0x54] == BEHAVIOUR_BATCH_MOVER) {
+                    if (made == MOVERS) {
+                        conv_stop("level model %d has more than %d batches that are moved", model, MOVERS);
+                    }
+                    movers[made++] = (LevelMover) { Half(at + 2), Half(at + 4), Half(at + 6), (s8) at[8] };
+                }
+            }
+        }
+    }
+    return made;
 }
 
 void conv_objects(void) {
@@ -315,6 +534,20 @@ void conv_objects(void) {
         kind = kinds->kinds[i] < header_count ? kinds->kinds[i] : 0;
         behaviours[i] = (s8) headers[be32(offsets + kind * 4) + 0x54];
     }
+    for (i = 0; i < dstrack_object_count(); i++) {
+        if (kinds->kinds[DSTRACK_SCENERY + i] < NO_KIND) {
+            conv_stop("object %d is not free for the scenery of the DS tracks", DSTRACK_SCENERY + i);
+        }
+        kinds->kinds[DSTRACK_SCENERY + i] = header_count + i;
+    }
+    if (ds_present()) {
+        for (i = 0; i < NEW_OBJECTS; i++) {
+            if (kinds->kinds[OBJECT_NEW_RACERS + i] < NO_KIND || DSTRACK_SCENERY + dstrack_object_count() > OBJECT_NEW_RACERS) {
+                conv_stop("object %d is not free for a racer of the DS cartridge", OBJECT_NEW_RACERS + i);
+            }
+            kinds->kinds[OBJECT_NEW_RACERS + i] = header_count + dstrack_object_count() + i;
+        }
+    }
     dkr_pack_end(kinds);
 
     offsets = conv_file(FILE_MAP_OFFSETS, &offsets_size);
@@ -322,7 +555,12 @@ void conv_objects(void) {
     count = CountOffsets(offsets, offsets_size, size, "object maps");
     for (i = 0; i < count; i++) {
         MapMake(file + be32(offsets + i * 4), be32(offsets + i * 4 + 4) - be32(offsets + i * 4), behaviours,
-                kinds->count, i);
+                kinds->count, i, count, i);
+    }
+    if (ds_present()) {
+        i = SelectMap();
+        MapMake(file + be32(offsets + i * 4), be32(offsets + i * 4 + 4) - be32(offsets + i * 4), behaviours,
+                kinds->count, i, count, count);
     }
     free(behaviours);
 }

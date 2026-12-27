@@ -41,6 +41,7 @@
 
 extern s32 gGameMode;
 extern s8 gPaused;
+extern s8 gMenuReadsStick;
 extern s8 gAfterRace;
 extern s32 gMenuId;
 extern s32 gPakCheckState;
@@ -193,10 +194,44 @@ s32 touchPicture(s32 what, s32 n, u32 *rgba, s32 *w, s32 *h) {
     return TRUE;
 }
 
+/* raceIsOpen: whether a race is on, with nothing over it */
+static s32 raceIsOpen(void) {
+    return gGameMode == MODE_RACE && !gPaused && !netOverlayIsOpen() && !gAfterRace && (!cameraInCutscene() || raceCountdown());
+}
+
+/* playerAtWheel: the racer a player drives himself now, or NULL */
+static Racer *playerAtWheel(s32 player) {
+    Object *obj;
+    Racer *racer;
+
+    obj = racerGetByPlayer(player);
+    if (obj == NULL || obj->data.racer == NULL) {
+        return NULL;
+    }
+    racer = obj->data.racer;
+    return racer->playerIndex == -1 || racer->finished || racer->door != NULL ? NULL : racer;
+}
+
+/* touchDrives: whether anybody is at the wheel, and no menu or talk takes the sticks for its cursor */
+s32 touchDrives(void) {
+    s32 reads;
+    s32 i;
+
+    reads = gMenuReadsStick;
+    gMenuReadsStick = FALSE;
+    if (!reads && raceIsOpen()) {
+        for (i = 0; i < 4; i++) {
+            if (playerAtWheel(i) != NULL) {
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
 /* touchGame: see DkrTouchGame
    entry: where to put it, all 0; exit: it is filled */
 void touchGame(struct DkrTouchGame *g) {
-    Object *obj;
     Racer *racer;
 
     g->ready = gFontCount > 0;
@@ -209,15 +244,8 @@ void touchGame(struct DkrTouchGame *g) {
         g->back = gGameMode == MODE_MENU && menuGoesBack();
         return;
     }
-    if (gPaused || netOverlayIsOpen() || gAfterRace || (cameraInCutscene() && !raceCountdown())) {
-        return;
-    }
-    obj = racerGetByPlayer(0);
-    if (obj == NULL || obj->data.racer == NULL) {
-        return;
-    }
-    racer = obj->data.racer;
-    if (racer->playerIndex == -1 || racer->finished || racer->door != NULL) {
+    racer = raceIsOpen() ? playerAtWheel(0) : NULL;
+    if (racer == NULL) {
         return;
     }
     g->drive = TRUE;

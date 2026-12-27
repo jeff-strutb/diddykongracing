@@ -108,6 +108,13 @@ to the same code.*
 - **Touch controls on phones and tablets.** In a race there are a steering wheel that is also the gas, a brake,
   slide and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
   typed on the system's keyboard. [How it works](#touch-controls).
+- **More from Diddy Kong Racing DS.** With your own ROM of that game as well, the build adds four racers, Tiny Kong, Dixie
+  Kong, Taj and Wizpig, with their cars, hovercraft, planes and voices: they stand among the others on Player Select for the tracks, and
+  Drumstick and T.T. still join when they are won. It adds the four tracks only that game has, with their music, by car,
+  hovercraft and plane: Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine, in a row of their own in
+  the track select. The other tracks and the island take the DS game's richer shapes, Future Fun Land's rebuilt ones too,
+  every vehicle wears the bodywork that game sells, and a new game begins with its opening film, with subtitles. The four
+  drive as they do there and steer like the ten, by the stick, each turning as far as his numbers there say; how the ten drive, the camera and the menus stay the N64 game's. [How it works](native/PORT.md#from-the-ds-game).
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
 
@@ -140,6 +147,9 @@ native/package_ios.sh --rom "your ROM.z64"        # build/native/ios-metal/Diddy
 native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/DiddyKongRacing.apk; --arch x86_64 for x86-64
 ```
 
+For what is taken from the DS game, set `DKR_DSROM` to your ROM of Diddy Kong Racing DS (USA) before any of these. The
+Builder does not take one yet.
+
 It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
 also need SDL 3, and Linux built on another system a sysroot: both are looked for in
 [Boss Rally's](https://github.com/jeff-strutb/brally) `tools/toolchains`, in a checkout beside this one, or where
@@ -163,6 +173,8 @@ Android 8 and later, 64-bit ARM or x86-64.
 | The pause menu, anywhere | View | Escape |
 
 The pause menu changes all but the last line, for each player.
+
+Keys and the cross steer as a stick does: tap for a little, hold for more.
 
 #### Touch controls
 

@@ -12,7 +12,7 @@
    HOW: the model's own copy of the moving vertices is kept at a whole frame and carried on or back
    to the wanted one, frame by frame; a new animation or frame 0 sets it up afresh. The way to the
    next frame, times the 16ths, is added for the picture, which goes to the buffer not shown.
-   obj->animFrame counts 16ths of a frame.
+   obj->animFrame counts 16ths of a frame, or of so many frames as the animation is finer.
    A modelIndex too high is the last model here; the console's game took what lay behind the models
    WAITS: no
    entry: the object; exit: 1, the vertices, headX to headTilt and vertexBuffer set; 0 when the
@@ -61,7 +61,7 @@ s32 objectAnimate(Object *obj) {
     }
     motion = model->animations[animation].data;
     last = model->animations[animation].frames - 2;
-    key = (u32) frame >> 4;             /* a frame below 0 is a very high one here */
+    key = (u32) (frame * motion->finer) >> 4;   /* a frame below 0 is a very high one here */
     if (last < key) {
         frame = 0;
         key = 0;
@@ -75,7 +75,7 @@ s32 objectAnimate(Object *obj) {
     instance->animationId = animation;
     instance->lastAnimFrame = frame;
     instance->animationFrame = key;
-    part = frame & 0xF;
+    part = frame * motion->finer & 0xF;
     places = instance->places;
     count = model->animatedVertexCount;
     map = model->movingPlaces;

@@ -152,10 +152,10 @@ void racerAiPlan(Object *obj, Racer *racer, s32 updateRate) {
     if (other != NULL) {
         back = other->data.racer;
     }
-    character = racer->characterId;
+    character = characterLike(racer->characterId);
     otherCharacter = 0;                 /* only asked for when another one is ahead */
     if (ahead != NULL) {
-        otherCharacter = ahead->characterId;
+        otherCharacter = characterLike(ahead->characterId);
     }
     if (computers < 7 && !trophyRaceWorld() && !bossRaceGet() && !challengeGet()) {
         if (gRacerCountdown == 100) {

@@ -46,6 +46,8 @@ void trackLoadLevel(s32 modelId) {
     }
     gLevelModel = packCopy(PACK_LEVEL_MODEL, modelId, POOL_COLOUR, room, &behind);
     gHitCount = 0;
+    dsDriversLoad(modelId);
+    dsFlightsLoad();
     for (i = 0; i < gLevelModel->textureCount; i++) {
         gLevelModel->textures[i].texture = textureLoad(gLevelModel->textures[i].number | 0x8000);
     }
@@ -77,6 +79,7 @@ void trackLoadLevel(s32 modelId) {
         }
     }
     textureSetColour(0xFF00FFFF);
+    dsWaterLoad();
 }
 
 /* @implements 0x8002C71C us blockFindWater
@@ -122,6 +125,7 @@ void trackFree(void) {
     s32 i;
 
     boostsFree();
+    dsWaterFree();
     if (gWaveBlockCount) {
         wavesFree();
     }

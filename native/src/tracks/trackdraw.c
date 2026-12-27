@@ -139,6 +139,7 @@ void trackAdvance(s32 viewports, s32 tickRate) {
     if (gWaveBlockCount) {
         wavesUpdate(tickRate);
     }
+    dsWaterUpdate(tickRate);
     for (i = 0; i < 7; i++) {
         if (gTrackHeader->colourCycles[i] != NULL) {
             colourCycleUpdate(gTrackHeader->colourCycles[i], tickRate);

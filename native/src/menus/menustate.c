@@ -11,6 +11,8 @@
 #define CODES_IN_CHALLENGE 0xFFF0677F   /* and those that count in a challenge */
 #define CODE_MIRRORED 4                 /* the tracks turned over, as in the second adventure */
 
+OUTSIDE_RACE s8 gMenuReadsStick = FALSE;  /* a menu or a talk has moved its cursor since the controllers were read */
+
 extern s8 gStickXHeld[4];               /* how long each stick has been pushed the same way */
 extern s8 gStickYHeld[4];
 extern s8 gStickXLast[4];               /* where it was the tick before */
@@ -104,6 +106,7 @@ void menuInputUpdate(void) {
     s32 x;
     s32 y;
 
+    gMenuReadsStick = TRUE;
     for (i = 0; i < 4; i++) {
         x = joypadStickX(i);
         y = joypadStickY(i);

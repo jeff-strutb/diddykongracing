@@ -9,7 +9,7 @@
 #include "netrace.h"
 
 #define AUDIO_COLOUR 0xFFFFFF
-#define CHARACTERS 10
+#define ROW_CHARACTERS 10
 #define NO_PLAYER -1
 #define BUTTON_A 0x8000
 #define BUTTON_B 0x4000
@@ -78,6 +78,7 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
     u16 wanted;
     u16 step;
 
+    character = characterLike(character);
     if (character >= 11) {
         character = 11;
     }
@@ -88,7 +89,7 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
         gVehicleSlotsFresh = FALSE;
     }
     table = packFile(PACK_SOUND, PACK_SOUND_VEHICLES);
-    row = vehicle * CHARACTERS;
+    row = vehicle * ROW_CHARACTERS;
     if (row >= 0 && row + character < table->count) {
         def = &table->rows[row + character];
     } else {
@@ -125,7 +126,7 @@ VehicleSound *vehicleSoundNew(s32 character, s32 vehicle) {
     sound->slotState = SLOT_EMPTY;
     sound->lastDistance[0] = 0.0f;
     sound->basePitch = def->basePitch / 100.0f;
-    if (row == VEHICLE_CAR * CHARACTERS) {
+    if (row == VEHICLE_CAR * ROW_CHARACTERS) {
         sound->volume[0] = sound->volumes[0][0];
         sound->pitch[0] = sound->pitches[0][0] / 10000.0f;
         sound->volume[1] = sound->volumes[1][0];

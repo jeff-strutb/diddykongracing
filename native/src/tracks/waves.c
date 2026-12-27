@@ -174,6 +174,10 @@ s32 wavesAddBlock(LevelBlock *block) {
     s32 i;
     s32 result;
 
+    if (gWaveGrid) {
+        waveGridAddBlock(block);
+        return 0;
+    }
     i = 0;
     result = 0;
     while (i < gWavePatchCount && gWavePatches[i].block != block) {
@@ -542,6 +546,23 @@ void waveTextureLoad(Texture *texture, s32 slot) {
                   texture->width, texture->height);
 }
 
+/* waveRowDraw: draws those tiles of a row that have water, the ones side by side at once
+   Entry: a bit for each tile, the row's triangles; exit: gWaveDL moved on */
+static void waveRowDraw(u32 wet, Triangle *triangles) {
+    s32 i;
+    s32 first;
+
+    for (i = 0; i < gWaves.tiles; i++) {
+        if (wet >> i & 1) {
+            first = i;
+            while (wet >> (i + 1) & 1) {
+                i++;
+            }
+            gSPTriangles(gWaveDL++, &triangles[first * 2], (i + 1 - first) * 2, 1);
+        }
+    }
+}
+
 /* wavesDraw
    WHAT IT DOES: draws the water of the blocks the view sees
    HOW: sets the textures and the blending up once; each patch gets its vertices made and is drawn
@@ -661,7 +682,11 @@ void wavesDraw(Gfx **dList, Mtx **mtx, s32 view) {
                     vertices = &gWaveViewVertices[WAVE_BUFFER(view)][n];
                     triangles = &gWaveTriangles[gWaveBuffer][k * (gWaves.tiles << 1)];
                     gSPVertices(gWaveDL++, vertices, vertexCount);
-                    gSPTriangles(gWaveDL++, triangles, triangleCount, 1);
+                    if (gWaveGrid && !water->whole) {
+                        waveRowDraw(water->wet[k], triangles);
+                    } else {
+                        gSPTriangles(gWaveDL++, triangles, triangleCount, 1);
+                    }
                     n += gWaves.tiles + 1;
                 }
                 matrixPop(&gWaveDL);

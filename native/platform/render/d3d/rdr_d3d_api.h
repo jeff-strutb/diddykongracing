@@ -25,9 +25,11 @@ typedef struct RdrdU {
     int32_t cycle, filter, fog_blend, alpha_cmp, ntex, balpha, seed, pad;
     float fb[2];
     RdrdTile tile[RDR_NTEX];
+    float fog_at[4];                  /* from, step, 1: by distance */
+    float fog_share[RDR_FOG_SHARES];
 } RdrdU;
 _Static_assert(offsetof(RdrdU, prim) == 64 && offsetof(RdrdU, plod) == 128 && offsetof(RdrdU, fb) == 168 &&
-               offsetof(RdrdU, tile) == 176 && sizeof(RdrdU) == 304, "RdrdU must match rdr_hlsl.h");
+               offsetof(RdrdU, tile) == 176 && offsetof(RdrdU, fog_at) == 304 && sizeof(RdrdU) == 448, "RdrdU must match rdr_hlsl.h");
 
 /* a run of vertices to draw under one state */
 typedef struct RdrdDraw {

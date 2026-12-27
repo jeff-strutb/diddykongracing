@@ -4,13 +4,14 @@
 #include "game.h"
 #include "textures.h"
 
-#define LARGEST_REPEAT 6                /* log2 of the longest side that repeats */
+#define LARGEST_REPEAT 6                /* log2 of the longest side that repeats, */
+#define LARGEST_LONG 9                  /* and of a texture with TEX_REPEAT_LONG */
 
-/* the log2 of a side of 2, 4, ... 64 texels, 0 for any other */
-static s32 sideMask(s32 side) {
+/* the log2 of a side of 2, 4, ... 1 << largest texels, 0 for any other */
+static s32 sideMask(s32 side, s32 largest) {
     s32 i;
 
-    for (i = 1; i <= LARGEST_REPEAT; i++) {
+    for (i = 1; i <= largest; i++) {
         if (side == 1 << i) {
             return i;
         }
@@ -27,11 +28,13 @@ static s32 sideMask(s32 side) {
 void textureMakeCommands(Texture *texture, Gfx *cmd) {
     s32 maskS;
     s32 maskT;
+    s32 largest;
     s32 format;
     s32 kind;
 
-    maskS = texture->flags & TEX_CLAMP_S ? 0 : sideMask(texture->width);
-    maskT = texture->flags & TEX_CLAMP_T ? 0 : sideMask(texture->height);
+    largest = texture->flags & TEX_REPEAT_LONG ? LARGEST_LONG : LARGEST_REPEAT;
+    maskS = texture->flags & TEX_CLAMP_S ? 0 : sideMask(texture->width, largest);
+    maskT = texture->flags & TEX_CLAMP_T ? 0 : sideMask(texture->height, largest);
     texture->cmd = cmd;
     gxBindTexture(cmd++, 0, texture->image, 0, 0, maskS ? GX_TX_WRAP : GX_TX_CLAMP, maskT ? GX_TX_WRAP : GX_TX_CLAMP,
                   maskS, maskT, 0, 0, 0, 0, texture->width, texture->height);

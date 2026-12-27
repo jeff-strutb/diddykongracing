@@ -338,7 +338,7 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
                 gHud[HUD_BANANA_DIGIT_2].y -= moveY + 1;
                 gHud[HUD_BANANA_CROSS].x += moveX;
                 gHud[HUD_BANANA_CROSS].y -= moveY;
-                gHud[HUD_PORTRAIT].asset = fourth->characterId + ASSET_PORTRAITS;
+                gHud[HUD_PORTRAIT].asset = characterHudPortrait(fourth->characterId);
                 hudAnchor(EMPTY_VIEW, HUD_CENTRE, HUD_MIDDLE);
                 hudDraw(&gHud[HUD_PORTRAIT]);
                 if (gHud[HUD_BANANA].u.banana.shown == 0 && fourth->bananas == 10) {
@@ -574,8 +574,8 @@ void hudDrawAll(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 updateRate) {
             if (challengeGet() && racer->vehicle == 10) {
                 hudColour(255, 0, 255, fullOpacity);
             } else {
-                hudColour(gHudRacerColours[racer->characterId][0], gHudRacerColours[racer->characterId][1],
-                          gHudRacerColours[racer->characterId][2], fullOpacity);
+                hudColour(characterColour(racer->characterId)[0], characterColour(racer->characterId)[1],
+                          characterColour(racer->characterId)[2], fullOpacity);
             }
             if (!(levelGetType() & RACE_CHALLENGE) || racer->finished == 0) {
                 if (levelGetType() == RACE_BATTLE) {

@@ -28,17 +28,17 @@ static const char *k_shader =
 "#include <metal_stdlib>\n"
 "using namespace metal;\n"
 "struct VIn { float4 pos [[attribute(0)]]; float2 st [[attribute(1)]]; float4 rgba [[attribute(2)]]; };\n"
-"struct VOut { float4 pos [[position]]; float2 st; float4 rgba [[center_no_perspective]]; };\n"
+"struct VOut { float4 pos [[position]]; float2 st; float4 rgba [[center_no_perspective]]; float w; };\n"
 "struct Tile { float4 org; int4 size; int4 wrap; int4 cl; };\n"
 "struct U { int4 cc[4]; float4 prim, env, fog, blendc; float plod, scale; int cycle, filter, fog_blend;\n"
-"           int alpha_cmp, ntex, balpha, seed, pad0; float2 fb; Tile tile[2]; };\n"
+"           int alpha_cmp, ntex, balpha, seed, pad0; float2 fb; Tile tile[2]; float4 fog_at; float4 fog_share[8]; };\n"
 "float noise8(float2 p, int seed) {   /* the console's random value for each pixel, 0..1, new each frame */\n"
 "  uint h = uint(p.x) * 1973u + uint(p.y) * 9277u + uint(seed) * 26699u; h = (h ^ (h >> 13)) * 1274126177u;\n"
 "  return float((h ^ (h >> 16)) & 255u) / 255.0; }\n"
 "vertex VOut vs(VIn v [[stage_in]], constant U &u [[buffer(1)]]) {\n"
 "  VOut o; float w = v.pos.w;\n"
 "  o.pos = float4(v.pos.x / u.fb.x * 2.0 - w, w - v.pos.y / u.fb.y * 2.0, (v.pos.z + w) * 0.5, w);\n"
-"  o.st = v.st; o.rgba = v.rgba; return o; }\n"
+"  o.st = v.st; o.rgba = v.rgba; o.w = w; return o; }\n"
 "int wrapi(int i, int n, int clampv, int mirror, int mask, int cw) {\n"
 "  if (clampv != 0 && cw > 0) i = clamp(i, 0, cw - 1);\n"
 "  if (mask > 0) { int m = ((i % mask) + mask) % mask;\n"
@@ -67,6 +67,10 @@ static const char *k_shader =
 "  case 14: return float4(u.prim.a); case 15: return float4(sh.a); case 16: return float4(u.env.a);\n"
 "  case 18: return float4(u.plod);\n"
 "  default: return float4(0.0); } }\n"
+"/* how much of a pixel so far away is fog */\n"
+"float fog_of(float w, constant U &u) {\n"
+"  float at = clamp((w - u.fog_at.x) / u.fog_at.y, 0.0, 31.0); int i = min(int(at), 30);\n"
+"  return mix(u.fog_share[i >> 2][i & 3], u.fog_share[(i + 1) >> 2][(i + 1) & 3], at - float(i)); }\n"
 "fragment float4 fs(VOut i [[stage_in]], constant U &u [[buffer(1)]],\n"
 "                   texture2d<float> t0t [[texture(0)]], texture2d<float> t1t [[texture(1)]]) {\n"
 "  float4 t0 = float4(0.0), t1 = float4(0.0), comb = float4(0.0);\n"
@@ -84,7 +88,7 @@ static const char *k_shader =
 "  if (u.alpha_cmp == 2 && comb.a < noise8(floor(i.pos.xy / u.scale), u.seed)) discard_fragment();\n"
 "  if (u.alpha_cmp == 3 && comb.a < 0.5) discard_fragment();\n"
 "  if (u.alpha_cmp == 4 && comb.a < 1.0 / 255.0) discard_fragment();\n"
-"  if (u.fog_blend != 0) comb.rgb = mix(comb.rgb, u.fog.rgb, sh.a);\n"
+"  if (u.fog_blend != 0) comb.rgb = mix(comb.rgb, u.fog.rgb, u.fog_at.z != 0.0 ? fog_of(i.w, u) : sh.a);\n"
 "  if (u.balpha == 1) comb.a = u.fog.a; else if (u.balpha == 2) comb.a = sh.a;\n"
 "  return comb; }\n"
 "/* a whole picture as it is, for one that was kept */\n"
@@ -102,6 +106,8 @@ typedef struct {
     int alpha_cmp, ntex, balpha, seed, pad0;
     simd_float2 fb;
     TileU tile[RDR_NTEX];
+    simd_float4 fog_at;                               /* from, step, 1: by distance */
+    float fog_share[RDR_FOG_SHARES];
 } Uniforms;
 
 static id<MTLDevice> s_dev;
@@ -417,6 +423,8 @@ static void uniforms(const RdrState *st, Uniforms *u)
     u->cycle = st->cycle;
     u->filter = st->filter;
     u->fog_blend = st->fog_blend;
+    u->fog_at = (simd_float4){ st->fog_from, st->fog_step, (float)st->fog_shared, 0 };
+    memcpy(u->fog_share, st->fog_share, sizeof u->fog_share);
     u->alpha_cmp = st->alpha_compare;
     u->balpha = st->blend_alpha;
     u->fb = (simd_float2){ s_fb_w, s_fb_h };

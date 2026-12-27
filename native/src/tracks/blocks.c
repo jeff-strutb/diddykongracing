@@ -367,6 +367,7 @@ void trackDrawWorld(void) {
     if (gWaveBlockCount) {
         wavesDraw(&gTrackDL, &gTrackMtx, cameraGetActive());
     }
+    dsWaterDraw(&gTrackDL, &gTrackMtx, cameraGetActive(), drawn);
     drawReset(&gTrackDL);
     textureSet(&gTrackDL, NULL, 10);
     laterListsDraw(&gTrackDL);
@@ -473,7 +474,7 @@ void blockDraw(s32 blockId, s32 second) {
             if (second) {
                 draws = (draws + 1) & 1;
             }
-            if (hasWaves && (flags & BATCH_WATER)) {
+            if ((flags & BATCH_WATER) && waveBatchHidden(block, batch, hasWaves)) {
                 draws = 0;
             }
             if (draws) {
@@ -895,4 +896,12 @@ s32 hitGetNormal(f32 *x, f32 *y, f32 *z) {
     *y = gHitNormalY;
     *z = gHitNormalZ;
     return gHitSteep;
+}
+
+/* hitSetNormal: puts back what hitGetNormal gave, after hits that are not a racer's */
+void hitSetNormal(f32 x, f32 y, f32 z, s32 steep) {
+    gHitNormalX = x;
+    gHitNormalY = y;
+    gHitNormalZ = z;
+    gHitSteep = steep;
 }

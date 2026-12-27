@@ -92,6 +92,40 @@ typedef struct ALSequence {
     const u8 *bytes;
 } ALSequence;
 
+/* A tune of the DS cartridge (tuneplayer.c), as that console's own sound program has it. Loudness is in
+ * its unit there: 128 parts of a tenth of a decibel, 0 the full one */
+#define TUNE_LOUDNESS 128
+#define TUNE_PROGRAMS 128
+#define TUNE_RATE 16756991              /* that console's clock for samples: a second of a period of 1 */
+
+/* what a program plays on some keys */
+typedef struct TuneSound {
+    const s16 *samples;
+    s32 count;                  /* past them the wave is silent */
+    s32 loopStart;              /* or goes on from here; -1: it does not */
+    s32 period;                 /* of a sample, on the key that is its own */
+    s32 sustain;                /* loudness the note falls to */
+    u16 decay;                  /* and by how much each time the player runs */
+    u16 release;                /* the same when the key is let go */
+    u8 attack;                  /* 256ths of the quietness that are left each time */
+    u8 keyMin;
+    u8 keyMax;
+    u8 keyBase;
+    s8 pan;
+} TuneSound;
+
+typedef struct TuneProgram {
+    s32 count;                  /* 0: silent */
+    TuneSound *sounds;
+} TuneProgram;
+
+typedef struct Tune {
+    s32 volume;                 /* 0 to 127 */
+    s32 size;
+    const u8 *events;           /* the first track begins them; the others by their place in them */
+    TuneProgram programs[TUNE_PROGRAMS];
+} Tune;
+
 typedef struct SequenceTable {
     s32 count;
     ALSequence sequences[];

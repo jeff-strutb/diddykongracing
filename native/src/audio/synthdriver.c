@@ -15,6 +15,7 @@ static ALPlayer *gPlayers;
 static ALVoice *gVoices;                /* those in use */
 static s32 gSamples;                    /* made since the start */
 static s16 gBlock[2][AL_BLOCK];         /* the last block made, left and right */
+static f32 gTuneBlock[2][AL_BLOCK];     /* what a tune of the DS cartridge adds to it */
 static s32 gBlockUsed = AL_BLOCK;       /* the samples of it handed out */
 
 /* @implements 0x80065130 us synthNew
@@ -135,6 +136,15 @@ static void synthFrame(void) {
             }
         }
     }
+    tuneMix(gTuneBlock[0], gTuneBlock[1], AL_BLOCK);
+}
+
+/* a sample of the last block, between -1 and 1 */
+static f32 synthSample(s32 side, s32 at) {
+    f32 sample;
+
+    sample = gBlock[side][at] / 32768.0f + gTuneBlock[side][at];
+    return sample > 1.0f ? 1.0f : sample < -1.0f ? -1.0f : sample;
 }
 
 /* The mixer's thread asks for sound
@@ -148,8 +158,8 @@ void SoundMix(f32 *lr, s32 frames) {
             synthFrame();
             gBlockUsed = 0;
         }
-        lr[2 * i] = gBlock[0][gBlockUsed] / 32768.0f;
-        lr[2 * i + 1] = gBlock[1][gBlockUsed] / 32768.0f;
+        lr[2 * i] = synthSample(0, gBlockUsed);
+        lr[2 * i + 1] = synthSample(1, gBlockUsed);
         gBlockUsed++;
     }
     MachineSoundUnlock();

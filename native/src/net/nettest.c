@@ -4,6 +4,8 @@
 #include "netplay.h"
 #include "racepath.h"
 #include "menuscreens.h"
+#include "racers.h"
+#include "menuselect.h"
 #include <stdlib.h>
 
 #define TEST_LAG 512
@@ -106,7 +108,7 @@ s32 netTestStart(void) {
     }
     setup.seed = 0x5EED1234;
     for (i = 0; i < MAX_RACERS; i++) {
-        setup.characters[i] = i;
+        setup.characters[i] = gRacerCharacters[i];
     }
     for (i = 0; i < NET_PLAYERS; i++) {
         setup.vehicles[i] = vehicle;
@@ -230,6 +232,11 @@ s32 netTestMenu(void) {
     return TRUE;
 }
 
+/* who the player here is: the first of DKR_CHARACTERS, else this one */
+static s32 playCharacter(s32 other) {
+    return getenv("DKR_CHARACTERS") != NULL ? gRacerCharacters[0] : other;
+}
+
 void netTestPlay(void) {
     static s32 state = -1;              /* 0: nothing; 1: host; 2: join; 3: done */
     static s32 players = 2;
@@ -289,7 +296,7 @@ void netTestPlay(void) {
     wait = 0;
     if (state == 1) {
         if (now == NET_OFF) {
-            opened = netGameHost(9, level);
+            opened = netGameHost(playCharacter(CHARACTER_DIDDY), level);
             menuOpen(MENU_NETWORK);
         } else if (races != 0 && begun >= races) {
             if (netGameCanBegin()) {
@@ -301,7 +308,7 @@ void netTestPlay(void) {
     } else if (now == NET_OFF) {
         netGameSearch();
     } else if (now == NET_SEARCH && searchCount() > 0) {
-        netGameJoin(searchGet(0), MachineNetRandom() % 6);
+        netGameJoin(searchGet(0), playCharacter(MachineNetRandom() % 6));
         opened = TRUE;
     } else if (now == NET_LOBBY && gMenuStage != 2) {
         menuOpen(MENU_NETWORK);

@@ -28,8 +28,10 @@
 
 /* Texture.flags; the low ones say how it is drawn, as the callers' flags do (textures.c) */
 #define TEX_TRANSLUCENT 0x4
+#define TEX_CUT_OUT 0x10                /* of a sprite: what is clear is not drawn */
 #define TEX_CLAMP_S 0x40
 #define TEX_CLAMP_T 0x80
+#define TEX_REPEAT_LONG 0x200           /* sides of 128 texels and more repeat too: none of the cartridge's */
 
 #define TEXTURE_FRAMES(texture) ((texture)->frames >> 8)
 #define TEXTURE_COMMANDS 3              /* of a frame's list: one binding (gbi.h) */

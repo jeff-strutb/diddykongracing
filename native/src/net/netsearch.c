@@ -5,6 +5,7 @@
  * always hear one. So nothing has to be set up on any system.
  */
 #include "netpacket.h"
+#include "racers.h"
 
 #define ROUND 2500000                   /* microseconds from one search to the next */
 #define FORGET 7000000                  /* a game that has not answered for so long is gone */
@@ -124,7 +125,7 @@ void searchTake(NetPacket *packet, NetAddress from, s32 version) {
     found.racing = packetGet8(packet);
     found.character = packetGet8(packet);
     found.level = packetGet8(packet);
-    if (packet->bad || found.players > NET_PLAYERS || found.character >= 10) {
+    if (packet->bad || found.players > NET_PLAYERS || found.character >= CHARACTERS) {
         return;
     }
     for (i = 0; i < sFoundCount; i++) {

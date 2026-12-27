@@ -110,7 +110,7 @@ void raceTallyDraw(s32 updateRate, f32 away) {
             value = 255;
         }
         menuKey(gMenuDlist++, KEY_PORTRAIT + i);
-        texturesDraw(&gMenuDlist, gPortraits[state->racers[i].character], columnX - 20,
+        texturesDraw(&gMenuDlist, characterPortrait(state->racers[i].character), columnX - 20,
                      54 - (s32) (240.0f * tall * away), value, value, value, 255);
         columnX += 64;
     }

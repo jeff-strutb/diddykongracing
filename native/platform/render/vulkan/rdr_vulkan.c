@@ -51,9 +51,11 @@ typedef struct U {
     int32_t cycle, filter, fog_blend, alpha_cmp, ntex, balpha, seed, pad;
     float fb[2];
     TileU tile[RDR_NTEX];
+    float fog_at[4];                                  /* from, step, 1: by distance */
+    float fog_share[RDR_FOG_SHARES];
 } U;
 _Static_assert(offsetof(U, prim) == 64 && offsetof(U, plod) == 128 && offsetof(U, fb) == 168 &&
-               offsetof(U, tile) == 176 && sizeof(U) == 304, "U must match draw_u.glsl");
+               offsetof(U, tile) == 176 && offsetof(U, fog_at) == 304 && sizeof(U) == 448, "U must match draw_u.glsl");
 
 #define SAMPLES    VK_SAMPLE_COUNT_4_BIT              /* multisampling: the console's edge coverage */
 #define TEXFMT     VK_FORMAT_R8G8B8A8_UNORM
@@ -1554,6 +1556,10 @@ static void uniforms(const RdrState *st, U *u)
     u->cycle = st->cycle;
     u->filter = st->filter;
     u->fog_blend = st->fog_blend;
+    u->fog_at[0] = st->fog_from;
+    u->fog_at[1] = st->fog_step;
+    u->fog_at[2] = (float)st->fog_shared;
+    memcpy(u->fog_share, st->fog_share, sizeof u->fog_share);
     u->alpha_cmp = st->alpha_compare;
     u->balpha = st->blend_alpha;
     u->fb[0] = s_fb_w;

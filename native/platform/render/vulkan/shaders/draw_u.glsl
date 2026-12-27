@@ -18,4 +18,6 @@ layout(std140, set = 0, binding = 0) uniform U {
     layout(offset = 160) int seed;
     layout(offset = 168) vec2 fb;
     layout(offset = 176) Tile tile[2];
+    layout(offset = 304) vec4 fog_at;       /* from, step, 1: by distance */
+    layout(offset = 320) vec4 fog_share[8];
 } u;

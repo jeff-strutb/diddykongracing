@@ -187,14 +187,14 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
         racer->hitTime = 0;
     }
     gRacerStats = assetGet(ASSET_WEIGHTS);
-    gRacerGravity = gRacerStats[racer->characterId] * 0.45;
+    gRacerGravity = gRacerStats[characterLike(racer->characterId)] * 0.45;
     if (racer->slowTime > 0) {
         gRacerGravity = -0.02f;
     }
     gRacerStats = assetGet(ASSET_HANDLINGS);
-    gRacerHandling = gRacerStats[racer->characterId];
+    gRacerHandling = gRacerStats[characterLike(racer->characterId)];
     gRacerStats = assetGet(ASSET_UNUSED_STATS);
-    gRacerUnusedStat = gRacerStats[racer->characterId];
+    gRacerUnusedStat = gRacerStats[characterLike(racer->characterId)];
     oldX = obj->trans.x;
     oldY = obj->trans.y;
     oldZ = obj->trans.z;
@@ -428,7 +428,7 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
     if (racer->positionArrow != NULL && gRacerCountdown == 0) {
         racer->positionArrow->trans.x = obj->trans.x;
         heights = assetGet(ASSET_ARROW_HEIGHTS);
-        racer->positionArrow->trans.y = heights[racer->characterId] + obj->trans.y;
+        racer->positionArrow->trans.y = heights[characterLike(racer->characterId)] + obj->trans.y;
         racer->positionArrow->trans.z = obj->trans.z;
         racer->positionArrow->trans.scale = obj->cameraDistance / ARROW_DEPTH;
         if (cameraGetLayout() == 0 && obj->cameraDistance < ARROW_NEAREST) {

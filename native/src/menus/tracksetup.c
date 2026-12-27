@@ -83,6 +83,13 @@ void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choic
     }
 }
 
+/* trackVehiclesOpen: whether the track's vehicle may be chosen: once it was won, and on the DS cartridge's
+   tracks, which no adventure has, at once
+   Exit: 1 or 0 */
+s32 trackVehiclesOpen(void) {
+    return (gameStateGet()->courseFlags[gTrackLevel] & COURSE_WON) || levelIsBonus(gTrackLevel);
+}
+
 /* @implements 0x80090F30 us trackSetUpDraw
    WHAT IT DOES: draws the set-up of a race over the running level
    HOW: the records at the top, below them the vehicles for each player, or what gMenuStage asks for
@@ -236,11 +243,11 @@ void trackSetUpDraw(s32 updateRate) {
                     for (i = 0; i != VEHICLES; i++) {
                         if (vehicles & (1 << i)) {
                             setUpTouch(i, setUpVehicleLine(vehicles, i), setUpVehicleLine(vehicles, gTrackVehicles[0]), gVehicleSignPlaces[place], y,
-                                       !gTrackReady[0], (state->courseFlags[gTrackLevel] & COURSE_WON) != 0);
+                                       !gTrackReady[0], trackVehiclesOpen());
                             for (j = 0; j < gMenuControllers; j++) {
                                 if (i == gTrackVehicles[j]) {
                                     texturesDraw(&gMenuDlist, gVehiclePictures[i * 3 + 1], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
-                                } else if (state->courseFlags[gTrackLevel] & COURSE_WON) {
+                                } else if (trackVehiclesOpen()) {
                                     texturesDraw(&gMenuDlist, gVehiclePictures[i * 3 + 2], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
                                 } else {
                                     texturesDraw(&gMenuDlist, gVehiclePictures[i * 3 + 2], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity / 2);
@@ -330,7 +337,7 @@ void trackSetUpDraw(s32 updateRate) {
                 }
             }
         }
-        if (gTrackColumn < COLUMN_TROPHY) {
+        if (gTrackColumn < COLUMN_TROPHY && !levelIsBonus(gTrackLevel)) {     /* those have no balloons */
             spriteSetMode(FALSE);
             i = SPRITE_COINS;
             if (gIsSecondAdventure) {
@@ -456,7 +463,7 @@ void trackSetUpInput(s32 updateRate) {
                 break;
             case SET_UP_VEHICLES:
                 if (picked >= 0 && picked < VEHICLES && !gTrackReady[0] && (vehicles & (1 << picked)) &&
-                    (state->courseFlags[gTrackLevel] & COURSE_WON)) {
+                    trackVehiclesOpen()) {
                     gTrackVehicles[0] = picked;
                 }
                 for (i = 0; i < gMenuControllers; i++) {
@@ -478,7 +485,7 @@ void trackSetUpInput(s32 updateRate) {
                             gPlayersReady++;
                             chosen = TRUE;
                         }
-                    } else if (!gTrackReady[i] && (state->courseFlags[gTrackLevel] & COURSE_WON)) {
+                    } else if (!gTrackReady[i] && trackVehiclesOpen()) {
                         old = gTrackVehicles[i];
                         if (gMenuStickNewY[i] > 0) {
                             do {
@@ -663,6 +670,9 @@ s32 trackFindBonus(s32 level) {
 s16 levelNameSound(s32 level) {
     static const s16 behind[] = { 5, 6, 7, 61, 60, 63, 62, 8, 9, 10, 11 };
 
+    if (levelIsBonus(level)) {
+        return -1;                      /* nobody ever spoke it */
+    }
     return level < NAMED_LEVELS ? gLevelNameSounds[level] : behind[level - NAMED_LEVELS];
 }
 

@@ -85,12 +85,16 @@ void silverCoinInit(Object *obj, ObjectEntry *entry) {
 void silverCoinUpdate(Object *obj, s32 updateRate) {
     s32 isTwoPlayer;
     Racer *racer;
+    Object *taker;
+    const DsThingEntry *thing;
 
+    thing = dsThingOf(obj);
+    taker = thing != NULL ? dsThingTaker(obj, thing) : obj->interaction->distance < 80 ? obj->interaction->obj : NULL;
     isTwoPlayer = levelIsTimeTrial();
     if ((isTwoPlayer != 0 && obj->prop0.i != COIN_ABSENT) || (isTwoPlayer == 0 && obj->prop0.i == COIN_WAITS)) {
-        if (obj->interaction->distance < 80) {
-            if (obj->interaction->obj != NULL && obj->interaction->obj->header->behaviorId == KIND_RACER) {
-                racer = obj->interaction->obj->data.racer;
+        if (taker != NULL) {
+            if (taker->header->behaviorId == KIND_RACER) {
+                racer = taker->data.racer;
                 if (racer->playerIndex != -1 && racer->finished == 0) {
                     if (!(obj->prop0.i & (1 << racer->playerIndex))) {
                         obj->prop0.i |= 1 << racer->playerIndex;
@@ -215,9 +219,17 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
     s8 oldColour;
     s8 value;
     s8 fullLevel;
+    const DsThingEntry *thing;
+    s32 isThere;
 
     balloon = obj->data.any;
-    obj->trans.scale = balloon->scale * (1.0 - balloon->growTime / 90.0f);
+    thing = dsThingOf(obj);
+    isThere = TRUE;
+    if (thing != NULL) {
+        obj->trans.scale = balloon->scale * dsBalloonGrown(DS_BALLOON_TIME - balloon->growTime, &isThere);
+    } else {
+        obj->trans.scale = balloon->scale * (1.0 - balloon->growTime / 90.0f);
+    }
     if (obj->trans.scale < 0.001) {
         obj->trans.scale = 0.001f;
     }
@@ -231,7 +243,12 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
         emittersUpdate(obj, updateRate);
         obj->prop1.i -= updateRate;
     }
-    if (balloon->growTime != 0) {
+    if (thing != NULL) {
+        balloon->growTime = MAX(balloon->growTime - updateRate, 0);
+        if (!isThere) {
+            return;
+        }
+    } else if (balloon->growTime != 0) {
         if (balloon->growTime != BALLOON_GROW_TIME || obj->interaction->distance >= 45) {
             balloon->growTime = balloon->growTime - updateRate - updateRate;
         }
@@ -240,8 +257,8 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
         }
         return;
     }
-    if (obj->interaction->distance < 45) {
-        racerObj = obj->interaction->obj;
+    if (thing != NULL || obj->interaction->distance < 45) {
+        racerObj = thing != NULL ? dsThingTaker(obj, thing) : obj->interaction->obj;
         if (racerObj != NULL && racerObj->header->behaviorId == KIND_RACER) {
             racer = racerObj->data.racer;
             if (racer->vehicle < 5 || racer->playerIndex != -1) {
@@ -300,7 +317,7 @@ void weaponBalloonUpdate(Object *obj, s32 updateRate) {
                 netSoundOwner(-1);
                 obj->particleFlags = 1;
                 emittersUpdate(obj, updateRate);
-                balloon->growTime = BALLOON_GROW_TIME;
+                balloon->growTime = thing != NULL ? DS_BALLOON_TIME : BALLOON_GROW_TIME;
             }
         }
     }

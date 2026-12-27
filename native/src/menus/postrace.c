@@ -117,6 +117,7 @@ void menuSetPortraits(void) {
     gPortraitPipsy[0].texture = gMenuTextures[57];
     gPortraitTT[0].texture = gMenuTextures[58];
     gPortraitDiddy[0].texture = gMenuTextures[59];
+    rosterPortraits();
 }
 
 /* @implements 0x80094688 us postRaceInit
@@ -232,12 +233,12 @@ void postRaceLoadStep(void) {
             menuSpritesLoad(gPostRaceSprites);
             menuSetPortraits();
             state = gameStateGet();
-            gPostRaceTimes[0].content.texture = gPortraits[state->racers[state->bestRacers[0]].character];
+            gPostRaceTimes[0].content.texture = characterPortrait(state->racers[state->bestRacers[0]].character);
             if (!timeTrialIsChosen()) {
                 for (i = 0; i < MAX_RACERS; i++) {
                     for (j = 0; j < MAX_RACERS; j++) {
                         if (i == state->racers[j].startPosition) {
-                            gPostRaceOrder[7 - i].content.texture = gPortraits[state->racers[j].character];
+                            gPostRaceOrder[7 - i].content.texture = characterPortrait(state->racers[j].character);
                         }
                     }
                 }

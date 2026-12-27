@@ -56,6 +56,7 @@ void menuTexturesFree(s16 *textures) {
    WAITS: no
    entry: its number; exit: gMenuTextures */
 void menuTextureFree(s32 texture) {
+    rosterWithDiddy(texture, menuTextureFree);
     if (gPictureLoaded[texture]) {
         if (gMenuTextures[texture] != NULL) {
             if ((PICTURE_ENTRY(texture) & PICTURE_KIND) == PICTURE_TEXTURE) {
@@ -106,6 +107,7 @@ void menuTexturesLoad(s16 *textures) {
 void menuTextureLoad(s32 texture) {
     s32 i;
 
+    rosterWithDiddy(texture, menuTextureLoad);
     if (gPictureList == NULL) {
         gPictureList = packFile(PACK_PICTURE_LIST, 0);
         gPicturesLoaded = 0;

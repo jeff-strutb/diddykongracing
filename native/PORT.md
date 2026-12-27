@@ -13,7 +13,8 @@ and Android, Direct3D 12 on Windows with Direct3D 11 behind it.
    converts nothing when it runs.
 3. **`../src`, `../include`, `../tools`, `../config` are never edited for the port.** `src/` here is
    a fork (`tools/fork.py`, `src/FORKED-FROM`), ported by hand. Only this cartridge's code and data,
-   and this repository, are sources: no other decompilation or port of this game is read.
+   those of Diddy Kong Racing DS (USA), whose code is decompiled in `../src/ds`, and this repository
+   are sources: no other decompilation or port of either game is read.
 
 ## Where things are
 
@@ -21,7 +22,7 @@ and Android, Direct3D 12 on Windows with Direct3D 11 behind it.
 |---|---|
 | `include/` | `game.h` (includes the rest), `types.h`, `gbi.h` (drawing commands), `files.h` (the pack's kinds, `packFile`, `packCopy`), `machine.h` (what the game asks of the platform), `tick.h` (60 ticks a second), `functions.h` (generated: one prototype of every function), and a header for each subject |
 | `src/` | the game |
-| `convert/` | the converter: cartridge data to native records, when the game is built |
+| `convert/` | the converter: cartridge data to native records, when the game is built; `ds.c` reads the DS cartridge, `dsshape.c` its tracks' shapes; `dstrack.c` makes levels of its own tracks, `dslevels.c` puts its shape on the levels both games have, `dsways.c` leads animals, scenes and views through it, `dstunes.c` takes its tunes and voices, `dsmodel.c` reads its models and how they move, `dsracers.c` makes the racers only it has and puts its bodywork on every vehicle, `dsportraits.c` draws their portraits, `dsfilm.c` makes the film its story begins with |
 | `platform/os` | the run, the pack, controllers, Controller Paks, saves |
 | `platform/gfx` | the drawer: a tick's list kept, and run onto a renderer blended between two |
 | `platform/render` | the renderers, behind `rdr.h` |
@@ -122,6 +123,123 @@ with each part aligned to 16. Buffers are larger than the console's: nothing is 
 **Pictures.** `const DkrImage *`; a `Texture` binds its image with `cmd`.
 
 **Matrices.** `Mtx` and `MtxF` are both 4 by 4 floats, `m[3]` the place.
+
+## From the DS game
+
+With the ROM of Diddy Kong Racing DS (USA) too (`DKR_DSROM`, else `../orig/ds/dkrds.nds`) the build takes from
+that game what it has more of or has better: four racers, the bodywork its shop sells on every vehicle, its four own
+tracks with their music, the shapes of the levels both games have, and the film its story begins with. Without it the
+game is made without them, and is the same otherwise: every tick, picture and sound. How the ten racers of
+the N64 game drive, the camera, the menus and the adventure are the N64 game's. Taj's shop and the speed it sells are not taken, and his tent is left out of the island (`TentRemove`).
+
+**The racers** (`racers.h`, `convert/dsracers.c`, `src/menus/roster.c`): Tiny, Dixie, Taj and Wizpig, numbers 10 to 13
+behind the N64 game's ten, open from the start.
+- Each has a car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being
+  hit, an item), stands and dances on Player Select, and has its own voice, portrait and colour on the map.
+- With a player at the wheel they drive as in the DS game: see "The driving of the four" below.
+- What the N64 game knows of a racer by number, and has no more than ten of, is taken from the one it is like (`NEW_LIKE`,
+  `characterLike`): Tiny and Dixie as Diddy, Taj and Wizpig as Krunch, the ones that have their speeds in the DS game's own
+  table. The computer's racers go by it, and the sounds of the engines. Ask `roster.c` for what belongs to a racer, and
+  never a table of ten by its number.
+- Their models are objects of the N64 game's kind: the drivers' bones are worked out into places of the vertices, `FINER`
+  keys to one of the N64 game's. The numbers of the objects are free ones of the cartridge (`OBJECT_NEW_RACERS`).
+- Player Select stands in two rows of seven (`SELECT_BACK_ROW`, `SELECT_FRONT_ROW`). Drumstick and T.T. have their
+  places in them and come when they are won; until then the others close up. The signs with the players' numbers and
+  the taps follow.
+- The choice of an adventure or the tracks comes before Player Select, in every build (`selectOpenGame`, `selectOpen`); the
+  cartridge has it behind. For an adventure only the N64 game's racers can be chosen and race, in the scene as the
+  cartridge has it (`ObjectMap.adventure`), and no more players can join than an adventure takes.
+- The portraits (`convert/dsportraits.c`) are that cartridge's own drawn ones, in the frame and as large as the N64
+  game's.
+- The voices (`conv_dsvoices` in `convert/dstunes.c`) are at the end of the table of sounds, seven to a racer.
+- A ghost keeps its racer's number. A build without the DS cartridge shows a new racer's ghost as the one it is like.
+
+**The driving of the four** (`src/racing/ds`, `dsdrive.h`, `convert/dsdrive.c`). The DS game's own program for a car, a
+hovercraft and a plane, written again in C from `../src/ds` with that console's arithmetic: but for the steering every
+number is the one the cartridge's program works out from the same start. Its tables are read from the cartridge (`PACK_DS_DRIVE`), without the
+upgrades of Taj's shop.
+- `dsDriverTakes` says when: a player's racer, on every level. In a loop, at a door, held by something, after the finish
+  and when it is the computer's it goes the N64 game's way, and is set down anew afterwards.
+- That game makes a frame every second tick. `dsdriver.c` hands it the pad, the hits and the pushes, and takes back the
+  place, the angles and what the wheels stand on, by which the N64 game's camera, sounds, flames and dust go. What is
+  seen, the driver's arms, the front wheels and the fan too, goes halfway in the tick between (`DsPose`).
+- They steer as the N64 game's racers do. That game's cross knows only all the way to a side; here the stick steers as far
+  as it is held, and the steering, a plane's lean, turn and dip, and the car's body follow it by the shares of the way the
+  N64 game takes in a frame (`FOLLOW_SIDE`, `FOLLOW_DOWN`, `FOLLOW_LEAN`, `BODY_MOST`). How far a racer turns with the stick
+  at its end is his own number of that game's: `steerSlow` and `steerFast` of a car, at rest and at speed, `hoverTurnMost`,
+  `planeTurnRate`, as the N64 game has a number for each of its ten. In a drift the stick goes evenly between what that
+  game does with it to the one side, left alone and to the other. Of the N64 game too: the brake turns a car further, and
+  the stick held back a hovercraft, which then has less push. With nobody steering every number is still that program's.
+- One unit here is 64 there, and a velocity 2048. The heading there is this one with the other sign.
+- The ground is a `DsGround` for each shape (`PACK_DS_GROUND`): the DS tracks' own faces, flags and lids as they stand, and
+  the faces of the N64 game's levels in the same form (`conv_dsground_like`).
+- A zipper with a way of its own holds a racer that comes at it from aside until it has turned there, as in that game.
+- The camera is the N64 game's for everybody. What turns it with a hovercraft is part of the N64 game's driving, so
+  `hoverTurnCamera` does that for these.
+
+**The bodywork.** The parts that game sells for a car, a hovercraft and a plane are on every racer's, in the yellow and red
+they have there before anybody paints them. They are only seen: speed, handling and weight stay what they are.
+
+**Its own tracks** (`convert/dstrack.c`): Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine.
+- Each is made an ordinary level: the shape, the pictures, the ground, and an object map with the checkpoints, the
+  side ways, the starts, the balloons and the cameras (`sThings` says which object stands for which place). What the
+  DS game has no value for is taken from a level of the N64 game (`TRACK_LIKE`, and `waves` in `sTracks`). New
+  tracks go at the end of that list: saved times are found by a track's place in it.
+- `LevelHeader.bonus` is the track's number from 1, and 0 for the N64 game's own levels. The track select shows these
+  in a row of their own below the others, with the vehicles that game allows there and its usual one first
+  (`TRACK_VEHICLES`). They have no balloons to win and are not part of the adventure.
+- What kind of ground a face is comes from the kind that game gives its picture. Grass and sand throw dust there but slow no
+  car on these tracks (`SURFACE_GRASS_ROAD`, `SURFACE_SAND_ROAD`). Its rock walls lean a little here and there, and the N64
+  game would take that for ground: no wheel stands on them there, so here they push a car away level, and it never climbs
+  them (`BATCH_CLIFF`, `cliffPush`).
+- The fog, the sky with its size and turning, the picture behind it, the light and the sliding pictures are that game's
+  (`LevelHeader.fogByTable`, `skyScale`).
+- Their water rises and falls by that game's own small field of heights (`src/racing/ds/dswater.c`), and water is only where
+  its triangles are (`LevelModel.ownWater`).
+- What stands on them is as large, as near and as long gone as there, and swings, turns, floats and is pushed by its rules
+  (`src/racing/ds/dsthings.c`).
+- The flight to the start is that game's (`dsFlightUpdate` in `dscamera.c`) and ends in the N64 game's camera.
+- That game's camera slides along walls, and these tracks have bends that need it. Here the N64 game's camera is placed
+  as ever and then slides as that one does, by the same rule (`cameraKeepClear`, `dsCameraSlide`), on these tracks only.
+- Their best times start with the DS cartridge's own and are kept in `ds-times`, beside `eeprom`, which stays as the
+  N64 game writes it.
+- A level can have 64 checkpoints here (`CHECKPOINTS`): one of these tracks has more than the console's 60.
+
+**The levels both games have** (`convert/dslevels.c`): the hubs, the tracks and the arenas in `sLevels`.
+- Both games keep them at the same places and in the same lengths, so objects, checkpoints, cameras and the map stay
+  the N64 game's. Of its shape stays what moves or changes colour (water, falls, belts, lamps, signs), what kind of
+  ground one drives on, what one drives through, and the lid over a track. All moving water, and water that reaches far,
+  is in blocks of its own on a grid over the level (`LevelHeader.waveWhole`, `src/tracks/wavegrid.c`), and water is only
+  where its triangles are (`LevelModel.ownWater`).
+- That console reads the nearest point of a picture, this machine a mean of four, so at the end of a picture the other end
+  would show as a stray line. Faces that stop there get a picture without it or stop a little earlier (`dsshape_borders`).
+- An object keeps its height over the ground, and comes out of rock where the DS shape has some (`conv_dslevel_place`).
+- What goes a way of its own must not go through that shape's rock (`convert/dsways.c`). The dinosaurs and pterodactyls
+  take the DS game's ways, which has one for each of them; one that walks gets a key on the ground every 150 units
+  (`sAnimals`). They keep the N64 game's looks and speed. The DS game has no such data for the flights round a track, the
+  scenes and the ship: their keys are moved by about the least that leaves the way and the view free (`sMoved`,
+  `sTurned`). Plants and fish that would be in the way or in rock have a new place (`sPlaced`), plants one where the DS
+  game has a plant.
+- Dino Domain has no roof there, so it gets the island's sky (`OPENED`).
+- In Treasure Caves the N64 game's planes fly out through a gap in the walls that are not seen, which the DS game has
+  closed, so there the N64 game's stay (`OWN_WALLS`).
+- Whale Bay (level 8) keeps the N64 game's shape: the DS game's has another course.
+
+**Where one can fall.** A shape of the DS game has no ground beside some roads (`LevelHeader.hasPits`). As in that game,
+who falls below the whole track is put back on the last checkpoint passed (`racerPutBack`).
+
+**The tunes** (`convert/dstunes.c`, `src/audio/tuneplayer.c`). A tune of the DS cartridge is a list of events and the
+sounds it asks for (`Tune`, audio.h). They have the numbers after the N64 game's own, first one for each track, then the
+film's, and `music.c` starts them, sets their volume and speeds them up as it does the others. The player follows the
+rules of that console's sound program (its clock, envelopes, volumes and pitches). Every note has a voice of its own,
+and the waves are read between their samples.
+
+**The film** (`convert/dsfilm.c`, `film.h`, `src/menus/story.c`) runs when a new game begins, before Taj's welcome. That
+console wrote what is said on its second screen; here it stands over the picture as subtitles, always, as there are no
+voices. A, B or START ends it.
+
+Two machines can play over the network only when both games were built alike, with the DS cartridge or without it
+(`MachineNetBuild`).
 
 ## The C
 
@@ -234,9 +352,12 @@ pictures. The mixer has a third; it and the game's calls into the sound share it
 `dkr_lift`, `conv_program`, `conv_objects`, `conv_tables`, `conv_sounds`, `conv_check`, then writes the pack. The build
 runs it and links the game again with the pack inside.
 
-`DKR_START=level[,players[,vehicle[,cutscene[,entrance]]]]` begins with that level (0 to 64) instead of
-the company screens: races and challenges as in the tracks mode, all others as in an adventure. Left out:
-one player, the level's usual vehicle, cutscene 100 (none), entrance 0.
+`DKR_START=level[,players[,vehicle[,cutscene[,entrance]]]]` begins with that level (0 to 64, and 65 to 68
+for the DS game's own tracks) instead of the company screens: races and challenges as in the tracks mode, all others as in an adventure. Left out:
+one player, the level's usual vehicle, cutscene 100 (none), entrance 0. `DKR_START=film` begins with the DS
+game's film.
+`DKR_CHARACTERS=character[,...]` says who races, the players first, however the run begins, the network ones too (0 to 9,
+and 10 to 13 for the DS game's: Tiny, Dixie, Taj, Wizpig).
 
 `DKR_WAV=FILE` writes all the mixer makes to a WAV, 16 bits stereo at the game's own rate, headless too: by
 the run's own time, so the same run makes the same file. `DKR_MUTE=1` keeps a run in a window silent; the
@@ -266,6 +387,12 @@ controller keeps its place until it is pulled, and one that comes takes the firs
 seconds after one comes or goes the top left corner says whose is whose (`platform/os/si.c`,
 `src/menus/padnames.c`); those there in the first two seconds are taken as they are.
 `DKR_PADNAMES="S:NAME[,NAME...]"` lets it say these names from S seconds on, to look at it.
+
+**Keys and the cross.** The console steers with its stick alone, which passes through all that lies between the middle and
+the end. So while somebody is at the wheel (`touchDrives`) a key, or a controller's cross, moves the stick out in
+`WAY_OUT` ticks and back in `WAY_BACK` (`stick_from_ways`, `platform/os/si.c`): a short press steers a little, a long one all the
+way. The two numbers are of neither game; they were measured, as the quickest and evenest of those tried in the same races.
+In menus and talks the stick is at its end at once, and scripts give it as it is.
 
 **Touch.** `platform/os/touch.c` turns fingers into player 1's controller, `platform/gfx/touchpad.c` draws the
 wheel, the pedals and the arrow, and `src/system/touchgame.c` says what the game is doing. A menu says as it draws

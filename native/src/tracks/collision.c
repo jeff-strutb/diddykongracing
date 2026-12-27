@@ -106,6 +106,7 @@ s32 hitListGather(s32 count, const f32 *from, const f32 *to, s32 kind) {
                     hit->facet = &block->facets[tri];
                     hit->planes = block->planes;
                     hit->surface = surface;
+                    hit->cliff = (batch->flags & BATCH_CLIFF) != 0;
                     hit++;
                     total++;
                 }
@@ -212,10 +213,23 @@ static s32 inTriangle(const Hit *hit, f32 x, f32 y, f32 z) {
     return TRUE;
 }
 
+/* cliffPush
+   WHAT IT DOES: where a point goes that is through a cliff's plane: out of it, at the same height
+   entry: the plane, how far the point is from it, below 0 behind; the point; exit: its new place */
+static void cliffPush(const Plane *plane, f32 distance, const f32 *point, f32 *x, f32 *y, f32 *z) {
+    f32 level;
+
+    level = plane->a * plane->a + plane->c * plane->c;
+    *x = point[0] - plane->a * distance / level;
+    *y = point[1];
+    *z = point[2] - plane->c * distance / level;
+}
+
 /* hitListMovePoints
    WHAT IT DOES: moves points, each a ball of its own radius, out of the triangles they went through
    HOW: twice over the list for each point. First the triangles whose plane it was before and is now
-   behind, where its way crosses them: out along the normal, or straight up from a floor. After a
+   behind, where its way crosses them: out along the normal, or straight up from a floor, or level
+   from a cliff, on which nothing stands. After a
    push the list starts again; the eleventh puts the point back where it came from. Then those it is
    just behind now, whichever way it came. Only the first pass counts as a hit.
    gHitNormal is the last plane hit, but once a steep one is met only steep ones replace it
@@ -225,6 +239,7 @@ static s32 inTriangle(const Hit *hit, f32 x, f32 y, f32 z) {
 s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s32 count, s32 *hits) {
     s32 pushes;
     s32 moved;
+    s32 stands;
     const Hit *hit;
     const Hit *end;
     const Plane *plane;
@@ -243,6 +258,7 @@ s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s
     end = gHits + gHitCount;
     for (; count != 0 && gHitCount != 0; count--) {
         pushes = 0;
+        stands = FALSE;
         do {
             moved = FALSE;
             for (hit = gHits; hit < end; hit++) {
@@ -265,7 +281,13 @@ s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s
                 if (!inTriangle(hit, x, y, z)) {
                     continue;
                 }
-                if (plane->b >= FLOOR_Y && hit->surface != SURFACE_4 && gHitMode == HIT_LIFT) {
+                if (hit->cliff) {
+                    cliffPush(plane, distance, to, &x, &y, &z);
+                    gHitSteep = TRUE;
+                    gHitNormalX = plane->a;
+                    gHitNormalY = plane->b;
+                    gHitNormalZ = plane->c;
+                } else if (plane->b >= FLOOR_Y && hit->surface != SURFACE_4 && gHitMode == HIT_LIFT) {
                     x = to[0];
                     y = (*radius - (to[0] * plane->a + to[2] * plane->c + plane->d)) / plane->b;
                     z = to[2];
@@ -285,8 +307,11 @@ s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s
                     gHitNormalY = plane->b;
                     gHitNormalZ = plane->c;
                 }
-                if (*surface < hit->surface) {
-                    *surface = hit->surface;
+                if (!hit->cliff) {
+                    if (*surface < hit->surface) {
+                        *surface = hit->surface;
+                    }
+                    stands = TRUE;
                 }
                 pushes++;
                 moved = TRUE;
@@ -304,7 +329,9 @@ s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s
         } while (moved);
         if (pushes != 0) {
             (*hits)++;
-            result |= bit;
+            if (stands) {
+                result |= bit;
+            }
         }
         bit <<= 1;
 
@@ -318,9 +345,13 @@ s8 hitListMovePoints(const f32 *from, f32 *to, const f32 *radius, s8 *surface, s
                     || !inTriangle(hit, to[0], to[1], to[2])) {
                     continue;
                 }
-                x = to[0] - plane->a * distance;
-                y = to[1] - plane->b * distance;
-                z = to[2] - plane->c * distance;
+                if (hit->cliff) {
+                    cliffPush(plane, distance, to, &x, &y, &z);
+                } else {
+                    x = to[0] - plane->a * distance;
+                    y = to[1] - plane->b * distance;
+                    z = to[2] - plane->c * distance;
+                }
                 pushes++;
                 moved = TRUE;
                 if (pushes >= MAX_PUSHES) {

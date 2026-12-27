@@ -293,6 +293,9 @@ void menuOpen(s32 menu) {
         case MENU_NETWORK:
             netMenuInit();
             break;
+        case MENU_STORY:
+            storyInit();
+            break;
     }
 }
 
@@ -317,6 +320,7 @@ void menuCloseOpen(void) {
         case 24: ghostMenuFree(); break;
         case 25: creditsFree(); break;
         case 28: cautionFree(); break;
+        case MENU_STORY: storyFree(); break;
         case MENU_NETWORK:
             if (!netMenuIsAway()) {
                 netMenuFree();
@@ -407,6 +411,9 @@ s32 menuUpdate(Gfx **dlist, Mtx **mtx, Vertex **vertices, Triangle **triangles, 
             break;
         case MENU_NETWORK:
             result = netMenuLoop(updateRate);
+            break;
+        case MENU_STORY:
+            result = storyLoop(updateRate);
             break;
     }
     *dlist = gMenuDlist;

@@ -72,6 +72,11 @@ s32 MachinePakSpace(s32 pad, s32 *bytes);                   /* what is free */
 void MachineEepromRead(s32 offset, s32 size, u8 *data);
 void MachineEepromWrite(s32 offset, s32 size, const u8 *data);
 
+/* The record times of the DS cartridge's tracks, for which the EEPROM has no room: a file beside it, kept
+ * in the same way. size: at most 512, always the same */
+void MachineBonusTimesRead(s32 size, u8 *data);
+void MachineBonusTimesWrite(s32 size, const u8 *data);
+
 /* The mixer's thread and the game's both use the sound's state: whoever does holds
  * this. It may be taken again by the thread that has it. */
 void MachineSoundLock(void);

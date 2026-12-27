@@ -4,7 +4,6 @@
 #include "kinds.h"
 #include "racer.h"
 
-#define CHARACTERS 10
 #define SEEN_FROM_BOTH 0x40             /* Triangle.vi.s.flags */
 
 extern Vertex gFlagCorners[4];          /* the four corners of a flag */
@@ -90,7 +89,7 @@ void characterFlagLoop(Object *obj, s32 updateRate) {
             racer = racerObj->data.racer;
             flag = obj->data.any;
             obj->prop1.i = racer->characterId;
-            if (obj->prop1.i < 0 || obj->prop1.i >= CHARACTERS) {
+            if (obj->prop1.i < 0 || obj->prop1.i >= characterCount()) {
                 obj->prop1.i = 0;
             }
             flag->vertices = gFlagCorners;

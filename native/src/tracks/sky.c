@@ -12,6 +12,7 @@
 #define SKY_TRIANGLES 8
 #define SKY_SIDE_MAX 20000.0f           /* so far to a side the plane is seen from its edge */
 #define VIEWS 4
+#define SKY_NEARER 0.7f                 /* its farthest corner stays before the camera's far end */
 #define ANIM_FINE 0x80000000            /* a batch's flag: it keeps its frame's fraction */
 
 extern u8 gSkyPlaneTriangles[SKY_TRIANGLES * 3];         /* three corners for each triangle */
@@ -77,7 +78,7 @@ void skyCreate(s32 objectId) {
         entry.x = 0;
         entry.y = 0;
         entry.z = 0;
-        entry.size = sizeof(ObjectEntry);
+        entry.size = sizeof(ObjectEntry) | (objectId >> 8) << 7;    /* its ninth bit */
         entry.objectId = objectId;
         gSkyObject = objectSpawn(&entry, 2);
         if (gSkyObject != NULL) {
@@ -262,7 +263,10 @@ void skyDrawPlane(void) {
 
 /* skyDrawObject
    WHAT IT DOES: draws the sky's object, around the camera when the header says so
-   HOW: moves it to the camera first
+   HOW: moves it to the camera first. The sky of the DS cartridge goes along with the eye, but not up and
+        down: it stays at the height 0 (skyDraw in ../src/ds/tracks/trackParts.cpp). There one can see
+        farther than here, so it is drawn nearer to the eye by so much and smaller by as much, which
+        looks the same: all of it is farther away than its fog changes
    entry: nothing; exit: commands added */
 void skyDrawObject(void) {
     Camera *camera;
@@ -273,6 +277,12 @@ void skyDrawObject(void) {
             gSkyObject->trans.x = camera->trans.x;
             gSkyObject->trans.y = camera->trans.y;
             gSkyObject->trans.z = camera->trans.z;
+        }
+        if (gTrackHeader->skyScale != 0.0f) {
+            gSkyObject->trans.x = camera->trans.x;
+            gSkyObject->trans.y = camera->trans.y * (1.0f - SKY_NEARER);
+            gSkyObject->trans.z = camera->trans.z;
+            gSkyObject->trans.scale = gTrackHeader->skyScale * SKY_NEARER;
         }
         matrixDrawWorld(&gTrackDL, &gTrackMtx);
         if (gSkyObjectOn) {

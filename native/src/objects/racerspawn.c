@@ -16,7 +16,6 @@
 #define KIND_START 11
 #define KIND_GHOST 58
 
-#define CHARACTERS 10
 #define CHARACTER_STAFF_GHOST 8
 #define CAR_VEHICLES 5                  /* the first five vehicles have a model for each character */
 
@@ -36,7 +35,6 @@ extern u8 gGhostIsNew;
 extern s8 gSharedTurn;
 extern s8 gSharedRace;
 extern s8 gSharedSecondView;
-extern s16 gRacerObjectIds[];           /* ten characters for each of the first five vehicles */
 extern s16 gBossObjectIds[];            /* from vehicle 5 on */
 extern s8 gBossRaceVehicles[][2];
 extern s8 gSceneCharacters[];
@@ -294,9 +292,9 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             vehicle = menuVehicleOf(entry->player);
         }
         if (gBossRace == 2) {
-            objectId = gRacerObjectIds[gSceneCharacters[i] + vehicle * CHARACTERS];
+            objectId = characterObject(gSceneCharacters[i], vehicle);
         } else if (vehicle < CAR_VEHICLES) {
-            objectId = gRacerObjectIds[SIGNED(state->racers[who].character) + vehicle * CHARACTERS];
+            objectId = characterObject(SIGNED(state->racers[who].character), vehicle);
         } else {
             objectId = gBossObjectIds[vehicle - CAR_VEHICLES];
         }
@@ -359,7 +357,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         } else {
             racer->vehicleSound = NULL;
         }
-        obj->interaction->weight = counts[racer->characterId] + 1;
+        obj->interaction->weight = counts[characterLike(racer->characterId)] + 1;
         switch (racer->vehicle) {
             case 5:
             case 6:
@@ -403,7 +401,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             gGhostVehicle = 0;
         }
         if (ghostFits()) {
-            objectId = gRacerObjectIds[gGhostCharacter + gGhostVehicle * CHARACTERS];
+            objectId = characterObject(gGhostCharacter, gGhostVehicle);
             entry->common.size = ENTRY_SIZE(objectId);
             entry->common.objectId = objectId;
             entry->common.x = startX[0];
@@ -421,7 +419,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         }
         i = levelGetId();
         if (courseGhostPrepare(i)) {
-            objectId = gRacerObjectIds[CHARACTER_STAFF_GHOST + gCourseGhostVehicle * CHARACTERS];
+            objectId = characterObject(CHARACTER_STAFF_GHOST, gCourseGhostVehicle);
             entry->common.size = ENTRY_SIZE(objectId);
             entry->common.objectId = objectId;
             entry->common.x = startX[0];
@@ -669,7 +667,7 @@ void racerChangeVehicleTick(void) {
             entry.player = 0;
             entry.common.size = sizeof(RacerEntry);
             if (gVehicleChangeTo < CAR_VEHICLES) {
-                objectId = gRacerObjectIds[SIGNED(state->racers[0].character) + gVehicleChangeTo * CHARACTERS];
+                objectId = characterObject(SIGNED(state->racers[0].character), gVehicleChangeTo);
             } else {
                 objectId = gBossObjectIds[gVehicleChangeTo - CAR_VEHICLES];
             }

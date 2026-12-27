@@ -1,5 +1,5 @@
 /* credits.c: the credits: a script of names that come and go, the levels behind them in turn, and at
- * the start and the end of each level the ten racers in a ring.
+ * the start and the end of each level the racers in a ring.
  */
 #include "menuselect.h"
 #include "assets.h"
@@ -26,6 +26,8 @@
 #define STAGE_RING_IN 4
 
 #define SCENE_SIZE 4                    /* bytes of a level in the list */
+#define RING 72                         /* the racers of the cartridge stand so far from the middle */
+#define RING_MORE 6                     /* and so much farther for each one more */
 #define MUSIC_CREDITS 8
 #define MUSIC_CREDITS_LAST 37
 #define MENU_LOGOS_AFTER 1
@@ -185,14 +187,14 @@ s32 creditsLoop(s32 updateRate) {
         } else {
             next = 40 - gMenuCounter;
         }
-        next = (s32) (next * 5 * creditsRingStep()) + 72;
+        next = (s32) (next * 5 * creditsRingStep()) + RING + (characterCount() - OLD_RACERS) * RING_MORE;
         font = gMenuChoice;
         y = (videoGetSize() >> 17) & 0x7FFF;
-        for (i = 0; i < 10; i++) {
+        for (i = 0; i < characterCount(); i++) {
             menuKey(gMenuDlist++, MENU_KEY_OWN + i);
-            texturesDraw(&gMenuDlist, gPortraits[i], ((mathSin((s16) font) * next) >> 16) + 140,
+            texturesDraw(&gMenuDlist, characterPortrait(i), ((mathSin((s16) font) * next) >> 16) + 140,
                          ((mathCos((s16) font) * next) >> 16) + y - 20, 255, 255, 255, 255);
-            font += 0x1999;
+            font += 0x10000 / characterCount();
         }
         menuKey(gMenuDlist++, MENU_KEY_REST);
         drawReset(&gMenuDlist);

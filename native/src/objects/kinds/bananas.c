@@ -306,7 +306,7 @@ void bananaUpdate(Object *obj, s32 updateRate) {
                     soundPointStop(oldSound);
                 }
                 if (racer->playerIndex != -1 && racer->bananas == MAX_BANANAS - 1) {
-                    soundPlayAt(racer->characterId + VOICE_ALL_BANANAS, racerObj->trans.x, racerObj->trans.y,
+                    soundPlayAt(characterSound(VOICE_ALL_BANANAS, 0, racer->characterId), racerObj->trans.x, racerObj->trans.y,
                                   racerObj->trans.z, NULL);
                 }
                 racer->bananas++;

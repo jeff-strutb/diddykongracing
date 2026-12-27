@@ -11,6 +11,7 @@
  */
 #include "netplay.h"
 #include "netpacket.h"
+#include "racers.h"
 #include "level.h"
 #include <stdlib.h>
 
@@ -31,7 +32,6 @@
 #define WAY_SILENT SECOND               /* and for so long: the other is taken, if he is heard there */
 #define WAY_KEEP (3 * SECOND)           /* the other way is used that often, or a link would be closed (near.c) */
 #define NEARBY_KEEP (10 * SECOND)       /* the link stays that long without a game: the next may follow at once */
-#define CHARACTERS 10
 #define CHARACTER_ROOSTER 6             /* two that have to be found first: nobody is given one */
 #define CHARACTER_CLOCK 8
 #define NONE -1
@@ -139,10 +139,10 @@ static s32 characterTaken(s32 character, s32 but) {
 static s32 characterFree(s32 wish, s32 player) {
     s32 i;
 
-    if (wish >= 0 && wish < CHARACTERS && !characterTaken(wish, player)) {
+    if (wish >= 0 && wish < characterCount() && !characterTaken(wish, player)) {
         return wish;
     }
-    for (i = CHARACTERS - 1; i > 0 && (i == CHARACTER_ROOSTER || i == CHARACTER_CLOCK || characterTaken(i, player)); i--) {}
+    for (i = OLD_RACERS - 1; i > 0 && (i == CHARACTER_ROOSTER || i == CHARACTER_CLOCK || characterTaken(i, player)); i--) {}
     return i;
 }
 
@@ -491,7 +491,7 @@ static void takeHere(NetPacket *packet, NetAddress from) {
     sPeers[i].loaded = loaded;
     sPeers[i].over = over;
     if (sState == NET_LOBBY) {
-        if (character < CHARACTERS && !characterTaken(character, i)) {
+        if (character < characterCount() && !characterTaken(character, i)) {
             sPlayers[i].character = character;
         }
         sPlayers[i].vehicle = vehicleFits(vehicle);
@@ -549,7 +549,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
         players[i].gone = packetGet8(packet);
         players[i].ready = packetGet8(packet);
         players[i].ping = packetGet16(packet);
-        if (players[i].character >= CHARACTERS || players[i].vehicle > 2 || players[i].place > MAX_RACERS) {
+        if (players[i].character >= characterCount() || players[i].vehicle > 2 || players[i].place > MAX_RACERS) {
             return;
         }
     }
@@ -560,7 +560,7 @@ static void takeLobby(NetPacket *packet, NetAddress from) {
     setup.seed = packetGet32(packet);
     for (i = 0; i < MAX_RACERS; i++) {
         setup.characters[i] = packetGet8(packet);
-        if (setup.characters[i] >= CHARACTERS) {
+        if (setup.characters[i] >= characterCount()) {
             return;
         }
     }
@@ -1092,7 +1092,7 @@ void netGameBegin(void) {
     for (i = 0; i < sCount; i++) {
         gRacerCharacters[i] = sPlayers[i].character;
     }
-    selectComputerRacers(sCount);       /* (as in a race of the tracks) */
+    selectComputerRacers(sCount, FALSE);       /* (as in a race of the tracks) */
     for (i = sCount; i < MAX_RACERS; i++) {
         sSetup.characters[i] = gRacerCharacters[i];
         if (i < NET_PLAYERS) {

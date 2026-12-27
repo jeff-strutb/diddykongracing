@@ -11,6 +11,9 @@ writes OUT_DIR/romdata.bin: ROM 0xDCE60 to its end, in the cartridge's byte orde
 word more, highest byte first: the sum of the bytes of the code, ROM 0x1000 to 0xDCE60, which
 the game's screen of the cartridge's sum counts in.
 The game's --convert reads it (platform/os/romdata.c); a built game needs neither.
+    python3 native/tools/assets.py --ds FILE
+
+says whether FILE is the ROM of Diddy Kong Racing DS (USA), whose tracks the build can add.
 The ROM is FILE, else $DKR_ROM, else orig/us/dkr.z64 (where setup.sh puts it), in any of
 the three byte orders ROMs come in. The file is written only when it changes.
 """
@@ -21,6 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decomp as D  # noqa: E402  (the layout of the ROM, and which one it is)
 
+DS_SHA1 = 'bc1c8994e2ae67f7e30c28516dc9717eda790df9'
 FIRST = D.off(D.DATA_LO)                        # the first byte the build reads
 
 
@@ -57,6 +61,11 @@ def load(p=None):
 
 def main():
     a = sys.argv[1:]
+    if a[:1] == ['--ds'] and len(a) == 2:
+        h = hashlib.sha1(open(a[1], 'rb').read()).hexdigest() if os.path.isfile(a[1]) else 'no file'
+        if h != DS_SHA1:
+            sys.exit('assets: %s is not Diddy Kong Racing DS (USA) (SHA-1 %s, expected %s)' % (a[1], h, DS_SHA1))
+        return
     p = None
     if '--rom' in a:
         i = a.index('--rom')

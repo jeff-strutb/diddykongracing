@@ -9,7 +9,7 @@
 
 #define GEOMETRY_CULL_FRONT 0x1000
 
-#define PANELS (TRACK_WORLDS * WORLD_TRACKS)
+#define PANELS (TRACK_ROWS * WORLD_TRACKS)
 #define COLUMN_WIDTH 320
 
 #define SHOWN_NOT 0
@@ -53,6 +53,7 @@ typedef struct TrackPanel {
 } TrackPanel;
 
 TrackPanel gTrackPanels[PANELS];        /* by row and column */
+s16 gTrackBonus[WORLD_TRACKS];
 f32 gTrackModelStretch = 1.0f;
 extern f32 gTrackScrollX;               /* where the screen is on the grid, in pixels */
 extern f32 gTrackScrollY;
@@ -78,6 +79,64 @@ extern s16 gTrackSelectTextures[];                /* the textures and sprites of
 extern s16 gTrackSelectSprites[];
 extern s16 gTrackSetUpTextures[];                /* and of the set-up */
 extern s16 gTrackSetUpSprites[];
+
+/* ---- the rows: the first four are always there, the fifth once its first track is open, and below them the
+ * one with the DS cartridge's tracks, when the game was built with any */
+
+static s32 trackRowIsOpen(s32 row) {
+    if (row == ROW_BONUS) {
+        return gTrackBonus[0] != -1;
+    }
+    return row < 4 || gTrackGrid[row][0] != -1;
+}
+
+/* how many rows are above it */
+static s32 trackRowPlace(s32 row) {
+    return row == ROW_BONUS && !trackRowIsOpen(ROW_BONUS - 1) ? ROW_BONUS - 1 : row;
+}
+
+/* the open row after or before one, -1: none. step: 1 or -1 */
+static s32 trackRowNext(s32 row, s32 step) {
+    for (row += step; row >= 0 && row < TRACK_ROWS; row += step) {
+        if (trackRowIsOpen(row)) {
+            return row;
+        }
+    }
+    return -1;
+}
+
+static s32 trackLastColumn(s32 row) {
+    s32 column;
+
+    if (row == ROW_BONUS) {
+        column = 0;
+        while (column < COLUMN_TROPHY - 1 && gTrackBonus[column + 1] != -1) {
+            column++;
+        }
+        return column;
+    }
+    return row == 4 ? COLUMN_TROPHY : COLUMN_CHALLENGE;     /* the fifth has no challenge */
+}
+
+static s32 trackLevelAt(s32 row, s32 column) {
+    return row == ROW_BONUS ? gTrackBonus[column] : gTrackGrid[row][column];
+}
+
+static char *trackRowTitle(s32 row) {
+    static char *const titles[] = { "DS TRACKS", "DS-STRECKEN", "PISTES DS", "DS TRACKS" };
+
+    return row == ROW_BONUS ? titles[menuLanguage()] : (char *) levelGetName(levelGetHub(row + 1));
+}
+
+static void trackBonusFind(s32 levels) {
+    s32 i;
+    s32 level;
+
+    level = levelCountOwn();
+    for (i = 0; i < WORLD_TRACKS; i++, level++) {
+        gTrackBonus[i] = i < COLUMN_TROPHY && level < levels ? level : -1;
+    }
+}
 
 /* trackViewSet: puts the level's view round a middle, in the 20 steps between its window (0) and the
    whole screen (20), and gives the frame's models the size that goes with it. On its way the view is
@@ -248,7 +307,10 @@ void trackSelectInit(void) {
             }
         }
     }
-    gTrackLevel = gTrackGrid[gTrackRow][gTrackColumn];
+    trackBonusFind(levels);
+    gTrackScrollY = -(trackRowPlace(gTrackRow) * gScreenHeight);
+    gTrackScrollToY = gTrackScrollY;
+    gTrackLevel = trackLevelAt(gTrackRow, gTrackColumn);
     gTrackModelStretch = 1.0f;
     gTrackWorld = gTrackRow + 1;
     if (gTrackLevel == -1) {
@@ -382,21 +444,10 @@ s32 trackSelectLoop(s32 updateRate) {
             menuOpen(MENU_NETWORK);
             return 0;
         }
-        if (gMenuControllers > 2 || (gMenuControllers == 2 && !(gCodesOn & CODE_TWO_PLAYER_ADVENTURE))) {
-            i = 0;
-            if (menuCodeBit1()) {
-                i = 1;
-            }
-            if (menuCodeBit0()) {
-                i ^= 3;
-            }
-            menuChangeScene(LEVEL_CHARACTER_SELECT, -1, i);
-            gameSetKind(0, NULL);
-            menuOpen(MENU_CHARACTER_SELECT);
-            return 0;
+        if (gMenuControllers == 1 || (gMenuControllers == 2 && (gCodesOn & CODE_TWO_PLAYER_ADVENTURE))) {
+            ghostForget();
         }
-        menuChangeScene(LEVEL_GAME_SELECT, -1, 0);
-        menuOpen(MENU_GAME_SELECT);
+        selectOpen(1);
         return 0;
     }
     if (gTrackScreen >= TRACKS_DONE) {
@@ -726,7 +777,7 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
 /* @implements 0x8008FF1C us trackPanelsDraw
    WHAT IT DOES: draws the windows of the grid that are on the screen
    HOW: fills an entry for each, then draws those the window shows some of; a track that is not open
-   shows gTrackUnknownName. The fifth row exists once its trophy race column does
+   shows gTrackUnknownName
    WAITS: no
    entry: frames passed; exit: gMenuDlist, the background's other buffer */
 void trackPanelsDraw(s32 updateRate) {
@@ -734,7 +785,8 @@ void trackPanelsDraw(s32 updateRate) {
     s32 row;
     s32 column;
     s32 k;                      /* the entry in gTrackPanels */
-    s32 rows;
+    s32 level;
+    s32 next;
     s32 x;
     s32 y;
     f32 wide;
@@ -745,30 +797,26 @@ void trackPanelsDraw(s32 updateRate) {
     state = gameStateGet();
     list = assetGet(ASSET_TROPHY_LEVELS);
     if (gMenuDelay > -23 && gMenuDelay < 23) {
-        if (gTrackGrid[4][0] == -1) {
-            rows = 3;
-        } else {
-            rows = 4;
-        }
         MachineView(&wide, &tall);
-        for (row = 0, k = 0; row < TRACK_WORLDS; row++) {
+        for (row = 0, k = 0; row < TRACK_ROWS; row++) {
             for (column = 0; column < WORLD_TRACKS; column++) {
                 x = (s32) ((f32) (column * COLUMN_WIDTH) - gTrackScrollX);
-                y = (s32) ((f32) (-row * gScreenHeight) - gTrackScrollY);
-                /* a window with its names is a column wide and a row high; the last row has no challenge */
-                if (row > rows || (row == 4 && column == COLUMN_CHALLENGE) ||
+                y = (s32) ((f32) (-trackRowPlace(row) * gScreenHeight) - gTrackScrollY);
+                /* a window with its names is a column wide and a row high */
+                if (!trackRowIsOpen(row) || column > trackLastColumn(row) ||
                     abs(x) >= gScreenHalfWidth * wide + COLUMN_WIDTH / 2 || abs(y) >= gScreenHalfHeight * (tall + 1.0f)) {
                     gTrackPanels[k].shown = SHOWN_NOT;
                 } else {
                     gTrackPanels[k].shown = SHOWN_OPEN;
-                    gTrackPanels[k].title = (char *) levelGetName(levelGetHub(row + 1));
-                    if (gTrackGrid[row][column] != -1) {
-                        gTrackPanels[k].name = (char *) levelGetName(list[row * WORLD_TRACKS + column]);
+                    gTrackPanels[k].title = trackRowTitle(row);
+                    if (trackLevelAt(row, column) != -1) {
+                        level = row == ROW_BONUS ? gTrackBonus[column] : list[row * WORLD_TRACKS + column];
+                        gTrackPanels[k].name = (char *) levelGetName(level);
                         if (column == COLUMN_TROPHY) {
                             if (((state->trophies >> (row * 2)) & 3) == 3) {
                                 gTrackPanels[k].shown = SHOWN_WON;
                             }
-                        } else if (state->courseFlags[list[row * WORLD_TRACKS + column]] & COURSE_WON) {
+                        } else if ((state->courseFlags[level] & COURSE_WON) && row != ROW_BONUS) {
                             gTrackPanels[k].shown = SHOWN_WON;
                         }
                     } else {
@@ -790,20 +838,15 @@ void trackPanelsDraw(s32 updateRate) {
                         if (row > 0) {
                             gTrackPanels[k].arrows |= ARROW_UP;
                         }
-                        if (column < COLUMN_CHALLENGE) {
+                        if (column < trackLastColumn(row)) {
                             gTrackPanels[k].arrows |= ARROW_RIGHT;
                         }
-                        if (row < rows) {
+                        next = trackRowNext(row, 1);
+                        if (next >= 0 && (next == ROW_BONUS || column <= trackLastColumn(next))) {
                             gTrackPanels[k].arrows |= ARROW_DOWN;
                         }
                         if (column > 0) {
                             gTrackPanels[k].arrows |= ARROW_LEFT;
-                        }
-                        if (column == COLUMN_TROPHY && row == 4) {
-                            gTrackPanels[k].arrows &= ~ARROW_RIGHT;
-                        }
-                        if (column == COLUMN_CHALLENGE && row == 3) {
-                            gTrackPanels[k].arrows &= ~ARROW_DOWN;
                         }
                     }
                     if (column == COLUMN_TROPHY) {
@@ -866,7 +909,7 @@ void trackSelectScroll(s32 updateRate) {
         }
     }
     left = (s32) ((f32) (gTrackShownColumn * COLUMN_WIDTH) - gTrackScrollX + 160.0f - 80.0f);
-    top = (s32) ((f32) gScreenHalfHeight - ((f32) (gTrackShownRow * -gScreenHeight) - gTrackScrollY) - (f32) (gScreenHeight >> 2));
+    top = (s32) ((f32) gScreenHalfHeight - ((f32) (trackRowPlace(gTrackShownRow) * -gScreenHeight) - gTrackScrollY) - (f32) (gScreenHeight >> 2));
     right = left + 160;
     bottom = top + gScreenHalfHeight;
     screenSetBox(0, left, top, right, bottom);
@@ -875,10 +918,10 @@ void trackSelectScroll(s32 updateRate) {
 
 /* trackCursorMoved: the cursor is on another track: its level, and where the grid scrolls to */
 static void trackCursorMoved(void) {
-    gTrackLevel = gTrackGrid[gTrackRow][gTrackColumn];
+    gTrackLevel = trackLevelAt(gTrackRow, gTrackColumn);
     gTrackWorld = gTrackRow + 1;
     gTrackScrollToX = (f32) (gTrackColumn * COLUMN_WIDTH);
-    gTrackScrollToY = (f32) -(gTrackRow * gScreenHeight);
+    gTrackScrollToY = (f32) -(trackRowPlace(gTrackRow) * gScreenHeight);
 }
 
 /* @implements 0x80090918 us trackSelectInput
@@ -891,7 +934,7 @@ void trackSelectInput(s32 updateRate) {
     s32 x;
     s32 y;
     s32 step;
-    s32 rows;
+    s32 next;
     s32 oldColumn;
     s32 oldRow;
     s32 delay;
@@ -952,13 +995,8 @@ void trackSelectInput(s32 updateRate) {
         }
     }
     if (delay == 0) {
-        if (gTrackGrid[4][0] == -1) {
-            rows = 3;
-        } else {
-            rows = 4;
-        }
         i = dkr_touch_picked();
-        if (i >= 0 && i < TRACK_WORLDS * WORLD_TRACKS) {
+        if (i >= 0 && i < PANELS) {
             gTrackRow = i / WORLD_TRACKS;
             gTrackColumn = i % WORLD_TRACKS;
             trackCursorMoved();
@@ -989,21 +1027,22 @@ void trackSelectInput(s32 updateRate) {
             if (gMenuStickNewX[ALL_PLAYERS] < 0 && gTrackColumn > 0) {
                 gTrackColumn--;
             }
-            if (gMenuStickNewX[ALL_PLAYERS] > 0 && gTrackColumn < COLUMN_CHALLENGE) {
+            if (gMenuStickNewX[ALL_PLAYERS] > 0 && gTrackColumn < trackLastColumn(gTrackRow)) {
                 gTrackColumn++;
             }
-            if (gTrackRow == 4 && gTrackColumn == COLUMN_CHALLENGE) {
-                gTrackColumn = COLUMN_TROPHY;
-            }
             if (gMenuStickNewX[ALL_PLAYERS] == 0) {
-                if (gMenuStickNewY[ALL_PLAYERS] < 0 && gTrackRow < rows) {
-                    gTrackRow++;
+                next = -1;
+                if (gMenuStickNewY[ALL_PLAYERS] < 0) {
+                    next = trackRowNext(gTrackRow, 1);
                 }
-                if (gMenuStickNewY[ALL_PLAYERS] > 0 && gTrackRow > 0) {
-                    gTrackRow--;
+                if (gMenuStickNewY[ALL_PLAYERS] > 0) {
+                    next = trackRowNext(gTrackRow, -1);
                 }
-                if (gTrackColumn == COLUMN_CHALLENGE && gTrackRow == 4) {
-                    gTrackRow = 3;
+                if (next == ROW_BONUS) {
+                    gTrackRow = next;       /* the only row too short to be under all of the one above */
+                    gTrackColumn = MIN(gTrackColumn, trackLastColumn(next));
+                } else if (next >= 0 && gTrackColumn <= trackLastColumn(next)) {
+                    gTrackRow = next;
                 }
             }
             if (oldColumn != gTrackColumn || oldRow != gTrackRow) {

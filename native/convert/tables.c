@@ -3,6 +3,8 @@
  * gives them off, and the courses' ghosts. */
 #include "convert.h"
 #include "assets.h"
+#include "dsracers.h"
+#include "dstrack.h"
 #include "level.h"
 #include "menu.h"
 #include "particle.h"
@@ -18,6 +20,8 @@
 #define FILE_ASSET_OFFSETS 16
 #define FILE_HUD_LIST 17
 #define FILE_PICTURE_LIST 18
+#define PICTURE_IS_TEXTURE 0xC000       /* in an entry of those two */
+#define PICTURE_NUMBER 0x3FFF
 #define FILE_WEATHER 19
 #define FILE_LEVEL_OFFSETS 22
 #define FILE_LEVELS 23
@@ -421,7 +425,7 @@ static void AssetsMake(void) {
 
 /* ---- the levels ------------------------------------------------------------------------- */
 
-static void LevelMake(const u8 *from, s32 number) {
+void conv_level(const u8 *from, s32 number, const BonusLevel *bonus) {
     LevelHeader *level;
     s32 i;
 
@@ -446,6 +450,11 @@ static void LevelMake(const u8 *from, s32 number) {
     level->fogR = Half(from + 0x3E);
     level->fogG = Half(from + 0x40);
     level->fogB = Half(from + 0x42);
+    if (bonus != NULL) {
+        level->skyScale = bonus->skyScale;
+        level->fogByTable = TRUE;
+        level->fogTable = bonus->fogTable;
+    }
     memcpy(level->lvl_44, from + 0x44, sizeof(level->lvl_44));
     level->skyDome = (s8) from[0x49];
     level->speedLimit = (s8) from[0x4A];
@@ -524,7 +533,32 @@ static void LevelMake(const u8 *from, s32 number) {
     level->skyBottomR = from[0xC1];
     level->skyBottomG = from[0xC2];
     level->skyBottomB = from[0xC3];
+    if (bonus != NULL) {
+        level->bonus = bonus->number;
+        level->hasPits = TRUE;
+        memcpy(level->firstRace, bonus->firstRace, sizeof(level->firstRace));
+        memcpy(level->firstLap, bonus->firstLap, sizeof(level->firstLap));
+    } else {
+        conv_dslevel_header(Half(from + 0x34), level);
+    }
     dkr_pack_end(level);
+}
+
+s32 conv_level_count(void) {
+    return PartsOf("level header", FILE_LEVEL_OFFSETS, FILE_LEVELS, 1).count;
+}
+
+const u8 *conv_level_header(s32 number) {
+    Parts levels;
+    const u8 *from;
+    u32 size;
+
+    levels = PartsOf("level header", FILE_LEVEL_OFFSETS, FILE_LEVELS, 1);
+    from = PartAt(&levels, number, &size);
+    if (size < LEVEL_BYTES) {
+        conv_stop("level header %d has only 0x%X bytes", number, size);
+    }
+    return from;
 }
 
 static void LevelsMake(void) {
@@ -536,6 +570,7 @@ static void LevelsMake(void) {
     u32 size;
     s32 i;
     s32 language;
+    s32 bonus;
 
     levels = PartsOf("level header", FILE_LEVEL_OFFSETS, FILE_LEVELS, 1);
     for (i = 0; i < levels.count; i++) {
@@ -543,7 +578,7 @@ static void LevelsMake(void) {
         if (size < LEVEL_BYTES) {
             conv_stop("level header %d has only 0x%X bytes", i, size);
         }
-        LevelMake(from, i);
+        conv_level(from, i, NULL);
     }
 
     names = PartsOf("level name", FILE_NAME_OFFSETS, FILE_NAMES, 1);
@@ -551,13 +586,19 @@ static void LevelsMake(void) {
         conv_stop("%d levels have %d names", levels.count, names.count);
     }
     dkr_pack_begin(PACK_ID(PACK_LEVEL_NAMES, 0));
-    all = dkr_pack_alloc(sizeof(LevelNames) + (size_t) names.count * sizeof(all->names[0]));
-    all->count = names.count;
+    bonus = dstrack_count();
+    all = dkr_pack_alloc(sizeof(LevelNames) + (size_t) (names.count + bonus) * sizeof(all->names[0]));
+    all->count = names.count + bonus;
     for (i = 0; i < names.count; i++) {
         from = PartAt(&names, i, &size);
         end = from + size;
         for (language = 0; language < LANGUAGES; language++) {
             all->names[i][language] = TextMake(from, end, &from, "level name", i);
+        }
+    }
+    for (i = 0; i < bonus; i++) {
+        for (language = 0; language < LANGUAGES; language++) {
+            all->names[names.count + i][language] = dstrack_name(i, language);
         }
     }
     dkr_pack_end(all);
@@ -681,14 +722,39 @@ static s32 ListCount(s32 file, u32 size, const u8 **bytes) {
     conv_stop("the list in file %d has no end", file);
 }
 
-/* a list with the -1 at its end */
-static void ListMake(s32 file, u32 kind) {
+/* a list of pictures with the portraits of the new racers behind them, if there are any; the count comes back */
+static s16 *PicturesMake(s32 file, s32 *count) {
     const u8 *from;
-    s32 count;
+    s16 *pictures;
+    s32 i;
 
-    count = ListCount(file, 2, &from);
-    dkr_pack_begin(PACK_ID(kind, 0));
-    dkr_pack_end(HalvesMake(from, (u32) (count + 1) * 2));
+    *count = ListCount(file, 2, &from);
+    pictures = dkr_pack_alloc((*count + NEW_RACERS + 1) * sizeof(s16));
+    for (i = 0; i < *count; i++) {
+        pictures[i] = Half(from + i * 2);
+    }
+    for (i = 0; i < NEW_RACERS && conv_portrait(i) >= 0; i++) {
+        if (conv_portrait(i) > PICTURE_NUMBER) {
+            conv_stop("a portrait is texture %d, too many for a list", conv_portrait(i));
+        }
+        pictures[(*count)++] = (s16) (PICTURE_IS_TEXTURE | conv_portrait(i));
+    }
+    pictures[*count] = -1;
+    return pictures;
+}
+
+s32 conv_menu_picture(s32 picture) {
+    const u8 *from;
+    s32 entry;
+
+    if (picture >= ListCount(FILE_PICTURE_LIST, 2, &from)) {
+        conv_stop("the menus have no picture %d", picture);
+    }
+    entry = be16(from + picture * 2);
+    if ((entry & PICTURE_IS_TEXTURE) != PICTURE_IS_TEXTURE) {
+        conv_stop("the menus' picture %d is no texture", picture);
+    }
+    return entry & PICTURE_NUMBER;
 }
 
 static void ListsMake(void) {
@@ -698,17 +764,20 @@ static void ListsMake(void) {
     s32 count;
     s32 i;
 
-    ListMake(FILE_HUD_LIST, PACK_HUD_LIST);
-    ListMake(FILE_PARTICLE_SPRITES, PACK_PARTICLE_SPRITES);
+    dkr_pack_begin(PACK_ID(PACK_HUD_LIST, 0));
+    dkr_pack_end(PicturesMake(FILE_HUD_LIST, &count));
 
-    count = ListCount(FILE_PICTURE_LIST, 2, &from);
+    count = ListCount(FILE_PARTICLE_SPRITES, 2, &from);
+    dkr_pack_begin(PACK_ID(PACK_PARTICLE_SPRITES, 0));
+    dkr_pack_end(HalvesMake(from, (u32) (count + 1) * 2));
+
+    dkr_pack_begin(PACK_ID(PACK_PICTURE_LIST, 0));
+    pictures = dkr_pack_alloc(sizeof(PictureList));
+    pictures->pictures = PicturesMake(FILE_PICTURE_LIST, &count);
+    pictures->count = count;
     if (count > MENU_TEXTURES) {
         conv_stop("the menus have %d pictures, more than %d", count, MENU_TEXTURES);
     }
-    dkr_pack_begin(PACK_ID(PACK_PICTURE_LIST, 0));
-    pictures = dkr_pack_alloc(sizeof(PictureList));
-    pictures->count = count;
-    pictures->pictures = HalvesMake(from, (u32) count * 2);
     dkr_pack_end(pictures);
 
     count = ListCount(FILE_WEATHER, 4, &from);

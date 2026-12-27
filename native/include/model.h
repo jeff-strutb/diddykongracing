@@ -15,8 +15,8 @@
 typedef struct ModelSkin {
     Texture *texture;           /* NULL in the pack */
     s32 number;                 /* of the texture, as textureLoad wants it */
-    u8 width;
-    u8 height;
+    u16 width;
+    u16 height;
     u8 format;
     s8 surface;
 } ModelSkin;
@@ -30,6 +30,7 @@ typedef struct ModelSkin {
 /* ModelBatch.flags */
 #define MODEL_BATCH_NOT_SOLID 0x0200
 #define MODEL_BATCH_MIRROR 0x8000       /* mirrors its surroundings and needs normals for it */
+#define MODEL_BATCH_COLOURED 0x00100000 /* lit, and its vertices have colours of their own beneath the light */
 
 /* Triangles with one texture. One more than there are: a batch ends where the next starts */
 typedef struct TriangleBatch ModelBatch;
@@ -47,7 +48,7 @@ typedef struct MotionHead {
 
 /* the way of one place from a frame to the next */
 typedef struct MotionStep {
-    s8 x, y, z;
+    s16 x, y, z;
 } MotionStep;
 
 /* An animation: the places of its first frame, as ways from the model's own vertices, then for each
@@ -56,6 +57,8 @@ typedef struct MotionData {
     const MotionHead *heads;    /* one for each frame */
     const Vec3s *first;         /* animatedVertexCount */
     const MotionStep *steps;    /* (frames - 1) times animatedVertexCount */
+    s32 finer;                  /* frames where the cartridge's animations have one: 1 for those */
+    s32 loops;                  /* 0: played there and back; else it goes round, once in so many times that */
 } MotionData;
 
 /* One of ObjectModel.animations. The pointer first: racepath.h has it so too */

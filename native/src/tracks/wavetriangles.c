@@ -214,6 +214,9 @@ WaveTrack *waveTrackMake(s32 patch, f32 x, f32 z) {
 
     limit = TRACK_LIMIT;
     track = NULL;
+    if (gWaveGrid) {
+        patch = wavePatchAt(patch, x, z);
+    }
     if (gWaveHeights != NULL && patch >= 0 && patch < gWavePatchCount) {
         track = memAllocSafe(sizeof(WaveTrack) + (gWaves.steps >> 1), POOL_COLOUR);
         track->y = gWavePatches[patch].y;

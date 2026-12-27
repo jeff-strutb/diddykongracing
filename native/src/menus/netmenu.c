@@ -50,9 +50,9 @@
 #define CARD_WIDTH 71
 #define CARD_TOP 34
 #define CARD_HEIGHT 94
-#define ROW_TOP 145
-#define ROW_STEP 29
-#define ROW_SCALE 0.65f
+#define ROW_MIDDLE 158
+#define ROW_WIDTH 308                   /* all have room in this */
+#define ROW_STEP 29                     /* from one to the next, when that is enough for them */
 #define PORTRAIT 40
 #define LINE_TOP 184
 #define LINE_STEP 15
@@ -82,9 +82,6 @@
 
 static s16 sPortraitTextures[] = { 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, -1 };
 static s16 sSignTextures[] = { 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 44, 45, 46, 47, 60, 61, 62, 63, TEXTURE_PANEL, -1 };
-static char *sNames[CHARACTERS] = {
-    "KRUNCH", "BUMPER", "TIPTUP", "CONKER", "TIMBER", "BANJO", "DRUMSTICK", "PIPSY", "T.T.", "DIDDY",
-};
 static char sTitle[] = "NETWORK GAME";
 
 static s32 sAway;                       /* the screen has made room for a race */
@@ -102,10 +99,6 @@ extern MenuTexture *gPlayerSigns[PLAYERS];
 extern u8 gPauseColours[4][4];          /* the players' colours */
 extern char *gPlaceNames[];
 extern SelectPlace *gSelectPlaces;
-extern SelectPlace gSelectPlacesAll[];
-extern SelectPlace gSelectPlacesWithDrumstick[];
-extern SelectPlace gSelectPlacesWithTT[];
-extern SelectPlace gSelectPlacesFirst[];
 
 /* networkText: the title's line that opens the screen, NULL when there is none: a scripted run has the
    cartridge's title */
@@ -113,30 +106,14 @@ char *networkText(void) {
     return keysText() != NULL || getenv("DKR_NETWORK") != NULL ? sTitle : NULL;
 }
 
-/* netCharacterName: a character's name */
-char *netCharacterName(s32 character) {
-    return character >= 0 && character < CHARACTERS ? sNames[character] : "";
-}
-
 /* the characters that are open here, as on the screen where they are chosen; the computer's racers are
    drawn from the same (selectComputerRacers) */
 static void openCharacters(void) {
-    SelectPlace *places;
     s32 i;
 
-    sOpenCount = 8;
-    if (menuCodeBit1()) {
-        places = menuCodeBit0() ? gSelectPlacesAll : gSelectPlacesWithDrumstick;
-        sOpenCount += menuCodeBit0() ? 2 : 1;
-    } else if (menuCodeBit0()) {
-        places = gSelectPlacesWithTT;
-        sOpenCount++;
-    } else {
-        places = gSelectPlacesFirst;
-    }
-    gSelectPlaces = places;
+    gSelectPlaces = rosterPlaces(&sOpenCount, FALSE);
     for (i = 0; i < sOpenCount; i++) {
-        sOpen[i] = places[i].character;
+        sOpen[i] = gSelectPlaces[i].character;
     }
 }
 
@@ -337,13 +314,13 @@ static void findDraw(void) {
     menuPanelsDraw(&gMenuDlist);
     for (i = 0, y = 46; i < count; i++, y += 28) {
         found = searchGet(i);
-        texturesDrawScaled(&gMenuDlist, gPortraits[found->character], 36, y + 2, 0.55f, 0.55f, 0xFFFFFFFF, 0);
+        texturesDrawScaled(&gMenuDlist, characterPortrait(found->character), 36, y + 2, 0.55f, 0.55f, 0xFFFFFFFF, 0);
         drawReset(&gMenuDlist);
         dkr_touch_pick_box(30, y, 290, y + 26, THING_GAME + i, DKR_THEN_A);
         fontSelect(FONT_PLAIN);
         fontSetBackColour(0, 0, 0, 0);
         fontSetColour(255, 255, 255, i == gMenuCursor ? glowNow() : 0, 255);
-        snprintf(text, sizeof(text), "%s'S GAME", sNames[found->character]);
+        snprintf(text, sizeof(text), "%s'S GAME", characterName(found->character));
         fontDrawAt(&gMenuDlist, 128, y + 13, text, ALIGN_CENTRE);
         if (!found->fits) {
             snprintf(text, sizeof(text), "OTHER VERSION");
@@ -405,7 +382,7 @@ static void cardDraw(s32 player) {
         drawSmall(x + CARD_WIDTH / 2, CARD_TOP + 50, gMenuBlink & 0x20 ? "WAITING" : "", 224, 224, 224);
         return;
     }
-    texturesDraw(&gMenuDlist, gPortraits[who->character], x + 16, CARD_TOP + 27, 255, 255, 255, 255);
+    texturesDraw(&gMenuDlist, characterPortrait(who->character), x + 16, CARD_TOP + 27, 255, 255, 255, 255);
     drawMiddle(gVehiclePictures[who->vehicle * 3 + (own && gMenuCursor == LOBBY_VEHICLE ? 1 : 2)], x + CARD_WIDTH / 2, CARD_TOP + 69);
     if (own) {
         drawReset(&gMenuDlist);
@@ -429,7 +406,12 @@ static void cardDraw(s32 player) {
 
 /* the row of characters: those of others are dark, one's own stands out */
 static void rowDraw(void) {
+    u32 colour;
+    f32 scale;
     s32 own;
+    s32 step;
+    s32 size;
+    s32 top;
     s32 left;
     s32 x;
     s32 taken;
@@ -438,26 +420,28 @@ static void rowDraw(void) {
     s32 i;
 
     own = openPlace(netGamePlayer(netGameLocal())->character);
-    left = 160 - sOpenCount * ROW_STEP / 2;
+    step = sOpenCount * ROW_STEP > ROW_WIDTH ? ROW_WIDTH / sOpenCount : ROW_STEP;
+    size = step * 9 / 10;
+    top = ROW_MIDDLE - size / 2;
+    left = 160 - sOpenCount * step / 2;
     for (i = 0; i < sOpenCount; i++) {
-        x = left + i * ROW_STEP + 1;
+        x = left + i * step + 1;
         taken = netGameIsTaken(sOpen[i]);
         bright = taken ? 72 : i == own ? 255 : 176;
         grow = i == own ? 3 : 0;
+        scale = (size + grow * 2) / (f32) PORTRAIT;
         menuKey(gMenuDlist++, KEY_ROW + i);
-        texturesDrawScaled(&gMenuDlist, gPortraits[sOpen[i]], x - grow, ROW_TOP - grow, ROW_SCALE + grow * 2.0f / PORTRAIT,
-                           ROW_SCALE + grow * 2.0f / PORTRAIT, (u32) bright << 24 | bright << 16 | bright << 8 | 0xFF, 0);
+        texturesDrawScaled(&gMenuDlist, characterPortrait(sOpen[i]), x - grow, top - grow, scale, scale,
+                           (u32) bright << 24 | bright << 16 | bright << 8 | 0xFF, 0);
         if (!taken) {
-            dkr_touch_pick_box(x - 1, ROW_TOP - 2, x + 27, ROW_TOP + 28, THING_CHARACTER + i, DKR_THEN_NOTHING);
+            dkr_touch_pick_box(x - 1, ROW_MIDDLE - 15, x + step - 2, ROW_MIDDLE + 15, THING_CHARACTER + i, DKR_THEN_NOTHING);
         }
-        if (i == own) {
-            drawReset(&gMenuDlist);
-            menuDrawBorder(&gMenuDlist, x - grow - 1, ROW_TOP - grow - 1, 34, 34, 2, 2,
-                           gMenuCursor == LOBBY_CHARACTER ? 0xFF000000 | glowNow() << 16 | 0xFF : 0xC0C0C0FF,
-                           gMenuCursor == LOBBY_CHARACTER ? 0xFF000000 | glowNow() << 16 | 0xFF : 0xC0C0C0FF,
-                           gMenuCursor == LOBBY_CHARACTER ? 0xFF000000 | glowNow() << 16 | 0xFF : 0xC0C0C0FF,
-                           gMenuCursor == LOBBY_CHARACTER ? 0xFF000000 | glowNow() << 16 | 0xFF : 0xC0C0C0FF);
-        }
+    }
+    if (own >= 0) {                     /* over those beside it */
+        x = left + own * step + 1;
+        colour = gMenuCursor == LOBBY_CHARACTER ? 0xFF000000 | glowNow() << 16 | 0xFF : 0xC0C0C0FF;
+        drawReset(&gMenuDlist);
+        menuDrawBorder(&gMenuDlist, x - 4, top - 4, size + 8, size + 8, 2, 2, colour, colour, colour, colour);
     }
     menuKey(gMenuDlist++, MENU_KEY_REST);
     drawReset(&gMenuDlist);
@@ -725,7 +709,7 @@ static s32 lobbyBecomes(s32 place) {
     if (sVoice != NULL) {
         soundStop(sVoice);
     }
-    soundPlay(sCharacterChosen + VOICE_START, &sVoice);
+    soundPlay(characterSound(VOICE_START, 0, sCharacterChosen), &sVoice);
     return PRESS_MOVE;
 }
 

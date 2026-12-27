@@ -296,7 +296,7 @@ void hudDrawRacerEggs(Racer *racer, s32 updateRate) {
     s32 x;
 
     x = gHud[HUD_EGG].x;
-    gHud[HUD_PORTRAIT].asset = racer->characterId + ASSET_PORTRAITS;
+    gHud[HUD_PORTRAIT].asset = characterHudPortrait(racer->characterId);
     if (gHudViews < 3 || (gHudViews == 3 && racer->playerIndex == -1)) {
         hudDrawNumber(&gHud[HUD_PORTRAIT], racer->racerIndex);
     }
@@ -445,7 +445,7 @@ void hudDrawLives(Object *obj, s32 updateRate) {
    WAITS: no
    entry: the racer and the ticks passed, not used; exit: nothing */
 void hudDrawRacerLives(Racer *racer, s32 updateRate) {
-    gHud[HUD_PORTRAIT].asset = racer->characterId + ASSET_PORTRAITS;
+    gHud[HUD_PORTRAIT].asset = characterHudPortrait(racer->characterId);
     if (gHudViews < 3 || (gHudViews == 3 && racer->playerIndex == -1)) {
         hudDrawNumber(&gHud[HUD_PORTRAIT], racer->racerIndex);
         rcpStartDrawing(&gHudDlist);
@@ -531,7 +531,7 @@ void hudDrawHub(Object *obj, s32 updateRate) {
         hudDrawSpeed(obj, updateRate);
         if (menuIsTwoPlayerAdventure()) {
             face = &gHud[HUD_RIVAL];
-            face->asset = gameStateGet()->racers[1].character + ASSET_PORTRAITS;
+            face->asset = characterHudPortrait(gameStateGet()->racers[1].character);
             hudAnchor(gHudView, HUD_RIGHT, HUD_TOP);
             hudDraw(face);
         }

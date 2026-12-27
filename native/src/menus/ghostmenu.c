@@ -245,7 +245,7 @@ void ghostMenuDraw(s32 updateRate) {
             }
             fontSetColour(200, 228, 80, 255, 255);
             fontDrawAt(&gMenuDlist, gGhostPlaces[PLACE_NAME] + x, gGhostPlaces[PLACE_NAME + 1] + y, name, ALIGN_CENTRE);
-            texturesDraw(&gMenuDlist, gPortraits[gGhostCharacters[index]], gGhostPlaces[PLACE_PORTRAIT] + x, gGhostPlaces[PLACE_PORTRAIT + 1] + y, 255, 255, 255, 255);
+            texturesDraw(&gMenuDlist, characterPortrait(gGhostCharacters[index]), gGhostPlaces[PLACE_PORTRAIT] + x, gGhostPlaces[PLACE_PORTRAIT + 1] + y, 255, 255, 255, 255);
             switch (gGhostVehicles[index]) {
                 default:
                     vehicle = gCarPicture;

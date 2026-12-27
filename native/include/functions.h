@@ -38,6 +38,17 @@ struct DkrImage;
 struct DkrTouchGame;
 struct DkrTouchGlyph;
 struct DoorEntry;
+struct DsArea;
+struct DsBox;
+struct DsHits;
+struct DsMtx;
+struct DsRacer;
+struct DsRandom;
+struct DsRay;
+struct DsThingEntry;
+struct DsVec;
+struct DsVec16;
+struct DsView;
 struct EffectBoxEntry;
 struct Egg;
 struct EmitterDesc;
@@ -94,6 +105,7 @@ struct ReverbEntry;
 struct ReverbLine;
 struct SaveEntry;
 struct SceneryEntry;
+struct SelectPlace;
 struct SetupPointEntry;
 struct SkyControlEntry;
 struct SoundDef;
@@ -113,6 +125,7 @@ struct TextboxStyle;
 struct TimedEntry;
 struct TorchEntry;
 struct TrailParticle;
+struct TriangleBatch;
 struct TriggerEntry;
 struct VehicleSound;
 struct Walker;
@@ -127,6 +140,8 @@ struct YawEntry;
 
 typedef s32 ALMicroTime;
 typedef u8 ALPan;
+typedef s32 fx32;
+typedef s32 (*DsSurfaceTest)(u32 flags);
 
 /* audio/audiolines.c */
 void audioLinesInit(void);
@@ -328,6 +343,17 @@ s32 synthBetween(const s16 *last, u32 fraction);
 void synthMixVoice(struct ALVoice *v, s16 **dry, s16 **wet, s32 count);
 void synthSettleVoice(struct ALVoice *v);
 
+/* audio/tuneplayer.c */
+s32 tuneCount(void);
+void tunePlay(s32 number);
+void tuneStop(void);
+s32 tuneIsBusy(void);
+s32 tuneIsPlaying(void);
+void tuneSetVolume(s32 volume);
+s32 tuneGetTempo(void);
+void tuneSetTempo(s32 tempo);
+void tuneMix(f32 *left, f32 *right, s32 count);
+
 /* audio/vehiclesound.c */
 struct VehicleSound *vehicleSoundNew(s32 character, s32 vehicle);
 void vehicleSoundUpdate(Object *obj, u32 pressed, u32 held, s32 ticks);
@@ -388,6 +414,8 @@ s32 cameraSeesBox(f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2);
 s32 cameraProject(f32 x, f32 y, f32 z, f32 *pictureX, f32 *pictureY, f32 *depth);
 void cameraSetFlatHeight(f32 scale);
 void cameraDrawFlat(Gfx **dlist, Mtx **mtx);
+void cameraDrawFilm(Gfx **dlist, MtxF view, f32 fov, f32 nearZ, f32 farZ);
+void cameraPutFilm(Gfx **dlist, Mtx **mtx, MtxF place);
 void cameraDrawFlatView(Gfx **dlist, Mtx **mtx, f32 *wide, f32 *tall);
 void cameraDrawFullScreen(Gfx **dlist);
 void matrixDrawWorld(Gfx **dlist, Mtx **mtx);
@@ -402,6 +430,7 @@ void matrixPop(Gfx **dlist);
 void cameraMove(f32 x, f32 y, f32 z);
 void cameraMoveAhead(f32 x, f32 y, f32 z);
 void cameraTurn(s32 yaw, s32 pitch, s32 roll);
+Camera *cameraGetPlayers(void);
 Camera *cameraGetPlayer(void);
 Camera *cameraGet(void);
 Camera *cameraGetAll(void);
@@ -661,6 +690,9 @@ f32 triangleArea(f32 x1, f32 z1, f32 x2, f32 z2, f32 x3, f32 z3);
 
 /* menus/characterselect.c */
 void gameSetKind(s32 kind, s32 *entry);
+s32 selectIsAdventure(void);
+void selectOpen(s32 kind);
+void selectOpenGame(s32 starts);
 void selectOnlyPlayer(s32 controller);
 void selectInit(void);
 void selectDraw(s32 updateRate);
@@ -668,7 +700,7 @@ void selectJoin(void);
 void selectAllTaken(void);
 void selectPlayers(s8 *joined);
 void selectTouch(s32 place, s32 x, s32 top, s32 bottom);
-void selectComputerRacers(s32 count);
+void selectComputerRacers(s32 count, s32 adventure);
 s32 selectLoop(s32 updateRate);
 void selectMovePlayer(s32 player, s8 *places, s32 count, u16 soundMoved, u16 soundStuck);
 void selectFree(void);
@@ -840,7 +872,6 @@ void nameEntryFree(void);
 
 /* menus/netmenu.c */
 char *networkText(void);
-char *netCharacterName(s32 character);
 void netMenuInit(void);
 void netMenuFree(void);
 s32 netMenuIsAway(void);
@@ -986,6 +1017,20 @@ void raceTallyDraw(s32 updateRate, f32 away);
 s32 raceTallyLoop(s32 updateRate);
 void raceTallyFree(void);
 
+/* menus/roster.c */
+s32 characterCount(void);
+s32 characterLike(s32 character);
+s32 characterObject(s32 character, s32 vehicle);
+s32 characterSound(s32 first, s32 which, s32 character);
+char *characterName(s32 character);
+const u8 *characterColour(s32 character);
+s32 characterHudPortrait(s32 character);
+s32 characterPicture(s32 character);
+void rosterPortraits(void);
+struct MenuTexture *characterPortrait(s32 character);
+void rosterWithDiddy(s32 picture, void (*each)(s32 picture));
+struct SelectPlace *rosterPlaces(s32 *count, s32 adventure);
+
 /* menus/saveoptions.c */
 void saveOptionsInit(void);
 void saveOptionsDrawEntry(struct SaveEntry *entry, s32 x, s32 y);
@@ -1009,6 +1054,12 @@ s32 sceneLoadPending(void);
 void sceneLoadTick(void);
 void sceneLoadCancel(void);
 s32 sceneLoadStart(s32 level, s32 cutscene);
+
+/* menus/story.c */
+s32 storyIsThere(void);
+void storyInit(void);
+void storyFree(void);
+s32 storyLoop(s32 updateRate);
 
 /* menus/textbox.c */
 void subtitlesInit(void);
@@ -1056,6 +1107,7 @@ void trackSelectInput(s32 updateRate);
 void trackSetUpVoice(s32 updateRate);
 s32 setUpVehicleLine(s32 vehicles, s32 vehicle);
 void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choice);
+s32 trackVehiclesOpen(void);
 void trackSetUpDraw(s32 updateRate);
 void trackSetUpInput(s32 updateRate);
 s32 trackFindBonus(s32 level);
@@ -1778,7 +1830,168 @@ void racerAiCountEggs(Object **racers);
 void racerAiEggs(Object *obj, Racer *racer, s32 updateRate);
 void racerAiRace(Object *obj, Racer *racer, s32 updateRate);
 
+/* racing/ds/dscamera.c */
+s32 dsWantCamera(u32 flags);
+s32 dsCameraSlide(const struct DsVec *last, struct DsVec *place, struct DsVec *normal);
+s32 dsCameraSees(const struct DsVec *from, const struct DsVec *to);
+void dsViewBetween(const struct DsView *from, const struct DsView *to, f32 share, struct DsView *view);
+fx32 dsFlightPlace(const struct DsVec *nodes, s32 count, fx32 at, struct DsVec *pos);
+void dsFlightsLoad(void);
+s32 dsFlightIs(s32 number);
+s32 dsFlightUpdate(s32 number);
+
+/* racing/ds/dscar.c */
+void dsCarTurnAround(struct DsRacer *self, s32 frames, s32 toRight);
+void dsCarDrive(struct DsRacer *self);
+void dsCarLean(struct DsRacer *self);
+void dsCarSetSteering(struct DsRacer *self);
+void dsCarSetHandling(struct DsRacer *self, fx32 share);
+
+/* racing/ds/dsdriver.c */
+s32 dsDrives(const Racer *racer);
+void dsDriversLoad(s32 modelId);
+s32 dsDriverTakes(Racer *racer);
+s32 dsDriverPush(Object *obj, const Object *other, s32 isUpright, const Vec3f *otherSpeed);
+void dsDriverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer);
+
+/* racing/ds/dsground.c */
+s32 dsWantAny(u32 flags);
+s32 dsWantCar(u32 flags);
+s32 dsWantPlane(u32 flags);
+s32 dsWantHover(u32 flags);
+s32 dsWantWheel(u32 flags);
+s32 dsWantWater(u32 flags);
+s32 dsWantCeiling(u32 flags);
+u32 dsAreaCells(const struct DsArea *area, const struct DsBox *box);
+void dsHitsInit(struct DsHits *self, s32 max, DsSurfaceTest wanted);
+u32 dsHitsFlags(const struct DsHits *self);
+u32 dsHitsTextureFlags(const struct DsHits *self);
+s32 dsGroundHitRay(const struct DsRay *ray, struct DsHits *hits);
+void dsGroundHitRayOf(const struct DsRay *ray, struct DsHits *hits, u32 flags);
+s32 dsGroundHitLine(const struct DsVec *from, const struct DsVec *to, struct DsHits *hits);
+s32 dsGroundHitBall(const struct DsVec *from, const struct DsVec *to, fx32 radius, struct DsHits *hits);
+
+/* racing/ds/dshover.c */
+void dsHoverDrive(struct DsRacer *self);
+void dsHoverUpdateSpeed(struct DsRacer *self);
+void dsHoverSlideOff(struct DsRacer *self, const struct DsVec *normal, const struct DsVec *move, const struct DsVec *at, struct DsVec *velocity, struct DsVec *out, const struct DsVec *was, s64 part);
+void dsHoverTurnAround(struct DsRacer *self, s32 frames, s32 toRight);
+void dsHoverUpdateWeight(struct DsRacer *self);
+void dsHoverSetHandling(struct DsRacer *self);
+
+/* racing/ds/dsmaths.c */
+fx32 dsClamp(fx32 x, fx32 low, fx32 high);
+fx32 dsWrap(fx32 x, fx32 low, fx32 high);
+s64 dsDivide64(fx32 a, fx32 b);
+fx32 dsDiv(fx32 a, fx32 b);
+s32 dsDivideWhole(s32 a, s32 b);
+s32 dsDivideSmall(s32 a, s32 b);
+fx32 dsMulPart(fx32 a, s64 part);
+fx32 dsSqrt(fx32 x);
+fx32 dsLerp(fx32 a, fx32 b, fx32 t);
+fx32 dsEaseOut(fx32 a, fx32 b, fx32 t);
+fx32 dsApproach(fx32 a, fx32 b, fx32 part);
+fx32 dsStep(fx32 a, fx32 b, fx32 step);
+fx32 dsAngleLerp(fx32 a, fx32 b, fx32 t);
+s32 dsAngleWay(s32 from, s32 to);
+fx32 dsSin(fx32 angle);
+fx32 dsCos(fx32 angle);
+fx32 dsSinCos(fx32 angle, fx32 *sine);
+s16 dsArc(fx32 y, fx32 x);
+fx32 dsAtan2(fx32 y, fx32 x);
+void dsVecZero(struct DsVec *v);
+s32 dsVecIsZero(const struct DsVec *v);
+s32 dsVecEqual(const struct DsVec *a, const struct DsVec *b);
+void dsVecAdd(const struct DsVec *a, const struct DsVec *b, struct DsVec *out);
+void dsVecSub(const struct DsVec *a, const struct DsVec *b, struct DsVec *out);
+void dsVecScale(fx32 s, const struct DsVec *v, struct DsVec *out);
+void dsVecShiftRight(const struct DsVec *v, struct DsVec *out, s32 shift);
+fx32 dsVecDot(const struct DsVec *a, const struct DsVec *b);
+fx32 dsVecDot16(const struct DsVec *a, const struct DsVec16 *b);
+void dsVecCross(const struct DsVec *a, const struct DsVec *b, struct DsVec *out);
+void dsVecMulAdd(fx32 s, const struct DsVec *v, const struct DsVec *add, struct DsVec *out);
+void dsVecMulAddPart(s64 s, const struct DsVec *v, const struct DsVec *add, struct DsVec *out);
+fx32 dsVecLength(const struct DsVec *v);
+fx32 dsVecDistance(const struct DsVec *a, const struct DsVec *b);
+fx32 dsVecDistanceSquared(const struct DsVec *a, const struct DsVec *b);
+fx32 dsVecLengthSquared(const struct DsVec *v);
+fx32 dsVecToUnit(const struct DsVec *v, struct DsVec *out);
+void dsVecNormalize(const struct DsVec *v, struct DsVec *out);
+void dsVecReflect(const struct DsVec *normal, struct DsVec *v, fx32 scale);
+void dsVecTurnX(const struct DsVec *v, struct DsVec *out, fx32 sine, fx32 cosine);
+void dsVecTurnY(const struct DsVec *v, struct DsVec *out, fx32 sine, fx32 cosine);
+s32 dsVecLongestAxis(const struct DsVec *v);
+void dsVecFromFine(const struct DsVec *v, struct DsVec *out);
+void dsMtxApply(const struct DsVec *v, const struct DsMtx *m, struct DsVec *out);
+void dsMtxTurnAxis(struct DsMtx *m, const struct DsVec *axis, fx32 sine, fx32 cosine);
+void dsMtxTurnY(struct DsMtx *m, fx32 sine, fx32 cosine);
+void dsMtxFromAngles(struct DsMtx *m, const struct DsVec *angle);
+void dsMtxMoveUp(fx32 s, const struct DsMtx *m, const struct DsVec *from, struct DsVec *out);
+u32 dsRandomBelow(struct DsRandom *random, u32 max);
+s32 dsRandomBetween(struct DsRandom *random, s32 low, s32 high);
+fx32 dsSpeedDrag(fx32 speed, fx32 top, fx32 range, fx32 power, fx32 grip);
+
+/* racing/ds/dsmotion.c */
+fx32 dsRacerHeight(struct DsRacer *self, fx32 down, fx32 up);
+s32 dsRacerDrag(struct DsRacer *self, fx32 *drag, fx32 speed);
+void dsRacerStartBoost(struct DsRacer *self, s32 kind);
+void dsRacerSlowDown(struct DsRacer *self, s32 frames);
+void dsRacerThrowAside(struct DsRacer *self, fx32 by);
+void dsRacerUpdateThrown(struct DsRacer *self);
+s32 dsRacerHit(struct DsRacer *self, s32 hit);
+void dsRacerFrame(struct DsRacer *self);
+void dsRacerPlace(struct DsRacer *self, fx32 x, fx32 y, fx32 z, fx32 heading);
+void dsRacerInit(struct DsRacer *self, s32 racer, s32 vehicle, s32 isComputer, s32 inBossRace, fx32 share);
+
+/* racing/ds/dsplane.c */
+void dsPlaneDrive(struct DsRacer *self);
+void dsPlaneUpdateSpin(struct DsRacer *self);
+void dsPlaneUpdateKnock(struct DsRacer *self);
+void dsPlaneSpinOut(struct DsRacer *self);
+void dsPlaneWheelWays(struct DsRacer *self, const struct DsVec *wheels, struct DsVec *front, struct DsVec *back);
+void dsPlaneWheelsFall(struct DsRacer *self, struct DsVec *wheels, fx32 *fall, fx32 rise, fx32 drop);
+void dsPlaneHitWall(struct DsRacer *self, const struct DsVec *normal, const struct DsVec *step, const struct DsVec *from, struct DsVec *velocity, struct DsVec *to, const struct DsVec *dir, s64 share);
+void dsPlaneTilt(struct DsRacer *self, const struct DsVec *normal, fx32 heading, fx32 *pitch, fx32 *roll);
+void dsPlaneUpdateWeight(struct DsRacer *self);
+void dsPlaneSetHandling(struct DsRacer *self, fx32 share);
+
+/* racing/ds/dsstep.c */
+s32 dsWheelUpdate(struct DsRacer *self, struct DsVec *wheels, fx32 *fall, s32 wheel);
+void dsSlideOff(struct DsRacer *self, const struct DsVec *normal, const struct DsVec *move, const struct DsVec *at, struct DsVec *velocity, struct DsVec *out, const struct DsVec *was, s64 part);
+void dsRacerMove(struct DsRacer *self);
+
+/* racing/ds/dsthings.c */
+const struct DsThingEntry *dsThingOf(const Object *obj);
+void dsThingInit(Object *obj);
+s32 dsThingMeets(const Object *obj, const struct DsThingEntry *thing, const Object *racerObj);
+Object *dsThingTaker(const Object *obj, const struct DsThingEntry *thing);
+s32 dsPlanesRace(void);
+f32 dsBalloonGrown(s32 ticks, s32 *isThere);
+f32 dsPlantRoom(const Object *plant, const Object *racerObj, Vec3f *sphere);
+s32 dsIsPlant(const Object *obj);
+s32 dsPlantIsUnder(f32 above, f32 room);
+void dsPlantHit(Object *obj, const Vec3f *speed);
+void dsPlantUpdate(Object *obj);
+void dsBuoyUpdate(Object *obj);
+void dsLogHit(Object *obj, Object *racerObj, const struct DsVec *normal);
+void dsLogUpdate(Object *obj, s32 updateRate);
+
+/* racing/ds/dswater.c */
+void dsWaterUpdate(s32 ticks);
+fx32 dsWaterHeight(fx32 x, fx32 z, fx32 none, fx32 limit);
+s32 dsWaterAt(f32 x, f32 z, f32 *y);
+void dsWaterLoad(void);
+void dsWaterFree(void);
+void dsWaterDraw(Gfx **dList, Mtx **mtx, s32 view, const u8 *drawn);
+
+/* racing/ds/dsworld.c */
+void dsSolidsFind(Object *racer);
+fx32 dsGroundWater(fx32 x, fx32 z, fx32 none, fx32 limit);
+s32 dsLidHeight(const struct DsVec *pos, fx32 *height);
+s32 dsRacerCeiling(struct DsRacer *self, fx32 *height);
+
 /* racing/hovercraft.c */
+void hoverTurnCamera(Object *obj, Racer *racer);
 void hoverUpdate(s32 updateRate, f32 updateRateF, Object *obj, Racer *racer);
 void hoverTakeHit(Object *obj, Racer *racer);
 void hoverUpdateCamera(f32 updateRateF, Object *obj, Racer *racer);
@@ -1796,6 +2009,8 @@ s32 levelGetVehicles(s32 level);
 s8 levelGetRaceType(s32 level);
 s8 levelGetWorld(s32 level);
 s8 levelGetHub(s32 world);
+s32 levelIsBonus(s32 level);
+s32 levelCountOwn(void);
 void levelGetCounts(s32 *levels, s32 *worlds);
 s32 levelIsRace(void);
 void levelLoad(s32 level, s32 players, s32 entrance, s32 vehicle, s32 cutscene);
@@ -1929,6 +2144,8 @@ u32 packRead(s32 bits);
 void packWrite(s32 bits, u32 value);
 void gameUnpack(struct GameState *game, u8 *data);
 void gamePack(struct GameState *game, u8 *data);
+void bonusTimesLoad(struct GameState *game, u8 halves);
+void bonusTimesSave(struct GameState *game, u8 halves);
 void timesUnpack(struct GameState *game, u8 *data, u8 halves);
 void timesPack(struct GameState *game, u8 *data);
 s32 pakGameBytes(void);
@@ -2067,6 +2284,7 @@ void *assetOwn(s32 index);
 void touchGlyph(s32 c, struct DkrTouchGlyph *g);
 const struct DkrImage *touchWood(void);
 s32 touchPicture(s32 what, s32 n, u32 *rgba, s32 *w, s32 *h);
+s32 touchDrives(void);
 void touchGame(struct DkrTouchGame *g);
 
 /* tracks/blockplanes.c */
@@ -2088,6 +2306,7 @@ s32 blockInView(BoundingBox *box);
 s32 trackObjectInView(Object *obj);
 void hitSetMode(s32 value);
 s32 hitGetNormal(f32 *x, f32 *y, f32 *z);
+void hitSetNormal(f32 x, f32 y, f32 z, s32 steep);
 
 /* tracks/collision.c */
 s32 hitListGather(s32 count, const f32 *from, const f32 *to, s32 kind);
@@ -2125,6 +2344,7 @@ void waterEffectDraw(Object *obj, ShadowData *effect);
 void shadowsUpdate(s32 kind, s32 waterKind, s32 updateRate);
 void shadowShadeObject(Object *obj, s32 updateRate);
 void shadowBuild(Object *obj, s32 isWater);
+void shadowCutWaveGrid(void);
 void shadowCutBlock(struct LevelBlock *block, s32 cellMask, s32 isWater);
 void shadowCutWaves(s32 cell);
 void shadowSetHeights(void);
@@ -2180,6 +2400,15 @@ void wavesFindTexture(struct LevelModel *model, struct LevelHeader *header);
 void wavesPlacePatches(struct LevelModel *model);
 void wavesMakeEdges(void);
 void wavesMeasureDepths(struct LevelModel *model);
+
+/* tracks/wavegrid.c */
+void waveGridPlace(struct LevelModel *model);
+void waveGridDepths(struct LevelModel *model);
+void waveGridAddBlock(struct LevelBlock *block);
+s32 waveBatchHidden(struct LevelBlock *block, struct TriangleBatch *batch, s32 hasWaves);
+s32 waveGridPatchAt(f32 x, f32 z);
+s32 wavePatchAt(s32 block, f32 x, f32 z);
+s32 waveGridPatchIn(s32 patch, f32 x1, f32 z1, f32 x2, f32 z2);
 
 /* tracks/waves.c */
 void wavesClearView(void);

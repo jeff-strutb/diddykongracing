@@ -668,11 +668,11 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
             if (menuActiveCodes() & 0x800000) {
                 drag += gSurfaceDrag[0];
             } else {
-                drag += gSurfaceDrag[racer->wheelSurfaces[i]];
+                drag += gSurfaceDrag[SURFACE_DRIVES(racer->wheelSurfaces[i])];
             }
-            grip += gSurfaceGrip[racer->wheelSurfaces[i]];
-            slides += gSurfaceSlide[racer->wheelSurfaces[i]];
-            if (surface < racer->wheelSurfaces[i]) {
+            grip += gSurfaceGrip[SURFACE_DRIVES(racer->wheelSurfaces[i])];
+            slides += gSurfaceSlide[SURFACE_DRIVES(racer->wheelSurfaces[i])];
+            if (surface < SURFACE_DRIVES(racer->wheelSurfaces[i])) {
                 surface = racer->wheelSurfaces[i];
             }
             if (racer->wheelSurfaces[i] == 4) {
@@ -699,7 +699,7 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     push = 0.0f;
     keep = 1.0f;
     if (gRacerPlayer != COMPUTER && !(racer->forwardSpeed > -2.0) && racer->slideSide == 0 && racer->finished == 0) {
-        push = racer->forwardSpeed * gRacerStickX / table[racer->characterId];
+        push = racer->forwardSpeed * gRacerStickX / table[characterLike(racer->characterId)];
         if (racer->playerIndex == COMPUTER) {
             keep = 0.9f;
         }
@@ -766,18 +766,18 @@ void carDrive(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     }
     if ((skidding && racer->forwardSpeed < -2.0) || racer->hopPause != 0) {
         if (racer->wheelSurfaces[2] < NO_SURFACE) {
-            obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[2]];
+            obj->particleFlags |= gSurfaceSkidParticles[SURFACE_LOOKS(racer->wheelSurfaces[2])];
         }
         if (racer->wheelSurfaces[3] < NO_SURFACE) {
-            obj->particleFlags |= gSurfaceSkidParticles[racer->wheelSurfaces[3]] << 1;
+            obj->particleFlags |= gSurfaceSkidParticles[SURFACE_LOOKS(racer->wheelSurfaces[3])] << 1;
         }
     }
     if (racer->forwardSpeed < -2.0) {
         if (racer->wheelSurfaces[2] < NO_SURFACE) {
-            obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[2]];
+            obj->particleFlags |= gSurfaceDriveParticles[SURFACE_LOOKS(racer->wheelSurfaces[2])];
         }
         if (racer->wheelSurfaces[3] < NO_SURFACE) {
-            obj->particleFlags |= gSurfaceDriveParticles[racer->wheelSurfaces[3]] << 1;
+            obj->particleFlags |= gSurfaceDriveParticles[SURFACE_LOOKS(racer->wheelSurfaces[3])] << 1;
         }
     }
     surface = gSurfaceSounds[surface];
@@ -1846,8 +1846,8 @@ void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF
     drag = 0.0f;
     surface = 0;
     if (racer->wheelSurfaces[0] != NO_SURFACE) {
-        drag += gSurfaceDrag[racer->wheelSurfaces[0]];
-        if (surface < racer->wheelSurfaces[0]) {
+        drag += gSurfaceDrag[SURFACE_DRIVES(racer->wheelSurfaces[0])];
+        if (surface < SURFACE_DRIVES(racer->wheelSurfaces[0])) {
             surface = racer->wheelSurfaces[0];
         }
     }
@@ -1877,10 +1877,10 @@ void carDriveComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF
     }
     if (skidding && racer->forwardSpeed < -2.0) {
         if (racer->wheelSurfaces[2] < NO_SURFACE) {
-            obj->particleFlags |= 1 << (racer->wheelSurfaces[2] * 2 & 31);
+            obj->particleFlags |= 1 << (SURFACE_LOOKS(racer->wheelSurfaces[2]) * 2 & 31);
         }
         if (racer->wheelSurfaces[3] < NO_SURFACE) {
-            obj->particleFlags |= 2 << (racer->wheelSurfaces[3] * 2 & 31);
+            obj->particleFlags |= 2 << (SURFACE_LOOKS(racer->wheelSurfaces[3]) * 2 & 31);
         }
     }
     speed = racer->forwardSpeed;

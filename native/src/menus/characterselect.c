@@ -17,13 +17,9 @@
 #define SOUND_CURSOR 236
 #define SOUND_NO_PLACE 348
 
-#define PLACES 10                       /* the most gSelectPlaces has */
+#define PLACES CHARACTERS                       /* the most gSelectPlaces has */
 
 extern SelectPlace *gSelectPlaces;      /* the table for the characters that are open */
-extern SelectPlace gSelectPlacesFirst[];        /* the first eight */
-extern SelectPlace gSelectPlacesWithDrumstick[];        /* by which of the two hidden characters are open */
-extern SelectPlace gSelectPlacesWithTT[];
-extern SelectPlace gSelectPlacesAll[];
 extern s8 gSelectTaken[PLAYERS];        /* 1: a character was taken in this frame, 2: before */
 extern s32 gSelectUnused;
 extern SelectTune gSelectTuneOld;
@@ -31,6 +27,35 @@ extern SelectTune gSelectTuneNext;
 extern s16 gSelectTextures[];
 extern s16 gSelectSprites[];
 extern struct SoundState *gMenuVoices[PLAYERS];      /* the voice each player's character speaks with */
+
+static s8 sLastPlayer;                  /* who left last, and where he stood */
+static s8 sLastPlace;
+
+/* selectAdventurers: how many players there can be in an adventure */
+static s32 selectAdventurers(void) {
+    return gCodesOn & CODE_TWO_PLAYER_ADVENTURE ? 2 : 1;
+}
+
+/* selectFreePlace: the first place no player is on */
+static s32 selectFreePlace(void) {
+    s32 place;
+    s32 i;
+
+    place = 0;
+    for (i = 0; i < PLAYERS; i++) {
+        if (gSelectJoined[i] && gSelectPlayerPlace[i] == place) {
+            place++;
+            i = -1;
+        }
+    }
+    return place;
+}
+
+/* selectPartOf: whose part of the music plays for the character a player is on: the new ones have that of the
+   character they are like */
+static s32 selectPartOf(s32 player) {
+    return characterLike(gSelectPlaces[gSelectPlayerPlace[player]].character);
+}
 
 /* @implements 0x8008AEB4 us gameSetKind
    WHAT IT DOES: remembers what is played: an adventure, tracks or a save file's game
@@ -51,6 +76,59 @@ void gameSetKind(s32 kind, s32 *entry) {
             gGameKindFile = *entry;
             break;
     }
+}
+
+/* selectIsAdventure: whether Player Select has only those who can be in an adventure, as the cartridge has them */
+s32 selectIsAdventure(void) {
+    return gGameKind == 0;
+}
+
+/* selectTuneStart: the tune of these screens begins, unless it plays, with the part of one character alone */
+static void selectTuneStart(s32 character) {
+    s32 i;
+
+    musicPlay(TUNE_SELECT);
+    for (i = 0; i < OLD_RACERS; i++) {
+        if (i != character) {
+            musicChannelOff(gCharacterChannels[i][0]);
+            musicChannelOff(gCharacterChannels[i][1]);
+        }
+    }
+    musicChannelOff(6);
+}
+
+/* selectOpen: opens Player Select with the scene in which all stand who are open, for the kind of game that was chosen
+   entry: 0 adventure, 1 tracks */
+void selectOpen(s32 kind) {
+    gameSetKind(kind, NULL);
+    menuChangeScene(LEVEL_CHARACTER_SELECT, -1, (menuCodeBit1() ? 1 : 0) ^ (menuCodeBit0() ? 3 : 0));
+    menuOpen(MENU_CHARACTER_SELECT);
+}
+
+/* selectOpenGame: opens the choice of the game for the one player who is in, before Player Select; the music plays with the
+   part of the character he will stand on. The caution comes before it once
+   entry: whether nothing plays that tune yet; exit: nothing */
+void selectOpenGame(s32 starts) {
+    s32 count;
+    s32 i;
+
+    joypadAssign(gSelectJoined);
+    if (starts) {
+        gSelectPlaces = rosterPlaces(&count, TRUE);
+        for (i = 0; i < PLAYERS; i++) {
+            if (gSelectJoined[i]) {
+                gSelectTuneNow.character = selectPartOf(i);
+            }
+        }
+        gSelectTuneNow.volume = 127;
+        gSelectTuneNow.timer = 0;
+        gSelectTuneNext.timer = 0;
+        gSelectTuneOld.character = NO_CHARACTER;
+        selectTuneStart(gSelectTuneNow.character);
+    }
+    musicLock();
+    menuChangeScene(LEVEL_GAME_SELECT, -1, 0);
+    menuOpen(gCautionShown == 0 ? MENU_CAUTION : MENU_GAME_SELECT);
 }
 
 /* @implements 0x8008AF00 us selectOnlyPlayer
@@ -89,19 +167,16 @@ void selectOnlyPlayer(s32 controller) {
 void selectInit(void) {
     s32 i;
     s32 found;
+    s32 count;
 
     found = FALSE;
     joypadResetMap();
-    if (menuCodeBit1()) {
-        if (menuCodeBit0()) {
-            gSelectPlaces = gSelectPlacesAll;
-        } else {
-            gSelectPlaces = gSelectPlacesWithDrumstick;
+    gSelectPlaces = rosterPlaces(&count, selectIsAdventure());
+    for (i = 0; i < PLAYERS; i++) {
+        if (gSelectJoined[i] && gSelectPlayerPlace[i] >= count) {   /* he is in no adventure */
+            gSelectPlayerPlace[i] = -1;
+            gSelectPlayerPlace[i] = selectFreePlace();
         }
-    } else if (menuCodeBit0()) {
-        gSelectPlaces = gSelectPlacesWithTT;
-    } else {
-        gSelectPlaces = gSelectPlacesFirst;
     }
     for (i = 0; i < PLAYERS; i++) {
         gSelectTaken[i] = 0;
@@ -113,7 +188,7 @@ void selectInit(void) {
     for (i = 0; i < PLAYERS && !found; i++) {
         if (gSelectJoined[i]) {
             found = TRUE;
-            gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[i]].character;
+            gSelectTuneNext.character = selectPartOf(i);
             gSelectTuneNext.volume = 127;
             gSelectTuneNext.timer = 1;
         }
@@ -124,14 +199,7 @@ void selectInit(void) {
     gSelectTuneOld.character = NO_CHARACTER;
     gSelectTuneOld.volume = 0;
     gSelectTuneOld.timer = 0;
-    musicPlay(TUNE_SELECT);
-    for (i = 0; i < CHARACTERS; i++) {
-        if (i != gSelectTuneNext.character) {
-            musicChannelOff(gCharacterChannels[i][0]);
-            musicChannelOff(gCharacterChannels[i][1]);
-        }
-    }
-    musicChannelOff(6);
+    selectTuneStart(gSelectTuneNext.character);
     musicLock();
     menuTexturesLoad(gSelectTextures);
     menuSpritesLoad(gSelectSprites);
@@ -176,26 +244,16 @@ void selectDraw(s32 updateRate) {
    entry: nothing; exit: nothing */
 void selectJoin(void) {
     s32 i;
-    s32 j;
-    s32 place;
-    s32 isFree;
 
     for (i = 0; i < PLAYERS; i++) {
+        if (selectIsAdventure() && gMenuControllers >= selectAdventurers()) {
+            return;                     /* no more can be in it */
+        }
         if (!gSelectJoined[i] && (gMenuButtons[i] & BUTTONS_ACCEPT)) {
-            place = -1;
-            do {
-                place++;
-                isFree = TRUE;
-                for (j = 0; j < PLAYERS && isFree; j++) {
-                    if (gSelectJoined[j] && place == gSelectPlayerPlace[j]) {
-                        isFree = FALSE;
-                    }
-                }
-            } while (!isFree);
-            gSelectPlayerPlace[i] = place;
+            gSelectPlayerPlace[i] = selectFreePlace();
             gSelectJoined[i] = 1;
             gMenuControllers++;
-            gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[i]].character;
+            gSelectTuneNext.character = selectPartOf(i);
             gSelectTuneNext.volume = 0;
             gSelectTuneNext.timer = TUNE_FADE_TICKS;
             soundPlay(SOUND_SELECT, NULL);
@@ -233,7 +291,7 @@ void selectAllTaken(void) {
         if (gMenuVoices[player] != NULL) {
             soundStop(gMenuVoices[player]);
         }
-        soundPlay(gSelectPlaces[gSelectPlayerPlace[player]].character + VOICE_START, &gMenuVoices[player]);
+        soundPlay(characterSound(VOICE_START, 0, gSelectPlaces[gSelectPlayerPlace[player]].character), &gMenuVoices[player]);
         if (gMenuControllers >= 3 || (gMenuControllers >= 2 && !(gCodesOn & CODE_TWO_PLAYER_ADVENTURE)) || gGameKind == 1) {
             musicFade(-128);
         }
@@ -245,7 +303,7 @@ void selectAllTaken(void) {
                 if (gMenuVoices[i] != NULL) {
                     soundStop(gMenuVoices[i]);
                 }
-                soundPlay(gSelectPlaces[gSelectPlayerPlace[i]].character + VOICE_LEFT, &gMenuVoices[i]);
+                soundPlay(characterSound(VOICE_LEFT, 0, gSelectPlaces[gSelectPlayerPlace[i]].character), &gMenuVoices[i]);
             }
         }
     }
@@ -253,9 +311,15 @@ void selectAllTaken(void) {
 
 /* selectTuneOf: the music goes on to the character a player has moved to */
 static void selectTuneOf(s32 player) {
-    gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[player]].character;
+    s32 before;
+
+    before = gSelectTuneNow.character;
+    gSelectTuneNext.character = selectPartOf(player);
     gSelectTuneNext.volume = 0;
     gSelectTuneNext.timer = TUNE_FADE_TICKS;
+    if (characterCount() > OLD_RACERS && gSelectTuneNext.character == before && gSelectTuneNow.volume >= 127) {
+        gSelectTuneNext.timer = 0;      /* two that have one part between them: it plays on */
+    }
 }
 
 /* selectTapped: puts the first player on the character a tap is for in this tick, at once
@@ -298,18 +362,20 @@ void selectPlayers(s8 *joined) {
                     if (gMenuVoices[i] != NULL) {
                         soundStop(gMenuVoices[i]);
                     }
-                    soundPlay(gSelectPlaces[gSelectPlayerPlace[i]].character + VOICE_LEFT, &gMenuVoices[i]);
+                    soundPlay(characterSound(VOICE_LEFT, 0, gSelectPlaces[gSelectPlayerPlace[i]].character), &gMenuVoices[i]);
                 }
             } else if (gMenuButtons[i] & CONT_B) {
+                sLastPlayer = i;
+                sLastPlace = gSelectPlayerPlace[i];
                 gMenuControllers--;
                 gSelectJoined[i] = 0;
                 if (gMenuControllers > 0) {
-                    if (gSelectTuneNow.character == gSelectPlaces[gSelectPlayerPlace[i]].character && gSelectTuneNext.timer <= 0) {
+                    if (gSelectTuneNow.character == selectPartOf(i) && gSelectTuneNext.timer <= 0) {
                         found = FALSE;
                         for (j = 0; j < PLAYERS && !found; j++) {
                             if (gSelectJoined[j]) {
                                 found = TRUE;
-                                gSelectTuneNext.character = gSelectPlaces[gSelectPlayerPlace[j]].character;
+                                gSelectTuneNext.character = selectPartOf(j);
                                 gSelectTuneNext.volume = 0;
                                 gSelectTuneNext.timer = TUNE_FADE_TICKS;
                             }
@@ -327,7 +393,7 @@ void selectPlayers(s8 *joined) {
                 if (gMenuVoices[i] != NULL) {
                     soundStop(gMenuVoices[i]);
                 }
-                soundPlay(gSelectPlaces[gSelectPlayerPlace[i]].character + VOICE_TAKEN, &gMenuVoices[i]);
+                soundPlay(characterSound(VOICE_TAKEN, 0, gSelectPlaces[gSelectPlayerPlace[i]].character), &gMenuVoices[i]);
             } else {
                 place = &gSelectPlaces[gSelectPlayerPlace[i]];
                 if (gMenuStickNewY[i] > 0) {
@@ -354,7 +420,7 @@ void selectPlayers(s8 *joined) {
 void selectTouch(s32 place, s32 x, s32 top, s32 bottom) {
     /* what is seen of each character, by SelectPlace.character, in hundredths of what the caller takes for
        his height */
-    static const u8 seen[] = { 80, 60, 44, 50, 57, 77, 70, 44, 50, 59 };
+    static const u8 seen[] = { 80, 60, 44, 50, 57, 77, 70, 44, 50, 59, 60, 50, 75, 90 };
     s32 there;
 
     if (!gSelectJoined[0] || gMenuDelay != 0 || place < 0 || place >= PLACES || gSelectPlayerPlace[0] < 0) {
@@ -372,20 +438,15 @@ void selectTouch(s32 place, s32 x, s32 top, s32 bottom) {
    WHAT IT DOES: gives the computer's racers their characters
    HOW: character 9 is always in the race; the others are drawn by lot until none is there twice
    WAITS: no
-   entry: how many characters the players have taken; exit: gRacerCharacters filled */
-void selectComputerRacers(s32 count) {
+   entry: how many characters the players have taken, whether it is for an adventure; exit: gRacerCharacters filled */
+void selectComputerRacers(s32 count, s32 adventure) {
     s32 i;
     s32 j;
     s32 found;
     s32 last;
 
-    last = 7;
-    if (menuCodeBit1()) {
-        last = 8;
-    }
-    if (menuCodeBit0()) {
-        last++;
-    }
+    rosterPlaces(&last, adventure);
+    last--;
     if (count < 8) {
         found = FALSE;
         for (i = 0; i < count && !found; i++) {
@@ -413,14 +474,14 @@ void selectComputerRacers(s32 count) {
 
 /* @implements 0x8008BD24 us selectLoop
    WHAT IT DOES: runs the character select screen
-   HOW: goes on to the game select while the kind of game allows so many players, else to the track
-        select; back to the title
+   HOW: goes on to the save files for an adventure, else to the track select; back to the game select, which the
+        cartridge has behind this screen
    WAITS: no
    entry: frames since the last call; exit: 0 */
 s32 selectLoop(s32 updateRate) {
     s32 i;
     s32 count;
-    s32 players;
+    s32 adventure;
     s8 joined[PLAYERS];
     s32 place;
 
@@ -444,13 +505,7 @@ s32 selectLoop(s32 updateRate) {
     } else if (gMenuDelay > 0) {
         gMenuDelay += updateRate;
         if (gMenuDelay > 30) {
-            players = 0;
-            if (gGameKind == 0) {
-                players++;
-                if (gCodesOn & CODE_TWO_PLAYER_ADVENTURE) {
-                    players++;
-                }
-            }
+            adventure = selectIsAdventure();
             selectFree();
             count = 0;
             for (i = 0; i < PLAYERS; i++) {
@@ -459,17 +514,13 @@ s32 selectLoop(s32 updateRate) {
                     count++;
                 }
             }
-            selectComputerRacers(count);
+            selectComputerRacers(count, adventure);
             joypadAssign(gSelectJoined);
-            gTracksMode = 1;
-            if (players >= gMenuControllers) {
+            gTracksMode = !adventure;
+            if (adventure) {
                 musicLock();
                 menuChangeScene(LEVEL_GAME_SELECT, -1, 0);
-                if (gMenuControllers == 1 && gCautionShown == 0) {
-                    menuOpen(MENU_CAUTION);
-                } else {
-                    menuOpen(MENU_GAME_SELECT);
-                }
+                menuOpen(MENU_FILE_SELECT);
             } else {
                 musicUnlock();
                 menuJoinSaves();
@@ -481,10 +532,11 @@ s32 selectLoop(s32 updateRate) {
     } else if (gMenuDelay < 0) {
         gMenuDelay -= updateRate;
         if (gMenuDelay < -30) {
-            musicUnlock();
             selectFree();
             gMenuControllers = 1;
-            menuOpen(MENU_TITLE);
+            gSelectJoined[sLastPlayer] = TRUE;
+            gSelectPlayerPlace[sLastPlayer] = sLastPlace;
+            selectOpenGame(FALSE);
         }
     }
     return 0;

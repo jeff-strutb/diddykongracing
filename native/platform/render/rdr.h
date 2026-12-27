@@ -62,6 +62,8 @@ typedef struct RdrTile {    /* one texture tile, decoded */
                                  then masks and mirrors, as the console did */
 } RdrTile;
 
+#define RDR_FOG_SHARES 32
+
 typedef struct RdrState {
     int cycle;              /* 1 or 2 */
     RdrCombine cc;
@@ -72,7 +74,11 @@ typedef struct RdrState {
     int blend_mode;         /* RDR_BLEND_* */
     int blend_alpha;        /* the blend's alpha: 0 the combined alpha, 1 the fog colour's,
                                2 the shade's (the blender's A input) */
-    int fog_blend;          /* the blender mixes in the fog colour by shade alpha */
+    int fog_blend;          /* the blender mixes in the fog colour by shade alpha, */
+    int fog_shared;         /* or with 1 by how far each pixel is: fog_share[0] of it up to w fog_from, and
+                               each next one fog_step farther, even between two; the last on from there */
+    float fog_from, fog_step;
+    float fog_share[RDR_FOG_SHARES];
     int alpha_compare;      /* 0 none, 1 against blend alpha, 2 dither, 3 below one half, 4 zero */
     int z_test, z_write;
     int z_decal;            /* it lies on what is drawn already (a shadow, a mark on the road): it

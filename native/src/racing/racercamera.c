@@ -2,6 +2,8 @@
  * glideZ are the way it still has to go after a change of mode, or on its flight in at the start.
  * Where it jumps, cameraMarkCut says so, and the picture is not blended with the one before.
  */
+#include "dsdrive.h"
+#include "level.h"
 #include "racerinput.h"
 #include "racertick.h"
 
@@ -17,6 +19,9 @@
 
 #define FINISH_DISTANCE 150.0f
 
+#define DS_UNIT 64.0f                   /* to one of this game */
+
+extern LevelHeader *gLevelHeader;
 extern s8 gCameraFliesOut;                   /* 1: the flight in runs backwards */
 
 /* WHAT IT DOES: sets the camera's height a tick's part of the way to where a frame would bring it
@@ -27,16 +32,61 @@ static void cameraRise(f32 before, f32 after, f32 keep) {
     gRacerCamera->trans.y = gTickRate == 2 ? after : before + (after - before) * racerPart(keep);
 }
 
+/* cameraKeepClear
+   WHAT IT DOES: keeps the camera out of walls, on the DS cartridge's tracks: they are built for that
+   HOW: as that game's own does: from where it was it slides along what is in its way; when it does not see the racer
+   from there it starts again from the racer
+   WAITS: no
+   entry: the racer, where the camera was a tick ago; exit: the camera */
+static void cameraKeepClear(Object *obj, const DsVec *last) {
+    DsVec racer;
+    DsVec place;
+    s32 solids;
+    s32 block;
+
+    gRacerCamera->clearX = 0.0f;
+    gRacerCamera->clearY = 0.0f;
+    gRacerCamera->clearZ = 0.0f;
+    if (gRacerCountdown > 80 || (gRacerCamera->mode != CAMERA_CHASE && gRacerCamera->mode != CAMERA_PLANE
+                                 && gRacerCamera->mode != CAMERA_4)) {
+        return;
+    }
+    solids = gDsSolidCount;             /* those of a racer that drives as there: not for this one */
+    gDsSolidCount = 0;
+    dsVecSet(&place, gRacerCamera->trans.x * DS_UNIT, gRacerCamera->trans.y * DS_UNIT, gRacerCamera->trans.z * DS_UNIT);
+    dsVecSet(&racer, obj->trans.x * DS_UNIT, obj->trans.y * DS_UNIT, obj->trans.z * DS_UNIT);
+    if (dsCameraSlide(last, &place, NULL)) {
+        if (!dsCameraSees(&place, &racer)) {
+            dsVecSet(&place, gRacerCamera->trans.x * DS_UNIT, gRacerCamera->trans.y * DS_UNIT, gRacerCamera->trans.z * DS_UNIT);
+            dsCameraSlide(&racer, &place, NULL);
+        }
+        gRacerCamera->clearX = place.x / DS_UNIT - gRacerCamera->trans.x;
+        gRacerCamera->clearY = place.y / DS_UNIT - gRacerCamera->trans.y;
+        gRacerCamera->clearZ = place.z / DS_UNIT - gRacerCamera->trans.z;
+        gRacerCamera->trans.x += gRacerCamera->clearX;
+        gRacerCamera->trans.y += gRacerCamera->clearY;
+        gRacerCamera->trans.z += gRacerCamera->clearZ;
+        block = blockAt(gRacerCamera->trans.x, gRacerCamera->trans.y, gRacerCamera->trans.z);
+        if (block != -1) {
+            gRacerCamera->cell = block;
+        }
+    }
+    gDsSolidCount = solids;
+}
+
 /* @implements 0x80057A40 us racerUpdateCamera
    WHAT IT DOES: moves a racer's camera for this tick
    HOW: C up goes through the four zooms; the mode places it, then the flight in at the start pulls it
-   toward a place before the racer, and shaking moves it up and down ever less
+   toward a place before the racer, and shaking moves it up and down ever less. What walls moved it by
+   is taken off first and found again at the end
    WAITS: no
    entry: the racer, ticks; exit: the camera, the flight's rest */
 void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
+    DsVec last;
     f32 flight;
     s32 speed;
     s32 ticks;
+    s32 isClear;
 
     if ((gRacerButtonsPressed & BUTTON_C_UP) && hudIsInPlace()) {
         gRacerCamera->zoom++;
@@ -66,6 +116,13 @@ void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
     }
     if (racer->door != NULL) {
         gRacerCamera->mode = CAMERA_FIXED;
+    }
+    isClear = !gLevelHeader->bonus || gDsGround == NULL;
+    if (!isClear) {
+        dsVecSet(&last, gRacerCamera->trans.x * DS_UNIT, gRacerCamera->trans.y * DS_UNIT, gRacerCamera->trans.z * DS_UNIT);
+        gRacerCamera->trans.x -= gRacerCamera->clearX;
+        gRacerCamera->trans.y -= gRacerCamera->clearY;
+        gRacerCamera->trans.z -= gRacerCamera->clearZ;
     }
     switch (gRacerCamera->mode) {
     case CAMERA_CHASE:
@@ -130,6 +187,9 @@ void racerUpdateCamera(Object *obj, Racer *racer, f32 updateRateF) {
     while (gRacerCamera->shakeTime < 0) {
         gRacerCamera->shakeTime += 5;
         gRacerCamera->shake = -gRacerCamera->shake * 0.75;
+    }
+    if (!isClear) {
+        cameraKeepClear(obj, &last);
     }
 }
 

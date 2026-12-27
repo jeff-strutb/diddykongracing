@@ -33,7 +33,11 @@ enum {
     PACK_PARTICLE_SPRITES,      /* 0: (particle.h) */
     PACK_GHOST,                 /* n: recorded ghost (save.h) */
     PACK_GHOST_COURSES,         /* 0: the table of them (save.h) */
-    PACK_SOUND                  /* n: PACK_SOUND_* of audio.h */
+    PACK_SOUND,                 /* n: PACK_SOUND_* of audio.h */
+    PACK_FILM,                  /* 0: Film (film.h); only with the DS cartridge */
+    PACK_TUNE,                  /* n: Tune (audio.h); only with the DS cartridge */
+    PACK_DS_DRIVE,              /* 0: DsTables (dsdrive.h); only with the DS cartridge */
+    PACK_DS_GROUND              /* n: level's model, DsGround (dsdrive.h); only with the DS cartridge */
 };
 #define PACK_ID(kind, n) ((u32) (kind) << 16 | (u16) (n))
 

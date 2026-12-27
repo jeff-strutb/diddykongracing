@@ -328,7 +328,7 @@ void racerHorn(Object *obj, Racer *racer) {
     if (menuActiveCodes() & 0x100) {
         racerPlayVoice(obj, 354, 8, 0x80 | 2);
     } else {
-        racerPlaySound(obj, racer->characterId + 342);
+        racerPlaySound(obj, characterSound(342, 0, racer->characterId));
     }
 }
 
@@ -516,7 +516,7 @@ void racerPlayVoice(Object *obj, s32 soundId, s32 range, s32 flags) {
                     voice = randomRange(0, range - 1) * 12 + soundId;
                 }
             }
-            soundPointPlay(voice, obj->trans.x, obj->trans.y, obj->trans.z, 4, &racer->voiceSound);
+            soundPointPlay(characterSound(racer->lastVoiceKind, (voice - soundId) / 12, racer->characterId), obj->trans.x, obj->trans.y, obj->trans.z, 4, &racer->voiceSound);
             racer->lastVoice = voice;
         }
     }

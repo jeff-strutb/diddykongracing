@@ -5,6 +5,8 @@
  */
 #include "game.h"
 #include "gamestate.h"
+#include "menuselect.h"
+#include "menu.h"
 #include "kinds.h"
 #include "assets.h"
 #include "netrace.h"
@@ -1117,12 +1119,25 @@ void gameStateLoadTimes(GameState *state, s32 which) {
     s32 level;
     s32 worlds;
     s32 levels;
+    const LevelHeader *header;
     const u16 (*times)[VEHICLES][4];
 
     levelGetCounts(&levels, &worlds);
     times = assetGet(ASSET_FIRST_TIMES);
     for (vehicle = 0; vehicle < VEHICLES; vehicle++) {
         for (level = 0; level < levels; level++) {
+            if (levelIsBonus(level)) {
+                header = packFile(PACK_LEVEL_HEADER, level);
+                if (which & 1) {
+                    state->recordsA[vehicle][level] = namePack("DKR", 3);
+                    state->recordsB[vehicle][level] = header->firstLap[vehicle];
+                }
+                if (which & 2) {
+                    state->recordsC[vehicle][level] = namePack("DKR", 3);
+                    state->recordsD[vehicle][level] = header->firstRace[vehicle];
+                }
+                continue;
+            }
             if (which & 1) {
                 state->recordsA[vehicle][level] = times[level][vehicle][3];
                 state->recordsB[vehicle][level] = times[level][vehicle][2];
@@ -1522,9 +1537,22 @@ void frameKeepPicture(void) {
     gSkipFrames = tickCount(1);
 }
 
+/* DKR_CHARACTERS=character[,character...]: who races, the players first, however the run begins */
+static void introCharacters(void) {
+    const char *next;
+    s32 i;
+
+    next = getenv("DKR_CHARACTERS");
+    for (i = 0; next != NULL && i < MAX_RACERS; i++) {
+        gRacerCharacters[i] = atoi(next);
+        next = strchr(next, ',');
+        next = next != NULL ? next + 1 : NULL;
+    }
+}
+
 /* DKR_START=level[,players[,vehicle[,cutscene[,entrance]]]]: the level the run begins with instead of
    the company screens, set up as the menus do: a race or a challenge as in the tracks mode, any other
-   level as in an adventure. FALSE without it */
+   level as in an adventure; "film": the film a new game begins with, and what follows it. FALSE without it */
 static s32 introStartLevel(void) {
     const char *start;
     s32 level;
@@ -1536,6 +1564,13 @@ static s32 introStartLevel(void) {
     players = 1;
     vehicle = NONE;
     gNextCutscene = CUTSCENE_NONE;
+    if (start != NULL && strcmp(start, "film") == 0 && storyIsThere()) {
+        gMenuControllers = 1;
+        gameStateSetRacers();
+        cutsceneMenuSetList(assetGet(ASSET_CUTSCENES), 0, 1, 0, 0, 0);
+        gameOpenMenu(MENU_STORY, NONE, 0);
+        return TRUE;
+    }
     if (start == NULL || sscanf(start, "%d,%d,%d,%d,%d", &level, &players, &vehicle, &gNextCutscene, &gNextEntrance) < 1) {
         return FALSE;
     }
@@ -1572,6 +1607,9 @@ void introUpdate(void) {
         gPakListWanted = 1;
     }
     gIntroCount++;
+    if (gIntroCount >= tickCount(INTRO_FRAMES)) {
+        introCharacters();
+    }
     if (gIntroCount >= tickCount(INTRO_FRAMES) && !introStartLevel() && !netTestStart() && !netTestMenu()) {
         gameOpenMenu(26, 39, 2);
     }

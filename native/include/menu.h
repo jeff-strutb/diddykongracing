@@ -18,7 +18,9 @@
 #define MENU_AUDIO_OPTIONS 13
 #define MENU_SAVE_OPTIONS 14
 #define MENU_PAK_CHECK 26
+#define MENU_CUTSCENE 23
 #define MENU_NETWORK 30                 /* the port's own: the network game (netmenu.c) */
+#define MENU_STORY 31                   /* and the film a new game begins with (story.c) */
 
 #define MENU_TEXTURES 128
 #define TEXT_CENTRE -32768              /* as an x or y: in the middle of the window */
