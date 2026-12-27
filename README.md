@@ -55,6 +55,8 @@ fallback.
 
 https://github.com/user-attachments/assets/97ecacbf-7ae4-4444-a23c-7f46cf115164
 
+https://github.com/user-attachments/assets/78f17832-5938-48ff-9e14-bd0113f07c46
+
 [`native/`](native/PORT.md) is the whole game as a native 64-bit program: courses, menus, adventure, multiplayer,
 saves and sound, in C ported by hand from the decompiled source. No processor instructions run, and there is no
 imitated memory, display processor, sound processor or operating system. The game's own logic is the original's;
