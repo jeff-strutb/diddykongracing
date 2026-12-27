@@ -908,6 +908,8 @@ void conv_dslevel_header(s32 model, LevelHeader *level) {
 #define DIRECTIONS 8
 #define ENCLOSED 4                      /* seen from behind in so many of them: inside rock */
 #define ROOM 40.0f                      /* what an object that is moved wants round it, if it had it before */
+#define RING_REACH 5.0f                  /* a ring reaches so far for each unit of the size in its entry */
+#define RING_DEPTH 0.4f                 /* its front and its back lie so far from its middle, as a part of that */
 #define STEP 10.0f
 #define FARTHEST 500.0f
 #define TURNS 24
@@ -930,6 +932,12 @@ typedef struct Room {
     Wall *waters;
     s32 waterCount;
 } Room;
+
+/* a ring one goes through: how far it reaches from its middle, which way it looks */
+typedef struct Ring {
+    f32 reach;
+    f32 turn;
+} Ring;
 
 typedef struct View {
     s32 backs;                          /* in how many directions one sees the back of a wall first */
@@ -1009,15 +1017,31 @@ static f32 WallAhead(const Wall *wall, const f32 *from, const f32 *along) {
     return way;
 }
 
+/* how far one sees in a direction, and whether that is the back of a wall */
+static f32 Sight(const Room *room, const f32 *from, const f32 *along, s32 *back) {
+    f32 best;
+    f32 way;
+    s32 i;
+
+    best = 1.0e30f;
+    *back = FALSE;
+    for (i = 0; i < room->count; i++) {
+        way = WallAhead(&room->walls[i], from, along);
+        if (way >= 0.0f && way < best) {
+            best = way;
+            *back = !room->walls[i].both && Dot(room->walls[i].normal, along) > 0.0f;
+        }
+    }
+    return best;
+}
+
 static View LookRound(const Room *room, f32 x, f32 y, f32 z) {
     View view;
     f32 from[3] = { x, y + EYE, z };
     f32 along[3];
-    f32 best;
     f32 way;
     s32 back;
     s32 i;
-    s32 j;
 
     view.backs = 0;
     view.nearest = 1.0e30f;
@@ -1025,19 +1049,58 @@ static View LookRound(const Room *room, f32 x, f32 y, f32 z) {
         along[0] = sinf(2.0f * (f32) M_PI * i / DIRECTIONS);
         along[1] = 0.0f;
         along[2] = cosf(2.0f * (f32) M_PI * i / DIRECTIONS);
-        best = 1.0e30f;
-        back = FALSE;
-        for (j = 0; j < room->count; j++) {
-            way = WallAhead(&room->walls[j], from, along);
-            if (way >= 0.0f && way < best) {
-                best = way;
-                back = !room->walls[j].both && Dot(room->walls[j].normal, along) > 0.0f;
-            }
-        }
+        way = Sight(room, from, along, &back);
         view.backs += back;
-        view.nearest = MIN(view.nearest, best);
+        view.nearest = MIN(view.nearest, way);
     }
     return view;
+}
+
+/* Whether a ring at a place is clear of the walls: from its middle there is as much room as it needs in the directions of
+ * its own plane and before and behind it, or as much as it had where it stood; so at its front and its back too, for it is
+ * deep. One on the ground or on water is not looked at below its middle */
+static s32 RingFits(const Room *old, const f32 *stood, const Room *now, const f32 *at, const Ring *ring, s32 hangs) {
+    f32 along[3];
+    f32 before[3];
+    f32 from[3];
+    f32 angle;
+    f32 off;
+    f32 way;
+    s32 back;
+    s32 slice;
+    s32 i;
+
+    for (slice = -1; slice <= 1; slice += 2) {
+        along[0] = slice * sinf(ring->turn);
+        along[1] = 0.0f;
+        along[2] = slice * cosf(ring->turn);
+        way = Sight(now, at, along, &back);
+        if (way < ring->reach && way < Sight(old, stood, along, &back) - 1.0f) {
+            return FALSE;
+        }
+    }
+    for (slice = -1; slice <= 1; slice++) {
+        off = slice * ring->reach * RING_DEPTH;
+        for (i = 0; i < 3; i++) {
+            before[i] = stood[i];
+            from[i] = at[i];
+        }
+        before[0] += sinf(ring->turn) * off;
+        before[2] += cosf(ring->turn) * off;
+        from[0] += sinf(ring->turn) * off;
+        from[2] += cosf(ring->turn) * off;
+        for (i = 0; i < (hangs ? DIRECTIONS : DIRECTIONS / 2 + 1); i++) {
+            angle = 2.0f * (f32) M_PI * i / DIRECTIONS;
+            along[0] = cosf(angle) * cosf(ring->turn);
+            along[1] = sinf(angle);
+            along[2] = -cosf(angle) * sinf(ring->turn);
+            way = Sight(now, from, along, &back);
+            if (way < ring->reach && way < Sight(old, before, along, &back) - 1.0f) {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
 }
 
 /* the ground, or the water, nearest to a height; FALSE: none is between low and high */
@@ -1092,12 +1155,15 @@ static void RoomsMake(s32 model, const Shape *shape, const OldShape *old) {
 }
 
 /* An object of a level model with the DS cartridge's shape keeps its height over the ground, which may be
- * higher or lower there, and comes out of rock to the nearest place that is free */
-void conv_dslevel_place(s32 model, s32 hangs, s16 *place) {
+ * higher or lower there, and comes out of rock to the nearest place that is free. What stood on nothing solid comes up to
+ * the ground if that is over it now. size and turn: of a ring as its entry has them, else 0 */
+void conv_dslevel_place(s32 model, s32 hangs, s32 size, s32 turn, s16 *place) {
     const Room *old;
     const Room *now;
     View before;
     View after;
+    Ring ring;
+    f32 stood[3];
     f32 at[3];
     f32 tried[3];
     f32 ground;
@@ -1118,12 +1184,18 @@ void conv_dslevel_place(s32 model, s32 hangs, s16 *place) {
     old = &sRooms[EntryOfModel(model)].before;
     now = &sRooms[EntryOfModel(model)].now;
     for (i = 0; i < 3; i++) {
-        at[i] = place[i];
+        stood[i] = at[i] = place[i];
     }
     stands = HeightNear(old->walls, old->count, at[0], at[2], at[1] - DEPTH, at[1] + REACH, at[1], &ground);
     floats = HeightNear(old->waters, old->waterCount, at[0], at[2], at[1] - DEPTH, at[1] + REACH, at[1], &water)
              && (!stands || water > ground);
     before = LookRound(old, at[0], at[1], at[2]);
+    if (!hangs && !stands && !floats
+        && HeightNear(now->walls, now->count, at[0], at[2], at[1], at[1] + DEPTH, at[1], &height)) {
+        at[1] = height;
+    }
+    ring.reach = size * RING_REACH;
+    ring.turn = 2.0f * (f32) M_PI * turn / 64.0f;
     room = MIN(before.nearest, ROOM);
     for (away = 0.0f; away <= FARTHEST; away += STEP) {
         for (i = 0; i < (away == 0.0f ? 1 : TURNS); i++) {
@@ -1141,6 +1213,9 @@ void conv_dslevel_place(s32 model, s32 hangs, s16 *place) {
                 } else if (!floats && away > 0.0f) {
                     continue;
                 }
+            }
+            if (size != 0 && !RingFits(old, stood, now, tried, &ring, hangs)) {
+                continue;
             }
             after = LookRound(now, tried[0], tried[1], tried[2]);
             if (away == 0.0f ? after.backs < ENCLOSED || before.backs > 1

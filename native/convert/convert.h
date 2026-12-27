@@ -49,7 +49,7 @@ s32 conv_moved(s32 model, u8 *moved, s32 count, LevelMover *movers);
 s32 conv_dslevel_moved(s32 model, const LevelMover *mover);
 /* dslevels.c: where an object of a level stands when the level's model has the DS cartridge's shape; hangs:
  * it keeps its height */
-void conv_dslevel_place(s32 model, s32 hangs, s16 *place);
+void conv_dslevel_place(s32 model, s32 hangs, s32 size, s32 turn, s16 *place);
 /* dslevels.c: the ground under a place of an animal's way, in that shape; FALSE: there is none */
 s32 conv_dslevel_ground(s32 model, f32 x, f32 y, f32 z, f32 *height);
 /* dsways.c: leads what goes a way of its own past that shape's walls, in the object map with this number; behaviours:

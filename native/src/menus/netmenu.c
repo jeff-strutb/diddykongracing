@@ -3,6 +3,7 @@
  * Who is there and what they want is kept by src/net/netgame.c; the track is chosen on the game's own
  * screen for it (trackselect.c). The texts are the port's own and there in English only.
  */
+#include "bigracer.h"
 #include "menuscreens.h"
 #include "menuselect.h"
 #include "netgame.h"
@@ -363,7 +364,22 @@ static void drawMiddle(MenuTexture *list, s32 x, s32 y) {
     texturesDraw(&gMenuDlist, list, x - (left + right) / 2, y, 255, 255, 255, 255);
 }
 
-/* a player's card: his sign, the character and the vehicle; the one whose place is free is dark */
+/* whether a line of the lobby is there now */
+static s32 lobbyHas(s32 line) {
+    if (line == LOBBY_VEHICLE) {
+        return !characterIsBig(netGamePlayer(netGameLocal())->character);
+    }
+    if (line == LOBBY_TRACK || line == LOBBY_COMPUTERS) {
+        return netGameIsHost();
+    }
+    if (line == LOBBY_START) {
+        return netGameCount() > 1;
+    }
+    return TRUE;
+}
+
+/* a player's card: his sign, the character and the vehicle, which Taj and Wizpig have none to choose of; the one whose
+   place is free is dark */
 static void cardDraw(s32 player) {
     const NetPlayer *who;
     char text[24];
@@ -383,13 +399,17 @@ static void cardDraw(s32 player) {
         return;
     }
     texturesDraw(&gMenuDlist, characterPortrait(who->character), x + 16, CARD_TOP + 27, 255, 255, 255, 255);
-    drawMiddle(gVehiclePictures[who->vehicle * 3 + (own && gMenuCursor == LOBBY_VEHICLE ? 1 : 2)], x + CARD_WIDTH / 2, CARD_TOP + 69);
+    if (!characterIsBig(who->character)) {
+        drawMiddle(gVehiclePictures[who->vehicle * 3 + (own && gMenuCursor == LOBBY_VEHICLE ? 1 : 2)], x + CARD_WIDTH / 2, CARD_TOP + 69);
+    }
     if (own) {
         drawReset(&gMenuDlist);
         menuDrawBorder(&gMenuDlist, x, CARD_TOP, CARD_WIDTH, CARD_HEIGHT, 2, 2, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
-        drawMiddle(gArrowLeft, x + 7, CARD_TOP + 80);
-        drawMiddle(gArrowRight, x + CARD_WIDTH - 7, CARD_TOP + 80);
-        dkr_touch_pick_box(x, CARD_TOP + 67, x + CARD_WIDTH, CARD_TOP + CARD_HEIGHT, THING_VEHICLE, DKR_THEN_SIDE);
+        if (lobbyHas(LOBBY_VEHICLE)) {
+            drawMiddle(gArrowLeft, x + 7, CARD_TOP + 80);
+            drawMiddle(gArrowRight, x + CARD_WIDTH - 7, CARD_TOP + 80);
+            dkr_touch_pick_box(x, CARD_TOP + 67, x + CARD_WIDTH, CARD_TOP + CARD_HEIGHT, THING_VEHICLE, DKR_THEN_SIDE);
+        }
     }
     drawReset(&gMenuDlist);
     text[0] = 0;
@@ -472,17 +492,6 @@ static void confirmDraw(void) {
     fontSetColour(255, 255, 255, gMenuConfirm == CONFIRM_CANCEL ? glowNow() : 0, 255);
     dkr_touch_pick(CONFIRM_CANCEL, DKR_THEN_A);
     fontDrawAt(&gMenuDlist, TEXT_CENTRE, 122 + step, gMenuText[TEXT_CANCEL], ALIGN_CENTRE);
-}
-
-/* whether a line of the lobby is there now */
-static s32 lobbyHas(s32 line) {
-    if (line == LOBBY_TRACK || line == LOBBY_COMPUTERS) {
-        return netGameIsHost();
-    }
-    if (line == LOBBY_START) {
-        return netGameCount() > 1;
-    }
-    return TRUE;
 }
 
 /* the line of who is not the host: a choice, and what it is now */

@@ -17,6 +17,10 @@
 #define FILE_KINDS 35
 #define BEHAVIOUR_BATCH_MOVER 4
 #define BEHAVIOUR_TEXTURE_MOVER 29
+#define BEHAVIOUR_RING_IN_AIR 57        /* one goes faster through them */
+#define BEHAVIOUR_RING_ON_WATER 93
+#define RING_SIZE 9                     /* in their entries */
+#define RING_TURN 10
 /* what stands or lies on the ground of a level, and what hangs or flies there */
 #define STANDS(behaviour) (1ull << (behaviour))
 static const u64 sStanding[2] = {
@@ -411,6 +415,7 @@ static void MapMovers(ObjectMap *map, const s8 *behaviours, s32 number) {
     s32 model;
     s32 texture;
     s32 behaviour;
+    s32 ring;
     s32 i;
 
     model = -1;
@@ -425,7 +430,9 @@ static void MapMovers(ObjectMap *map, const s8 *behaviours, s32 number) {
         behaviour = behaviours[mapEntryObject(entry)];
         if (behaviour >= 0 && behaviour < 128 && ((sStanding[behaviour / 64] | sHanging[behaviour / 64]) >> behaviour % 64 & 1)) {
             if (!conv_dsways_place(number, model, &entry->x)) {
-                conv_dslevel_place(model, sHanging[behaviour / 64] >> behaviour % 64 & 1, &entry->x);
+                ring = behaviour == BEHAVIOUR_RING_IN_AIR || behaviour == BEHAVIOUR_RING_ON_WATER;
+                conv_dslevel_place(model, sHanging[behaviour / 64] >> behaviour % 64 & 1, ring ? at[RING_SIZE] : 0,
+                                   ring ? at[RING_TURN] : 0, &entry->x);
             }
         }
         if (behaviour != BEHAVIOUR_BATCH_MOVER) {

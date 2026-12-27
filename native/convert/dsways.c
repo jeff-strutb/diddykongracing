@@ -111,6 +111,7 @@ static const struct {
     { 73, -2903, -4745, FALSE, -3243, 0, -4745 },
     { 72, -2273, -2102, FALSE, -2259, 0, -2088 },   /* Pirate Lagoon */
     { 72, -1964, -1866, FALSE, -2002, 0, -1774 },
+    { 4, -878, 1416, FALSE, -878, 0, 1276 },        /* there, a buoy: off the wall */
 };
 #define PLACED ((s32) (sizeof(sPlaced) / sizeof(sPlaced[0])))
 

@@ -988,6 +988,9 @@ void trackSelectInput(s32 updateRate) {
                 gMenuStage = 0;
             }
             trackSetScreen(TRACKS_SET_UP);
+            if (gMenuStage == 0) {
+                trackSetUpVehicles();
+            }
         } else if (gMenuDelay < -30) {
             transitionsEnable();
             screenTurnOff(0, 0);

@@ -3,6 +3,7 @@
  * gMenuStage of the set-up is a SET_UP_ number.
  */
 #include "menuselect.h"
+#include "bigracer.h"
 #include "assets.h"
 #include "dkr_touch.h"
 
@@ -88,6 +89,59 @@ void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choic
    Exit: 1 or 0 */
 s32 trackVehiclesOpen(void) {
     return (gameStateGet()->courseFlags[gTrackLevel] & COURSE_WON) || levelIsBonus(gTrackLevel);
+}
+
+/* setUpVehicleIsAsked: whether a player has a vehicle to choose: Taj and Wizpig come with their own
+   Exit: 1 or 0 */
+static s32 setUpVehicleIsAsked(s32 player) {
+    return !characterIsBig(gRacerCharacters[player]);
+}
+
+/* trackSetUpVehicles: on to the choice of the vehicles
+   Who has none to choose is ready at once; when that is everybody, what comes after it is next
+   Exit: gMenuStage, gTrackReady, gPlayersReady */
+void trackSetUpVehicles(void) {
+    s32 i;
+
+    gPlayersReady = 0;
+    for (i = 0; i < gMenuControllers; i++) {
+        gTrackReady[i] = !setUpVehicleIsAsked(i);
+        gPlayersReady += gTrackReady[i];
+    }
+    gMenuStage = SET_UP_VEHICLES;
+    if (gPlayersReady == gMenuControllers) {
+        gMenuStage = gMenuControllers >= 2 ? SET_UP_CONFIRM : SET_UP_KIND;
+    }
+}
+
+/* setUpVehiclesBack: a player goes back from the choice of the vehicles, or to it from what comes after
+   Who chose his chooses anew. Who has none to choose takes the first other one's choice back. When there is
+   none to take back, the set-up is left
+   Entry: the player; exit: gMenuStage, gTrackReady, gPlayersReady, gMenuDelay */
+static void setUpVehiclesBack(s32 player) {
+    s32 i;
+
+    for (i = 0; i < gMenuControllers && !setUpVehicleIsAsked(player); i++) {
+        if (setUpVehicleIsAsked(i) && gTrackReady[i]) {
+            player = i;
+        }
+    }
+    if (setUpVehicleIsAsked(player) && gTrackReady[player]) {
+        gTrackReady[player] = FALSE;
+        gPlayersReady--;
+        gMenuStage = SET_UP_VEHICLES;
+        return;
+    }
+    for (i = 0; i < gMenuControllers; i++) {
+        if (setUpVehicleIsAsked(i) && gTrackReady[i]) {
+            return;
+        }
+    }
+    if (menuSettingBit0()) {
+        gMenuStage = SET_UP_ADVENTURE;
+    } else {
+        gMenuDelay = -1;
+    }
 }
 
 /* @implements 0x80090F30 us trackSetUpDraw
@@ -242,9 +296,14 @@ void trackSetUpDraw(s32 updateRate) {
                     y = offsetY + 139;
                     for (i = 0; i != VEHICLES; i++) {
                         if (vehicles & (1 << i)) {
-                            setUpTouch(i, setUpVehicleLine(vehicles, i), setUpVehicleLine(vehicles, gTrackVehicles[0]), gVehicleSignPlaces[place], y,
-                                       !gTrackReady[0], trackVehiclesOpen());
+                            if (setUpVehicleIsAsked(0)) {
+                                setUpTouch(i, setUpVehicleLine(vehicles, i), setUpVehicleLine(vehicles, gTrackVehicles[0]), gVehicleSignPlaces[place], y,
+                                           !gTrackReady[0], trackVehiclesOpen());
+                            }
                             for (j = 0; j < gMenuControllers; j++) {
+                                if (!setUpVehicleIsAsked(j)) {
+                                    continue;
+                                }
                                 if (i == gTrackVehicles[j]) {
                                     texturesDraw(&gMenuDlist, gVehiclePictures[i * 3 + 1], gVehicleSignPlaces[place + j], y, 255, 255, 255, gMenuSpriteOpacity);
                                 } else if (trackVehiclesOpen()) {
@@ -272,13 +331,17 @@ void trackSetUpDraw(s32 updateRate) {
                     }
                 }
                 if (gMenuControllers == 2 && !choosingRaces) {
-                    texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0] * 3], 79, y, 255, 255, 255, gMenuSpriteOpacity);
-                    dkr_touch_box(79, y, 145, y + 64, THING_PICTURE, 0, 0, DKR_THEN_A);
+                    if (setUpVehicleIsAsked(0)) {
+                        texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[0] * 3], 79, y, 255, 255, 255, gMenuSpriteOpacity);
+                        dkr_touch_box(79, y, 145, y + 64, THING_PICTURE, 0, 0, DKR_THEN_A);
+                    }
                     y = lineY;
                     if (gTrackVehicles[1] == VEHICLE_PLANE) {
                         y += 2;
                     }
-                    texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[1] * 3], 176, y, 255, 255, 255, gMenuSpriteOpacity);
+                    if (setUpVehicleIsAsked(1)) {
+                        texturesDraw(&gMenuDlist, gVehiclePictures[gTrackVehicles[1] * 3], 176, y, 255, 255, 255, gMenuSpriteOpacity);
+                    }
                 }
                 drawReset(&gMenuDlist);
                 if (gMenuControllers < 3 && !choosingRaces) {
@@ -287,10 +350,12 @@ void trackSetUpDraw(s32 updateRate) {
                         gMenuSprites[SPRITE_VERSUS].trans.x = 21.0f;
                         menuSpriteDraw(SPRITE_VERSUS);
                     } else {
-                        gMenuSprites[SPRITE_VERSUS].trans.x = -48.0f;
-                        menuSpriteDraw(SPRITE_VERSUS);
-                        gMenuSprites[SPRITE_VERSUS].trans.x = 48.0f;
-                        menuSpriteDraw(SPRITE_VERSUS);
+                        for (i = 0; i < 2; i++) {
+                            if (setUpVehicleIsAsked(i)) {
+                                gMenuSprites[SPRITE_VERSUS].trans.x = i == 0 ? -48.0f : 48.0f;
+                                menuSpriteDraw(SPRITE_VERSUS);
+                            }
+                        }
                     }
                 }
                 if (choosingRaces) {
@@ -447,7 +512,7 @@ void trackSetUpInput(s32 updateRate) {
                     if (gTrackColumn == COLUMN_TROPHY) {
                         gMenuStage = SET_UP_CONFIRM;
                     } else {
-                        gMenuStage = SET_UP_VEHICLES;
+                        trackSetUpVehicles();
                     }
                     chosen = TRUE;
                 } else if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
@@ -469,16 +534,7 @@ void trackSetUpInput(s32 updateRate) {
                 for (i = 0; i < gMenuControllers; i++) {
                     if (gMenuButtons[i] & CONT_B) {
                         back = TRUE;
-                        if (gPlayersReady == 0) {
-                            if (menuSettingBit0()) {
-                                gMenuStage = SET_UP_ADVENTURE;
-                            } else {
-                                gMenuDelay = -1;
-                            }
-                        } else if (gTrackReady[i]) {
-                            gPlayersReady--;
-                            gTrackReady[i] = FALSE;
-                        }
+                        setUpVehiclesBack(i);
                     } else if (gMenuButtons[i] & BUTTONS_ACCEPT) {
                         if (!gTrackReady[i]) {
                             gTrackReady[i] = TRUE;
@@ -527,9 +583,7 @@ void trackSetUpInput(s32 updateRate) {
                     gMenuStage = SET_UP_CONFIRM;
                     chosen = TRUE;
                 } else if (gMenuButtons[0] & CONT_B) {
-                    gTrackReady[0] = FALSE;
-                    gPlayersReady = 0;
-                    gMenuStage = SET_UP_VEHICLES;
+                    setUpVehiclesBack(0);
                     back = TRUE;
                 }
                 if (step > 0 && gTrackTimeTrial > 0) {
@@ -562,13 +616,7 @@ void trackSetUpInput(s32 updateRate) {
                         gMenuStage = SET_UP_CONFIRM_RACES;
                         chosen = TRUE;
                     } else if (gMenuButtons[ALL_PLAYERS] & CONT_B) {
-                        gMenuStage = SET_UP_VEHICLES;
-                        gPlayersReady--;
-                        if (gMenuButtons[0] & CONT_B) {
-                            gTrackReady[0] = FALSE;
-                        } else {
-                            gTrackReady[1] = FALSE;
-                        }
+                        setUpVehiclesBack(gMenuButtons[0] & CONT_B ? 0 : 1);
                         back = TRUE;
                     } else if (gMenuStickNewX[ALL_PLAYERS] < 0 && gTrackRaces > 0) {
                         moved = TRUE;
@@ -612,9 +660,7 @@ void trackSetUpInput(s32 updateRate) {
                 } else {
                     for (i = 0; i < gMenuControllers; i++) {
                         if (gMenuButtons[i] & CONT_B) {
-                            gPlayersReady--;
-                            gTrackReady[i] = FALSE;
-                            gMenuStage = SET_UP_VEHICLES;
+                            setUpVehiclesBack(i);
                             back = TRUE;
                         }
                     }

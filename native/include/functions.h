@@ -1113,6 +1113,7 @@ void trackSetUpVoice(s32 updateRate);
 s32 setUpVehicleLine(s32 vehicles, s32 vehicle);
 void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choice);
 s32 trackVehiclesOpen(void);
+void trackSetUpVehicles(void);
 void trackSetUpDraw(s32 updateRate);
 void trackSetUpInput(s32 updateRate);
 s32 trackFindBonus(s32 level);

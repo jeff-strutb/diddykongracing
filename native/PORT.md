@@ -148,9 +148,12 @@ behind the N64 game's ten.
   every track with every vehicle (`src/saves/ghostfile.c`). `eeprom`, `ds-times` and `controller-pak-N.mpk`, from before
   or from a real console, are read where the new file is missing, and never written. A pak's files in the cartridge's
   forms still load.
-- The records and ghosts of Taj and Wizpig are a plane's, whichever vehicle was chosen (`menuRecordVehicle`).
-- Taj and Wizpig are the N64 game's own large models (`bigracer.h`, `src/objects/bigracer.c`; `BigMake`, `BigSelectMake`):
-  Taj on the carpet of his challenges, Wizpig as he runs in the first race against him. Whichever vehicle is chosen they
+- Taj and Wizpig have no vehicle to choose, before a race in the tracks mode (`trackSetUpVehicles`) as in the network lobby.
+  Alone one goes on to the choice of the time trial at once; with several players only the others choose. The computer racers
+  then have the track's usual vehicle. The records and ghosts of the two are a plane's (`menuRecordVehicle`).
+- On Player Select all four are the DS game's models with its dances (`SelectMake`). In a race Taj and Wizpig are the N64
+  game's own large models (`bigracer.h`, `src/objects/bigracer.c`; `BigMake`):
+  Taj on the carpet of his challenges, Wizpig as he runs in the first race against him. They
   move as a plane (`characterVehicle`), by `planeUpdate`, also in the hands of the computer. Wizpig runs near the ground
   and flies over it, and always over water and lava (`IsLiquid`), with the boss's animations for both and for what is
   between them. He is 110 high, as the lowest tunnel of all tracks is 120 (level 20), and Taj 65. Under a ceiling they go as low as their heads need (`KeepUnder`), but
@@ -241,6 +244,8 @@ they have there before anybody paints them. They are only seen: speed, handling 
 - That console reads the nearest point of a picture, this machine a mean of four, so at the end of a picture the other end
   would show as a stray line. Faces that stop there get a picture without it or stop a little earlier (`dsshape_borders`).
 - An object keeps its height over the ground, and comes out of rock where the DS shape has some (`conv_dslevel_place`).
+  A ring that speeds one up, in the air or on the water, needs room as wide as it is, and before and behind it: it moves to the
+  nearest place where no wall cuts it (`RingFits`). What stood on faces that are not solid comes up to the new ground.
 - What goes a way of its own must not go through that shape's rock (`convert/dsways.c`). The dinosaurs and pterodactyls
   take the DS game's ways, which has one for each of them; one that walks gets a key on the ground every 150 units
   (`sAnimals`). They keep the N64 game's looks and speed. The DS game has no such data for the flights round a track, the
