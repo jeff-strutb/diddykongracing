@@ -115,7 +115,10 @@ to the same code.*
   Tiny and Dixie are there from the start, Taj joins when the first adventure is won and Wizpig when the second is, and
   Drumstick and T.T. join when they are won, as ever. It adds the four tracks only that game has, with their music, by car,
   hovercraft and plane: Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine, in a row of their own in
-  the track select. The other tracks and the island take the DS game's richer shapes, Future Fun Land's rebuilt ones and
+  the track select. Each is unlocked by completing a world of the adventure, that is by beating its boss the second time:
+  Dino Domain opens Thunder Cove, Snowflake Mountain Meandering Mount, Sherbet Island Splashdown Pass and Dragon Forest
+  Strangled Shrine. Until then the track select shows them with the world to complete, and a subtitle in the adventure says when
+  one is unlocked. In network games all characters and tracks are there from the start. The other tracks and the island take the DS game's richer shapes, Future Fun Land's rebuilt ones and
   the courses of all bosses but Tricky too, every vehicle wears the bodywork that game sells,
   and a new game begins with its opening film, with subtitles. Tiny and Dixie
   drive as they do there and steer like the ten, by the stick, each turning as far as her numbers there say; how the ten drive, the camera and the menus stay the N64 game's. [How it works](native/PORT.md#from-the-ds-game).

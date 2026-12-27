@@ -939,6 +939,21 @@ void textFillRect(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2) {
     }
 }
 
+/* textShade: makes a part of the picture darker, for text to be read on it
+   entry: the display list pointer, corners, how dark, of 255; exit: the display list, moved on */
+void textShade(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2, s32 opacity) {
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
+
+    videoGetEdges(&left, &top, &right, &bottom);
+    gSPDisplayList((*dlist)++, gTextSetup);
+    gSPShortList((*dlist)++, gTextFillMode, 2);
+    gDPSetEnvColor((*dlist)++, 0, 0, 0, opacity);
+    textFillRect(dlist, MAX(x1, left), MAX(y1, top), x2, y2);
+}
+
 /* @implements 0x800C5B58 us textWindowDraw
    WHAT IT DOES: draws a window: its background with a dark border, the menu's own things, its text
    HOW: a window too small for a border is one dark rectangle; the corners of the background are rounded

@@ -85,7 +85,7 @@ void setUpTouch(s32 id, s32 line, s32 chosen, s32 x, s32 y, s32 asked, s32 choic
 }
 
 /* trackVehiclesOpen: whether the track's vehicle may be chosen: once it was won, and on the DS cartridge's
-   tracks, which no adventure has, at once
+   tracks, which are not raced in an adventure, at once
    Exit: 1 or 0 */
 s32 trackVehiclesOpen(void) {
     return (gameStateGet()->courseFlags[gTrackLevel] & COURSE_WON) || levelIsBonus(gTrackLevel);

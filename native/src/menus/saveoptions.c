@@ -759,7 +759,7 @@ s32 saveOptionsCopy(void) {
             break;
         case SAVE_BONUSES:
             if (gSaveTargets[gSaveTarget].type == SAVE_ERASE) {
-                menuSettingsClear(SETTING_BONUSES | SETTING_ADVENTURE_TWO | 3);
+                menuSettingsClear(SETTING_BONUSES | SETTING_ADVENTURE_TWO | SETTING_BONUS_TRACKS | 3);
                 gCodesOn &= ~3;
                 gCodesKnown &= ~3;
             }

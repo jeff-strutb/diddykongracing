@@ -367,6 +367,7 @@ void gameFreeLevel(void) {
     transitionBegin(gFadeLevelFreed);
     particlesFree();
     hudFree();
+    bonusTracksTellEnd();
     textboxFree();
     memSetFreeDelay(2);
 }
@@ -455,6 +456,9 @@ void raceUpdate(s32 updateRate) {
         }
     }
     textboxUpdate(updateRate);
+    if (!gPaused) {
+        bonusTracksTell(updateRate, sMayPause);
+    }
     i = textboxState();
     if (i) {
         if (i == 2) {

@@ -478,6 +478,7 @@ void textWindowHideSprites(s32 window);
 void textWindowsDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices);
 void textWriteNumber(char **out, s32 number);
 void textFillRect(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2);
+void textShade(Gfx **dlist, s32 x1, s32 y1, s32 x2, s32 y2, s32 opacity);
 void textWindowDraw(Gfx **dlist, Mtx **mtx, Vertex **vertices, s32 window);
 void textPutNumber(const char *from, char *to, s32 number);
 
@@ -687,6 +688,17 @@ s32 mathCos(s16 angle);
 s32 mathSin(s16 angle);
 s32 mathSinCoarse(s16 angle);
 f32 triangleArea(f32 x1, f32 z1, f32 x2, f32 z2, f32 x3, f32 z3);
+
+/* menus/bonustracks.c */
+const char *bonusTrackWorld(s32 track);
+s32 bonusTrackIsOpen(s32 track);
+void bonusTracksTellEnd(void);
+void bonusTracksTell(s32 ticks, s32 plays);
+
+/* menus/caption.c */
+void captionSet(const char *from);
+void captionDraw(s32 opacity);
+void captionHide(void);
 
 /* menus/characterselect.c */
 void gameSetKind(s32 kind, s32 *entry);

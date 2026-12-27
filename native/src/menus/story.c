@@ -27,15 +27,8 @@
 
 #define KEY_SCENE 0                     /* the parts have the numbers behind it */
 
-/* what is said */
-#define LINE_WINDOW 6
+/* what is said (caption.c) */
 #define LINE_FONT 1
-#define LINE_LEFT 32
-#define LINE_RIGHT 288
-#define LINE_BOTTOM 222
-#define LINE_HEIGHT 14
-#define LINE_ROOM 6                     /* above and below them */
-#define LINE_ROWS 4
 #define LINE_FADE 32                    /* a tick, of 256 */
 
 typedef struct Placed {                 /* a bone in the world: rows, and where it is */
@@ -55,8 +48,6 @@ static s32 sLine;                       /* the one that is shown */
 static s32 sLineTicks;                  /* how long */
 static s32 sBlinkTicks[FILM_PARTS + 1];             /* of each part: since its eyes began to shut; below 0 they wait */
 static u32 sRandom;
-static char sRows[LINE_ROWS][64];
-static s32 sRowCount;
 
 static Transition sFadeOut = { 0, 0, 0, 0, FADE_TICKS, 0xFFFF };
 static Transition sFadeIn = { 0x80, 0, 0, 0, FADE_TICKS, 0 };
@@ -71,62 +62,11 @@ static const FilmModel *modelOf(const FilmClip *clip, s32 part) {
     return part == clip->partCount ? clip->scene : clip->parts[part].model;
 }
 
-/* lineShow: breaks a line of the film into rows as wide as the box */
+/* lineShow: a line of the film */
 static void lineShow(s32 line) {
-    const char *from;
-    s32 length;
-    s32 i;
-
     sLine = line;
     sLineTicks = 0;
-    sRowCount = 0;
-    from = sFilm->lines[menuLanguage()][line];
-    while (*from != 0 && sRowCount < LINE_ROWS) {
-        length = 0;
-        for (i = 1; i < (s32) sizeof(sRows[0]) && from[i - 1] != 0; i++) {
-            if (from[i] == ' ' || from[i] == 0) {
-                memcpy(sRows[sRowCount], from, i);
-                sRows[sRowCount][i] = 0;
-                if (length != 0 && fontTextWidth(sRows[sRowCount], 0, LINE_FONT) > LINE_RIGHT - LINE_LEFT - 16) {
-                    break;
-                }
-                length = i;
-            }
-        }
-        if (length == 0) {
-            break;
-        }
-        sRows[sRowCount++][length] = 0;
-        from += length;
-        while (*from == ' ') {
-            from++;
-        }
-    }
-}
-
-/* lineDraw: writes it into the subtitles' window, each row in white and black behind it */
-static void lineDraw(void) {
-    s32 opacity;
-    s32 height;
-    s32 y;
-    s32 i;
-
-    opacity = MIN(sLineTicks * LINE_FADE, 256);
-    height = sRowCount * LINE_HEIGHT + LINE_ROOM;
-    textWindowClear(LINE_WINDOW);
-    textWindowSetBox(LINE_WINDOW, LINE_LEFT, LINE_BOTTOM - height, LINE_RIGHT, LINE_BOTTOM);
-    textWindowSetFill(LINE_WINDOW, 64, 96, 96, opacity * 160 >> 8);
-    textWindowSetBackColour(LINE_WINDOW, 0, 0, 0, 0);
-    textWindowSetFont(LINE_WINDOW, LINE_FONT);
-    y = LINE_ROOM / 2 + 1;
-    for (i = 0; i < sRowCount; i++) {
-        textWindowSetColour(LINE_WINDOW, 255, 255, 255, 255, opacity * 255 >> 8);
-        textWindowAdd(LINE_WINDOW, (LINE_RIGHT - LINE_LEFT) / 2, y, sRows[i], 1, ALIGN_MIDDLE_X);
-        textWindowSetColour(LINE_WINDOW, 0, 0, 0, 255, opacity * 255 >> 8);
-        textWindowAdd(LINE_WINDOW, (LINE_RIGHT - LINE_LEFT) / 2 + 1, y + 1, sRows[i], 1, ALIGN_MIDDLE_X);
-        y += LINE_HEIGHT;
-    }
-    textWindowShow(LINE_WINDOW);
+    captionSet(sFilm->lines[menuLanguage()][line]);
 }
 
 /* lineUpdate: a line that has stood its time is followed by the next, unless that waits for its clip */
@@ -222,8 +162,7 @@ void storyFree(void) {
     memFree(sVertices);
     memFree(sBones);
     fontFree(LINE_FONT);
-    textWindowHide(LINE_WINDOW);
-    textWindowClear(LINE_WINDOW);
+    captionHide();
 }
 
 /* between: the way of an angle between two pictures, by the shorter side */
@@ -489,7 +428,7 @@ s32 storyLoop(s32 updateRate) {
     }
     clipDraw(updateRate);
     lineUpdate(updateRate);
-    lineDraw();
+    captionDraw(MIN(sLineTicks * LINE_FADE, 256));
     sTick += updateRate;
     return 0;
 }

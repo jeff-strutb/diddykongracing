@@ -139,6 +139,7 @@ behind the N64 game's ten.
   files, as Drumstick and T.T. do: Taj by the setting that opens the second adventure, Wizpig by a bit the cartridge leaves
   free (`SETTING_ADVENTURE_TWO`), which a save file with a second adventure won before sets too (`rosterFromSaves`).
   A build without the DS cartridge keeps both as well. Erasing the bonuses closes them. The computer draws its racers from those who are open.
+- In a network game all characters and all tracks are open, whatever was won on that machine (`everybodyIsOpen`, `bonusTrackIsOpen`).
 - Each stands and dances on Player Select, and has its own voice, portrait and colour on the map. Tiny and Dixie have a
   car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being hit, an item).
 - With a player at the wheel Tiny and Dixie drive as in the DS game: see "The driving of the four" below.
@@ -215,7 +216,14 @@ they have there before anybody paints them. They are only seen: speed, handling 
   tracks go at the end of that list: saved times are found by a track's place in it.
 - `LevelHeader.bonus` is the track's number from 1, and 0 for the N64 game's own levels. The track select shows these
   in a row of their own below the others, with the vehicles that game allows there and its usual one first
-  (`TRACK_VEHICLES`). They have no balloons to win and are not part of the adventure.
+  (`TRACK_VEHICLES`). They have no balloons to win and are not raced in the adventure.
+- The adventure opens them (`src/menus/bonustracks.c`), where the DS game sells them in its shop: Dino Domain the first, Snowflake
+  Mountain the second, Sherbet Island the third, Dragon Forest the fourth. A world is complete when its boss is beaten the second
+  time (`GameState.bosses`), for which all eight balloons are needed, as in the DS game (`progressWorldIsDone`). The track select
+  shows a locked one darker, with the world to complete written over it (`trackLockDraw`), and does not let it be taken. In the next hub
+  the player drives in, a line in the subtitles' window says what was unlocked (`bonusTracksTell`, `caption.c`), also with the
+  subtitles off; then a bit of the settings keeps it for all save files (`SETTING_BONUS_TRACK`). A save file with worlds
+  completed before counts too, and so does a first adventure that was won. Erasing the bonuses clears the bits.
 - What kind of ground a face is comes from the kind that game gives its picture. Grass and sand throw dust there but slow no
   car on these tracks (`SURFACE_GRASS_ROAD`, `SURFACE_SAND_ROAD`). Its rock walls lean a little here and there, and the N64
   game would take that for ground: no wheel stands on them there, so here they push a car away level, and it never climbs
@@ -273,7 +281,7 @@ film's, and `music.c` starts them, sets their volume and speeds them up as it do
 rules of that console's sound program (its clock, envelopes, volumes and pitches). Every note has a voice of its own,
 and the waves are read between their samples.
 
-**The film** (`convert/dsfilm.c`, `film.h`, `src/menus/story.c`) runs when a new game begins, before Taj's welcome. That
+**The film** (`convert/dsfilm.c`, `film.h`, `src/menus/story.c`, its subtitles `caption.c`) runs when a new game begins, before Taj's welcome. That
 console wrote what is said on its second screen; here it stands over the picture as subtitles, always, as there are no
 voices. A, B or START ends it.
 

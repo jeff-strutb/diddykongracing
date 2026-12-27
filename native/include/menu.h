@@ -208,6 +208,8 @@ extern u64 gMenuSettings;               /* 0x80126448  options and progress kept
 #define SETTING_SUBTITLES 0x2000000ULL
 #define SETTING_ADVENTURE_ONE 1ULL      /* the first adventure is won: the second is open, and Taj */
 #define SETTING_ADVENTURE_TWO 0x4000000ULL      /* the second is won too, which the cartridge does not keep: Wizpig is open */
+#define SETTING_BONUS_TRACK 0x8000000ULL        /* the first of the DS cartridge's tracks is open (bonustracks.c); the next bits the others */
+#define SETTING_BONUS_TRACKS (SETTING_BONUS_TRACK * 15)
 
 extern u8 gMenuSpriteR;                 /* 0x800DF4A4  the colour menuSpriteDraw draws with */
 extern u8 gMenuSpriteG;                 /* 0x800DF4A8 */

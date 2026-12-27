@@ -214,6 +214,11 @@ s32 rosterScene(s32 adventure) {
     return set;
 }
 
+/* everybodyIsOpen: whether all characters can be chosen, whatever was won here: for a network game, from its menu on */
+static s32 everybodyIsOpen(void) {
+    return gMenuId == MENU_NETWORK || netGameIsOpen();
+}
+
 /* rosterPlaces: the places of Player Select for those who are open here, as the cartridge has them for its own;
    with the new ones they are made here: they come behind the others, and the stick goes by the two rows
    entry: where their number goes, whether it is for an adventure, which the new ones are not in; exit: the places */
@@ -224,15 +229,25 @@ SelectPlace *rosterPlaces(s32 *count, s32 adventure) {
     s8 *across;
     s32 length[2];
     s32 near;
+    s32 drumstick;
+    s32 tt;
+    s32 newcomers;
     s32 i;
     s32 j;
     s32 k;
 
+    drumstick = menuCodeBit1();
+    tt = menuCodeBit0();
+    newcomers = newcomersOpen();
+    if (everybodyIsOpen()) {
+        drumstick = tt = TRUE;
+        newcomers = characterCount() - OLD_RACERS;
+    }
     *count = OLD_RACERS - 2;
-    if (menuCodeBit1()) {
-        places = menuCodeBit0() ? gSelectPlacesAll : gSelectPlacesWithDrumstick;
-        *count += menuCodeBit0() ? 2 : 1;
-    } else if (menuCodeBit0()) {
+    if (drumstick) {
+        places = tt ? gSelectPlacesAll : gSelectPlacesWithDrumstick;
+        *count += tt ? 2 : 1;
+    } else if (tt) {
         places = gSelectPlacesWithTT;
         *count += 1;
     } else {
@@ -244,7 +259,7 @@ SelectPlace *rosterPlaces(s32 *count, s32 adventure) {
     for (i = 0; i < *count; i++) {
         sPlaces[i].character = places[i].character;
     }
-    for (i = OLD_RACERS; i < OLD_RACERS + newcomersOpen(); i++) {
+    for (i = OLD_RACERS; i < OLD_RACERS + newcomers; i++) {
         sPlaces[(*count)++].character = i;
     }
     for (i = 0; i < 2; i++) {

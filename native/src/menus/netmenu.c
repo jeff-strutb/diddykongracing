@@ -107,7 +107,7 @@ char *networkText(void) {
     return keysText() != NULL || getenv("DKR_NETWORK") != NULL ? sTitle : NULL;
 }
 
-/* the characters that are open here, as on the screen where they are chosen; the computer's racers are
+/* the characters: all of them, whatever was won here (rosterPlaces); the computer's racers are
    drawn from the same (selectComputerRacers) */
 static void openCharacters(void) {
     s32 i;

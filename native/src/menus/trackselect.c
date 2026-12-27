@@ -36,9 +36,18 @@
 
 #define KEY_PANELS MENU_KEY_OWN         /* one for each window of the grid */
 #define KEY_TITLES (MENU_KEY_OWN + 0x40)        /* one for each row */
+#define KEY_LOCKS (MENU_KEY_OWN + 0x80)         /* one for each window */
 #define KEY_BACK (MENU_KEY_OWN + 0x1000)
 
 #define SOUND_NOT_OPEN 106
+
+/* what is written over a track of the DS cartridge that is not open, from the window's middle */
+#define LOCK_WIDTH 73
+#define LOCK_HEIGHT 53
+#define LOCK_ROW 16
+#define LOCK_SHADE 150                  /* how dark the picture is behind it, of 255 */
+#define LOCK_FONT 1
+#define LOCK_SIZE 1.25f
 
 /* One window of the grid */
 typedef struct TrackPanel {
@@ -126,6 +135,12 @@ static char *trackRowTitle(s32 row) {
     static char *const titles[] = { "DS TRACKS", "DS-STRECKEN", "PISTES DS", "DS TRACKS" };
 
     return row == ROW_BONUS ? titles[menuLanguage()] : (char *) levelGetName(levelGetHub(row + 1));
+}
+
+/* trackIsLocked: whether a window shows a track that cannot be taken yet: one of the DS cartridge whose world is not
+   complete. It runs in its window as the others do */
+static s32 trackIsLocked(s32 row, s32 column) {
+    return row == ROW_BONUS && gTrackBonus[column] != -1 && !bonusTrackIsOpen(column);
 }
 
 static void trackBonusFind(s32 levels) {
@@ -774,6 +789,44 @@ void trackPanelDraw(s32 x, s32 y, char *title, char *name, s32 opacity, s32 spri
     }
 }
 
+/* trackLockDraw: writes over a locked track's window what opens it, on the picture made darker
+   entry: the window's middle from the screen's, its column, its number; exit: gMenuDlist */
+static void trackLockDraw(s32 x, s32 y, s32 column, s32 key) {
+    static const char *const words[][2] = {
+        { "Complete", "to Unlock" },
+        { "Schliesse", "zum Freischalten ab" },
+        { "Terminez", "pour debloquer" },
+        { "Complete", "to Unlock" },
+    };
+    const char *rows[3];
+    s32 opacity;
+    s32 i;
+
+    opacity = gMenuDelay > 0 ? MAX(255 - gMenuDelay * 16, 0) : 255;
+    x += 160;
+    y = gScreenHalfHeight - y;
+    rows[0] = words[menuLanguage()][0];
+    rows[1] = bonusTrackWorld(column);
+    rows[2] = words[menuLanguage()][1];
+    menuKey(gMenuDlist++, KEY_LOCKS + key);
+    textShade(&gMenuDlist, x - LOCK_WIDTH, y - LOCK_HEIGHT, x + LOCK_WIDTH, y + LOCK_HEIGHT, LOCK_SHADE * opacity / 255);
+    fontSelect(LOCK_FONT);
+    fontSetSize(LOCK_SIZE);
+    fontSetBackColour(0, 0, 0, 0);
+    for (i = 0; i < 3; i++) {
+        fontSetColour(0, 0, 0, 255, opacity);
+        fontDrawAt(&gMenuDlist, x + 1, y + (i - 1) * LOCK_ROW + 1, rows[i], ALIGN_CENTRE);
+        if (i == 1) {
+            fontSetColour(255, 224, 64, 255, opacity);
+        } else {
+            fontSetColour(255, 255, 255, 255, opacity);
+        }
+        fontDrawAt(&gMenuDlist, x, y + (i - 1) * LOCK_ROW, rows[i], ALIGN_CENTRE);
+    }
+    fontSetSize(1.0f);
+    drawReset(&gMenuDlist);
+}
+
 /* @implements 0x8008FF1C us trackPanelsDraw
    WHAT IT DOES: draws the windows of the grid that are on the screen
    HOW: fills an entry for each, then draws those the window shows some of; a track that is not open
@@ -871,6 +924,9 @@ void trackPanelsDraw(s32 updateRate) {
                 trackPanelDraw(gTrackPanels[j].x, gTrackPanels[j].y, gTrackPanels[j].title, gTrackPanels[j].name,
                                gTrackPanels[j].opacity, gTrackPanels[j].sprite, gTrackPanels[j].chosen,
                                (gTrackPanels[j].shown == SHOWN_OPEN) ? gTrackFrame : gTrackFrameWon, gTrackPanels[j].arrows, j);
+                if (trackIsLocked(j / WORLD_TRACKS, j % WORLD_TRACKS)) {
+                    trackLockDraw(gTrackPanels[j].x, gTrackPanels[j].y, j % WORLD_TRACKS, j);
+                }
             }
         }
         menuKey(gMenuDlist++, MENU_KEY_REST);
@@ -1005,7 +1061,9 @@ void trackSelectInput(s32 updateRate) {
             trackCursorMoved();
         }
         if (gMenuButtons[ALL_PLAYERS] & BUTTONS_ACCEPT) {
-            if (gTrackLevel != -1 && netGameIsOpen()) {
+            if (trackIsLocked(gTrackRow, gTrackColumn)) {
+                soundPlay(SOUND_NOT_OPEN, NULL);
+            } else if (gTrackLevel != -1 && netGameIsOpen()) {
                 netGameSetLevel(gTrackLevel);
                 soundPlay(SOUND_SELECT, NULL);
                 transitionsEnable();
