@@ -85,6 +85,10 @@ over, so what depends on the camera has a place of its own for each view until t
 A key (`gxKey`) of such a thing has the view in it. What is made once for all views goes by the nearest of their
 cameras (`cameraNearest`).
 
+**The end, on the Mac.** The window leaves full screen and is closed before the program ends (`host_window_close`,
+host/macos). The system takes a full screen window's space down after the window has left it. When it had to do that for
+a program that was already gone, its window server could stop, and the whole Mac's picture with it.
+
 ## Data
 
 **Variables.** Every variable the game declares `extern` and nobody defines is given a native object

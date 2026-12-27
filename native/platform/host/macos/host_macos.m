@@ -8,7 +8,8 @@
  * notes the window's size as it changes, so it is drawn while it is being resized.
  *
  * Quitting, from the menu, the Dock or by closing the window, is an event
- * (HOST_EV_CLOSE): the run comes to its end before the program does. The app's icon is
+ * (HOST_EV_CLOSE): the run comes to its end before the program does, and the window is
+ * out of full screen and closed before that too (host_window_close). The app's icon is
  * the bundle's (package_app.sh). */
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
@@ -215,6 +216,7 @@ static CAMetalLayer *s_layer;
 static _Atomic uint64_t s_pixels;   /* the drawing area: width << 32 | height */
 static _Atomic int s_shown;         /* some of the window can be seen */
 static _Atomic int s_full;          /* it has the whole screen, or is on its way there */
+static int s_turning;               /* on its way there or back (the main thread's) */
 
 static void window_measure(void);
 
@@ -289,10 +291,12 @@ static void window_measure(void);
     (void)n;
     atomic_store(&s_shown, ([s_win occlusionState] & NSWindowOcclusionStateVisible) != 0);
 }
-- (void)windowWillEnterFullScreen:(NSNotification *)n { (void)n; atomic_store(&s_full, 1); }
-- (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; atomic_store(&s_full, 0); }
-- (void)windowWillExitFullScreen:(NSNotification *)n { (void)n; atomic_store(&s_full, 0); }
-- (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; atomic_store(&s_full, 1); }
+- (void)windowWillEnterFullScreen:(NSNotification *)n { (void)n; s_turning = 1; atomic_store(&s_full, 1); }
+- (void)windowDidEnterFullScreen:(NSNotification *)n { (void)n; s_turning = 0; }
+- (void)windowDidFailToEnterFullScreen:(NSWindow *)w { (void)w; s_turning = 0; atomic_store(&s_full, 0); }
+- (void)windowWillExitFullScreen:(NSNotification *)n { (void)n; s_turning = 1; atomic_store(&s_full, 0); }
+- (void)windowDidExitFullScreen:(NSNotification *)n { (void)n; s_turning = 0; }
+- (void)windowDidFailToExitFullScreen:(NSWindow *)w { (void)w; s_turning = 0; atomic_store(&s_full, 1); }
 - (void)windowDidBecomeKey:(NSNotification *)n
 {
     (void)n;
@@ -383,14 +387,45 @@ int host_window_open(int width, int height, const char *title)
     return 1;
 }
 
+/* Cocoa's events handled for ms, or until the window is no longer on its way into full screen or
+ * out of it */
+static void window_wait(uint32_t ms, int turning)
+{
+    uint64_t until = host_ticks_ns() + (uint64_t)ms * 1000000ull;
+    while (host_ticks_ns() < until && (!turning || s_turning)) {
+        @autoreleasepool {
+            NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                            untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]
+                                               inMode:NSDefaultRunLoopMode dequeue:YES];
+            if (e)
+                [NSApp sendEvent:e];
+        }
+    }
+}
+
+/* A window in full screen has a space of its own, which the system takes down when the window has
+ * left it. It must not have to do that for a program that is gone: the system's window server can
+ * then stop for good, and the whole machine's picture with it. So the window leaves full screen
+ * here, and the server is told that it is closed, before the program ends. */
+#define TURN_MS 3000            /* how long the way into full screen or out of it may take */
+#define CLOSE_MS 50
+
 void host_window_close(void)
 {
     @autoreleasepool {
         if (s_win) {
+            window_wait(TURN_MS, 1);
+            if ([s_win styleMask] & NSWindowStyleMaskFullScreen) {
+                s_turning = 1;
+                [s_win toggleFullScreen:nil];
+                window_wait(TURN_MS, 1);
+            }
             atomic_store(&s_shown, 0);
             atomic_store(&s_pixels, 0);
             [s_win setDelegate:nil];
             [s_win orderOut:nil];
+            [CATransaction flush];
+            window_wait(CLOSE_MS, 0);
             s_win = nil;
             s_view = nil;
         }
