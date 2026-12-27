@@ -382,13 +382,32 @@ void musicSetChannels(u16 mask) {
     }
 }
 
+/* musicNextChannel: turns a channel of the queued tune on or off, for when it starts. The player would
+   lose the order: the old tune's end drops what waits and turns every channel on. On the console the
+   old tune had mostly ended while a level was loaded, which here takes no time
+   entry: the channel, 1 for on; exit: 0 when no tune is queued, and nothing is done */
+static s32 musicNextChannel(u8 chan, s32 on) {
+    if (gMusicNext == 0) {
+        return FALSE;
+    }
+    if (gMusicNextChannels == NO_MASK) {
+        gMusicNextChannels = (1 << CHANNELS) - 1;
+    }
+    if (on) {
+        gMusicNextChannels |= 1 << chan;
+    } else {
+        gMusicNextChannels &= ~(1 << chan);
+    }
+    return TRUE;
+}
+
 /* @implements 0x80001114 us musicChannelOff
    WHAT IT DOES: turns one channel of the tune off
-   HOW: with the player's controller 106
+   HOW: with the player's controller 106, or when the queued tune has started
    WAITS: no
    entry: the channel; exit: nothing */
 void musicChannelOff(u8 chan) {
-    if (chan < CHANNELS) {
+    if (chan < CHANNELS && !musicNextChannel(chan, FALSE)) {
         seqpChannelOff(gMusicPlayer, chan);
     }
 }
@@ -404,11 +423,11 @@ s32 musicChannelIsOff(s32 chan) {
 
 /* @implements 0x80001170 us musicChannelOn
    WHAT IT DOES: turns one channel of the tune on
-   HOW: with the player's controller 108
+   HOW: with the player's controller 108, or when the queued tune has started
    WAITS: no
    entry: the channel; exit: nothing */
 void musicChannelOn(u8 chan) {
-    if (chan < CHANNELS) {
+    if (chan < CHANNELS && !musicNextChannel(chan, TRUE)) {
         seqpChannelOn(gMusicPlayer, chan);
     }
 }
@@ -1073,9 +1092,9 @@ void musicStartQueued(ALCSPlayer *seqp, u8 *buffer, u8 *next, ALCSeq *seq) {
             if (gMusicNextChannels != NO_MASK) {
                 for (i = 0; i != CHANNELS; i++) {
                     if ((1 << i) & gMusicNextChannels) {
-                        musicChannelOn(i);
+                        seqpChannelOn(gMusicPlayer, i);
                     } else {
-                        musicChannelOff(i);
+                        seqpChannelOff(gMusicPlayer, i);
                     }
                 }
             }
