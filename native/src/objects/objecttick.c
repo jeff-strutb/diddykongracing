@@ -2,6 +2,7 @@
  * what goes with it: the time to the start of a race, the noises a movement makes and the moving
  * of one object.
  */
+#include "bigracer.h"
 #include "objectparts.h"
 #include "particle.h"
 #include "tick.h"
@@ -114,6 +115,7 @@ void objectsTick(s32 ticks) {
     for (i = 0; i < gRacerCount; i++) {
         netSoundOwner(gRacers[i]->data.racer->racerIndex);
         racerUpdate(gRacers[i], ticks);
+        bigRacerUpdate(gRacers[i], ticks);
     }
     netSoundOwner(-1);
     if (!levelGetType()) {

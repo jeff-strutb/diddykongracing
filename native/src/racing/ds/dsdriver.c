@@ -3,6 +3,7 @@
  * makes a frame of its own every second tick, and its place, its angles and what it stands on come back to this
  * game's racer, whose camera, sounds, flames and dust go by them. */
 #include <math.h>
+#include "bigracer.h"
 #include "dsdrive.h"
 #include "assets.h"
 #include "files.h"
@@ -78,7 +79,8 @@ s32 dsDriverTakes(Racer *racer) {
     s32 takes;
     s32 i;
 
-    if (gDsTables == NULL || racer->characterId < OLD_RACERS || racer->racerIndex < 0 || racer->racerIndex >= RACERS_ROOM) {
+    if (gDsTables == NULL || racer->characterId < OLD_RACERS || characterIsBig(racer->characterId)
+        || racer->racerIndex < 0 || racer->racerIndex >= RACERS_ROOM) {
         return FALSE;
     }
     takes = gDsGround != NULL && racer->playerIndex != COMPUTER && racer->finished == 0 && racer->vehicle >= 0

@@ -1,6 +1,7 @@
 /* racerupdate.c: a racer from its start to each frame: how its object is set up, the update every
  * racer goes through before and after its vehicle's own, and the vehicle that carries another object.
  */
+#include "bigracer.h"
 #include "game.h"
 #include "level.h"
 #include "racercar.h"
@@ -669,7 +670,7 @@ void racerUpdate(Object *obj, s32 updateRate) {
         if (racer->shieldTime > 60) {
             if (racer->shieldSound != NULL) {
                 soundPointMove(racer->shieldSound, obj->trans.x, obj->trans.y, obj->trans.z);
-            } else if (racer->vehicleSound != NULL) {
+            } else if (racer->vehicleSound != NULL || objectIsBigRacer(obj)) {
                 soundPointPlay(159, obj->trans.x, obj->trans.y, obj->trans.z, 1, &racer->shieldSound);
             }
         } else if (racer->shieldSound != NULL) {

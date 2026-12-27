@@ -1,6 +1,7 @@
-/* dsracers.c: the racers only the Nintendo DS cartridge has: Tiny, Dixie, Taj and Wizpig, each in the car,
- * the hovercraft and the plane and as they stand to be chosen. A driver's bones are worked out here for
- * every step of an animation, and what comes of it is an animation as this game's own models have it. */
+/* dsracers.c: the racers only the Nintendo DS cartridge has: Tiny and Dixie, each in the car, the hovercraft
+ * and the plane and as they stand to be chosen. A driver's bones are worked out here for every step of an
+ * animation, and what comes of it is an animation as this game's own models have it. Taj and Wizpig, who come
+ * with them, are this cartridge's own large models. */
 #include "dsmodel.h"
 #include "dsracers.h"
 #include "model.h"
@@ -724,11 +725,9 @@ typedef struct Hold {
     f32 behind;
     f32 scale;                          /* he is made to stand among this cartridge's as large as he does there */
 } Hold;
-static const Hold sHolds[NEW_RACERS] = {
+static const Hold sHolds[NEW_RACERS_FREE] = {
     { 2, { { 6, 12, 17 }, { 9, 14, 19 } }, -6.0f, -10.0f, 8.5f, 1.3f, 0.5f, 0.45f },
     { 2, { { 9, 14, 18 }, { 6, 12, 16 } }, -8.0f, -10.0f, 8.5f, 1.3f, 0.6f, 0.48f },
-    { 2, { { 17, 20, 23 }, { 14, 19, 22 } }, 4.0f, -25.0f, 8.0f, 1.2f, 0.25f, 0.62f },
-    { 2, { { 22, 28, 30 }, { 16, 26, 29 } }, -4.0f, -62.0f, 30.0f, 1.2f, 0.25f, 0.217f },
 };
 #define SELECT_MOTIONS 2                /* with a player on him, and without */
 #define SIGN_SKINS 4                    /* the first textures of those models: the players' signs */
@@ -999,6 +998,135 @@ static void SelectMake(s32 racer) {
     SourceFree(&source);
 }
 
+/* Taj and Wizpig are this cartridge's there too, each with two of his own animations, and before them the sign */
+typedef struct BigSelect {
+    s32 model;
+    s8 motions[SELECT_MOTIONS];
+    f32 height;                         /* as he stands there */
+    f32 sign[2];                        /* the sign's middle, in parts of his height: how high, how far before him */
+    f32 half;                           /* of its width */
+} BigSelect;
+static const BigSelect sBigSelect[NEW_RACERS - NEW_RACERS_FREE] = {
+    { 208, { 5, 4 }, 44.0f, { 0.43f, 0.30f }, 0.11f },
+    { 213, { 0, 0 }, 62.0f, { 0.36f, 0.33f }, 0.11f },
+};
+
+static void BigSelectMake(s32 racer) {
+    static Mesh mesh;
+    Moves moves[SELECT_MOTIONS];
+    const BigSelect *big;
+    const ObjectModel *like;
+    const ObjectModel *own;
+    const ModelMotion *motion;
+    const ModelBatch *batch;
+    const Triangle *triangle;
+    const u8 *vertices;
+    MeshFace *face;
+    MeshCorner *corner;
+    f32 at[3];
+    f32 scale;
+    f32 low;
+    f32 high;
+    f32 fit;
+    s32 now[PLACES][3];
+    s32 still[PLACES][3];
+    s32 places;
+    s32 vertex;
+    s32 skin;
+    s32 key;
+    s32 i;
+    s32 j;
+    s32 k;
+
+    big = &sBigSelect[racer - NEW_RACERS_FREE];
+    like = LikeModel(sLikeSelect[racer], &scale);
+    own = packFile(PACK_OBJECT_MODEL, big->model);
+    low = 32767.0f;
+    high = -32768.0f;
+    for (i = 0; i < own->numberOfVertices; i++) {
+        low = MIN(low, own->vertices[i].y);
+        high = MAX(high, own->vertices[i].y);
+        if (own->movingPlaces[i] >= 0) {
+            still[own->movingPlaces[i]][0] = own->vertices[i].x;
+            still[own->movingPlaces[i]][1] = own->vertices[i].y;
+            still[own->movingPlaces[i]][2] = own->vertices[i].z;
+        }
+    }
+    fit = big->height / (high - low) / scale;
+
+    memset(&mesh, 0, sizeof(mesh));
+    SignAdd(&mesh, like);
+    skin = mesh.skinCount;
+    places = mesh.placeCount;
+    if (skin + own->numberOfTextures > SKINS || places + own->animatedVertexCount > PLACES) {
+        conv_stop("model %d is too large to be chosen", big->model);
+    }
+    memcpy(&mesh.skins[skin], own->textures, own->numberOfTextures * sizeof(ModelSkin));
+    mesh.skinCount += own->numberOfTextures;
+    mesh.placeCount += own->animatedVertexCount;
+    mesh.faces = realloc(mesh.faces, (mesh.count + own->numberOfTriangles) * sizeof(MeshFace));
+    if (mesh.faces == NULL) {
+        conv_stop("out of memory");
+    }
+    for (i = 0; i < own->numberOfBatches; i++) {
+        batch = &own->batches[i];
+        for (j = batch[0].triangleStart; j < batch[1].triangleStart; j++) {
+            triangle = &own->triangles[j];
+            vertices = &triangle->vi.v[1];
+            face = &mesh.faces[mesh.count++];
+            memset(face, 0, sizeof(*face));
+            face->batch = -1;
+            face->skin = batch->textureIndex == MODEL_NO_TEXTURE ? -1 : skin + batch->textureIndex;
+            face->look = face->skin >= 0 && mesh.skins[face->skin].format == FORMAT_CUT ? LOOK_CUT : LOOK_SOLID;
+            for (k = 0; k < 3; k++) {
+                corner = &face->corners[k];
+                vertex = batch->vertexStart + vertices[k];
+                corner->at[0] = own->vertices[vertex].x * fit;
+                corner->at[1] = (own->vertices[vertex].y - low) * fit;
+                corner->at[2] = own->vertices[vertex].z * fit;
+                corner->place = own->movingPlaces[vertex] < 0 ? -1 : places + own->movingPlaces[vertex];
+                corner->colour[0] = batch->group == GROUP_NOT_LIT ? own->vertices[vertex].r : 255;
+                corner->colour[1] = batch->group == GROUP_NOT_LIT ? own->vertices[vertex].g : 255;
+                corner->colour[2] = batch->group == GROUP_NOT_LIT ? own->vertices[vertex].b : 255;
+                corner->colour[3] = 255;
+            }
+            face->corners[0].u = triangle->u0;
+            face->corners[0].v = triangle->v0;
+            face->corners[1].u = triangle->u1;
+            face->corners[1].v = triangle->v1;
+            face->corners[2].u = triangle->u2;
+            face->corners[2].v = triangle->v2;
+        }
+    }
+    for (i = 0; i < SELECT_MOTIONS; i++) {
+        motion = &own->animations[big->motions[i]];
+        MovesRoom(&moves[i], motion->frames);
+        for (key = 0; key < motion->frames; key++) {
+            for (j = 0; j < own->animatedVertexCount; j++) {
+                const s16 *way = key == 0 ? &motion->data->first[j].x
+                                          : &motion->data->steps[(key - 1) * own->animatedVertexCount + j].x;
+
+                for (k = 0; k < 3; k++) {
+                    now[j][k] = (key == 0 ? still[j][k] : now[j][k]) + way[k];
+                    moves[i].at[key][places + j][k] = (now[j][k] - (k == 1 ? low : 0.0f)) * fit;
+                }
+            }
+            for (j = 0; j < places; j++) {      /* the sign */
+                at[0] = mesh.places[j][0] / SIGN_ONE * big->half;
+                at[1] = mesh.places[j][1] / SIGN_ONE * big->half + big->sign[0];
+                at[2] = mesh.places[j][2] / SIGN_ONE * big->half - big->sign[1];
+                for (k = 0; k < 3; k++) {       /* without a player it is a point inside him */
+                    at[k] = i == 0 ? at[k] : k == 1 ? big->sign[0] : 0.0f;
+                    moves[i].at[key][j][k] = at[k] * big->height / scale;
+                }
+            }
+        }
+    }
+    conv_header_like(sLikeSelect[racer], ModelMake(&mesh, like, moves, SELECT_MOTIONS), 1, scale);
+    MovesFree(moves, SELECT_MOTIONS);
+    free(mesh.faces);
+}
+
 /* The scene there has a set of its animations for each lot of characters that can be open. In each all stand
  * anew in two rows, as wide as they are, each turned to the camera, which goes back for it with what is right
  * before it. Taj and Wizpig have to be won, so all sets are there three times: without the two, with Taj, with both */
@@ -1256,6 +1384,30 @@ s32 conv_dssky(s32 file, s32 like) {
     return packCount(PACK_OBJECT_HEADER) - 1;
 }
 
+/* ---- Taj and Wizpig ------------------------------------------------------------------------- */
+
+/* This cartridge's own: the Taj of the island with the carpet of his challenges, and the Wizpig of the first race
+ * against him. Wizpig is as large as goes through every track: the lowest tunnel, on level 20, is 120 high in its
+ * middle and 108 beside it, and this makes him 110. Taj is 65: much larger than a driver, but clearly smaller than
+ * Wizpig. The two would be 209 and 89 as they are on the island and in that race */
+typedef struct Big {
+    s32 header;                         /* of the object he is there */
+    s32 models[2];
+    s32 count;
+    f32 scale;
+} Big;
+static const Big sBig[NEW_RACERS - NEW_RACERS_FREE] = {
+    { 41, { 208, 203 }, 2, 0.44f },
+    { 233, { 213, -1 }, 1, 0.526f },
+};
+
+static void BigMake(s32 racer) {
+    const Big *big;
+
+    big = &sBig[racer - NEW_RACERS_FREE];
+    conv_header_big(sVehicles[2].headers + sLikeHeaders[racer], big->header, big->models, big->count, big->scale);
+}
+
 /* ---- the four ------------------------------------------------------------------------------- */
 
 void conv_dsracers(void) {
@@ -1267,10 +1419,18 @@ void conv_dsracers(void) {
     }
     for (vehicle = 0; vehicle < VEHICLES; vehicle++) {
         for (racer = 0; racer < NEW_RACERS; racer++) {
-            RacerMake(racer, &sVehicles[vehicle]);
+            if (racer >= NEW_RACERS_FREE) {
+                BigMake(racer);
+            } else {
+                RacerMake(racer, &sVehicles[vehicle]);
+            }
         }
     }
     for (racer = 0; racer < NEW_RACERS; racer++) {
-        SelectMake(racer);
+        if (racer >= NEW_RACERS_FREE) {
+            BigSelectMake(racer);
+        } else {
+            SelectMake(racer);
+        }
     }
 }

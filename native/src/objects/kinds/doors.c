@@ -1,6 +1,7 @@
 /* doors.c: what opens: the doors that count balloons or keys, the clock man's door, the triggers
  * that set a bit of the level's flags, and the bridges with their switches.
  */
+#include "bigracer.h"
 #include "gamestate.h"
 #include "kinds.h"
 
@@ -12,6 +13,7 @@
 #define OBJECT_WORLD_GATE 135
 #define OBJECT_BOSS_DOOR 215
 
+#define NO_VEHICLE -1
 #define VEHICLE_CAR 1                   /* bits of an entry's vehicles */
 #define VEHICLE_HOVER 2
 #define VEHICLE_PLANE 4
@@ -145,7 +147,10 @@ void doorUpdate(Object *obj, s32 updateRate) {
             racerObj = obj->interaction->obj;
             if (racerObj != NULL && racerObj->header->behaviorId == KIND_RACER) {
                 racer = racerObj->data.racer;
-                switch (racer->vehicle) {
+                switch (characterIsBig(racer->characterId) ? NO_VEHICLE : racer->vehicle) {
+                    case NO_VEHICLE:    /* he cannot take another */
+                        vehicle = 0;
+                        break;
                     default:
                         vehicle = VEHICLE_CAR;
                         break;
@@ -578,7 +583,10 @@ void bridgeUpdate(Object *obj, s32 updateRate) {
             racerObj = racerGet(0);
             if (racerObj != NULL) {
                 racer = racerObj->data.racer;
-                switch (racer->vehicle) {
+                switch (characterIsBig(racer->characterId) ? NO_VEHICLE : racer->vehicle) {
+                    case NO_VEHICLE:    /* he cannot take another */
+                        vehicle = 0;
+                        break;
                     default:
                         vehicle = VEHICLE_CAR;
                         break;

@@ -139,9 +139,17 @@ behind the N64 game's ten.
   files, as Drumstick and T.T. do: Taj by the setting that opens the second adventure, Wizpig by a bit the cartridge leaves
   free (`SETTING_ADVENTURE_TWO`), which a save file with a second adventure won before sets too (`rosterFromSaves`).
   A build without the DS cartridge keeps both as well. Erasing the bonuses closes them. The computer draws its racers from those who are open.
-- Each has a car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being
-  hit, an item), stands and dances on Player Select, and has its own voice, portrait and colour on the map.
-- With a player at the wheel they drive as in the DS game: see "The driving of the four" below.
+- Each stands and dances on Player Select, and has its own voice, portrait and colour on the map. Tiny and Dixie have a
+  car, a hovercraft and a plane, with the driver's moves in the car (steering, looking back, boost, being hit, an item).
+- With a player at the wheel Tiny and Dixie drive as in the DS game: see "The driving of the four" below.
+- Taj and Wizpig are the N64 game's own large models (`bigracer.h`, `src/objects/bigracer.c`; `BigMake`, `BigSelectMake`):
+  Taj on the carpet of his challenges, Wizpig as he runs in the first race against him. Whichever vehicle is chosen they
+  move as a plane (`characterVehicle`), by `planeUpdate`, also in the hands of the computer. Wizpig runs near the ground
+  and flies over it, with the boss's animations for both and for what is between them. He is 110 high, as the lowest
+  tunnel of all tracks is 120 (level 20), and Taj 65. Under a ceiling they go as low as their heads need (`KeepUnder`), but
+  not in a loop. The camera is a plane's, farther off and higher (`bigRacerCamera`), also in loops and after the finish;
+  shield and magnet are as large as they are. They have no engine: Wizpig has the boss's steps and Taj is silent, as
+  in his challenges. Doors and bridges that keep a vehicle out let them through, for they cannot take another.
 - What the N64 game knows of a racer by number, and has no more than ten of, is taken from the one it is like (`NEW_LIKE`,
   `characterLike`): Tiny and Dixie as Diddy, Taj and Wizpig as Krunch, the ones that have their speeds in the DS game's own
   table. The computer's racers go by it, and the sounds of the engines. Ask `roster.c` for what belongs to a racer, and
@@ -164,7 +172,7 @@ behind the N64 game's ten.
 hovercraft and a plane, written again in C from `../src/ds` with that console's arithmetic: but for the steering every
 number is the one the cartridge's program works out from the same start. Its tables are read from the cartridge (`PACK_DS_DRIVE`), without the
 upgrades of Taj's shop.
-- `dsDriverTakes` says when: a player's racer, on every level. In a loop, at a door, held by something, after the finish
+- `dsDriverTakes` says when: a player's racer, on every level, but not Taj or Wizpig, who are planes of the N64 game. In a loop, at a door, held by something, after the finish
   and when it is the computer's it goes the N64 game's way, and is set down anew afterwards.
 - That game makes a frame every second tick. `dsdriver.c` hands it the pad, the hits and the pushes, and takes back the
   place, the angles and what the wheels stand on, by which the N64 game's camera, sounds, flames and dust go. What is

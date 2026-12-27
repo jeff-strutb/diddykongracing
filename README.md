@@ -109,14 +109,16 @@ to the same code.*
   slide and an item button; flying a plane, a joystick for every direction. Menus are swiped and tapped, and names are
   typed on the system's keyboard. [How it works](#touch-controls).
 - **More from Diddy Kong Racing DS.** With your own ROM of that game as well, the build adds four racers, Tiny Kong, Dixie
-  Kong, Taj and Wizpig, with their cars, hovercraft, planes and voices: they stand among the others on Player Select for the tracks.
+  Kong, Taj and Wizpig, with their voices: they stand among the others on Player Select for the tracks. Tiny and Dixie have
+  cars, hovercraft and planes. Taj and Wizpig are the N64 game's own large characters and need no vehicle: Taj rides his
+  flying carpet, and Wizpig runs on the ground and flies above it. Both handle like a plane on every track.
   Tiny and Dixie are there from the start, Taj joins when the first adventure is won and Wizpig when the second is, and
   Drumstick and T.T. join when they are won, as ever. It adds the four tracks only that game has, with their music, by car,
   hovercraft and plane: Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine, in a row of their own in
   the track select. The other tracks and the island take the DS game's richer shapes, Future Fun Land's rebuilt ones and
   the courses of all bosses but Tricky too, every vehicle wears the bodywork that game sells,
-  and a new game begins with its opening film, with subtitles. The four
-  drive as they do there and steer like the ten, by the stick, each turning as far as his numbers there say; how the ten drive, the camera and the menus stay the N64 game's. [How it works](native/PORT.md#from-the-ds-game).
+  and a new game begins with its opening film, with subtitles. Tiny and Dixie
+  drive as they do there and steer like the ten, by the stick, each turning as far as her numbers there say; how the ten drive, the camera and the menus stay the N64 game's. [How it works](native/PORT.md#from-the-ds-game).
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
 

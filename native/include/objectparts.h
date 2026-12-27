@@ -40,6 +40,7 @@
 #define DRAWN_SHIELD 13
 #define DRAWN_MAGNET 14
 #define DRAWN_BELOW 15                  /* a sky's lower half: objectDrawBelow */
+#define DRAWN_CARPET 16                 /* Taj's, when he races */
 #define DRAWN_IN_VIEW(part) (0x40000000 | cameraGetActive() << 8 | (part))
 
 /* Object.trans.flags */

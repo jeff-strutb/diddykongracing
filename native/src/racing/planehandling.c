@@ -1,6 +1,7 @@
 /* planehandling.c: parts of the plane: the frame its model leans with, what a hit does to it, and
  * the camera that follows it.
  */
+#include "bigracer.h"
 #include "game.h"
 #include "racercar.h"
 #include "racerinput.h"
@@ -220,6 +221,7 @@ void planeUpdateCamera(f32 updateRateF, Object *obj, Racer *racer) {
             distance = 180.0f;
         }
     }
+    bigRacerCamera(obj, &distance, &height);
     if (gRacerCountdown > 80) {
         gRacerCamera->distance = distance;
         gRacerCamera->height = height;

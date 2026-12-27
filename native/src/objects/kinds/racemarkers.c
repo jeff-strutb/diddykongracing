@@ -1,6 +1,7 @@
 /* racemarkers.c: what shows the racers of a race: the ghost of a time trial, the flags with the
  * characters' faces and the arrows over the computer's racers.
  */
+#include "bigracer.h"
 #include "kinds.h"
 #include "racer.h"
 
@@ -28,12 +29,15 @@ void ghostLoop(Object *obj, s32 updateRate) {
     Racer *racer;
     Object *racerObj;
 
-    obj->animationId = 0;
-    obj->animFrame = 40;
+    if (!objectIsBigRacer(obj)) {
+        obj->animationId = 0;
+        obj->animFrame = 40;
+    }
     if (raceCountdown() == 0) {
         obj->prop0.i += updateRate;
     }
     ghostPlay(obj);
+    bigRacerUpdate(obj, updateRate);
     emittersUpdate(obj, updateRate);
     racerObj = racerGet(0);
     racer = racerObj->data.racer;

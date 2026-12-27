@@ -1,6 +1,7 @@
 /* racerloop.c: a racer inside a loop of the course: vehicle kind 4, held to the road by its own
  * up axis instead of gravity, and the camera that turns with it.
  */
+#include "bigracer.h"
 #include "game.h"
 #include "racercar.h"
 #include "racerinput.h"
@@ -244,6 +245,7 @@ void racerUpdateLoopCamera(f32 updateRateF, Object *obj, Racer *racer) {
     s32 delta;
     s32 updateRate;
     f32 distance;
+    f32 height;
     f32 x;
     f32 y;
     f32 z;
@@ -258,6 +260,8 @@ void racerUpdateLoopCamera(f32 updateRateF, Object *obj, Racer *racer) {
     if (cameraGetLayout() == 1) {
         distance = 160.0f;
     }
+    height = 0.0f;
+    bigRacerCamera(obj, &distance, &height);
     gRacerCamera->distance += (distance - gRacerCamera->distance) * tickShare(0.125f, updateRate);
     gRacerTransform.yaw = 0x8000 - gRacerCamera->trans.yaw;
     gRacerTransform.pitch = -gRacerCamera->trans.pitch;

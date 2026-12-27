@@ -2,6 +2,7 @@
  * model with its lighting, its parts and what the racer carries. The current ends of the display
  * list, the matrices and the vertices are kept in gObjectDL, gObjectMtx and gObjectVtx meanwhile.
  */
+#include "bigracer.h"
 #include "machine.h"
 #include "objectparts.h"
 #include "particle.h"
@@ -635,6 +636,7 @@ void racerPoseSet(Object *obj) {
         }
         obj->trans.y += lift;
         gRacerLift = lift;
+        bigRacerPose(obj, TRUE);
     }
 }
 
@@ -652,6 +654,7 @@ void racerPoseClear(Object *obj) {
         obj->trans.pitch -= racer->drawPitch;
         obj->trans.roll -= racer->drawRoll;
         obj->trans.y -= gRacerLift;
+        bigRacerPose(obj, FALSE);
     }
 }
 
@@ -737,6 +740,10 @@ void objectDrawPrepare(Object *obj) {
                     }
                 }
             }
+            if (objectIsBigRacer(obj)) {
+                index = BIG_BODY;
+                obj->trans.scale = obj->header->scale;
+            }
             for (first = 0; obj->models[first] == NULL; first++) {}
             for (last = obj->header->numberOfModelIds - 1; obj->models[last] == NULL; last--) {}
             if (index < first) {
@@ -798,6 +805,11 @@ void objectDrawByModel(Object *obj) {
         particleDraw((Particle *) obj, &gObjectDL, &gObjectMtx, &gObjectVtx, OBJECT_IS_PARTICLE);
     } else if (obj->header->modelType == MODEL_3D) {
         objectDrawModel(obj);
+        if (obj->header->behaviorId == KIND_RACER && bigRacerCarpet(obj)) {
+            gxKey(gObjectDL++, obj, obj->serial, DRAWN_IN_VIEW(DRAWN_CARPET));
+            objectDrawModel(obj);
+            bigRacerCarpetEnd(obj);
+        }
     } else if (obj->header->modelType == MODEL_SPRITE) {
         objectDrawSprite(obj);
     } else if (obj->header->modelType == MODEL_TEXTURE) {
@@ -956,8 +968,11 @@ void racerDrawShield(Gfx **dlist, Mtx **matrices, Vertex **vertices, Object *obj
         gShieldObject->trans.z = place->z;
         gShieldObject->trans.y += place->bob * mathSinf(gShieldPhases[index] << 9);
         breath = mathCosf(gShieldPhases[index] << 10) * 0.05f + 0.95f;
-        gShieldObject->trans.scale = place->scale * breath;
-        stretch = place->stretch * breath;
+        gShieldObject->trans.scale = place->scale;
+        stretch = place->stretch;
+        bigRacerShield(obj, &gShieldObject->trans, &stretch);
+        gShieldObject->trans.scale *= breath;
+        stretch *= breath;
         gShieldObject->trans.yaw = gShieldPhases[index] << 11;
         gShieldObject->trans.pitch = 0x800;
         gShieldObject->trans.roll = 0;
@@ -1032,7 +1047,7 @@ void racerDrawMagnet(Gfx **dlist, Mtx **matrices, Vertex **vertices, Object *obj
         gMagnetObject->trans.y = place[1];
         gMagnetObject->trans.z = place[2];
         breath = mathCosf(gMagnetStates[index].phase << 10) * 0.02f + 0.98f;
-        gMagnetObject->trans.scale = place[3] * breath;
+        gMagnetObject->trans.scale = place[3] * bigRacerMagnet(obj) * breath;
         stretch = place[4] * breath;
         gMagnetObject->trans.yaw = gMagnetStates[index].turn << 12;
         gMagnetObject->trans.pitch = 0;

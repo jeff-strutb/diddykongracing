@@ -328,6 +328,36 @@ void conv_header_like(s32 like, s32 model, s32 models, f32 scale) {
     free(header);
 }
 
+void conv_header_big(s32 like, s32 body, const s32 *models, s32 count, f32 scale) {
+    const u8 *from;
+    const u8 *own;
+    u8 *header;
+    u32 ownSize;
+    u32 size;
+    s32 i;
+
+    from = HeaderBytes(like, &size);
+    header = malloc(size);
+    if (header == NULL) {
+        conv_stop("out of memory");
+    }
+    memcpy(header, from, size);
+    PutF32(header + 0x0C, scale);
+    own = HeaderBytes(body, &ownSize);
+    memcpy(header + 0x32, own + 0x32, 8);   /* the shadow and what it makes on water are the body's */
+    memcpy(header + 0x42, own + 0x42, 12);
+    for (i = 0; i < count; i++) {
+        Put32(header + be32(header + 0x10) + i * 4, models[i]);
+    }
+    header[0x50] = BIG_RADIUS >> 8;
+    header[0x51] = BIG_RADIUS & 0xFF;
+    header[0x55] = count;               /* models */
+    header[0x56] = 0;                   /* parts */
+    header[0x58] = 0xFF;                /* nothing is held at a point of his model */
+    HeaderMake(header, size, packCount(PACK_OBJECT_HEADER));
+    free(header);
+}
+
 static const EntryShape *ShapeOf(s32 behaviour) {
     s32 i;
 

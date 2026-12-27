@@ -2,6 +2,7 @@
  * glideZ are the way it still has to go after a change of mode, or on its flight in at the start.
  * Where it jumps, cameraMarkCut says so, and the picture is not blended with the one before.
  */
+#include "bigracer.h"
 #include "dsdrive.h"
 #include "level.h"
 #include "racerinput.h"
@@ -425,22 +426,25 @@ void cameraUpdateChase(f32 updateRateF, Object *obj, Racer *racer) {
    entry: ticks (unused), the racer; exit: the camera */
 void cameraUpdateFinish(f32 updateRateF, Object *obj, Racer *racer) {
     s32 cell;
+    f32 distance;
     f32 y;
     f32 lag;
     f32 xOffset;
     f32 zOffset;
 
-    if (gRacerCamera->distance != FINISH_DISTANCE) {
+    distance = FINISH_DISTANCE;
+    y = 45.0f;
+    bigRacerCamera(obj, &distance, &y);
+    if (gRacerCamera->distance != distance) {
         cameraMarkCut(cameraGetActive());   /* it comes from somewhere else */
     }
     gRacerCamera->trans.yaw += tickSplit(512);
     gRacerCamera->trans.pitch = 1024;
     gRacerCamera->trans.roll = 0;
-    gRacerCamera->distance = FINISH_DISTANCE;
+    gRacerCamera->distance = distance;
     xOffset = mathSinf(0x8000 - gRacerCamera->trans.yaw) * gRacerCamera->distance;
     zOffset = mathCosf(0x8000 - gRacerCamera->trans.yaw) * gRacerCamera->distance;
     gRacerCamera->trans.x = obj->trans.x + xOffset;
-    y = 45.0f;
     lag = (gRacerCamera->trans.y - (obj->trans.y + y)) * 0.25;
     if (lag < -2.0) {
         cameraRise(gRacerCamera->trans.y, gRacerCamera->trans.y - (lag + 2.0), 0.75f);

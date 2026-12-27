@@ -1,6 +1,7 @@
 /* racerspawn.c: makes the racers of a level at its starting places, and what the race needs with
  * them: who starts where, the ghosts, the count down.
  */
+#include "bigracer.h"
 #include "objectparts.h"
 #include "netrace.h"
 
@@ -91,6 +92,7 @@ static void racerSettle(Object *obj) {
    WAITS: no
    entry: the vehicle, which entrance, the number of players less one; exit: gRacers and the rest */
 void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
+    s32 chosen;                         /* the vehicle, whoever is in it */
     s32 i;
     s32 j;
     s32 players;
@@ -291,6 +293,8 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         } else if (players >= 2) {
             vehicle = menuVehicleOf(entry->player);
         }
+        chosen = vehicle;
+        vehicle = characterVehicle(gBossRace == 2 ? gSceneCharacters[i] : SIGNED(state->racers[who].character), vehicle);
         if (gBossRace == 2) {
             objectId = characterObject(gSceneCharacters[i], vehicle);
         } else if (vehicle < CAR_VEHICLES) {
@@ -313,7 +317,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         if (entry->player != NO_PLAYER && players == 1) {
             flags |= SPAWN_ONE_MODEL;
         }
-        if (vehicle >= CAR_VEHICLES) {
+        if (vehicle >= CAR_VEHICLES || (gBossRace != 2 && characterIsBig(SIGNED(state->racers[who].character)))) {
             flags = SPAWN_LISTED;
             modelsLimitMotions(0);
         }
@@ -352,7 +356,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
         if ((menuActiveCodes() & CHEAT_80) && !challenge && racer->playerIndex != -1) {
             racer->bananas = 10;
         }
-        if ((cutscene != 1 || gBossRace == 2) && vehicle < CAR_VEHICLES) {
+        if ((cutscene != 1 || gBossRace == 2) && vehicle < CAR_VEHICLES && !characterIsBig(racer->characterId)) {
             racer->vehicleSound = vehicleSoundNew(racer->characterId, racer->vehicle);
         } else {
             racer->vehicleSound = NULL;
@@ -372,6 +376,7 @@ void racersSpawn(s32 vehicle, s32 entrance, s32 playerCount) {
             default:
                 break;
         }
+        vehicle = chosen;
     }
 
     who = 0;                            /* from here on: the colour of every second one */
@@ -664,6 +669,7 @@ void racerChangeVehicleTick(void) {
         gVehicleChangeDelay -= gTickWhole;
         if (gVehicleChangeDelay == 0) {
             state = gameStateGet();
+            gVehicleChangeTo = characterVehicle(SIGNED(state->racers[0].character), gVehicleChangeTo);
             entry.player = 0;
             entry.common.size = sizeof(RacerEntry);
             if (gVehicleChangeTo < CAR_VEHICLES) {
@@ -681,7 +687,7 @@ void racerChangeVehicleTick(void) {
             entry.roll = 0;
             entry.yaw = gVehicleChangeYaw;
             wardenCallSet(1);
-            obj = objectSpawn(&entry.common, SPAWN_LISTED | SPAWN_ONE_MODEL);
+            obj = objectSpawn(&entry.common, characterIsBig(SIGNED(state->racers[0].character)) ? SPAWN_LISTED : SPAWN_LISTED | SPAWN_ONE_MODEL);
             gRacerCount = 1;
             gRacers[0] = obj;
             gRacersByIndex[0] = obj;

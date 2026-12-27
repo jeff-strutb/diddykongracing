@@ -2,6 +2,7 @@
  * buttons; one far from every player only slides along the track's middle line. Also the drive into
  * a door to another level.
  */
+#include "bigracer.h"
 #include "racerinput.h"
 #include "level.h"
 #include "assets.h"
@@ -409,7 +410,7 @@ void racerUpdateComputer(Object *obj, Racer *racer, s32 updateRate, f32 updateRa
         if (racer->shieldTime > 60) {
             if (racer->shieldSound != NULL) {
                 soundPointMove(racer->shieldSound, obj->trans.x, obj->trans.y, obj->trans.z);
-            } else if (racer->vehicleSound != NULL) {
+            } else if (racer->vehicleSound != NULL || objectIsBigRacer(obj)) {
                 soundPointPlay(159, obj->trans.x, obj->trans.y, obj->trans.z, 1, &racer->shieldSound);
             }
         } else if (racer->shieldSound != NULL) {

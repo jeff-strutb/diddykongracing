@@ -11,6 +11,11 @@
  * headers are made in the order of their objects' numbers (racers.h) */
 void conv_header_like(s32 like, s32 model, s32 models, f32 scale);
 
+/* objects.c: a header like that of one of this cartridge's vehicles, without its parts, for a racer with some
+ * of this cartridge's large models and the shadow of the header body (src/objects/bigracer.c) */
+#define BIG_RADIUS 300
+void conv_header_big(s32 like, s32 body, const s32 *models, s32 count, f32 scale);
+
 /* dsracers.c: a sky of the DS cartridge: its model and a header like one of this cartridge's, whose number
  * comes back */
 s32 conv_dssky(s32 file, s32 like);
