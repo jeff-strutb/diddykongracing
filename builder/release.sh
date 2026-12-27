@@ -79,7 +79,7 @@ Other versions of the cartridges are not supported.
 
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
-- More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. How the karts drive, the camera and the menus are the N64 game's.
+- More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. Each of the four tracks is unlocked by completing a world of the adventure; in network games all characters and tracks are there from the start. How the karts drive, the camera and the menus are the N64 game's.
 - One to four players with game controllers, or two with one at the keyboard; the pause menu changes the keys and buttons of each player. On phones and tablets, touch controls.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Nearby play: phones and tablets close to each other need no network. They play by direct Wi-Fi, Apple's with each other and Android (10 or later) with each other, and by Bluetooth in any mix.
