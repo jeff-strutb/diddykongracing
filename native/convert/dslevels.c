@@ -49,6 +49,10 @@ static const struct {
     { 263, 27 },
     { 806, 26 },
     { 807, 42 },
+    { 854, 49 },                        /* Bubbler's bay, Smokey's castle and Bluey's mountain. Tricky's keeps this
+                                           game's shape: the other's road takes another way to the top */
+    { 852, 38 },
+    { 853, 1 },
 };
 #define LEVELS ((s32) (sizeof(sLevels) / sizeof(sLevels[0])))
 #define OPENED 13                       /* the model without a roof there: its levels get a sky, */
@@ -80,6 +84,10 @@ static const struct {
 #define SAME_PLACE 0.2f                 /* the part of a block that lies in another, seen from above */
 #define SAME_HEIGHT 12.0f               /* and so near it is the same surface */
 #define COVERED 24.0f                   /* and so near it lies on it */
+#define LINE_MODEL 49                   /* the start line on the ground under the water, which is deeper there: */
+#define LINE_SKIN 6                     /* its texture */
+#define FLOOR_SLOPE 0.6f
+#define SHADOW_SLOPE 0.1f               /* a shadow on what is steeper would be a long streak */
 
 
 static s32 EntryOfModel(s32 model) {
@@ -429,6 +437,53 @@ static s32 LiesOn(const Face *face) {
     return face->second || (face->flags & BATCH_BIT_11) != 0;
 }
 
+/* A start line is laid down on the other shape's ground, which has the same corners but not all as high */
+static void LineLay(const Shape *shape, OldShape *old, s32 model) {
+    const Face *face;
+    OldFace *line;
+    Vertex *corner;
+    f32 normal[3];
+    f32 place[3];
+    f32 distance;
+    f32 best;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 m;
+
+    for (i = 0; i < old->count && model == LINE_MODEL; i++) {
+        line = &old->faces[i];
+        if (line->face.texture != LINE_SKIN || !(line->face.flags & BATCH_BIT_11)) {
+            continue;
+        }
+        for (m = 0; m < 3; m++) {
+            corner = &line->face.corners[m];
+            place[0] = corner->x;
+            place[2] = corner->z;
+            best = NEAR;
+            for (j = 0; j < shape->count; j++) {
+                for (k = 0; k < shape->blocks[j].count; k++) {
+                    face = &shape->blocks[j].faces[k];
+                    PlaneOf(face, normal, &distance);
+                    if (!face->solid || (face->flags & (BATCH_HIDDEN | BATCH_WATER)) || normal[1] < FLOOR_SLOPE) {
+                        continue;
+                    }
+                    place[1] = (distance - normal[0] * place[0] - normal[2] * place[2]) / normal[1];
+                    if (fabsf(place[1] - line->low[1]) < best && DistanceTo(face, normal, distance, place) < ON_IT) {
+                        best = fabsf(place[1] - line->low[1]);
+                        corner->y = place[1] + (place[1] < 0.0f ? -0.5f : 0.5f);
+                    }
+                }
+            }
+        }
+        PlaneOf(&line->face, line->normal, &line->distance);
+        for (m = 0; m < 3; m++) {
+            line->low[1] = m == 0 ? line->face.corners[m].y : MIN(line->low[1], line->face.corners[m].y);
+            line->high[1] = m == 0 ? line->face.corners[m].y : MAX(line->high[1], line->face.corners[m].y);
+        }
+    }
+}
+
 /* This game's signs and lines on the ground stay where the other game has none, but has what they lie on */
 static void SignsKeep(const Shape *shape, OldShape *old) {
     const Face *face;
@@ -637,6 +692,9 @@ static void GroundsMake(Shape *shape, const OldShape *old, const LevelTexture *s
                 continue;
             }
             PlaneOf(face, normal, &distance);
+            if (normal[1] > SHADOW_SLOPE && !(under->face.flags & (BATCH_WALL | BATCH_HIDDEN | BATCH_WATER))) {
+                face->flags &= ~BATCH_WALL;     /* a tree on a steep hill has its shadow here */
+            }
             kind = skins[under->face.texture].surface;
             if (kind < 0 || kind >= KINDS) {
                 conv_stop("a level of this game has a ground of kind %d", kind);
@@ -1124,6 +1182,7 @@ s32 conv_dslevel(s32 number) {
     dsshape_borders(&sShape);
     IceMake(&sShape, &old);
     LooseMake(&sShape, &old);
+    LineLay(&sShape, &old, number);
     SignsKeep(&sShape, &old);
     FacesCover(&sShape, &old);
     GroundsMake(&sShape, &old, skins);

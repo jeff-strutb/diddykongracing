@@ -166,7 +166,8 @@ void racerInit(Object *obj, RacerEntry *entry) {
 }
 
 /* racerPutBack: a racer that has fallen under a track with a shape of the DS cartridge is put back on the last
-   checkpoint it passed: some of those have no ground beside the road. A shape of this game has ground everywhere
+   checkpoint it passed: some of those have no ground beside the road. A shape of this game has ground everywhere.
+   Not before the race: a boss's race keeps its planes in the air beside the track until the countdown, and they fall
    Entry: object, racer; exit: both, standing over the road */
 #define LOWEST_FALL 320.0f              /* under the lowest place of the track */
 #define PUT_ABOVE 30.0f
@@ -176,7 +177,8 @@ static void racerPutBack(Object *obj, Racer *racer) {
     s32 lane;
     s32 j;
 
-    if (!levelGetHeader()->hasPits || gCheckpointCount == 0 || obj->trans.y >= trackGetLevelModel()->yMin - LOWEST_FALL) {
+    if (!levelGetHeader()->hasPits || gRacerCountdown != 0 || gCheckpointCount == 0
+            || obj->trans.y >= trackGetLevelModel()->yMin - LOWEST_FALL) {
         return;
     }
     point = checkpointGet((racer->nextCheckpoint + gCheckpointCount - 1) % gCheckpointCount, racer->onBranch);

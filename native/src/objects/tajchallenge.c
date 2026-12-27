@@ -282,6 +282,7 @@ Checkpoint *racerPutAtLastCheckpoint(Object *obj, Racer *racer) {
     f32 heights[BLOCK_HEIGHTS];
     Object *start;
     Camera *camera;
+    SurfaceHeight **surfaces;
     s32 count;
 
     if (gCheckpointCount == 0) {
@@ -304,9 +305,15 @@ Checkpoint *racerPutAtLastCheckpoint(Object *obj, Racer *racer) {
         obj->trans.z = checkpoint->z + checkpoint->dirX * START_BESIDE;
         obj->cell = blockAt(obj->trans.x, obj->trans.y, obj->trans.z);
     }
-    count = blockHeightsAt(obj->cell, obj->trans.x, obj->trans.z, heights);
-    if (count != 0) {
-        obj->trans.y = heights[count - 1];
+    if (levelGetHeader()->hasPits) {    /* a shape of the DS cartridge has more over the road that is only looked at */
+        if (surfaceHeightsAt(obj->cell, obj->trans.x, obj->trans.z, &surfaces) != 0) {
+            obj->trans.y = surfaces[0]->y;
+        }
+    } else {
+        count = blockHeightsAt(obj->cell, obj->trans.x, obj->trans.z, heights);
+        if (count != 0) {
+            obj->trans.y = heights[count - 1];
+        }
     }
     racer->prevX = obj->trans.x;
     racer->prevY = obj->trans.y;

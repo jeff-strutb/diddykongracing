@@ -114,7 +114,7 @@ the pack holds. No file is read, unpacked, byte-swapped or relocated in play.
 **Where the pack is.** Inside the program (`ROMDATA=embed`, what `package_*.sh` make), or beside it as `dkrdata.bin`
 (`ROMDATA=file`): in a macOS or iOS app's resources, in the folder of the Windows and Linux programs, in the assets of an
 Android package, read where it lies. That is how [Diddy Kong Racing Builder](../builder/README.md) puts it into a
-ready-made game: it runs the converter, a build without a window, on the player's ROM.
+ready-made game: it runs the converter, a build without a window, on the player's two ROMs, and makes nothing without the DS game's.
 
 **Memory.** `memAlloc(size_t, colour)` and its kind give zeroed host memory aligned to 16. Sizes are
 `sizeof`, never the console's numbers. What trails a record (`(u8 *) obj + sizeof(Object)`) is laid out
@@ -236,10 +236,17 @@ they have there before anybody paints them. They are only seen: speed, handling 
 - Dino Domain has no roof there, so it gets the island's sky (`OPENED`).
 - In Treasure Caves the N64 game's planes fly out through a gap in the walls that are not seen, which the DS game has
   closed, so there the N64 game's stay (`OWN_WALLS`).
-- Whale Bay (level 8) keeps the N64 game's shape: the DS game's has another course.
+- Whale Bay (level 8) keeps the N64 game's shape: the DS game's has another course. So does Tricky's mountain (levels 38, 46
+  and 57): there the road leaves the N64 game's two thirds of the way up and reaches the top higher, by a way its
+  checkpoints, his race and his scenes do not go. The other bosses race on the DS shapes.
+- Bubbler's start line lies on the ground under the water, which is deeper there, so it is laid down on it (`LineLay`).
+- Where the N64 game lets a shadow fall on a steep hill, it falls on that hill here (`GroundsMake`): the DS game calls all
+  that wheels cannot stand on a wall.
 
 **Where one can fall.** A shape of the DS game has no ground beside some roads (`LevelHeader.hasPits`). As in that game,
-who falls below the whole track is put back on the last checkpoint passed (`racerPutBack`).
+who falls below the whole track is put back on the last checkpoint passed (`racerPutBack`), once the race runs: before that
+the planes of a boss's race wait beside the track and fall. The N64 game's own way of putting a racer on the start takes
+the highest face over the place; with these shapes it is the highest one can touch (`racerPutAtLastCheckpoint`).
 
 **The tunes** (`convert/dstunes.c`, `src/audio/tuneplayer.c`). A tune of the DS cartridge is a list of events and the
 sounds it asks for (`Tune`, audio.h). They have the numbers after the N64 game's own, first one for each track, then the
