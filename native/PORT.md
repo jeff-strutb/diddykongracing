@@ -205,6 +205,9 @@ they have there before anybody paints them. They are only seen: speed, handling 
 - The flight to the start is that game's (`dsFlightUpdate` in `dscamera.c`) and ends in the N64 game's camera.
 - That game's camera slides along walls, and these tracks have bends that need it. Here the N64 game's camera is placed
   as ever and then slides as that one does, by the same rule (`cameraKeepClear`, `dsCameraSlide`), on these tracks only.
+- Of the DS shapes' pictures with holes (trees, vines, grass) each point that is there hides what is behind it, as on
+  that console: their faces have `BATCH_BIT_4`, the N64 game's own flag for such pictures. Without it they would hide
+  nothing, and what is far off would show on top of them wherever the blocks are not drawn from far to near.
 - Their best times start with the DS cartridge's own and are kept in `ds-times`, beside `eeprom`, which stays as the
   N64 game writes it.
 - A level can have 64 checkpoints here (`CHECKPOINTS`): one of these tracks has more than the console's 60.

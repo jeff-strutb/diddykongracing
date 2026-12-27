@@ -512,6 +512,8 @@ static void FaceRead(const DsFile *file, const u8 *triangle, u32 block, u32 flag
         if (flags & DS_ON_ANOTHER) {        /* drawn with the solid ones, clear or not */
             face->flags |= BATCH_BIT_11;
             face->second = FALSE;
+        } else if (picture != NULL && picture->format == FORMAT_CUT) {
+            face->flags |= BATCH_BIT_4;     /* solid but for the holes in its picture: it hides what is behind it */
         }
     }
 }
