@@ -134,7 +134,7 @@ Kong Racing DS (USA) in a few seconds, with nothing else to install. It needs bo
 
 Android is for 64-bit ARM, which nearly every phone and tablet has, or for x86-64; every Builder makes both.
 
-It has none of the game's data in it. It takes the data from your ROM, and the ROM is not needed after that.
+It has none of the game's data in it. It takes the data from your ROMs, and they are not needed after that.
 
 ### Building it from source
 
@@ -149,8 +149,8 @@ native/package_ios.sh --rom "your ROM.z64"        # build/native/ios-metal/Diddy
 native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/DiddyKongRacing.apk; --arch x86_64 for x86-64
 ```
 
-For what is taken from the DS game, set `DKR_DSROM` to your ROM of Diddy Kong Racing DS (USA) before any of these. The
-Builder does not take one yet.
+For what is taken from the DS game, set `DKR_DSROM` to your ROM of Diddy Kong Racing DS (USA) before any of these.
+Without it the game is made without that; the Builder always asks for it.
 
 It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
 also need SDL 3, and Linux built on another system a sysroot: both are looked for in

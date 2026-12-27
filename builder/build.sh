@@ -15,8 +15,8 @@
 # Every one of them builds for Android on ARM and on x86-64.
 #
 # The payload is the game as native/package_*.sh make it, without its data (ROMDATA=file), and the
-# converter: the game built without a window, which makes the data from the player's ROM.
-# check_payload.py proves that none of it holds the cartridge's data before anything is packaged.
+# converter: the game built without a window, which makes the data from the player's two ROMs.
+# check_payload.py proves that none of it holds either cartridge's data before anything is packaged.
 # All of it, the builder too, is built from a commit laid out in build/builder/tree, never from the
 # files being worked on: what is released is what is committed.
 #
@@ -25,6 +25,8 @@
 #        CLEAN=1    compile everything again, not only what changed since the last run
 #        DKR_ROM    the ROM (default orig/us/dkr.z64): to lay out the data for native/link.sh's own
 #                   check, and for check_payload.py
+#        DKR_DSROM  the ROM of Diddy Kong Racing DS (default orig/ds/dkrds.nds), for the same: the builder needs
+#                   both, so the data its own is compared with is made from both
 #        PYTHON, DKR_TOOLCHAINS, DKR_ARM_SYSROOT, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh,
 #                   tools/linuxcc.sh and package_android.sh
 #        ARM_RUNTIME   the AppImage runtime for ARM (default: ../remotecodec/app/third_party/appimage/runtime-aarch64)
@@ -50,6 +52,9 @@ REV=$(git rev-parse "${REV:-HEAD}^{commit}")
 DKR_ROM=${DKR_ROM:-$ROOT/orig/us/dkr.z64}
 [ -f "$DKR_ROM" ] || { echo "build.sh: no ROM at $DKR_ROM (DKR_ROM)" >&2; exit 1; }
 DKR_ROM=$(cd "$(dirname "$DKR_ROM")" && pwd)/$(basename "$DKR_ROM")
+DKR_DSROM=${DKR_DSROM:-$ROOT/orig/ds/dkrds.nds}
+[ -f "$DKR_DSROM" ] || { echo "build.sh: no ROM of Diddy Kong Racing DS at $DKR_DSROM (DKR_DSROM)" >&2; exit 1; }
+DKR_DSROM=$(cd "$(dirname "$DKR_DSROM")" && pwd)/$(basename "$DKR_DSROM")
 DKR_TOOLCHAINS=${DKR_TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
 ARM_RUNTIME=${ARM_RUNTIME:-$(cd .. && pwd)/remotecodec/app/third_party/appimage/runtime-aarch64}
 [ -z "$DO_LINUX" ] || [ -f "$ARM_RUNTIME" ] || { echo "build.sh: no AppImage runtime for ARM at $ARM_RUNTIME (ARM_RUNTIME)" >&2; exit 1; }
@@ -58,7 +63,7 @@ if [ -z "$PYTHON" ]; then
         "$PYTHON" -c 'import clang.cindex' 2>/dev/null && break
     done
 fi
-export DKR_ROM DKR_TOOLCHAINS PYTHON
+export DKR_ROM DKR_DSROM DKR_TOOLCHAINS PYTHON
 
 # ---- the source: the commit, as it is ----------------------------------------------------------
 [ -z "$CLEAN" ] || rm -rf "${B:?}/tree"
@@ -176,7 +181,7 @@ if [ -n "$DO_LINUX" ]; then
     done
     android "$P/linux"
 fi
-python3 builder/check_payload.py "$DKR_ROM" $N/null-null/dkrdata.bin "$P"
+python3 builder/check_payload.py "$DKR_ROM" "$DKR_DSROM" $N/null-null/dkrdata.bin "$P"
 
 DATA_MD5=$(md5 -q $N/null-null/dkrdata.bin)          # (the builder checks what it converts against this one)
 DEFS="-DRB_DATA_MD5=\"$DATA_MD5\" -DRB_VERSION=\"$VERSION\" -Ibuilder/src/core"

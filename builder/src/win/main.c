@@ -1,14 +1,15 @@
 /* main.c: the release builder's Windows front end (Win32, common controls 6).
  *
  *   1 what to build for: Windows, or Android on ARM or x86-64
- *   2 the player's own ROM, checked by MD5, and the folder to build into
+ *   2 the player's own two ROMs, the N64 game's and the DS game's, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder or the .apk, or what went wrong
  *
  * The game, the converter and the Android app are plain files in the payload folder beside it.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target windows|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
+ *   --target windows|android-arm64|android-x86_64  --dest DIR
+ *   --rom FILE  --dsrom FILE  --build
  * A scripted run quits when the build is done, its exit code 0 on success,
  * and writes its result to builder-result.txt beside the builder. */
 #define WIN32_LEAN_AND_MEAN
@@ -26,16 +27,17 @@
 #define WM_RB_CHECKED  (WM_APP + 2)
 #define WM_RB_DONE     (WM_APP + 3)
 
-enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE, ID_PICK_ROM, ID_TARGET };    /* ID_TARGET and up: a target's */
-#define BOTTOM 420                       /* the buttons' row */
+enum { ID_DEST = 100, ID_NEXT, ID_BACK, ID_BUILD, ID_CANCEL, ID_SHOW, ID_PLAY, ID_DONE,
+       ID_PICK_ROM, ID_TARGET = ID_PICK_ROM + RB_ROMS };    /* ID_PICK_ROM and up: a ROM's; ID_TARGET and up: a target's */
+#define BOTTOM 440                       /* the buttons' row */
 
-static HWND s_wnd, s_bar, s_status, s_build, s_romtext;
+static HWND s_wnd, s_bar, s_status, s_build, s_romtext[RB_ROMS];
 static HFONT s_font, s_bold, s_title, s_mono;
 static HWND s_ctl[64];
 static int s_nctl, s_page, s_target = RB_WINDOWS;
 static wchar_t s_dest[MAX_PATH];
-static wchar_t s_rom[MAX_PATH];
-static int s_ok, s_checking, s_scripted;
+static wchar_t s_rom[RB_ROMS][MAX_PATH];
+static int s_ok[RB_ROMS], s_checking[RB_ROMS], s_scripted;
 static volatile int s_cancel;
 static wchar_t s_status_text[256];
 static double s_fraction;
@@ -74,7 +76,8 @@ static void clear_page(void)
     for (i = 0; i < s_nctl; i++)
         DestroyWindow(s_ctl[i]);
     s_nctl = 0;
-    s_bar = s_status = s_build = s_romtext = NULL;
+    s_bar = s_status = s_build = NULL;
+    memset(s_romtext, 0, sizeof s_romtext);
 }
 
 static HWND add(const wchar_t *cls, const wchar_t *text, DWORD style, int x, int y, int w, int h, int id, HFONT font)
@@ -114,13 +117,14 @@ static void page_intro(void)
     clear_page();
     text(L"Diddy Kong Racing Builder", 24, 20, 540, 32, s_title);
     text(L"Diddy Kong Racing Builder makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of "
-         L"it: the game as C, compiled for your device, with nothing emulated. Choose what to build it for.", 24, 60, 540, 54, s_font);
+         L"it: the game as C, compiled for your device, with nothing emulated, and with the racers, tracks and scenery of Diddy "
+         L"Kong Racing DS (2007) from your copy of that. Choose what to build it for.", 24, 56, 540, 66, s_font);
     for (i = 0; i < n; i++, y += 72) {
         c = choice(k[i], y, i == 0);
         if (k[i] == s_target)
             on = c;
     }
-    text(L"It needs your ROM of the cartridge, " RB_ROM_NAME L", once, to build.", 24, y + 6, 540, 24, s_font);
+    text(L"It needs your ROMs of both cartridges once, to build: " RB_ROM_NAME L" and " RB_DS_NAME L".", 24, y + 6, 540, 40, s_font);
     SetWindowLongPtrW(button(L"Continue", 464, BOTTOM, 100, ID_NEXT, 1), GWL_STYLE,
                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON);
     SetFocus(on);
@@ -128,33 +132,41 @@ static void page_intro(void)
 
 static void update_build(void)
 {
+    int i, all = 1;
+    for (i = 0; i < RB_ROMS; i++)
+        all = all && s_ok[i] && !s_checking[i];
     if (s_build)
-        EnableWindow(s_build, s_ok && !s_checking);
+        EnableWindow(s_build, all);
 }
 
-static void start_check(const wchar_t *path);
+static void start_check(int which, const wchar_t *path);
 
 static void page_rom(void)
 {
-    int y = 140;
+    wchar_t t[128];
+    int y = 130, i;
     s_page = 2;
     clear_page();
-    text(L"Your copy of the game", 24, 20, 540, 32, s_title);
-    text(L"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the Diddy Kong Racing "
-         L"cartridge: the No-Intro dump of " RB_ROM_NAME L" (.z64; the same dump as .v64 or .n64 is accepted). The build takes the "
-         L"game's data from it; the ROM's code is not used.", 24, 58, 540, 74, s_font);
-    text(L"Diddy Kong Racing: cartridge ROM", 24, y, 300, 22, s_bold);
-    button(L"Choose...", 464, y - 3, 100, ID_PICK_ROM, 0);
-    text(L"Expected MD5  " RB_ROM_MD5, 24, y + 22, 430, 18, s_mono);
-    s_romtext = text(s_rom[0] ? L"" : L"No file chosen", 24, y + 40, 540, 66, s_mono);
-    y += 120;
+    text(L"Your copies of the game", 24, 16, 540, 32, s_title);
+    text(L"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of each of the two cartridges; both are "
+         L"needed. For the Nintendo 64 that is the No-Intro dump of " RB_ROM_NAME L" (.z64; the same dump as .v64 or .n64 is "
+         L"accepted), for the Nintendo DS the American cartridge, " RB_DS_NAME L" (.nds).", 24, 50, 540, 74, s_font);
+    for (i = 0; i < RB_ROMS; i++, y += 122) {
+        to16(rb_rom_title(i), t, 128);
+        text(t, 24, y, 430, 22, s_bold);
+        button(L"Choose...", 464, y - 3, 100, ID_PICK_ROM + i, 0);
+        swprintf(t, 128, L"Expected MD5  %hs", rb_rom_md5(i));
+        text(t, 24, y + 22, 430, 18, s_mono);
+        s_romtext[i] = text(s_rom[i][0] ? L"" : L"No file chosen", 24, y + 40, 540, 76, s_mono);
+    }
     text(L"Build into:", 24, y + 4, 100, 22, s_bold);
     add(L"STATIC", s_dest, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 124, y + 5, 330, 20, 0, s_mono);
     button(L"Choose...", 464, y - 1, 100, ID_DEST, 0);
     button(L"Back", 352, BOTTOM, 100, ID_BACK, 0);
     s_build = button(L"Build", 464, BOTTOM, 100, ID_BUILD, 1);
-    if (s_rom[0])
-        start_check(s_rom);
+    for (i = 0; i < RB_ROMS; i++)
+        if (s_rom[i][0])
+            start_check(i, s_rom[i]);
     update_build();
 }
 
@@ -180,7 +192,7 @@ static void page_result(void)
     clear_page();
     if (s_result) {
         text(L"Diddy Kong Racing is ready", 24, 20, 540, 32, s_title);
-        text(L"The build is complete. It carries everything it needs, so your ROM is no longer required to play.",
+        text(L"The build is complete. It carries everything it needs, so your ROMs are no longer required to play.",
              24, 60, 540, 40, s_font);
         to16(s_out, t, 2048);
         add(L"STATIC", t, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 24, 110, 540, 22, 0, s_mono);
@@ -209,32 +221,33 @@ static void page_result(void)
 }
 
 /* ---- checks ------------------------------------------------------------------------------ */
-typedef struct check_job { wchar_t path[MAX_PATH]; rb_check c; } check_job;
+typedef struct check_job { int which; wchar_t path[MAX_PATH]; rb_check c; } check_job;
 
 static DWORD WINAPI check_thread(LPVOID p)
 {
     check_job *j = (check_job *)p;
     char path[MAX_PATH * 3];
     to8(j->path, path, sizeof path);
-    rb_check_rom(path, &j->c);
+    rb_check_rom(j->which, path, &j->c);
     PostMessageW(s_wnd, WM_RB_CHECKED, 0, (LPARAM)j);
     return 0;
 }
 
-static void start_check(const wchar_t *path)
+static void start_check(int which, const wchar_t *path)
 {
     check_job *j = calloc(1, sizeof *j);
     HANDLE h;
+    j->which = which;
     wcsncpy(j->path, path, MAX_PATH - 1);
-    if (s_rom != path)
-        wcsncpy(s_rom, path, MAX_PATH - 1);
-    s_ok = 0;
-    if (s_romtext) {
+    if (s_rom[which] != path)
+        wcsncpy(s_rom[which], path, MAX_PATH - 1);
+    s_ok[which] = 0;
+    if (s_romtext[which]) {
         wchar_t t[MAX_PATH + 32];
         swprintf(t, MAX_PATH + 32, L"%ls: checking...", wcsrchr(path, L'\\') ? wcsrchr(path, L'\\') + 1 : path);
-        SetWindowTextW(s_romtext, t);
+        SetWindowTextW(s_romtext[which], t);
     }
-    s_checking++;
+    s_checking[which]++;
     update_build();
     h = CreateThread(NULL, 0, check_thread, j, 0, NULL);
     if (h)
@@ -243,16 +256,17 @@ static void start_check(const wchar_t *path)
 
 static void checked(check_job *j)
 {
-    s_checking--;
-    if (!wcscmp(j->path, s_rom)) {
+    int which = j->which;
+    s_checking[which]--;
+    if (!wcscmp(j->path, s_rom[which])) {
         wchar_t t[1024];
         const wchar_t *name = wcsrchr(j->path, L'\\') ? wcsrchr(j->path, L'\\') + 1 : j->path;
-        s_ok = j->c.ok;
+        s_ok[which] = j->c.ok;
         swprintf(t, 1024, L"%ls\r\nYour file's MD5  %hs  %ls%ls%hs", name, j->c.md5,
                  j->c.ok ? L"\x2713 matches" : L"\x2717 does not match", j->c.note[0] ? L"\r\n" : L"", j->c.note);
-        if (s_romtext) {
-            SetWindowTextW(s_romtext, t);
-            InvalidateRect(s_romtext, NULL, TRUE);
+        if (s_romtext[which]) {
+            SetWindowTextW(s_romtext[which], t);
+            InvalidateRect(s_romtext[which], NULL, TRUE);
         }
     }
     free(j);
@@ -302,13 +316,16 @@ static void progress(void *ctx, double f, const char *s)
 static DWORD WINAPI build_thread(LPVOID p)
 {
     rb_job job = { 0 };
-    char dest[MAX_PATH * 3], rom[MAX_PATH * 3];
+    char dest[MAX_PATH * 3], rom[RB_ROMS][MAX_PATH * 3];
+    int i;
     (void)p;
     to8(s_dest, dest, sizeof dest);
-    to8(s_rom, rom, sizeof rom);
+    for (i = 0; i < RB_ROMS; i++) {
+        to8(s_rom[i], rom[i], sizeof rom[i]);
+        job.rom[i] = rom[i];
+    }
     job.target = s_target;
     job.dest_dir = dest;
-    job.rom = rom;
     s_err[0] = 0;
     s_result = rb_build(&job, progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
@@ -376,8 +393,10 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         HDC dc = (HDC)wp;
         HWND c = (HWND)lp;
         SetBkMode(dc, TRANSPARENT);
-        if (c == s_romtext && s_rom[0] && !s_checking)
-            SetTextColor(dc, s_ok ? RGB(0, 128, 0) : RGB(192, 0, 0));
+        int i;
+        for (i = 0; i < RB_ROMS; i++)
+            if (c == s_romtext[i] && s_rom[i][0] && !s_checking[i])
+                SetTextColor(dc, s_ok[i] ? RGB(0, 128, 0) : RGB(192, 0, 0));
         return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
     }
     case WM_COMMAND:
@@ -392,10 +411,11 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
             break;
         case ID_NEXT: page_rom(); break;
         case ID_BACK: if (s_page == 4) page_rom(); else page_intro(); break;
-        case ID_PICK_ROM: {
+        case ID_PICK_ROM + RB_N64: case ID_PICK_ROM + RB_DS: {
             wchar_t p[MAX_PATH];
-            if (pick(0, p, L"N64 ROM (*.z64;*.v64;*.n64)", L"*.z64;*.v64;*.n64"))
-                start_check(p);
+            int which = LOWORD(wp) - ID_PICK_ROM;
+            if (which == RB_DS ? pick(0, p, L"DS ROM (*.nds)", L"*.nds") : pick(0, p, L"N64 ROM (*.z64;*.v64;*.n64)", L"*.z64;*.v64;*.n64"))
+                start_check(which, p);
             break;
         }
         case ID_BUILD: build(); break;
@@ -505,9 +525,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
         LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
         for (i = 1; argv && i < argc; i++) {
             const wchar_t *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : L"";
+            char arg[64] = "";
+            int which;
+            to8(k, arg, sizeof arg);
+            which = rb_rom_of_arg(arg);
             if (!wcscmp(k, L"--build")) { s_scripted = 1; continue; }
             if (!wcscmp(k, L"--dest")) wcsncpy(s_dest, v, MAX_PATH - 1);
-            else if (!wcscmp(k, L"--rom")) wcsncpy(s_rom, v, MAX_PATH - 1);
+            else if (which >= 0) wcsncpy(s_rom[which], v, MAX_PATH - 1);
             else if (!wcscmp(k, L"--target")) {
                 char t[64] = "";
                 to8(v, t, sizeof t);
@@ -524,7 +548,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
         }
         page_intro();
         ShowWindow(s_wnd, show);
-        if (s_scripted) {                  /* a scripted run: the ROM is checked by the build itself */
+        if (s_scripted) {                  /* a scripted run: the ROMs are checked by the build itself */
             page_rom();
             build();
         }

@@ -1,4 +1,4 @@
-/* build.c: checking the player's ROM and assembling the build.
+/* build.c: checking the player's ROMs and assembling the build.
  *
  * Mac: an app bundle, Diddy Kong Racing.app: the builder's copy of the app with the
  *   game's data in it (Contents/Resources/dkrdata.bin), sealed
@@ -12,8 +12,8 @@
  * The apps and folders are those native/package_*.sh make, without the data; only the data is made
  * here. The game's data does not depend on the system it is for (native/link.sh), so one program
  * converts it for all of them: the game itself, built without a window, run with --convert on the
- * part of the ROM that is data. The ROM's code is not used: a sum over its bytes, which one of the
- * game's screens counts in, is all that is taken from it.
+ * part of the N64 ROM that is data and on the DS ROM. The N64 ROM's code is not used: a sum over its
+ * bytes, which one of the game's screens counts in, is all that is taken from it.
  *
  * The build is made in a hidden folder beside its destination and renamed into place when
  * complete; an earlier build is replaced only when it carries this builder's marker. */
@@ -30,8 +30,15 @@
 #define MARKER ".dkr-builder"
 #define IOS_APP RB_PRODUCT ".app"
 #define DATA_FILE "dkrdata.bin"
+#define DS_FILE "dsrom.nds"
 #define ROM_CODE 0x1000u                    /* where the program begins in the ROM */
 #define ROM_DATA 0xDCE60u                   /* and its data (native/tools/assets.py) */
+#define DS_CODE_AT 0xCu                     /* the DS ROM's name for the game, */
+#define DS_CODE "AWDE"
+#define DS_SECURE 0x4000u                   /* the 2 KB a cartridge keeps scrambled and dumps have either way, */
+#define DS_SECURE_END 0x4800u
+#define DS_USED 0x19800C0u                  /* and where what is on it ends */
+#define DS_USED_MD5 "c6b8caa926d454b1a900e47681210035"              /* the MD5 of all of it but those 2 KB */
 
 /* the computer the builder runs on */
 #ifdef __APPLE__
@@ -110,6 +117,24 @@ void rb_output_path(const rb_job *job, char *out, size_t n)
 }
 
 /* ---- checks --------------------------------------------------------------------------- */
+static const struct { const char *title, *md5, *arg; } k_rom[RB_ROMS] = {
+    { "Diddy Kong Racing: Nintendo 64 ROM", RB_ROM_MD5, "--rom" },
+    { "Diddy Kong Racing DS: Nintendo DS ROM", RB_DS_MD5, "--dsrom" },
+};
+
+const char *rb_rom_title(int which) { return k_rom[which].title; }
+const char *rb_rom_md5(int which) { return k_rom[which].md5; }
+const char *rb_rom_arg(int which) { return k_rom[which].arg; }
+
+int rb_rom_of_arg(const char *arg)
+{
+    int i;
+    for (i = 0; i < RB_ROMS; i++)
+        if (!strcmp(arg, k_rom[i].arg))
+            return i;
+    return -1;
+}
+
 static void md5_hex(const uint8_t *p, size_t n, char hex[33])
 {
     rb_md5 m;
@@ -144,9 +169,68 @@ static const char *to_z64(uint8_t *r, size_t n)
     return "";
 }
 
-/* the ROM, read, in .z64 order, when it is the dump the builder is for; else NULL, with what it is
+static int is_zip(const uint8_t *r, size_t n)
+{
+    return n > 4 && r[0] == 'P' && r[1] == 'K' && r[2] == 3;
+}
+
+static int is_ds(const uint8_t *r, size_t n)
+{
+    return n > DS_SECURE_END && !memcmp(r + DS_CODE_AT, DS_CODE, 3);     /* (the fourth letter is the region) */
+}
+
+/* the DS ROM, read, when it is the one the builder is for; else NULL, with what it is in out */
+static uint8_t *load_ds(const char *path, rb_check *out, size_t *size)
+{
+    size_t n;
+    uint8_t *r, d[16];
+    char md5[33];
+    rb_md5 m;
+    memset(out, 0, sizeof *out);
+    if (rb_file_size(path) > 2 * (uint64_t)RB_DS_SIZE) {      /* (not read whole to say so) */
+        snprintf(out->note, sizeof out->note, "This is not " RB_DS_NAME " (a 32 MB DS ROM).");
+        return NULL;
+    }
+    if (!(r = rb_read_file(path, &n))) {
+        snprintf(out->note, sizeof out->note, "The file could not be read.");
+        return NULL;
+    }
+    *size = n;
+    md5_hex(r, n, out->md5);
+    if (!strcmp(out->md5, RB_DS_MD5)) {
+        out->ok = 1;
+        snprintf(out->note, sizeof out->note, RB_DS_NAME ".");
+        return r;
+    }
+    if (n >= DS_USED) {
+        rb_md5_init(&m);
+        rb_md5_update(&m, r, DS_SECURE);
+        rb_md5_update(&m, r + DS_SECURE_END, DS_USED - DS_SECURE_END);
+        rb_md5_final(&m, d);
+        rb_md5_hex(d, md5);
+        if (!strcmp(md5, DS_USED_MD5)) {
+            out->ok = 1;
+            snprintf(out->note, sizeof out->note, RB_DS_NAME ", %s: all that the builder takes from it is the same.",
+                     n < RB_DS_SIZE ? "without the empty end of the cartridge" : "another dump of it");
+            return r;
+        }
+    }
+    if (is_zip(r, n))
+        snprintf(out->note, sizeof out->note, "This is a zip: unzip it and choose the ROM that is in it.");
+    else if (n >= 4 && (!memcmp(r, "\x80\x37\x12\x40", 4) || to_z64(r, n)[0]))
+        snprintf(out->note, sizeof out->note, "This is a Nintendo 64 ROM. The one needed here is " RB_DS_NAME ".");
+    else if (is_ds(r, n))
+        snprintf(out->note, sizeof out->note, "This is another version of Diddy Kong Racing DS, or a changed copy: only " RB_DS_NAME
+                 " is supported.");
+    else
+        snprintf(out->note, sizeof out->note, "This is not " RB_DS_NAME " (a 32 MB DS ROM).");
+    free(r);
+    return NULL;
+}
+
+/* the N64 ROM, read, in .z64 order, when it is the dump the builder is for; else NULL, with what it is
  * in out */
-static uint8_t *load_rom(const char *path, rb_check *out)
+static uint8_t *load_n64(const char *path, rb_check *out)
 {
     size_t n;
     uint8_t *r;
@@ -172,20 +256,23 @@ static uint8_t *load_rom(const char *path, rb_check *out)
             snprintf(out->note, sizeof out->note, RB_ROM_NAME ".");
         return r;
     }
-    if (n > 4 && r[0] == 'P' && r[1] == 'K' && r[2] == 3)
+    if (is_zip(r, n))
         snprintf(out->note, sizeof out->note, "This is a zip: unzip it and choose the ROM that is in it.");
     else if (n == RB_ROM_SIZE && !memcmp(r + 0x3B, "NDY", 3))
         snprintf(out->note, sizeof out->note, "This is another version of Diddy Kong Racing, or a changed copy: only "
                  RB_ROM_NAME " is supported.");
+    else if (is_ds(r, n))
+        snprintf(out->note, sizeof out->note, "This is a Nintendo DS ROM. The one needed here is " RB_ROM_NAME ", for the N64.");
     else
         snprintf(out->note, sizeof out->note, "This is not " RB_ROM_NAME " (a 12 MB N64 ROM).");
     free(r);
     return NULL;
 }
 
-int rb_check_rom(const char *path, rb_check *out)
+int rb_check_rom(int which, const char *path, rb_check *out)
 {
-    free(load_rom(path, out));
+    size_t n;
+    free(which == RB_DS ? load_ds(path, out, &n) : load_n64(path, out));
     return out->ok;
 }
 
@@ -337,28 +424,41 @@ static int write_romdata(const uint8_t *rom, const char *path)
     return ok;
 }
 
-/* the game's data, from the ROM. The converter is copied into the work folder and run there, and is
+/* the game's data, from the ROMs. The converter is copied into the work folder and run there, and is
  * given plain names only: no path goes through the system's narrow strings */
 static int convert(ctx *c)
 {
     static const char *const argv[] = { "convert", "--convert", ".", NULL };
-    static const char *const env[] = { "DKR_ROMDATA=romdata.bin", NULL };
-    char work[2048], path[2048], exe[2048], out[2048];
+    static const char *const env[] = { "DKR_ROMDATA=romdata.bin", "DKR_DSROM=" DS_FILE, NULL };
+    char work[2048], path[2048], ds_path[2048], exe[2048], out[2048];
     rb_check ck;
-    uint8_t *rom;
-    int st, ok;
-    say(c, 0.2, "Reading the ROM");
-    if (!(rom = load_rom(c->job->rom, &ck))) {
-        rb_err(c->err, c->errlen, "%s: %s", c->job->rom, ck.note);
+    uint8_t *rom, *ds;
+    size_t ds_size;
+    int st, ok, i;
+    for (i = 0; i < RB_ROMS; i++)
+        if (!c->job->rom[i] || !c->job->rom[i][0]) {
+            rb_err(c->err, c->errlen, "no ROM of %s was given (%s)", i == RB_DS ? RB_DS_NAME : RB_ROM_NAME, rb_rom_arg(i));
+            return 0;
+        }
+    say(c, 0.2, "Reading the ROMs");
+    if (!(rom = load_n64(c->job->rom[RB_N64], &ck))) {
+        rb_err(c->err, c->errlen, "%s: %s", c->job->rom[RB_N64], ck.note);
         return 0;
     }
-    say(c, 0.35, "Converting the game's data from the ROM");
+    if (!(ds = load_ds(c->job->rom[RB_DS], &ck, &ds_size))) {
+        rb_err(c->err, c->errlen, "%s: %s", c->job->rom[RB_DS], ck.note);
+        free(rom);
+        return 0;
+    }
+    say(c, 0.35, "Converting the game's data from the ROMs");
     rb_join(work, sizeof work, c->root, "work");
     rb_join(path, sizeof path, work, "romdata.bin");
+    rb_join(ds_path, sizeof ds_path, work, DS_FILE);
     rb_join(exe, sizeof exe, work, "convert" EXE);
     rb_join(c->data, sizeof c->data, work, DATA_FILE);
-    ok = rb_mkdirs(work) && write_romdata(rom, path);
+    ok = rb_mkdirs(work) && write_romdata(rom, path) && rb_write_file(ds_path, ds, ds_size);
     free(rom);
+    free(ds);
     if (!ok) {
         rb_err(c->err, c->errlen, "cannot write in %s (is the disk full?)", work);
         return 0;
@@ -368,6 +468,7 @@ static int convert(ctx *c)
     rb_set_exec(exe);
     st = rb_run(exe, argv, work, env, out, sizeof out);
     rb_rmtree(path);
+    rb_rmtree(ds_path);
 #ifdef RB_DATA_MD5
     if (st == 0) {                                     /* the same bytes on every system: these are the ones (build.sh) */
         size_t n = 0;

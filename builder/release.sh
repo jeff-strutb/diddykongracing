@@ -45,7 +45,7 @@ fi
 
 NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
-Diddy Kong Racing Builder makes a native build of **Diddy Kong Racing** (Nintendo 64, 1997) from your own copy of the cartridge: the whole game as C, compiled for your device, with nothing emulated.
+Diddy Kong Racing Builder makes a native build of **Diddy Kong Racing** (Nintendo 64, 1997) from your own copies of the cartridge and of **Diddy Kong Racing DS** (2007): the whole game as C, compiled for your device, with nothing emulated.
 
 | The builder runs on | and builds the game for |
 |---|---|
@@ -53,19 +53,22 @@ Diddy Kong Racing Builder makes a native build of **Diddy Kong Racing** (Nintend
 | Windows | Windows, Android |
 | Linux, x86-64 or ARM | Linux on either processor (the Steam Deck too), Android |
 
-The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, converts the data in it into the game's own form (the ROM's code is not used), and makes a game that runs on its own. The ROM is not needed once the build is done. No developer tools are needed for any of them.
+The game's data is copyrighted, so the builder does not include it: you provide your two ROMs, the builder checks them by MD5, converts the data in them into the game's own form (the N64 ROM's code is not used), and makes a game that runs on its own. The ROMs are not needed once the build is done. No developer tools are needed for any of them.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`DiddyKongRacingBuilder-$VERSION-macOS.zip\`. Unzip and open Diddy Kong Racing Builder. It is not notarized: if macOS refuses to open it, allow it in System Settings, Privacy & Security.
 - **Windows** (10 or later, 64-bit): \`DiddyKongRacingBuilder-$VERSION-Windows.zip\`. Unzip all of it and run \`DiddyKongRacingBuilder.exe\` from the unzipped folder (the \`payload\` folder beside it holds the game's code). It is not signed: if SmartScreen stops it, choose More info, then Run anyway.
-- **Linux** (GTK 3): \`DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage\` for PCs and the Steam Deck (glibc 2.31 or later), \`DiddyKongRacingBuilder-$VERSION-Linux-arm64.AppImage\` for 64-bit ARM (glibc 2.35 or later). Make it executable and run it. Without a desktop it builds from the terminal: \`./DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage --cli --rom YOUR_ROM.z64 --dest FOLDER\` (with \`--target android-arm64\` or \`android-x86_64\` for the .apk, \`linux-x86_64\` or \`linux-arm64\` for a processor by name). Where the system cannot mount AppImages, add \`--appimage-extract-and-run\` first.
+- **Linux** (GTK 3): \`DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage\` for PCs and the Steam Deck (glibc 2.31 or later), \`DiddyKongRacingBuilder-$VERSION-Linux-arm64.AppImage\` for 64-bit ARM (glibc 2.35 or later). Make it executable and run it. Without a desktop it builds from the terminal: \`./DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage --cli --rom YOUR_ROM.z64 --dsrom YOUR_DS_ROM.nds --dest FOLDER\` (with \`--target android-arm64\` or \`android-x86_64\` for the .apk, \`linux-x86_64\` or \`linux-arm64\` for a processor by name). Where the system cannot mount AppImages, add \`--appimage-extract-and-run\` first.
 
 ### What it needs
+Both of these:
+
 | Your dump | MD5 |
 |---|---|
 | The No-Intro ROM of Diddy Kong Racing (USA) (En,Fr), \`.z64\` (the same dump as \`.v64\` or \`.n64\` is accepted) | \`4f0e07f0eeac7e5d7ce3a75461888d03\` |
+| The ROM of Diddy Kong Racing DS (USA), \`.nds\` (a trimmed one is accepted) | \`46dbee8efb7cb1b1bd7b62c83b5a9e06\` |
 
-Other versions of the cartridge are not supported.
+Other versions of the cartridges are not supported.
 
 ### What it makes
 - **Mac** (macOS 12 or later): \`Diddy Kong Racing.app\`.
@@ -76,6 +79,7 @@ Other versions of the cartridge are not supported.
 
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
+- More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. How the karts drive, the camera and the menus are the N64 game's.
 - One to four players with game controllers, or two with one at the keyboard; the pause menu changes the keys and buttons of each player. On phones and tablets, touch controls.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Nearby play: phones and tablets close to each other need no network. They play by direct Wi-Fi, Apple's with each other and Android (10 or later) with each other, and by Bluetooth in any mix.

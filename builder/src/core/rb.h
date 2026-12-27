@@ -1,11 +1,10 @@
 /* rb.h: the release builder's core, shared by the macOS, Windows and Linux front ends.
  *
- * The builder turns the player's own copy of Diddy Kong Racing into a build of the
- * native game (native/). The code ships inside the builder, built with none of the
- * cartridge's data in it; the data comes from the player's ROM, checked by MD5: the
- * No-Intro dump of Diddy Kong Racing (USA) (En,Fr). The builder has it converted once,
- * as it builds, into the game's data (dkrdata.bin), which the game loads as it is. The
- * result needs no ROM.
+ * The builder turns the player's own copies of Diddy Kong Racing and Diddy Kong Racing DS
+ * into a build of the native game (native/). The code ships inside the builder, built with
+ * none of the cartridges' data in it; the data comes from the player's two ROMs, both
+ * needed and both checked by MD5. The builder has them converted once, as it builds, into
+ * the game's data (dkrdata.bin), which the game loads as it is. The result needs no ROM.
  *
  * What it builds for:
  *   macOS     the Mac, the iPhone and iPad (an .ipa), Android (an .apk)
@@ -32,10 +31,21 @@ enum { RB_MACOS, RB_IOS, RB_WINDOWS, RB_LINUX, RB_LINUX_ARM, RB_ANDROID, RB_ANDR
 
 typedef void (*rb_progress)(void *ctx, double fraction, const char *status);
 
-/* the dump the builder accepts: No-Intro's, in .z64 byte order */
+/* the two cartridges it takes the game from */
+enum { RB_N64, RB_DS, RB_ROMS };
+/* the dumps the builder accepts: No-Intro's of the N64 one, in .z64 byte order, */
 #define RB_ROM_MD5  "4f0e07f0eeac7e5d7ce3a75461888d03"
 #define RB_ROM_NAME "Diddy Kong Racing (USA) (En,Fr)"
 #define RB_ROM_SIZE 0xC00000u
+/* and the DS one, as a console reads it (rb_check_rom takes it in its other forms too) */
+#define RB_DS_MD5   "46dbee8efb7cb1b1bd7b62c83b5a9e06"
+#define RB_DS_NAME  "Diddy Kong Racing DS (USA)"
+#define RB_DS_SIZE  0x2000000u
+const char *rb_rom_title(int which);          /* what it is called where it is chosen */
+const char *rb_rom_md5(int which);            /* the MD5 it should have */
+const char *rb_rom_arg(int which);            /* the argument that names it: "--rom", "--dsrom" */
+/* the one of them an argument names, -1: none */
+int rb_rom_of_arg(const char *arg);
 
 #define RB_PRODUCT "Diddy Kong Racing"
 #define RB_BUILDER "Diddy Kong Racing Builder"
@@ -61,13 +71,14 @@ typedef struct rb_check {
     char note[256];           /* why it is not, or how it was taken (another byte order) */
 } rb_check;
 
-/* the ROM, in any of the three byte orders dumps come in (.z64, .v64, .n64) */
-int rb_check_rom(const char *path, rb_check *out);
+/* one of the ROMs: the N64 one in any of the three byte orders dumps come in (.z64, .v64, .n64), the DS one
+ * whole or without the empty end, its first 2 KB of program as the cartridge scrambles them or not */
+int rb_check_rom(int which, const char *path, rb_check *out);
 
 /* ---- building ---------------------------------------------------------------------- */
 typedef struct rb_job {
     int         target;       /* RB_MACOS ... RB_ANDROID_X86 */
-    const char *rom;          /* the cartridge's ROM */
+    const char *rom[RB_ROMS]; /* the cartridges' ROMs */
     const char *dest_dir;     /* the folder the build goes into */
 } rb_job;
 
@@ -90,7 +101,7 @@ int rb_ios_signing(char *desc, size_t n);
  *   "game"      the game for this system as it is packaged, without its data (a folder:
  *               the Mac's .app, else what goes into the game's folder); Linux has "linux-x86_64"
  *               and "linux-arm64" in its place
- *   "convert"   the program that converts the cartridge's data (the game, without a window)
+ *   "convert"   the program that converts the cartridges' data (the game, without a window)
  *   "android-arm64", "android-x86_64"   the Android app without its data (an .apk)
  *   "ios-app"   the iPhone app's folder without its data; "ios-sign" ios_sign.sh (macOS) */
 int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen);

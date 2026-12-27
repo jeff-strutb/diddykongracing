@@ -2,12 +2,13 @@
  *
  *   1 what to build for: the Mac, the iPhone and iPad (signed with the player's own
  *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android on ARM or x86-64
- *   2 the player's own ROM, checked by MD5, and the folder to build into
+ *   2 the player's own two ROMs, the N64 game's and the DS game's, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the app, the .ipa or the .apk, or what went wrong
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target mac|ios|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
+ *   --target mac|ios|android-arm64|android-x86_64  --dest DIR
+ *   --rom FILE  --dsrom FILE  --build
  * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG.
  */
 #import <Cocoa/Cocoa.h>
@@ -43,17 +44,23 @@ int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t er
 @property (copy) NSString *signing;          /* the iPhone build's signing, nil: unsigned */
 @property BOOL destChosen;                    /* else the target's own: Applications, or the Desktop for a phone's */
 @property BOOL buildNow;                      /* --build: a scripted run */
-@property (copy) NSString *dest, *rom;
-@property BOOL romOK;
-@property (strong) NSTextField *destLabel, *romRow;
+@property (copy) NSString *dest;
+@property (strong) NSTextField *destLabel;
 @property (strong) NSButton *buildButton;
 @property (strong) NSMutableArray<NSButton *> *targets;
 @property (strong) NSProgressIndicator *bar;
 @property (strong) NSTextField *status;
 @end
 
+/* the ROMs, by rb.h's numbers: the file chosen, whether it is the right one, its lines in the window */
+static NSString *g_rom[RB_ROMS];
+static BOOL g_romOK[RB_ROMS];
+static NSTextField *g_romRow[RB_ROMS];
+
 static volatile int g_cancel;
 static atomic_int g_checks;      /* hashes still running */
+
+#define PAGE_WIDTH 564           /* the window's 620 without its margins */
 
 static NSTextField *label(NSString *s, CGFloat size, BOOL bold)
 {
@@ -124,10 +131,11 @@ static void progress_cb(void *ctx, double f, const char *s)
         NSUInteger i;
         for (i = 1; i < a.count; i++) {
             NSString *k = a[i], *v = i + 1 < a.count ? a[i + 1] : @"";
+            int which = rb_rom_of_arg(k.UTF8String);
             if ([k isEqualToString:@"--build"]) { self.buildNow = YES; continue; }
             if ([k isEqualToString:@"--target"]) self.target = rb_target_arg(v.UTF8String);
             else if ([k isEqualToString:@"--dest"]) { self.dest = v; self.destChosen = YES; }
-            else if ([k isEqualToString:@"--rom"]) self.rom = v;
+            else if (which >= 0) g_rom[which] = v;
             else continue;
             i++;
         }
@@ -142,18 +150,20 @@ static void progress_cb(void *ctx, double f, const char *s)
         char d[512];
         self.signing = rb_ios_signing(d, sizeof d) ? @(d) : nil;
     }
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 620, 560)
+    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 620, 600)
                                               styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
                                                 backing:NSBackingStoreBuffered defer:NO];
     self.window.title = @RB_BUILDER;
     self.window.delegate = self;
     [self.window center];
     if (self.buildNow) {
-        rb_check c;
-        self.romOK = self.rom && rb_check_rom(self.rom.fileSystemRepresentation, &c);
-        if (!self.romOK) {              /* a scripted run: its result on stdout, its status the exit code */
-            printf("failed: %s\n", self.rom ? c.note : "no --rom given");
-            exit(1);
+        for (int i = 0; i < RB_ROMS; i++) {
+            rb_check c;
+            g_romOK[i] = g_rom[i] && rb_check_rom(i, g_rom[i].fileSystemRepresentation, &c);
+            if (!g_romOK[i]) {          /* a scripted run: its result on stdout, its status the exit code */
+                printf("failed: %s: %s\n", rb_rom_arg(i), g_rom[i] ? c.note : "not given; both ROMs are needed");
+                exit(1);
+            }
         }
         [self toRom:nil];
         [self startBuild];
@@ -223,7 +233,8 @@ static void progress_cb(void *ctx, double f, const char *s)
     NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[
         label(@RB_BUILDER, 20, YES),
         label(@RB_BUILDER " makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of it: "
-              @"the game as C, compiled for your device, with nothing emulated. Choose what to build it for.", 13, NO),
+              @"the game as C, compiled for your device, with nothing emulated, and with the racers, tracks and scenery of Diddy Kong "
+              @"Racing DS (2007) from your copy of that. Choose what to build it for.", 13, NO),
     ]];
     self.targets = [NSMutableArray array];
     for (i = 0; i < n; i++) {
@@ -288,30 +299,38 @@ static void progress_cb(void *ctx, double f, const char *s)
     }];
 }
 
-/* ---- 2: the player's ROM -------------------------------------------------------------------- */
+/* ---- 2: the player's ROMs ------------------------------------------------------------------- */
 - (void)toRom:(id)s
 {
-    NSButton *b = [self button:@"Choose..." action:@selector(chooseFile:)];
-    self.romRow = mono(@"No file chosen");
-    self.romRow.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[
+        label(@"Your copies of the game", 20, YES),
+        label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of each of the two cartridges; "
+              @"both are needed. For the Nintendo 64 that is the No-Intro dump of " RB_ROM_NAME " (.z64; the same dump as .v64 or "
+              @".n64 is accepted), for the Nintendo DS the American cartridge, " RB_DS_NAME " (.nds).", 13, NO),
+    ]];
+    for (int i = 0; i < RB_ROMS; i++) {
+        NSButton *b = [self button:@"Choose..." action:@selector(chooseFile:)];
+        b.tag = i;
+        g_romRow[i] = mono(@"No file chosen");
+        g_romRow[i].lineBreakMode = NSLineBreakByWordWrapping;      /* what is wrong with a file may take two lines, */
+        g_romRow[i].maximumNumberOfLines = 0;
+        g_romRow[i].preferredMaxLayoutWidth = PAGE_WIDTH;           /* and must not widen the window */
+        [g_romRow[i] setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+        [rows addObject:vstack(@[ hstack(@[ label(@(rb_rom_title(i)), 13, YES), b ]),
+                                  mono([NSString stringWithFormat:@"Expected MD5  %s", rb_rom_md5(i)]), g_romRow[i] ], 4)];
+    }
     self.destLabel = mono(self.dest);
     self.destLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
     [self.destLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
     NSButton *back = [self button:@"Back" action:@selector(backToTarget:)];
     self.buildButton = [self button:@"Build" action:@selector(build:)];
     self.buildButton.keyEquivalent = @"\r";
-    [self setPage:vstack(@[
-        label(@"Your copy of the game", 20, YES),
-        label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the Diddy Kong Racing "
-              @"cartridge: the No-Intro dump of " RB_ROM_NAME " (.z64; the same dump as .v64 or .n64 is accepted). "
-              @"The build takes the game's data from it; the ROM's code is not used.", 13, NO),
-        vstack(@[ hstack(@[ label(@"Diddy Kong Racing: cartridge ROM", 13, YES), b ]),
-                  mono(@"Expected MD5  " RB_ROM_MD5), self.romRow ], 4),
-        vstack(@[ label(@"Build into:", 13, YES),
-                  hstack(@[ self.destLabel, [self button:@"Choose..." action:@selector(chooseDest:)] ]) ], 4),
-    ], 14) buttons:@[ back, self.buildButton ]];
-    if (self.rom)
-        [self check:self.rom];
+    [rows addObject:vstack(@[ label(@"Build into:", 13, YES),
+                              hstack(@[ self.destLabel, [self button:@"Choose..." action:@selector(chooseDest:)] ]) ], 4)];
+    [self setPage:vstack(rows, 14) buttons:@[ back, self.buildButton ]];
+    for (int i = 0; i < RB_ROMS; i++)
+        if (g_rom[i])
+            [self check:g_rom[i] as:i];
     [self updateBuildButton];
 }
 
@@ -319,41 +338,45 @@ static void progress_cb(void *ctx, double f, const char *s)
 
 - (void)updateBuildButton
 {
-    self.buildButton.enabled = self.romOK && atomic_load(&g_checks) == 0;
+    BOOL all = YES;
+    for (int i = 0; i < RB_ROMS; i++)
+        all = all && g_romOK[i];
+    self.buildButton.enabled = all && atomic_load(&g_checks) == 0;
 }
 
 - (void)chooseFile:(NSButton *)b
 {
     NSOpenPanel *p = [NSOpenPanel openPanel];
+    int which = (int)b.tag;
     p.canChooseFiles = YES;
     p.canChooseDirectories = NO;
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK)
-            [self check:p.URL.path];
+            [self check:p.URL.path as:which];
     }];
 }
 
-- (void)check:(NSString *)path
+- (void)check:(NSString *)path as:(int)which
 {
-    NSTextField *row = self.romRow;
+    NSTextField *row = g_romRow[which];
     NSString *name = path.lastPathComponent;
-    self.rom = path;
-    self.romOK = NO;
+    g_rom[which] = path;
+    g_romOK[which] = NO;
     row.stringValue = [NSString stringWithFormat:@"%@: checking...", name];
     row.textColor = NSColor.secondaryLabelColor;
     atomic_fetch_add(&g_checks, 1);
     [self updateBuildButton];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         rb_check cc;
-        rb_check_rom(path.fileSystemRepresentation, &cc);
+        rb_check_rom(which, path.fileSystemRepresentation, &cc);
         dispatch_async(dispatch_get_main_queue(), ^{
             atomic_fetch_sub(&g_checks, 1);
-            if ([self.rom isEqualToString:path]) {
+            if ([g_rom[which] isEqualToString:path]) {
                 NSString *verdict = cc.ok ? @"✓ matches" : @"✗ does not match";
                 NSString *note = cc.note[0] ? [NSString stringWithFormat:@"\n%s", cc.note] : @"";
                 row.stringValue = [NSString stringWithFormat:@"%@\nYour file's MD5  %s  %@%@", name, cc.md5, verdict, note];
                 row.textColor = cc.ok ? NSColor.systemGreenColor : NSColor.systemRedColor;
-                self.romOK = cc.ok;
+                g_romOK[which] = cc.ok;
             }
             [self updateBuildButton];
             [self snapshot];
@@ -407,21 +430,23 @@ static void progress_cb(void *ctx, double f, const char *s)
                             self.bar, self.status ], 14) buttons:@[ cancel ]];
     g_cancel = 0;
     int target = self.target;
-    NSString *dest = self.dest, *rom = self.rom;
+    NSString *dest = self.dest, *n64 = g_rom[RB_N64], *ds = g_rom[RB_DS];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         rb_job job = { 0 };
         char err[1024] = "", out[2048];
         /* the paths copied: fileSystemRepresentation's are autoreleased, and a
            build can wait minutes (a keychain prompt when signing) */
-        char *d = strdup(dest.fileSystemRepresentation), *r = strdup(rom.fileSystemRepresentation);
+        char *d = strdup(dest.fileSystemRepresentation), *r = strdup(n64.fileSystemRepresentation), *r2 = strdup(ds.fileSystemRepresentation);
         job.target = target;
         job.dest_dir = d;
-        job.rom = r;
-        int ok = d && r && rb_build(&job, progress_cb, (__bridge void *)self, &g_cancel, err, sizeof err);
+        job.rom[RB_N64] = r;
+        job.rom[RB_DS] = r2;
+        int ok = d && r && r2 && rb_build(&job, progress_cb, (__bridge void *)self, &g_cancel, err, sizeof err);
         if (d)
             rb_output_path(&job, out, sizeof out);
         free(d);
         free(r);
+        free(r2);
         NSString *e = @(err), *o = @(out);
         dispatch_async(dispatch_get_main_queue(), ^{ [self showResult:ok error:e output:o]; });
     });
@@ -470,7 +495,7 @@ static void progress_cb(void *ctx, double f, const char *s)
         }
         [self setPage:vstack(@[ label(@RB_PRODUCT " is ready", 20, YES),
                                 label([NSString stringWithFormat:@"The build is complete. It carries everything it needs, so your "
-                                                                 @"ROM is no longer required to play. %@", how], 13, NO),
+                                                                 @"ROMs are no longer required to play. %@", how], 13, NO),
                                 mono(out) ], 14) buttons:buttons];
     } else {
         NSButton *back = [self button:@"Back" action:@selector(toRom:)];

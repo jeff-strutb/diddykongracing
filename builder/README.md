@@ -1,7 +1,7 @@
 # Diddy Kong Racing Builder
 
 A native app for macOS, Windows and Linux that builds the native game (`native/`) from the player's own
-copy of Diddy Kong Racing. Players download it from the repository's Releases page; nothing here ships
+copies of Diddy Kong Racing and Diddy Kong Racing DS. It needs both. Players download it from the repository's Releases page; nothing here ships
 game data.
 
 | The builder on | builds for |
@@ -13,10 +13,13 @@ game data.
 Android is for 64-bit ARM or for x86-64, whatever the builder runs on.
 
 1. What to build for.
-2. The ROM and the folder to build into: the No-Intro dump of Diddy Kong Racing (USA) (En,Fr), `.z64` (the
-   same dump as `.v64` or `.n64` is taken too). The builder shows the MD5 it expects and the file's own, and
-   builds only from a match.
-3. The build: the code ships inside the builder; the data comes from the ROM. It takes seconds.
+2. The two ROMs and the folder to build into. The builder shows the MD5 it expects of each and the file's own, and
+   builds only when both are right:
+   - the No-Intro dump of Diddy Kong Racing (USA) (En,Fr), `.z64` (the same dump as `.v64` or `.n64` is taken too),
+     MD5 `4f0e07f0eeac7e5d7ce3a75461888d03`;
+   - the dump of Diddy Kong Racing DS (USA), `.nds`, MD5 `46dbee8efb7cb1b1bd7b62c83b5a9e06` (one cut off after its
+     last file, or with its secure area as the console sees it, is taken too: the builder compares the rest).
+3. The build: the code ships inside the builder; the data comes from the ROMs. It takes seconds.
 4. The result, or the reason the build stopped.
 
 ## How it works
@@ -24,8 +27,8 @@ Android is for 64-bit ARM or for x86-64, whatever the builder runs on.
 - **The payload** is the game as `native/package_*.sh` make it, built with `ROMDATA=file` and with
   `dkrdata.bin` left out: the plists, the manifest and the README files have one source.
 - **The data** (`dkrdata.bin`) is made by the converter, the game itself built without a window, from the
-  part of the ROM that is data. The data does not depend on the system it is for (`native/link.sh` checks
-  that), so the one converter for the builder's own system serves a phone as well. The ROM's code is not
+  part of the N64 ROM that is data and from the DS ROM's files. The data does not depend on the system it is for (`native/link.sh` checks
+  that), so the one converter for the builder's own system serves a phone as well. The N64 ROM's code is not
   used, but for the sum of its bytes, which one of the game's screens counts in.
 - **Android** needs no SDK and no Java on the player's machine: `apk.c` puts the data into the ready-made
   package (`assets/dkrdata.bin`, stored and aligned, so the game reads it where it lies) and `sign.c` signs
@@ -51,7 +54,7 @@ Android is for 64-bit ARM or for x86-64, whatever the builder runs on.
 | `src/linux/` | the GTK 3 front end |
 | `build.sh` | builds the four downloads into `build/builder/dist/` |
 | `release.sh` | builds and publishes them as a GitHub release |
-| `check_payload.py` | proves that the payload holds none of the cartridge's data |
+| `check_payload.py` | proves that the payload holds none of either cartridge's data |
 
 ## Building
 
@@ -62,14 +65,14 @@ builder/release.sh               # tag vVERSION at HEAD (already pushed) and pub
 ```
 
 It runs on a Mac, and builds from a commit (`REV`, default HEAD) and not from the files being worked on. The
-head of `build.sh` says what it needs. The icon is `native/icon/`'s.
+head of `build.sh` says what it needs, your own ROM of the DS game among it (`DKR_DSROM`). The icon is `native/icon/`'s.
 
 The macOS builder and game are universal (macOS 12 or later). Windows is x64 (10 or later). Linux is x86-64
 with glibc 2.31 or later, or 64-bit ARM with glibc 2.35 or later.
 
 ## Without a hand on it
 
-Every front end takes `--target`, `--dest DIR`, `--rom FILE` and `--build`, which starts the build:
+Every front end takes `--target`, `--dest DIR`, `--rom FILE`, `--dsrom FILE` and `--build`, which starts the build:
 
 | | `--target` | when the build is done |
 |---|---|---|

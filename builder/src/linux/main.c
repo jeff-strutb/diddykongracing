@@ -2,7 +2,7 @@
  * desktop mode.
  *
  *   1 what to build for: Linux or Android, each on ARM or x86-64
- *   2 the player's own ROM, checked by MD5, and the folder to build into
+ *   2 the player's own two ROMs, the N64 game's and the DS game's, checked by MD5, and the folder to build into
  *   3 the build (core/build.c), with progress
  *   4 the result: the game's folder (which the player can add to the desktop's applications, where
  *     Steam's Add a Non-Steam Game finds it) or the .apk, or what went wrong
@@ -11,7 +11,8 @@
  * usr/share/diddy-kong-racing-builder beside usr/bin; else payload/ beside the builder.
  *
  * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target linux|linux-x86_64|linux-arm64|android-arm64|android-x86_64  --dest DIR  --rom FILE  --build
+ *   --target linux|linux-x86_64|linux-arm64|android-arm64|android-x86_64  --dest DIR
+ *   --rom FILE  --dsrom FILE  --build
  * --cli builds without a window (the same arguments), its progress on the terminal: over SSH, say. */
 #include <gtk/gtk.h>
 #include <stdio.h>
@@ -23,11 +24,11 @@
 
 #define PRG "diddy-kong-racing-builder"
 
-static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext;
+static GtkWidget *s_win, *s_page_box, *s_bar, *s_status, *s_build, *s_cancel_btn, *s_romtext[RB_ROMS];
 static int s_page, s_target = -1;
-static char s_dest[2048], s_rom[2048];
-static int s_checking, s_checked;       /* checks running; s_check is s_rom's */
-static rb_check s_check;
+static char s_dest[2048], s_rom[RB_ROMS][2048];
+static int s_checking[RB_ROMS], s_checked[RB_ROMS];      /* checks running; s_check is s_rom's */
+static rb_check s_check[RB_ROMS];
 static volatile int s_cancel;
 static char s_err[1024], s_out[2048];
 static int s_result;
@@ -74,18 +75,23 @@ static int cli(void)
 {
     rb_job job = { 0 };
     rb_check c;
-    int ok;
-    if (!s_rom[0]) {
-        fprintf(stderr, PRG ": it needs your ROM of " RB_ROM_NAME " (--rom FILE)\n");
-        return 2;
+    int ok, i;
+    for (i = 0; i < RB_ROMS; i++) {
+        if (!s_rom[i][0]) {
+            fprintf(stderr, PRG ": it needs your ROMs of both " RB_ROM_NAME " (--rom FILE) and " RB_DS_NAME " (--dsrom FILE)\n");
+            return 2;
+        }
     }
-    rb_check_rom(s_rom, &c);
-    printf("%s\n  expected MD5  " RB_ROM_MD5 "\n  your file's   %s  %s\n  %s\n", s_rom, c.md5, c.ok ? "matches" : "does not match", c.note);
-    if (!c.ok)
-        return 1;
+    for (i = 0; i < RB_ROMS; i++) {
+        rb_check_rom(i, s_rom[i], &c);
+        printf("%s\n  expected MD5  %s\n  your file's   %s  %s\n  %s\n", s_rom[i], rb_rom_md5(i), c.md5, c.ok ? "matches" : "does not match",
+               c.note);
+        if (!c.ok)
+            return 1;
+        job.rom[i] = s_rom[i];
+    }
     job.target = s_target;
     job.dest_dir = s_dest;
-    job.rom = s_rom;
     printf("Building " RB_PRODUCT " for %s into %s\n", rb_target_name(s_target), s_dest);
     ok = rb_build(&job, cli_progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
@@ -104,7 +110,8 @@ static void clear_page(void)
     s_page_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(s_page_box), 24);
     gtk_container_add(GTK_CONTAINER(s_win), s_page_box);
-    s_bar = s_status = s_build = s_cancel_btn = s_romtext = NULL;
+    s_bar = s_status = s_build = s_cancel_btn = NULL;
+    memset(s_romtext, 0, sizeof s_romtext);
 }
 
 static GtkWidget *label(const char *markup, int wrap)
@@ -189,7 +196,8 @@ static void page_target(void)
     clear_page();
     title(RB_BUILDER);
     text(RB_BUILDER " makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of it: the game as C, "
-         "compiled for your device, with nothing emulated. Choose what to build it for.");
+         "compiled for your device, with nothing emulated, and with the racers, tracks and scenery of Diddy Kong Racing DS (2007) "
+         "from your copy of that. Choose what to build it for.");
     for (i = 0; i < n; i++) {
         char *m = g_markup_printf_escaped("<b>%s</b>", rb_target_title(k[i]));
         GtkWidget *r = gtk_radio_button_new_from_widget(group ? GTK_RADIO_BUTTON(group) : NULL);
@@ -206,21 +214,23 @@ static void page_target(void)
     gtk_widget_show_all(s_win);
 }
 
-/* ---- 2: the player's ROM ------------------------------------------------------------------- */
-/* a chooser: a folder, or a ROM */
-static int pick(int folder, char *out, size_t n)
+/* ---- 2: the player's ROMs ------------------------------------------------------------------ */
+#define A_FOLDER -1
+/* a chooser: a folder, or one of the ROMs */
+static int pick(int which, char *out, size_t n)
 {
+    int folder = which == A_FOLDER;
     GtkFileChooserNative *d = gtk_file_chooser_native_new(folder ? "Choose a folder" : "Choose your ROM", GTK_WINDOW(s_win),
                                                           folder ? GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER
                                                                  : GTK_FILE_CHOOSER_ACTION_OPEN, "_Choose", "_Cancel");
     int ok = 0;
     if (!folder) {
-        static const char *const pats[] = { "*.z64", "*.v64", "*.n64", "*.Z64", "*.V64", "*.N64" };
+        static const char *const pats[RB_ROMS][6] = { { "*.z64", "*.v64", "*.n64", "*.Z64", "*.V64", "*.N64" }, { "*.nds", "*.NDS" } };
         GtkFileFilter *f = gtk_file_filter_new(), *all = gtk_file_filter_new();
         size_t i;
-        gtk_file_filter_set_name(f, "N64 ROM (.z64, .v64, .n64)");
-        for (i = 0; i < G_N_ELEMENTS(pats); i++)
-            gtk_file_filter_add_pattern(f, pats[i]);
+        gtk_file_filter_set_name(f, which == RB_DS ? "DS ROM (.nds)" : "N64 ROM (.z64, .v64, .n64)");
+        for (i = 0; i < G_N_ELEMENTS(pats[which]) && pats[which][i]; i++)
+            gtk_file_filter_add_pattern(f, pats[which][i]);
         gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
         gtk_file_filter_set_name(all, "All files");
         gtk_file_filter_add_pattern(all, "*");
@@ -240,68 +250,76 @@ static int pick(int folder, char *out, size_t n)
     return ok;
 }
 
-/* the ROM's lines and the Build button, as things stand */
-static void show_rom(void)
+/* the ROMs' lines and the Build button, as things stand */
+static void show_roms(void)
 {
-    const char *name = strrchr(s_rom, '/') ? strrchr(s_rom, '/') + 1 : s_rom;
-    char *m;
+    int i, all = 1;
+    for (i = 0; i < RB_ROMS; i++) {
+        const rb_check *c = &s_check[i];
+        const char *name = strrchr(s_rom[i], '/') ? strrchr(s_rom[i], '/') + 1 : s_rom[i];
+        char *m;
+        all = all && s_checked[i] && c->ok && !s_checking[i];
+        if (!s_romtext[i] || !s_rom[i][0])
+            continue;
+        if (!s_checked[i])
+            m = g_markup_printf_escaped("<tt>%s: checking...</tt>", name);
+        else
+            m = g_markup_printf_escaped("<tt>%s\nYour file's MD5  %s  </tt><span foreground='%s'>%s</span>\n%s", name, c->md5,
+                                        c->ok ? "#008000" : "#c00000", c->ok ? "✓ matches" : "✗ does not match", c->note);
+        gtk_label_set_markup(GTK_LABEL(s_romtext[i]), m);
+        g_free(m);
+    }
     if (s_build)
-        gtk_widget_set_sensitive(s_build, s_checked && s_check.ok && !s_checking);
-    if (!s_romtext || !s_rom[0])
-        return;
-    if (!s_checked)
-        m = g_markup_printf_escaped("<tt>%s: checking...</tt>", name);
-    else
-        m = g_markup_printf_escaped("<tt>%s\nYour file's MD5  %s  </tt><span foreground='%s'>%s</span>\n%s", name, s_check.md5,
-                                    s_check.ok ? "#008000" : "#c00000", s_check.ok ? "✓ matches" : "✗ does not match", s_check.note);
-    gtk_label_set_markup(GTK_LABEL(s_romtext), m);
-    g_free(m);
+        gtk_widget_set_sensitive(s_build, all);
 }
 
-typedef struct check_job { char path[2048]; rb_check c; } check_job;
+typedef struct check_job { int which; char path[2048]; rb_check c; } check_job;
 
 static gboolean checked(gpointer p)
 {
     check_job *j = p;
-    s_checking--;
-    if (!strcmp(j->path, s_rom)) {             /* (a file chosen since has a check of its own) */
-        s_check = j->c;
-        s_checked = 1;
+    s_checking[j->which]--;
+    if (!strcmp(j->path, s_rom[j->which])) {   /* (a file chosen since has a check of its own) */
+        s_check[j->which] = j->c;
+        s_checked[j->which] = 1;
     }
     free(j);
-    show_rom();
+    show_roms();
     return G_SOURCE_REMOVE;
 }
 
 static gpointer check_thread(gpointer p)
 {
     check_job *j = p;
-    rb_check_rom(j->path, &j->c);
+    rb_check_rom(j->which, j->path, &j->c);
     g_idle_add(checked, j);
     return NULL;
 }
 
-static void start_check(void)
+static void start_check(int which)
 {
     check_job *j = calloc(1, sizeof *j);
     if (!j)
         return;
-    snprintf(j->path, sizeof j->path, "%s", s_rom);
-    s_checked = 0;
-    s_checking++;
-    show_rom();
+    j->which = which;
+    snprintf(j->path, sizeof j->path, "%s", s_rom[which]);
+    s_checked[which] = 0;
+    s_checking[which]++;
+    show_roms();
     g_thread_unref(g_thread_new("check", check_thread, j));
 }
 
-static void on_pick(void)
+static void on_pick(GtkButton *b, gpointer p)
 {
-    if (pick(0, s_rom, sizeof s_rom))
-        start_check();
+    int which = GPOINTER_TO_INT(p);
+    (void)b;
+    if (pick(which, s_rom[which], sizeof s_rom[which]))
+        start_check(which);
 }
 
 static void on_dest(void)
 {
-    if (pick(1, s_dest, sizeof s_dest))
+    if (pick(A_FOLDER, s_dest, sizeof s_dest))
         page_rom();
 }
 
@@ -314,13 +332,13 @@ static void on_back(void)
 }
 
 /* a line with a Choose... button at its end */
-static void choose_row(GtkWidget *a, GtkWidget *b, GCallback cb)
+static void choose_row(GtkWidget *a, GtkWidget *b, GCallback cb, int which)
 {
     GtkWidget *h = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8), *c = gtk_button_new_with_label("Choose...");
     gtk_box_pack_start(GTK_BOX(h), a, !b, !b, 0);
     if (b)
         gtk_box_pack_start(GTK_BOX(h), b, TRUE, TRUE, 0);
-    g_signal_connect(c, "clicked", cb, NULL);
+    g_signal_connect(c, "clicked", cb, GINT_TO_POINTER(which));
     gtk_box_pack_end(GTK_BOX(h), c, FALSE, FALSE, 0);
     gtk_widget_set_margin_top(h, 12);
     put(h);
@@ -329,24 +347,33 @@ static void choose_row(GtkWidget *a, GtkWidget *b, GCallback cb)
 static void page_rom(void)
 {
     GtkWidget *r;
+    char *m;
+    int i;
     s_page = 2;
     clear_page();
-    title("Your copy of the game");
-    text("The game's data is copyrighted, so the builder cannot include it. Provide a ROM of the Diddy Kong Racing cartridge: the "
-         "No-Intro dump of " RB_ROM_NAME " (.z64; the same dump as .v64 or .n64 is accepted). The build takes the game's data "
-         "from it; the ROM's code is not used.");
-    choose_row(label("<b>Diddy Kong Racing: cartridge ROM</b>", 0), NULL, G_CALLBACK(on_pick));
-    put(label("<tt>Expected MD5  " RB_ROM_MD5 "</tt>", 0));
-    s_romtext = label("<tt>No file chosen</tt>", 1);
-    put(s_romtext);
-    choose_row(label("<b>Build into:</b>", 0), path_label(s_dest), G_CALLBACK(on_dest));
+    title("Your copies of the game");
+    text("The game's data is copyrighted, so the builder cannot include it. Provide a ROM of each of the two cartridges; both are "
+         "needed. For the Nintendo 64 that is the No-Intro dump of " RB_ROM_NAME " (.z64; the same dump as .v64 or .n64 is accepted), "
+         "for the Nintendo DS the American cartridge, " RB_DS_NAME " (.nds).");
+    for (i = 0; i < RB_ROMS; i++) {
+        m = g_markup_printf_escaped("<b>%s</b>", rb_rom_title(i));
+        choose_row(label(m, 0), NULL, G_CALLBACK(on_pick), i);
+        g_free(m);
+        m = g_markup_printf_escaped("<tt>Expected MD5  %s</tt>", rb_rom_md5(i));
+        put(label(m, 0));
+        g_free(m);
+        s_romtext[i] = label("<tt>No file chosen</tt>", 1);
+        put(s_romtext[i]);
+    }
+    choose_row(label("<b>Build into:</b>", 0), path_label(s_dest), G_CALLBACK(on_dest), 0);
     r = buttons();
     s_build = button(r, "_Build", G_CALLBACK(build), 1);
     button(r, "Bac_k", G_CALLBACK(on_back), 0);
     gtk_widget_show_all(s_win);
-    if (s_rom[0] && !s_checked && !s_checking)
-        start_check();
-    show_rom();
+    for (i = 0; i < RB_ROMS; i++)
+        if (s_rom[i][0] && !s_checked[i] && !s_checking[i])
+            start_check(i);
+    show_roms();
 }
 
 /* ---- 3: the build --------------------------------------------------------------------------- */
@@ -394,10 +421,12 @@ static gboolean built(gpointer p)
 static gpointer build_thread(gpointer p)
 {
     rb_job job = { 0 };
+    int i;
     (void)p;
     job.target = s_target;
     job.dest_dir = s_dest;
-    job.rom = s_rom;
+    for (i = 0; i < RB_ROMS; i++)
+        job.rom[i] = s_rom[i];
     s_result = rb_build(&job, progress, NULL, &s_cancel, s_err, sizeof s_err);
     rb_output_path(&job, s_out, sizeof s_out);
     g_idle_add(built, NULL);
@@ -498,7 +527,7 @@ static void page_result(void)
     clear_page();
     if (s_result) {
         title(RB_PRODUCT " is ready");
-        text("The build is complete. It carries everything it needs, so your ROM is no longer required to play.");
+        text("The build is complete. It carries everything it needs, so your ROMs are no longer required to play.");
         r = path_label(s_out);
         gtk_label_set_selectable(GTK_LABEL(r), TRUE);
         put(r);
@@ -566,12 +595,13 @@ int main(int argc, char **argv)
     snprintf(s_dest, sizeof s_dest, "%s/Games", g_get_home_dir());
     for (i = 1; i < argc; i++) {
         const char *k = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
+        int which = rb_rom_of_arg(k);
         if (!strcmp(k, "--build")) { go = 1; continue; }
         if (!strcmp(k, "--cli")) { nogui = 1; continue; }
         if (!strcmp(k, "--version")) { printf(RB_BUILDER " %s\n", RB_VERSION); return 0; }
         if (!strcmp(k, "--target")) { s_target = rb_target_arg(v); named = v; }
         else if (!strcmp(k, "--dest")) take_path(s_dest, sizeof s_dest, v);
-        else if (!strcmp(k, "--rom")) take_path(s_rom, sizeof s_rom, v);
+        else if (which >= 0) take_path(s_rom[which], sizeof s_rom[which], v);
         else continue;
         i++;
     }
@@ -582,13 +612,13 @@ int main(int argc, char **argv)
     if (nogui)
         return cli();
     if (!gtk_init_check(&argc, &argv)) {
-        fprintf(stderr, PRG ": no display; --cli --rom FILE --dest DIR builds without one\n");
+        fprintf(stderr, PRG ": no display; --cli --rom FILE --dsrom FILE --dest DIR builds without one\n");
         return 1;
     }
     g_set_prgname(PRG);
     s_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(s_win), RB_BUILDER);
-    gtk_window_set_default_size(GTK_WINDOW(s_win), 660, 560);
+    gtk_window_set_default_size(GTK_WINDOW(s_win), 660, 620);
     {
         char icon[2200], dir[2048];
         payload_dir(dir, sizeof dir);
@@ -597,7 +627,7 @@ int main(int argc, char **argv)
     }
     g_signal_connect(s_win, "delete-event", G_CALLBACK(on_close), NULL);
     g_signal_connect(s_win, "destroy", G_CALLBACK(gtk_main_quit), NULL);
-    if (go) {                          /* a scripted run: the build checks the ROM itself */
+    if (go) {                          /* a scripted run: the build checks the ROMs itself */
         page_rom();
         build();
     } else {
