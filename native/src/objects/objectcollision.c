@@ -437,10 +437,58 @@ void racerBump(Object *obj, Racer *racer) {
     }
 }
 
+/* WHAT IT DOES: whether a ball of a walking animal's model is one of its feet
+   HOW: by its number. The model with these balls is on every level with such an animal; the whale, which
+   has none, makes no steps
+   WAITS: no
+   entry: the animal, the ball's place in the list; exit: TRUE or FALSE */
+static s32 ballIsFoot(const Object *animal, s32 place) {
+    static const u8 feet[] = { 7, 9, 11, 13 };
+    s32 i;
+
+    if (animal->header->stepListCount == 0) {
+        return FALSE;
+    }
+    for (i = 0; i < (s32) sizeof(feet); i++) {
+        if (place == feet[i] * 2) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+/* WHAT IT DOES: a foot of a great animal comes down on a racer, which is flattened
+   HOW: as in the DS game (beastInit in ../src/ds/objects/beast.cpp, racerHandleHit): it is not pushed, a shield keeps
+   it whole, and a plane is only pushed. A hovercraft of this game cannot be flattened (carTakeHit alone counts
+   squashTime), so it is pushed too. While the foot stays on it, it stays flat, as under a snowball
+   WAITS: no
+   entry: the racer's object; exit: hitKind or squashTime. FALSE: it is to be pushed */
+static s32 racerTrodden(Object *obj) {
+    Racer *racer;
+
+    racer = obj->data.racer;
+    if (racer->vehicle != 0 && !(racer->vehicle == 1 && dsDrives(racer))) {
+        return FALSE;
+    }
+    if (racer->shieldTime > 0) {
+        return TRUE;
+    }
+    if (racer->playerIndex != -1 && racer->squashTime == 0 && racer->squashSound == NULL) {
+        soundPlay(319, &racer->squashSound);
+    }
+    if (racer->squashTime == 0) {
+        racer->hitKind = 4;
+    } else {
+        racer->squashTime = 60;
+    }
+    return TRUE;
+}
+
 /* @implements 0x80016748 us objectCollideModelBalls
    WHAT IT DOES: pushes an object out of the balls round some of a model's vertices
    HOW: puts each vertex into the world with the model object's own matrix; half of the overlap is
-   taken off the object's place in two ticks, and all that moved it so far off a racer's speed
+   taken off the object's place in two ticks, and all that moved it so far off a racer's speed. The
+   feet of a walking animal flatten a racer instead
    WAITS: no
    entry: the object, the model's object; exit: the place, the speed, both interactions */
 void objectCollideModelBalls(Object *obj, Object *other) {
@@ -492,6 +540,9 @@ void objectCollideModelBalls(Object *obj, Object *other) {
             otherHit->obj = obj;
             hit->distance = 0;
             otherHit->distance = 0;
+            if (obj->behaviorId == KIND_RACER && ballIsFoot(other, i) && racerTrodden(obj)) {
+                continue;
+            }
             share = dist * tickShare(0.5f, gLastTicks);
             dist /= 2;
             dx *= share;

@@ -6,7 +6,8 @@
  * - what moves or changes its colour: water, falls, belts, lamps, signs. The DS game's faces under those
  *   go, or are only no longer drawn where one can drive against them;
  * - what one drives on: a texture there is the kind of ground this game has in the same places, so that
- *   every vehicle goes as fast as before;
+ *   every vehicle goes as fast as before. Where one picture lies on fast and on slow ground, as sand does,
+ *   each face is the kind that is under most of it;
  * - the lid over a track, which nothing flies above;
  * - the numbers of the textures, by which the objects that move a texture know it;
  * - the map in the race display. */
@@ -83,6 +84,9 @@ static const struct {
 #define NEAR 150.0f                     /* how far a face may lie from the other game's to be the same ground */
 #define SAME_PLACE 0.2f                 /* the part of a block that lies in another, seen from above */
 #define SAME_HEIGHT 12.0f               /* and so near it is the same surface */
+#define SAME_GROUND 60.0f               /* the ground of both games lies at most so far apart in height */
+#define LOOKS 8                         /* a face is looked under in so many rows */
+#define MIXED 0.03f                     /* a picture lies on a kind of ground when so much of it does */
 #define COVERED 24.0f                   /* and so near it lies on it */
 #define LINE_MODEL 49                   /* the start line on the ground under the water, which is deeper there: */
 #define LINE_SKIN 6                     /* its texture */
@@ -662,6 +666,76 @@ static void FacesCover(Shape *shape, const OldShape *old) {
     }
 }
 
+/* the kinds one drives on that differ in how fast a car goes: road, grass and sand (gSurfaceDrag) */
+#define ROAD_KIND 0
+#define GRASS_KIND 1
+#define SAND_KIND 2
+
+/* what the DS game calls a picture of a road, or of grass: they stay one kind wherever they lie, so that what looks
+ * like a road is as fast as one and what looks like grass is slow */
+static s32 IsPlainPicture(s32 kind) {
+    return kind == 0x1 || kind == 0x2 || kind == 0x3;
+}
+
+/* the kind of ground this game has under most of a face: looked for at places spread evenly over it; -1: none of the
+ * three kinds is under half of it */
+static s32 KindUnder(const OldShape *old, const LevelTexture *skins, const Face *face) {
+    s32 found[SAND_KIND + 1] = { 0 };
+    const OldFace *under;
+    const Vertex *corners;
+    f32 at[3];
+    f32 a;
+    f32 b;
+    f32 y;
+    f32 away;
+    f32 best;
+    s32 kind;
+    s32 all;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 n;
+
+    corners = face->corners;
+    all = 0;
+    for (i = 0; i < LOOKS; i++) {
+        for (j = 0; j < LOOKS - i; j++) {
+            a = (i + 1.0f / 3.0f) / LOOKS;
+            b = (j + 1.0f / 3.0f) / LOOKS;
+            for (n = 0; n < 3; n++) {
+                at[n] = PlaceOn(&corners[0], n) * (1.0f - a - b) + PlaceOn(&corners[1], n) * a
+                        + PlaceOn(&corners[2], n) * b;
+            }
+            y = at[1];
+            all++;
+            best = SAME_GROUND;
+            kind = -1;
+            for (k = 0; k < old->count; k++) {
+                under = &old->faces[k];
+                if (!under->face.solid || under->face.texture < 0 || under->normal[1] <= 0.5f || at[0] < under->low[0]
+                    || at[0] > under->high[0] || at[2] < under->low[2] || at[2] > under->high[2]) {
+                    continue;
+                }
+                at[1] = (under->distance - under->normal[0] * at[0] - under->normal[2] * at[2]) / under->normal[1];
+                away = fabsf(at[1] - y);
+                if (away < best && DistanceTo(&under->face, under->normal, under->distance, at) < 0.5f) {
+                    best = away;
+                    kind = skins[under->face.texture].surface;
+                }
+            }
+            if (kind >= ROAD_KIND && kind <= SAND_KIND) {
+                found[kind]++;
+            }
+        }
+    }
+    for (k = ROAD_KIND; k <= SAND_KIND; k++) {
+        if (found[k] * 2 > all) {
+            return k;
+        }
+    }
+    return -1;
+}
+
 /* the skins become this game's, then those of the DS game once for each kind of ground they are here */
 static void GroundsMake(Shape *shape, const OldShape *old, const LevelTexture *skins) {
     static f32 sArea[BATCH_NO_TEXTURE][2][KINDS];
@@ -673,6 +747,7 @@ static void GroundsMake(Shape *shape, const OldShape *old, const LevelTexture *s
     f32 distance;
     f32 best;
     s32 level;
+    f32 all;
     s32 kind;
     s32 count;
     s32 i;
@@ -721,6 +796,16 @@ static void GroundsMake(Shape *shape, const OldShape *old, const LevelTexture *s
             for (k = 0; k < KINDS; k++) {
                 if (sArea[face->texture][level][k] > best) {
                     best = sArea[face->texture][level][k];
+                    kind = k;
+                }
+            }
+            if (level && face->solid && kind <= SAND_KIND && !IsPlainPicture(own[face->texture].surface)) {
+                all = 0.0f;
+                for (k = 0; k < KINDS; k++) {
+                    all += sArea[face->texture][level][k];
+                }
+                k = KindUnder(old, skins, face);
+                if (k >= 0 && sArea[face->texture][level][k] > all * MIXED) {
                     kind = k;
                 }
             }

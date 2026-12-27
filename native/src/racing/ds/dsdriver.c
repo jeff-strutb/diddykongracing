@@ -603,7 +603,7 @@ static void ShowWheels(DsDriver *driver, Object *obj, Racer *racer) {
         for (i = 0; i < DS_WHEELS; i++) {
             height += (now[i * 3 + 1] - places[i * 3 + 1]) / DS_WHEELS;
         }
-        if (height < -4.0f && hits > 2) {       /* it came down on the racer: as racerCollideWheels */
+        if (height < -tickStep(4.0f, gTickRate) && hits > 2) {   /* it came down on it: as racerCollideWheels */
             if (racer->squashSound == NULL && racer->shieldTime <= 0) {
                 soundPlay(319, &racer->squashSound);
             }

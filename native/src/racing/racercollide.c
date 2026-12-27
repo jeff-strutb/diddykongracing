@@ -5,10 +5,12 @@
 #include "racercar.h"
 #include "racerinput.h"
 #include "assets.h"
+#include "tick.h"
 
 #define WHEELS 4
 #define HIT_MOVED 0x80                  /* an object pushed the racer aside */
 #define ROLL_LIMIT 0x3400
+#define PRESSED 4.0                     /* something that comes down on a racer by so much in a frame flattens it */
 #define BOUNCE 7                        /* ticks a hard wall pushes back */
 
 extern const WheelPoint *gRacerWheels;
@@ -89,7 +91,7 @@ void racerCollideWheels(Object *obj, Racer *racer, s32 updateRate) {
             speed += wheels[i * 3 + 1];
         }
         speed *= 0.25;
-        if (speed < obj->trans.y - 4.0) {
+        if (speed < obj->trans.y - tickStep(PRESSED, updateRate)) {
             under = TRUE;
         }
     }
@@ -284,7 +286,7 @@ void racerCollidePoint(Object *obj, Racer *racer, s32 updateRate) {
         flags &= ~HIT_MOVED;
     }
     under = FALSE;
-    if (flags != 0 && place[1] < obj->trans.y - 4.0) {
+    if (flags != 0 && place[1] < obj->trans.y - tickStep(PRESSED, updateRate)) {
         under = TRUE;
     }
     hitListGather(1, racer->wheelPlaces, place, racer->vehicle);

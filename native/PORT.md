@@ -249,6 +249,11 @@ they have there before anybody paints them. They are only seen: speed, handling 
   ground one drives on, what one drives through, and the lid over a track. All moving water, and water that reaches far,
   is in blocks of its own on a grid over the level (`LevelHeader.waveWhole`, `src/tracks/wavegrid.c`), and water is only
   where its triangles are (`LevelModel.ownWater`).
+- A picture there is the kind of ground this game has under most of it, so a car is as slow on grass and sand as before.
+  Pictures that lie on fast and slow ground are chosen face by face (`KindUnder`), but for those that game calls road or
+  grass: they are one kind everywhere. That game's own slowness is not used: there only grass slows a car, not sand.
+- A foot of a walking dinosaur flattens a car, as in the DS game (`racerTrodden`), and there a hovercraft too, so also
+  Tiny's and Dixie's. Everything else is pushed, as the N64 game does with all of them.
 - That console reads the nearest point of a picture, this machine a mean of four, so at the end of a picture the other end
   would show as a stray line. Faces that stop there get a picture without it or stop a little earlier (`dsshape_borders`).
 - An object keeps its height over the ground, and comes out of rock where the DS shape has some (`conv_dslevel_place`).
