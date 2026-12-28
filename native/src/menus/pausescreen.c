@@ -1,6 +1,6 @@
 /* pausescreen.c: the menu that stops the game, wherever it is: in a race, on the title, in any menu. It
  * shows what each player's keys and controller buttons do and changes them, and has the lines for the
- * window, the counter of pictures, the title and the way out, and in a race those that begin it again and
+ * window, the counter of pictures, the karts, the title and the way out, and in a race those that begin it again and
  * leave it. ESCAPE or a controller's VIEW opens and closes it, and in a race START as well, in place of the
  * cartridge's pause menu. A scripted run has none of this: its screens are the cartridge's.
  *
@@ -25,11 +25,11 @@
 #define ITEM_ROWS 20
 #define ITEM_NONE -1
 
-#define BUTTONS 8
+#define BUTTONS 9
 #define ROWS 12
 
 /* what a button does */
-enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_LEAVE_GAME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_TITLE, DO_QUIT };
+enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_LEAVE_GAME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_KARTS, DO_TITLE, DO_QUIT };
 
 /* where all is, in the 320 by 240 of the menus' picture */
 #define TITLE_Y 17
@@ -240,6 +240,9 @@ static void menuOverOpen(void) {
         buttonAdd(DO_WINDOW);
     }
     buttonAdd(DO_FPS);
+    if (packCount(PACK_DS_DRIVE) != 0) {
+        buttonAdd(DO_KARTS);            /* (without the DS cartridge they are the original ones) */
+    }
     if (!isAtTitle()) {
         buttonAdd(DO_TITLE);
     }
@@ -394,6 +397,9 @@ static void buttonPress(s32 button) {
         case DO_FPS:
             dkr_set_fps_shown(!dkr_fps_shown());
             break;
+        case DO_KARTS:
+            dkr_set_karts_original(!dkr_karts_original());
+            break;
         case DO_TITLE:
             sToTitle = TRUE;
             menuOverClose();
@@ -522,6 +528,7 @@ static const char *buttonText(s32 button) {
         case DO_DEFAULTS: return "DEFAULT CONTROLS";
         case DO_WINDOW: return dkr_full_screen() ? "WINDOWED" : "FULL SCREEN";
         case DO_FPS: return dkr_fps_shown() ? "FPS COUNTER: ON" : "FPS COUNTER: OFF";
+        case DO_KARTS: return dkr_karts_original() ? "KARTS: ORIGINAL" : "KARTS: RESTORED";
         case DO_TITLE: return "QUIT TO TITLE";
     }
     return "QUIT GAME";

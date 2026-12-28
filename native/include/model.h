@@ -31,6 +31,9 @@ typedef struct ModelSkin {
 #define MODEL_BATCH_NOT_SOLID 0x0200
 #define MODEL_BATCH_MIRROR 0x8000       /* mirrors its surroundings and needs normals for it */
 #define MODEL_BATCH_COLOURED 0x00100000 /* lit, and its vertices have colours of their own beneath the light */
+/* of a vehicle: drawn or not as the player has the karts (gxKarts). No model of the N64 cartridge has these bits */
+#define MODEL_BATCH_RESTORED 0x00200000 /* the DS cartridge's bodywork */
+#define MODEL_BATCH_ORIGINAL 0x00080000 /* what that cartridge's vehicles have in its place without it */
 
 /* Triangles with one texture. One more than there are: a batch ends where the next starts */
 typedef struct TriangleBatch ModelBatch;

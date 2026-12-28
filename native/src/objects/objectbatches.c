@@ -168,6 +168,9 @@ s32 objectDrawBatches(ObjectModel *model, Object *obj, s32 first, s32 mode, s32 
             }
         }
         textureSetFrame(&gObjectDL, texture, flags, frame);
+        if (batch->flags & (MODEL_BATCH_RESTORED | MODEL_BATCH_ORIGINAL)) {
+            gxKarts(gObjectDL++, batch->flags & MODEL_BATCH_RESTORED ? GX_KARTS_RESTORED : GX_KARTS_ORIGINAL);
+        }
         if (bodyCount == vertexCount) {
             gSPVertices(gObjectDL++, vertices, vertexCount);
         } else {
@@ -182,6 +185,9 @@ s32 objectDrawBatches(ObjectModel *model, Object *obj, s32 first, s32 mode, s32 
             gSelectMatrix(gObjectDL++, MODEL_SLOT);
         }
         gSPTriangles(gObjectDL++, triangles, triangleCount, textured);
+        if (batch->flags & (MODEL_BATCH_RESTORED | MODEL_BATCH_ORIGINAL)) {
+            gxKarts(gObjectDL++, GX_KARTS_ALL);
+        }
     }
     return -1;
 }

@@ -1,5 +1,6 @@
-/* settings.c: what of the picture the player chooses in the pause menu: the whole screen or a window, and
- * the counter of the pictures shown. Both are kept in the save folder, in display.cfg. */
+/* settings.c: what of the picture the player chooses in the pause menu: the whole screen or a window,
+ * the counter of the pictures shown, and the karts with the DS game's bodywork or without. All are kept in
+ * the save folder, in display.cfg. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,7 +9,7 @@
 #include "dkr_keys.h"
 
 static char s_path[1100];           /* display.cfg, empty: nothing is kept */
-static int s_full, s_fps;
+static int s_full, s_fps, s_karts;
 
 static void settings_write(void)
 {
@@ -18,7 +19,8 @@ static void settings_write(void)
     snprintf(tmp, sizeof tmp, "%s.tmp", s_path);
     if (!s_path[0] || !(f = fopen(tmp, "w")))
         return;
-    fprintf(f, "# Diddy Kong Racing: the picture. 1 is on, 0 is off.\nFULLSCREEN %d\nFPS %d\n", s_full, s_fps);
+    fprintf(f, "# Diddy Kong Racing: the picture. 1 is on, 0 is off.\nFULLSCREEN %d\nFPS %d\nORIGINALKARTS %d\n",
+            s_full, s_fps, s_karts);
     ok = !ferror(f);
     if (fclose(f) != 0 || !ok || !host_rename(tmp, s_path)) {
         remove(tmp);
@@ -43,6 +45,8 @@ void dkr_settings_load(const char *dir)
             s_full = on != 0;
         else if (!strcmp(name, "FPS"))
             s_fps = on != 0;
+        else if (!strcmp(name, "ORIGINALKARTS"))
+            s_karts = on != 0;
     }
     fclose(f);
     if (s_full)
@@ -73,6 +77,14 @@ int dkr_fps_shown(void) { return s_fps; }
 void dkr_set_fps_shown(int on)
 {
     s_fps = on;
+    settings_write();
+}
+
+int dkr_karts_original(void) { return s_karts; }
+
+void dkr_set_karts_original(int on)
+{
+    s_karts = on;
     settings_write();
 }
 

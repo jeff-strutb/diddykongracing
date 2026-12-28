@@ -46,23 +46,26 @@ static const s8 sNumbers[NEW_RACERS] = { 4, 7, 11, 12 };
 
 #define OLD_HEADERS 10                  /* of one of this cartridge's vehicles */
 
-/* A vehicle there: its file, the parts of its own and those bolted on to it here, and which of its
- * points hold what the first ones here do: the tyres, the fan, the propeller. It is put where those meet. This
- * cartridge's headers of the vehicles are in one order for all */
+/* A vehicle there: its file, the parts of its own and those bolted on to it here, those it has when nothing is
+ * (racerSetKit in ../src/ds: with kit 0, the parts whose node driverHeads does not name, and a plane's first), for the
+ * original karts, and which of its points hold what the first ones here do: the tyres, the fan, the propeller. It is
+ * put where those meet. This cartridge's headers of the vehicles are in one order for all */
 typedef struct Vehicle {
     s32 file;
     u32 drivers;
     u32 parts;                          /* a bit for each */
     u32 bolted;
+    u32 plain;
     s32 point;
     s32 points;
     s32 motions;
     s32 headers;                        /* the first of this cartridge's */
 } Vehicle;
 static const Vehicle sVehicles[VEHICLES] = {
-    { 1299, TABLE_CAR, 1 << 13 | 1 << 14 | 1 << 15 | 1 << 16, 1 << 3 | 1 << 6 | 1 << 9, 0, 4, 5, 0 },
-    { 1391, TABLE_HOVER, 1 << 0 | 1 << 10, 1 << 2 | 1 << 5, 6, 1, 1, 10 },
-    { 1390, TABLE_PLANE, 1 << 14, 1 << 3 | 1 << 12 | 1 << 9, 2, 1, 1, 20 },
+    { 1299, TABLE_CAR, 1 << 0 | 1 << 15 | 1 << 16, 1 << 3 | 1 << 6 | 1 << 9,
+      1 << 0 | 1 << 15 | 1 << 16, 0, 4, 5, 0 },
+    { 1391, TABLE_HOVER, 1 << 0 | 1 << 10, 1 << 2 | 1 << 5, 1 << 0, 6, 1, 1, 10 },
+    { 1390, TABLE_PLANE, 1 << 14, 1 << 3 | 1 << 12 | 1 << 9, 1 << 0 | 1 << 14, 2, 1, 1, 20 },
 };
 /* the racer here each is like: its headers are taken, whose numbers go by another order */
 static const s8 sLikeHeaders[NEW_RACERS] = { 0, 0, 2, 2 };
@@ -84,6 +87,7 @@ typedef struct MeshFace {
     MeshCorner corners[3];
     s32 skin;                           /* -1: none */
     s32 look;
+    u32 karts;                          /* MODEL_BATCH_RESTORED or MODEL_BATCH_ORIGINAL: only with those; 0 */
     s32 batch;
     u8 at[3];
 } MeshFace;
@@ -170,9 +174,10 @@ static s32 PlaceOf(Mesh *mesh, const Corner *corner) {
     return i;
 }
 
-/* the faces of some parts of a file; those of a driver are where the bones of still put them */
-static void FacesAdd(Mesh *mesh, const ModelSource *source, u32 parts, const Fit *fit, const DsFile *moves, BoneMatrix *still,
-                     s32 head) {
+/* the faces of some parts of a file: those the restored karts have, and those the original ones have; those of a
+ * driver are where the bones of still put them */
+static void FacesAdd(Mesh *mesh, const ModelSource *source, u32 restored, u32 original, const Fit *fit, const DsFile *moves,
+                     BoneMatrix *still, s32 head) {
     ModelFace *faces;
     MeshFace *to;
     MeshCorner *corner;
@@ -189,7 +194,7 @@ static void FacesAdd(Mesh *mesh, const ModelSource *source, u32 parts, const Fit
         conv_stop("out of memory");
     }
     for (i = 0; i < count; i++) {
-        if (!(parts >> faces[i].part & 1)) {
+        if (!((restored | original) >> faces[i].part & 1)) {
             continue;
         }
         to = &mesh->faces[mesh->count++];
@@ -201,6 +206,8 @@ static void FacesAdd(Mesh *mesh, const ModelSource *source, u32 parts, const Fit
             to->look = (faces[i].partFlags & PART_CLEAR) || (to->skin >= 0 && mesh->skins[to->skin].format == FORMAT_GLASS)
                            ? LOOK_GLASS : LOOK_SOLID;
         }
+        to->karts = !(original >> faces[i].part & 1) ? MODEL_BATCH_RESTORED
+                    : !(restored >> faces[i].part & 1) ? MODEL_BATCH_ORIGINAL : 0;
         to->batch = -1;
         for (j = 0; j < 3; j++) {
             corner = &to->corners[j];
@@ -312,8 +319,8 @@ static s32 CornersNew(const Build *build, const MeshFace *face) {
     return count;
 }
 
-/* the faces put into batches: those with one texture together, behind the solid ones what is flat on them, and
- * last what is clear. A batch goes on with the face that has the most corners in it already */
+/* the faces put into batches: those with one texture and for the same karts together, behind the solid ones what is
+ * flat on them, and last what is clear. A batch goes on with the face that has the most corners in it already */
 static void BatchesMake(Build *build, Mesh *mesh) {
     static const u32 sFlags[LOOKS] = { BATCH_SOLID, BATCH_CUT, BATCH_FLAT, BATCH_GLASS, BATCH_SKY };
     MeshFace *best;
@@ -332,14 +339,16 @@ static void BatchesMake(Build *build, Mesh *mesh) {
                 batch->textureIndex = mesh->faces[i].skin < 0 ? MODEL_NO_TEXTURE : mesh->faces[i].skin;
                 batch->vertexStart = build->vertexCount;
                 batch->triangleStart = build->faceCount;
-                batch->group = 0;
-                batch->flags = sFlags[look] | MODEL_BATCH_COLOURED;
+                /* (what only the original karts have gives the others' light no share of its own) */
+                batch->group = mesh->faces[i].karts == MODEL_BATCH_ORIGINAL;
+                batch->flags = sFlags[look] | MODEL_BATCH_COLOURED | mesh->faces[i].karts;
                 FacePut(build, &mesh->faces[i]);
                 do {
                     best = NULL;
                     most = 4;
                     for (j = i + 1; j < mesh->count && most > 0; j++) {
-                        if (mesh->faces[j].look != look || mesh->faces[j].batch >= 0 || mesh->faces[j].skin != mesh->faces[i].skin) {
+                        if (mesh->faces[j].look != look || mesh->faces[j].batch >= 0 || mesh->faces[j].skin != mesh->faces[i].skin
+                            || mesh->faces[j].karts != mesh->faces[i].karts) {
                             continue;
                         }
                         needs = CornersNew(build, &mesh->faces[j]);
@@ -700,8 +709,8 @@ static void RacerMake(s32 racer, const Vehicle *vehicle) {
     dsmodel_pose(&steering, (frames - 1) / 2.0f, still);
 
     memset(&mesh, 0, sizeof(mesh));
-    FacesAdd(&mesh, &body, vehicle->parts | vehicle->bolted, &fit, NULL, NULL, -1);
-    FacesAdd(&mesh, &driver, ~0u, &fit, &steering, still, HEAD_BONE);
+    FacesAdd(&mesh, &body, vehicle->parts | vehicle->bolted, vehicle->plain, &fit, NULL, NULL, -1);
+    FacesAdd(&mesh, &driver, ~0u, ~0u, &fit, &steering, still, HEAD_BONE);
     DriverMoves(&mesh, row, vehicle->motions, &fit, moves);
     model = ModelMake(&mesh, like, moves, vehicle->motions);
     conv_header_like(header, model, 2, scale);
@@ -973,7 +982,7 @@ static void SelectMake(s32 racer) {
         conv_stop("character %d of the DS cartridge has %d bones, his moves %d", source.file.number, MODEL_JOINTS(&source.file), count);
     }
     SelectPose(hold, &file, count, 0.0f, FALSE, bones);
-    FacesAdd(&mesh, &source, ~0u, &fit, &file, bones, -1);
+    FacesAdd(&mesh, &source, ~0u, ~0u, &fit, &file, bones, -1);
     for (motion = 0; motion < SELECT_MOTIONS; motion++) {
         file = dsmodel_moves((s16) le16(row + sFiles[motion]), &frames, &count);
         MovesRoom(&moves[motion], frames);
@@ -1153,7 +1162,7 @@ void conv_dsparts_make(s32 model, ModelMore *more) {
     sParts.vehicle = &sVehicles[vehicle];
     sParts.nearest = conv_header_model(sVehicles[vehicle].headers + racer, 0, &scale, &count);
     dsmodel_read(sParts.vehicle->file, FALSE, &sParts.body);
-    FacesAdd(&sParts.mesh, &sParts.body, sParts.vehicle->bolted, &same, NULL, NULL, -1);
+    FacesAdd(&sParts.mesh, &sParts.body, sParts.vehicle->bolted, 0, &same, NULL, NULL, -1);
     BuildMake(&sParts.build, &sParts.mesh);
     more->textures = sParts.mesh.skinCount;
     more->vertices = sParts.build.vertexCount;
@@ -1246,7 +1255,7 @@ s32 conv_dssky(s32 file, s32 like) {
 
     dsmodel_read(file, FALSE, &source);
     memset(&mesh, 0, sizeof(mesh));
-    FacesAdd(&mesh, &source, ~0u, &fit, NULL, NULL, -1);
+    FacesAdd(&mesh, &source, ~0u, ~0u, &fit, NULL, NULL, -1);
     for (i = 0; i < mesh.count; i++) {
         mesh.faces[i].look = LOOK_SKY;
     }

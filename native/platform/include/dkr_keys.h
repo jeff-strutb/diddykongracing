@@ -86,6 +86,8 @@ int  dkr_full_screen(void);                 /* 1 full screen, 0 a window, -1: th
 void dkr_set_full_screen(int on);
 int  dkr_fps_shown(void);                   /* the counter is wanted */
 void dkr_set_fps_shown(int on);
+int  dkr_karts_original(void);              /* the vehicles as the N64 cartridge has them, without the DS game's bodywork */
+void dkr_set_karts_original(int on);        /* (seen in the next list that is handed over, the paused one too) */
 int  dkr_fps(void);                         /* pictures the last second showed; -1: not known yet */
 
 /* Whose game controller is whose (src/menus/padnames.c): for three seconds after one came or went

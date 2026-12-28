@@ -95,7 +95,7 @@ to the same code.*
 - **Rumble and Controller Paks for everyone.** Each player has both at once, with nothing to swap.
 - **A pause menu for everything,** in a race, on the title and in any menu (Escape, a controller's View, or Start in a
   race). It names each control by what it does and changes the keys and buttons of each of the four players by
-  themselves, and it has Default Controls, Full Screen, an FPS counter, Quit to Title and Quit Game. In a race it also
+  themselves, and it has Default Controls, Full Screen, an FPS counter, Karts, Quit to Title and Quit Game. In a race it also
   has Restart Race and Quit Race, which goes back to the track select or, in the adventure, to the lobby. It takes
   the place of the original's pause menu.
 - **Network games** for two to four players on one local network, on any mix of the five systems, each with the whole
@@ -121,7 +121,8 @@ to the same code.*
   Dino Domain opens Thunder Cove, Snowflake Mountain Meandering Mount, Sherbet Island Splashdown Pass and Dragon Forest
   Strangled Shrine. Until then the track select shows them with the world to complete, and a subtitle in the adventure says when
   one is unlocked. In network games all characters and tracks are there from the start. The other tracks and the island take the DS game's richer shapes, Future Fun Land's rebuilt ones and
-  the courses of all bosses but Tricky too, every vehicle wears the bodywork that game sells,
+  the courses of all bosses but Tricky too, every vehicle wears the bodywork that game sells
+  (Karts in the pause menu changes between Restored, with it, and Original, without it, at any time),
   and a new game begins with its opening film, with subtitles. Tiny and Dixie
   drive as they do there and steer like the ten, by the stick, each turning as far as her numbers there say; how the ten drive, the camera and the menus stay the N64 game's. [How it works](native/PORT.md#from-the-ds-game).
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
