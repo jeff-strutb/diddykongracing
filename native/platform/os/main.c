@@ -161,7 +161,7 @@ int main(int argc, char **argv)
     }
     /* a scripted or headless run is the same every time: it has the default keys and new
        paks and saves that are gone after it, unless a folder is named for them */
-    keep = (!dkr_scripted() && !dkr_config.headless) || getenv("DKR_SAVEDIR") != NULL;
+    keep = (!dkr_scripted() && !dkr_config.headless) || getenv("DKR_SAVEDIR") || getenv("DKR_HOMEDIR");
     dkr_keys_load(keep ? host_save_dir() : NULL);
     dkr_saves_init(keep ? host_save_dir() : NULL);
     dkr_settings_load(keep ? host_save_dir() : NULL);

@@ -15,7 +15,8 @@
  *   Windows, Linux   beside the game; where that cannot be written, %LOCALAPPDATA%\Diddy Kong Racing or
  *                    ~/.local/share/Diddy Kong Racing. A new version unpacked elsewhere copies the data of the one
  *                    played last, whose place is noted in the player's own folder
- *   macOS            ~/Library/Application Support/Diddy Kong Racing (inside the app it would break its signature)
+ *   macOS            the same, the folder being "Diddy Kong Racing Data" beside the app (in the app it would break its
+ *                    signature, and go with it at an update), or ~/Library/Application Support/Diddy Kong Racing
  *   iOS              the app's Application Support, left out of backups
  *   Android          the app's own files that are left out of backups
  *

@@ -13,8 +13,8 @@
 #include "host.h"
 #include "setup.h"
 
-const char *setup_beside(void) { return NULL; }     /* (in the app it would break its signature) */
-const char *setup_home(void) { return host_save_dir(); }
+const char *setup_beside(void) { return host_game_dir(); }
+const char *setup_home(void) { return host_own_dir(); }
 
 #define WIDTH 620
 #define PAGE_WIDTH (WIDTH - 56)
@@ -267,8 +267,10 @@ static void *work_main(void *arg)
         self.result = 1;
     } else if (ok) {
         [self page:@[ label(@SETUP_DONE_TITLE, 20, YES), label(@SETUP_DONE_TEXT, 13, YES),
-                      label(@"Updates of the game do not need them either. The game's data is in your Library, with your saves and settings:", 13, NO),
+                      label(@"Updates of the game do not need them either. The game's data is in this folder:", 13, NO),
                       mono(@(setup_data_dir())),
+                      label(@"Your saves and settings are in this one. Deleting it deletes them:", 13, NO),
+                      mono(@(host_save_dir())),
                       label(@"Game controllers work as they are connected, up to four. On the keyboard the arrows steer, X drives, Z brakes, "
                             @"C uses the item, Space hops and Return pauses. Escape opens the menu that changes them.", 13, NO) ]
            buttons:@[ [self button:@"Quit" action:@selector(quit:) first:NO], [self button:@"Play" action:@selector(play:) first:YES] ]];

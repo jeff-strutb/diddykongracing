@@ -33,6 +33,7 @@
 
 #include "host.h"
 #include "sdl_pads.h"
+#include "../desktop/savedir.h"
 
 #define APP_NAME "Diddy Kong Racing"
 #define APP_CLASS "DiddyKongRacing"
@@ -42,7 +43,7 @@ static HWND s_win;
 /* ---- process -------------------------------------------------------------------- */
 static const char *exe_dir(void)
 {
-    static char here[MAX_PATH];
+    static char here[1024];
     char *s;
     if (!here[0]) {
         GetModuleFileNameA(NULL, here, sizeof here);
@@ -54,19 +55,15 @@ static const char *exe_dir(void)
 
 const char *host_save_dir(void)
 {
-    static char dir[MAX_PATH + 32];
-    char app[MAX_PATH];
-    const char *e = getenv("DKR_SAVEDIR");
-    if (dir[0])
-        return dir;
+    char own[1024], app[MAX_PATH * 3];
+    const char *e = getenv("DKR_HOMEDIR");
     if (e && e[0])
-        snprintf(dir, sizeof dir, "%s", e);
-    else if (SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, app) == S_OK)
-        snprintf(dir, sizeof dir, "%s\\%s", app, APP_NAME);
+        snprintf(own, sizeof own, "%s", e);
+    else if (SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, app) == S_OK)      /* (where they were up to 1.4) */
+        snprintf(own, sizeof own, "%s\\%s", app, APP_NAME);
     else
-        snprintf(dir, sizeof dir, "%s\\save", exe_dir());
-    host_mkdir(dir);
-    return dir;
+        snprintf(own, sizeof own, "%s\\own", exe_dir());
+    return desktop_save_dir(exe_dir(), own);
 }
 
 const char *host_resource_dir(void)
@@ -80,7 +77,7 @@ const char *host_resource_dir(void)
  * file; 0 keeps stderr. */
 static void log_open(void)
 {
-    char path[MAX_PATH + 16], cpu[49];
+    char path[1040], cpu[49];
     const char *e = getenv("DKR_LOGFILE");
     unsigned r[4];
     int i;

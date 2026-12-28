@@ -19,6 +19,7 @@
 #include <stdatomic.h>
 
 #include "host.h"
+#include "../desktop/savedir.h"
 #include "keep.h"
 #include "pads_gc.h"
 
@@ -116,25 +117,40 @@ void host_init(int argc, char **argv)
     }
 }
 
-const char *host_save_dir(void)
+const char *host_game_dir(void)
 {
     static char dir[1024];
-    const char *e = getenv("DKR_SAVEDIR");
+    if (!dir[0]) {
+        @autoreleasepool {
+            NSString *p = [[NSBundle mainBundle] bundlePath];
+            if ([[p pathExtension] isEqualToString:@"app"])
+                p = [p stringByDeletingLastPathComponent];
+            snprintf(dir, sizeof dir, "%s/%s Data", [p fileSystemRepresentation], APP_NAME);
+        }
+    }
+    return dir;
+}
+
+const char *host_own_dir(void)
+{
+    static char dir[1024];
+    const char *e = getenv("DKR_HOMEDIR");
+    if (!e)
+        e = getenv("DKR_SAVEDIR");
     if (!dir[0]) {
         @autoreleasepool {
             NSString *base = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
                                                                  NSUserDomainMask, YES) firstObject];
-            if (e)
+            if (e && e[0])
                 snprintf(dir, sizeof dir, "%s", e);
             else
                 snprintf(dir, sizeof dir, "%s/%s", base ? [base fileSystemRepresentation] : ".", APP_NAME);
-            if (!e && base)
-                host_mkdir([base fileSystemRepresentation]);
         }
-        host_mkdir(dir);
     }
     return dir;
 }
+
+const char *host_save_dir(void) { return desktop_save_dir(host_game_dir(), host_own_dir()); }
 
 const char *host_resource_dir(void)
 {

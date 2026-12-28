@@ -49,7 +49,11 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Diddy Kong Racing** (Nintendo 64, 1997): the whole game as C, compiled for your device, with nothing emulated, and with more from **Diddy Kong Racing DS** (2007).
 
-**New: no Builder.** The download is the finished game. The first time you start it, it asks for your own ROMs of both games, checks them by MD5 and makes its data from them in a few seconds. After that you can archive or remove the ROMs, and new versions do not ask for them again. The game's data is copyrighted, so it is not included.
+**New: your saves are in the game's own folder,** no longer in a folder of the system. The first start copies the saves you have; the old ones stay where they were.
+
+The download is the finished game. The first time you start it, it asks for your own ROMs of both games, checks them by MD5 and makes its data from them in a few seconds. After that you can archive or remove the ROMs, and new versions do not ask for them again. The game's data is copyrighted, so it is not included.
+
+**Updating on Windows and Linux:** unpack this over the folder you have, or start it once before you delete the old folder, so that it can copy your saves and data.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Diddy Kong Racing to Applications and open it. It is signed and notarized.
@@ -59,8 +63,8 @@ A native build of **Diddy Kong Racing** (Nintendo 64, 1997): the whole game as C
 - **iPhone and iPad** (iOS 15 or later): \`$NAME-iOS.ipa\`. It is unsigned: sign and install it with a tool such as AltStore or Sideloadly and your own Apple ID, and put the two ROMs in Files. It is called DKR. With a free Apple ID it has to be signed again every 7 days, which the tool does; the game's data and your saves stay as long as you use the same Apple ID and do not delete the app.
 
 ### If you have a game made by the Builder
-- **Mac, Windows, Linux:** your saves are found where they are. The first launch asks for the ROMs once.
-- **Android:** a game from the Builder was signed with a key of your own, so this one cannot be installed over it. Remove the old one first. **That deletes its saves.** From this version on, updates install over it and keep them.
+- **Mac, Windows, Linux:** your saves are copied into the game's folder. The first launch asks for the ROMs once.
+- **Android:** a game from the Builder was signed with a key of your own, so this one cannot be installed over it. Remove the old one first. **That deletes its saves.** Since 1.4, updates install over it and keep them.
 - **iPhone and iPad:** signed with the same Apple ID and bundle identifier it installs over the old one and keeps the saves.
 
 ### What it needs
@@ -76,12 +80,12 @@ Other versions of the cartridges are not supported.
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
 - More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. Each of the four tracks is unlocked by completing a world of the adventure; in network games all characters and tracks are there from the start. How the karts drive, the camera and the menus are the N64 game's.
-- **New:** Karts in the pause menu, at any time: Restored, with the bodywork from the DS game, or Original, as on the N64.
+- Karts in the pause menu, at any time: Restored, with the bodywork from the DS game, or Original, as on the N64.
 - One to four players with game controllers, or two with one at the keyboard; the pause menu changes the keys and buttons of each player. On phones and tablets, touch controls.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Nearby play: phones and tablets close to each other need no network. They play by direct Wi-Fi, Apple's with each other and Android (10 or later) with each other, and by Bluetooth in any mix.
 - In a network or nearby game everybody needs this same version.
-- Saves are kept apart from the game, so a new version keeps them: \`~/Library/Application Support/Diddy Kong Racing\` on the Mac, \`%APPDATA%\\Diddy Kong Racing\` on Windows, \`~/.local/share/Diddy Kong Racing\` on Linux, and with the app on phones, where deleting the app deletes them.
+- Your saves are in the game's own folder: \`saves\` beside the game on Windows and Linux, \`Diddy Kong Racing Data\` beside the app on the Mac, and in the app on phones. Deleting that folder, or the app on a phone, deletes them.
 
 Source: [native/](https://github.com/jeff-strutb/diddykongracing/tree/$REV/native).
 EOF

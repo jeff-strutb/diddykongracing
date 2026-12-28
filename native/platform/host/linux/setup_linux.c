@@ -128,7 +128,7 @@ const char *setup_beside(void)
     return here;
 }
 
-const char *setup_home(void) { return host_save_dir(); }
+const char *setup_home(void) { return host_own_dir(); }
 
 /* ---- layout ------------------------------------------------------------------------------------- */
 static void clear_page(void)
@@ -484,7 +484,10 @@ static gboolean done(gpointer p)
         r = say("<tt>%s</tt>", setup_data_dir(), 0);
         gtk_label_set_ellipsize(GTK_LABEL(r), PANGO_ELLIPSIZE_MIDDLE);
         gtk_label_set_selectable(GTK_LABEL(r), TRUE);
-        say("%s", "Your saves and settings are in ~/.local/share/" SETUP_PRODUCT ".", 1);
+        say("%s", "Your saves and settings are in this one. Deleting it deletes them:", 1);
+        r = say("<tt>%s</tt>", host_save_dir(), 0);
+        gtk_label_set_ellipsize(GTK_LABEL(r), PANGO_ELLIPSIZE_MIDDLE);
+        gtk_label_set_selectable(GTK_LABEL(r), TRUE);
         say("%s", "Alt+Enter or F11 switches to full screen and back. Game controllers work as they are connected, up to four; on the "
             "keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the menu "
             "that changes them.", 1);

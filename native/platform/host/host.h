@@ -56,9 +56,15 @@ int         host_mkdir(const char *path);     /* nonzero when it is there */
 /* from takes to's name, replacing a file there (as POSIX rename does; the Windows C
  * runtime's rename will not): nonzero when done */
 int         host_rename(const char *from, const char *to);
-/* the player's saves and settings: ~/Library/Application Support/Diddy Kong Racing,
- * $XDG_DATA_HOME/Diddy Kong Racing (~/.local/share), %APPDATA%\Diddy Kong Racing */
+/* the player's saves and settings, in the game's own folder: "saves" beside the program on Windows and Linux, and on
+ * the Mac in "Diddy Kong Racing Data" beside the app, for what is in an app goes with it at an update; on a phone the
+ * app's own files. Where the game's folder cannot be written: desktop/savedir.c */
 const char *host_save_dir(void);
+/* (macOS, Linux) the game's own folder, and the player's own one of the system, ~/Library/Application Support/Diddy Kong
+ * Racing or $XDG_DATA_HOME/Diddy Kong Racing (~/.local/share), which only has notes of where the game is. DKR_HOMEDIR
+ * names another for the second */
+const char *host_game_dir(void);
+const char *host_own_dir(void);
 /* where the program's own files are: a macOS app's Resources, else the executable's
  * folder */
 const char *host_resource_dir(void);

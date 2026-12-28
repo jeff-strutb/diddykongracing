@@ -7,7 +7,8 @@ The first time you start it, it asks for your own ROMs of Diddy Kong Racing (USA
 Kong Racing DS (USA) and makes its data from them, in
   $4
 The ROMs are not needed after that, and you can archive or remove them. For a new version
-unpack it over this folder, or anywhere else: it finds the data there is.
+unpack it over this folder. Unpacked anywhere else it copies the data and your saves from
+here the first time, as long as this folder is still there.
 "
 cat <<EOF
 DIDDY KONG RACING
@@ -50,6 +51,7 @@ Saves and settings are in $1:
   keys.cfg                         the keys and buttons; edit it to change them, delete it
                                    to have these again
   display.cfg                      full screen and the FPS counter
+Deleting that folder deletes them.
 A save of the cartridge (eeprom, 512 bytes) or a real Controller Pak (controller-pak-1.mpk
 to -4.mpk) in that folder is taken over where the new file is missing, and stays as it is.
 EOF

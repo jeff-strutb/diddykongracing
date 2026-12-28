@@ -8,7 +8,7 @@
 #     icon.ico              the window's icon; the exe has it too
 #     README.txt            the controls, and where the saves are
 #
-# Saves (the Controller Paks), keys.cfg and display.cfg are in %APPDATA%\Diddy Kong Racing.
+# Saves (the Controller Paks), keys.cfg and display.cfg are in the folder saves beside it.
 #
 # Usage: native/package_windows.sh [--rom FILE] [--icon FILE] [--no-build]
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64, where
@@ -48,8 +48,9 @@ EXE=$OUT/diddykongracing.exe
 BAD=$(x86_64-w64-mingw32-objdump -p $EXE | sed -n 's/.*DLL Name: //p' | grep -iE '^(lib|SDL)' || true)
 [ -z "$BAD" ] || { echo "package_windows: the exe needs $BAD" >&2; exit 1; }
 
-rm -rf "$DIR"
+if [ $ROMDATA = ask ]; then rm -rf "$DIR"; fi
 mkdir -p "$DIR"
+find "$DIR" -mindepth 1 -maxdepth 1 ! -name saves -exec rm -rf {} +       # (what was played from here stays)
 cp $EXE "$DIR/diddykongracing.exe"
 # a game built with ROMDATA=file has its data beside it, not inside
 if [ $ROMDATA != ask ] && ! x86_64-w64-mingw32-nm $EXE 2>/dev/null | grep -q ' dkr_pack_blob$'; then
@@ -58,6 +59,6 @@ fi
 [ -z "$ICON" ] || cp "$ICON" "$DIR/icon.ico"
 FIRST=
 [ $ROMDATA != ask ] || FIRST='the folder data beside this file (or, where that cannot be written, in your own folder)'
-sh native/tools/package_readme.sh '%APPDATA%\Diddy Kong Racing' 'F11 or Alt+Enter' \
+sh native/tools/package_readme.sh 'the folder saves beside this file' 'F11 or Alt+Enter' \
   'It needs 64-bit Windows and a graphics card with Direct3D 12 or 11.' "$FIRST" | sed 's/$/\r/' > "$DIR/README.txt"
 echo "packaged $DIR"

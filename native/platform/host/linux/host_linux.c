@@ -28,26 +28,12 @@
 
 #include "host.h"
 #include "sdl_pads.h"
+#include "../desktop/savedir.h"
 
 #define APP_NAME "Diddy Kong Racing"
 #define APP_ID "diddykongracing"       /* the window's class, for a .desktop file's StartupWMClass */
 
 /* ---- process -------------------------------------------------------------------- */
-/* every folder of p made, as mkdir -p */
-static void mkdirs(const char *p)
-{
-    char b[1024];
-    char *s;
-    snprintf(b, sizeof b, "%s", p);
-    for (s = b + 1; *s; s++)
-        if (*s == '/') {
-            *s = 0;
-            host_mkdir(b);
-            *s = '/';
-        }
-    host_mkdir(b);
-}
-
 static const char *exe_dir(void)
 {
     static char here[1024];
@@ -66,23 +52,26 @@ static const char *exe_dir(void)
     return here;
 }
 
-const char *host_save_dir(void)
+const char *host_game_dir(void) { return exe_dir(); }
+
+const char *host_own_dir(void)
 {
     static char dir[1024];
     const char *e;
     if (dir[0])
         return dir;
-    if ((e = getenv("DKR_SAVEDIR")) && e[0])
+    if (((e = getenv("DKR_HOMEDIR")) && e[0]) || ((e = getenv("DKR_SAVEDIR")) && e[0]))
         snprintf(dir, sizeof dir, "%s", e);
     else if ((e = getenv("XDG_DATA_HOME")) && e[0] == '/')
         snprintf(dir, sizeof dir, "%s/%s", e, APP_NAME);
     else if ((e = getenv("HOME")) && e[0])
         snprintf(dir, sizeof dir, "%s/.local/share/%s", e, APP_NAME);
     else
-        snprintf(dir, sizeof dir, "%s/save", exe_dir());
-    mkdirs(dir);
+        snprintf(dir, sizeof dir, "%s/own", exe_dir());
     return dir;
 }
+
+const char *host_save_dir(void) { return desktop_save_dir(host_game_dir(), host_own_dir()); }
 
 const char *host_resource_dir(void)
 {

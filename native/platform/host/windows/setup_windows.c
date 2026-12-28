@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "host.h"
 #include "setup.h"
 
 #define WM_SETUP_PROGRESS (WM_APP + 1)
@@ -80,7 +81,9 @@ const char *setup_beside(void)
 const char *setup_home(void)
 {
     static char dir[LONG_PATH];
-    const char *e = getenv("DKR_SAVEDIR");
+    const char *e = getenv("DKR_HOMEDIR");
+    if (!e)
+        e = getenv("DKR_SAVEDIR");
     if (!dir[0] && e && e[0]) {
         snprintf(dir, sizeof dir, "%s", e);
     } else if (!dir[0]) {
@@ -319,10 +322,12 @@ static void done(int ok)
         text("New versions of the game do not need them either. The game's data is in this folder:", 108, 22, s_font);
         to16(setup_data_dir(), t, LONG_PATH);
         add(L"STATIC", t, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 24, 132, WIDTH - 48, 22, 0, s_mono);
-        text("Your saves and settings are in %APPDATA%\\" SETUP_PRODUCT ".", 164, 22, s_font);
+        text("Your saves and settings are in this one. Deleting it deletes them:", 162, 22, s_font);
+        to16(host_save_dir(), t, LONG_PATH);
+        add(L"STATIC", t, SS_LEFT | SS_NOPREFIX | SS_PATHELLIPSIS, 24, 186, WIDTH - 48, 22, 0, s_mono);
         text("Alt+Enter or F11 switches to full screen and back. Game controllers work as they are connected, up to four; on the "
              "keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the "
-             "menu that changes them.", 200, 80, s_font);
+             "menu that changes them.", 220, 80, s_font);
         button(L"Quit", WIDTH - 236, BOTTOM, ID_QUIT, 0);
         SetFocus(button(L"Play", WIDTH - 124, BOTTOM, ID_PLAY, 1));
     } else if (s_cancel) {

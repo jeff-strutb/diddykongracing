@@ -10,8 +10,7 @@
 #     icon.png                  the icon
 #     README.txt                the controls, and where the saves are
 #
-# Saves (the Controller Paks), keys.cfg and display.cfg are in ~/.local/share/Diddy Kong Racing
-# ($XDG_DATA_HOME).
+# Saves (the Controller Paks), keys.cfg and display.cfg are in the folder saves beside it.
 #
 # Usage: native/package_linux.sh [--arch x86_64|arm64] [--rom FILE] [--icon FILE] [--no-build]
 #   --arch       the processor (default: x86_64, or this machine's when it is Linux); arm64 is made in
@@ -52,8 +51,9 @@ if [ $BUILD = 1 ]; then
 fi
 [ -f $OUT/diddykongracing ] || { echo "package_linux: no build at $OUT/diddykongracing" >&2; exit 1; }
 
-rm -rf "$DIR"
+if [ $ROMDATA = ask ]; then rm -rf "$DIR"; fi
 mkdir -p "$DIR"
+find "$DIR" -mindepth 1 -maxdepth 1 ! -name saves -exec rm -rf {} +       # (what was played from here stays)
 cp $OUT/diddykongracing "$DIR/diddykongracing"
 chmod 755 "$DIR/diddykongracing"
 # a game built with ROMDATA=file has its data beside it, not inside
@@ -94,6 +94,6 @@ chmod 755 "$DIR/install.sh"
 fi
 FIRST=
 [ $ROMDATA != ask ] || FIRST='the folder data beside this file (or, where that cannot be written, in your own folder)'
-sh native/tools/package_readme.sh '~/.local/share/Diddy Kong Racing' 'F11 or Alt+Enter' \
+sh native/tools/package_readme.sh 'the folder saves beside this file' 'F11 or Alt+Enter' \
   'It needs a graphics driver with Vulkan (on a Steam Deck and most systems it is there).' "$FIRST" > "$DIR/README.txt"
 echo "packaged $DIR"

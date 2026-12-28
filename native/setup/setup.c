@@ -264,7 +264,8 @@ static void find(void)
         return;
     }
     setup_join(s_dir, sizeof s_dir, beside, "data");
-    if (state(s_dir) == NONE && own[0] && (state(own) != NONE || !can_write(beside)))
+    /* (data that is in the player's own folder comes to the game's as soon as that can be written) */
+    if (state(s_dir) == NONE && own[0] && (!can_write(beside) || (state(own) != NONE && !setup_rename(own, s_dir))))
         snprintf(s_dir, sizeof s_dir, "%s", own);
 }
 

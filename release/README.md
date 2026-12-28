@@ -29,15 +29,22 @@ from what the data folder keeps, and asks for nothing.
 
 | | the data | saves and settings |
 |---|---|---|
-| Windows | `data` beside the game | `%APPDATA%\Diddy Kong Racing` |
-| Linux | `data` beside the game | `~/.local/share/Diddy Kong Racing` |
-| macOS | `~/Library/Application Support/Diddy Kong Racing/data` (inside the app it would break its signature) | `~/Library/Application Support/Diddy Kong Racing` |
-| iPhone, iPad | in the app's own storage, not in backups | in the app's own storage |
-| Android | in the app's own storage, not in backups | in the app's own storage |
+| Windows, Linux | `data` beside the game | `saves` beside the game |
+| macOS | `Diddy Kong Racing Data/data` beside the app | `Diddy Kong Racing Data/saves` beside the app |
+| iPhone, iPad, Android | in the app's own storage, not in backups | in the app's own storage |
 
-Where the folder beside the game cannot be written, the data goes to `%LOCALAPPDATA%\Diddy Kong Racing` or
-`~/.local/share/Diddy Kong Racing`. A new version unpacked in another place copies the data of the one played last.
-How it works: `native/setup/setup.h`.
+On the Mac they are beside the app and not in it: an update replaces the app with all that is in it, and a file written
+into it breaks its signature.
+
+- **A new version** unpacked over the old one, or an app put in place of the old one, finds both where they are. In another
+  place it copies them from the copy played last, the first time it starts, if that is still there. Where that is stands in a note
+  in the player's own folder of the system (`%APPDATA%` and `%LOCALAPPDATA%`, `~/.local/share`, `~/Library/Application Support`), which
+  holds nothing else.
+- **Saves from up to 1.4**, which were in that folder, are copied the first time, and stay there as they are.
+- **Deleting the game's folder deletes the saves.**
+- Where the game's folder cannot be written, the saves are played where they are, and new ones and the data go to the player's own folder.
+
+How it works: `native/setup/setup.h`, `native/platform/host/desktop/savedir.c`.
 
 ## Making them
 
@@ -74,5 +81,5 @@ or ad hoc one names each device, and at most 100 of a kind in a year.
 ## Without a hand on it
 
 `--rom FILE --dsrom FILE` names the ROMs beforehand, and `--go` sets up without a window and goes on to play.
-`DKR_DATADIR` is another place for the data and `DKR_SAVEDIR` for the saves. `DKR_SNAPSHOT=1` makes the first launch's window go on by
+`DKR_DATADIR` is another place for the data, `DKR_SAVEDIR` for the saves and `DKR_HOMEDIR` for the notes. `DKR_SNAPSHOT=1` makes the first launch's window go on by
 itself with two good ROMs; on the Mac a folder's name there gets a picture of each page.
