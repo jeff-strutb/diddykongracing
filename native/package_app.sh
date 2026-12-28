@@ -14,6 +14,8 @@
 #   --icon FILE  the app's icon, .icns or .png (default: $DKR_ICON, else native/icon/icon.icns)
 #   --no-build   package what link.sh built last
 #   VERSION=1.0  the version the app says it is
+#   env: RELEASE=1    a release, without the data: the player's ROMs are asked for on the first launch, and it
+#                    is made in build/native/release-... (link.sh, ROMDATA=ask)
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
@@ -29,9 +31,11 @@ done
 [ -z "$ICON" ] || [ -f "$ICON" ] || { echo "package_app: no icon at $ICON" >&2; exit 1; }
 
 OUT=build/native/macos-metal
+ROMDATA=embed
+if [ -n "$RELEASE" ]; then ROMDATA=ask OUT=build/native/release-${OUT#build/native/}; fi     # (a release: no data in it, link.sh)
 APP="$OUT/Diddy Kong Racing.app"
 if [ $BUILD = 1 ]; then
-    OUT=$OUT HOST=macos RENDER=metal ROMDATA=embed GFLAG=-g0 native/link.sh
+    OUT=$OUT HOST=macos RENDER=metal ROMDATA=$ROMDATA GFLAG=-g0 native/link.sh
 fi
 [ -x $OUT/diddykongracing ] || { echo "package_app: no build at $OUT/diddykongracing" >&2; exit 1; }
 
@@ -39,7 +43,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp $OUT/diddykongracing "$APP/Contents/MacOS/diddykongracing"
 # a game built with ROMDATA=file has its data beside it, not inside
-if ! nm "$OUT/diddykongracing" 2>/dev/null | grep -q ' _dkr_pack_blob$'; then
+if [ $ROMDATA != ask ] && ! nm "$OUT/diddykongracing" 2>/dev/null | grep -q ' _dkr_pack_blob$'; then
     cp $OUT/dkrdata.bin "$APP/Contents/Resources/dkrdata.bin"
 fi
 ICONKEY=

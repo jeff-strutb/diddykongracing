@@ -16,6 +16,8 @@
 #   --icon FILE  the icon, .ico (default: $DKR_ICON, else native/icon/icon.ico)
 #   --no-build   package what link.sh built last
 #   VERSION=1.0  the version the exe says it is
+#   env: RELEASE=1    a release, without the data: the player's ROMs are asked for on the first launch, and it
+#                    is made in build/native/release-... (link.sh, ROMDATA=ask)
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
@@ -32,11 +34,13 @@ done
 
 RENDER=d3d
 OUT=build/native/windows-$RENDER
+ROMDATA=embed
+if [ -n "$RELEASE" ]; then ROMDATA=ask OUT=build/native/release-${OUT#build/native/}; fi     # (a release: no data in it, link.sh)
 DIR="$OUT/Diddy Kong Racing"
 if [ $BUILD = 1 ]; then
     DKR_ICO=$(cd "$(dirname "$ICON")" && pwd)/$(basename "$ICON")      # (the exe's)
     export DKR_ICO
-    OUT=$OUT HOST=windows RENDER=$RENDER ROMDATA=embed GFLAG=-g0 native/link.sh
+    OUT=$OUT HOST=windows RENDER=$RENDER ROMDATA=$ROMDATA GFLAG=-g0 native/link.sh
 fi
 EXE=$OUT/diddykongracing.exe
 [ -f $EXE ] || { echo "package_windows: no build at $EXE" >&2; exit 1; }
@@ -48,10 +52,12 @@ rm -rf "$DIR"
 mkdir -p "$DIR"
 cp $EXE "$DIR/diddykongracing.exe"
 # a game built with ROMDATA=file has its data beside it, not inside
-if ! x86_64-w64-mingw32-nm $EXE 2>/dev/null | grep -q ' dkr_pack_blob$'; then
+if [ $ROMDATA != ask ] && ! x86_64-w64-mingw32-nm $EXE 2>/dev/null | grep -q ' dkr_pack_blob$'; then
     cp $OUT/dkrdata.bin "$DIR/dkrdata.bin"
 fi
 [ -z "$ICON" ] || cp "$ICON" "$DIR/icon.ico"
+FIRST=
+[ $ROMDATA != ask ] || FIRST='the folder data beside this file (or, where that cannot be written, in your own folder)'
 sh native/tools/package_readme.sh '%APPDATA%\Diddy Kong Racing' 'F11 or Alt+Enter' \
-  'It needs 64-bit Windows and a graphics card with Direct3D 12 or 11.' | sed 's/$/\r/' > "$DIR/README.txt"
+  'It needs 64-bit Windows and a graphics card with Direct3D 12 or 11.' "$FIRST" | sed 's/$/\r/' > "$DIR/README.txt"
 echo "packaged $DIR"

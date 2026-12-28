@@ -393,9 +393,13 @@ int host_window_open(int width, int height, const char *title)
     }
     snprintf(ico, sizeof ico, "%s\\icon.ico", host_resource_dir());
     icon = LoadImageA(NULL, ico, IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_LOADFROMFILE);
+    if (!icon)                                      /* (the program's own: game.rc) */
+        icon = LoadImageA(GetModuleHandleA(NULL), MAKEINTRESOURCEA(1), IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
     if (icon)
         SendMessageA(s_win, WM_SETICON, ICON_BIG, (LPARAM)icon);
     icon = LoadImageA(NULL, ico, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE);
+    if (!icon)                                      /* (the program's own: game.rc) */
+        icon = LoadImageA(GetModuleHandleA(NULL), MAKEINTRESOURCEA(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
     if (icon)
         SendMessageA(s_win, WM_SETICON, ICON_SMALL, (LPARAM)icon);
     ShowWindow(s_win, env_is_1("DKR_NOACTIVATE") ? SW_SHOWNOACTIVATE : SW_SHOW);

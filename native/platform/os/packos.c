@@ -17,6 +17,8 @@ void *pkos_reserve(size_t n, uintptr_t hint)
     return p ? p : VirtualAlloc(NULL, n, MEM_RESERVE, PAGE_READWRITE);
 }
 
+void pkos_release(void *base, size_t n) { (void)n; VirtualFree(base, 0, MEM_RELEASE); }
+
 int pkos_commit(void *base, size_t from, size_t to)
 {
     return VirtualAlloc((char *)base + from, to - from, MEM_COMMIT, PAGE_READWRITE) != NULL;
@@ -46,6 +48,7 @@ void pkos_setenv(const char *name, const char *value)
     _putenv(e);
 }
 
+#ifndef DKR_FIRST_LAUNCH        /* (a release starts no process) */
 intptr_t pkos_spawn(const char *exe, const char *const *argv)
 {
     wchar_t *wexe = wide(exe), *cmd, *w;
@@ -88,6 +91,7 @@ int pkos_wait(intptr_t proc)
     CloseHandle((HANDLE)proc);
     return (int)st;
 }
+#endif
 #else
 #include <sys/mman.h>
 #include <sys/wait.h>
@@ -109,6 +113,8 @@ void *pkos_reserve(size_t n, uintptr_t hint)
     p = mmap((void *)hint, n, PROT_READ | PROT_WRITE, fl, -1, 0);
     return p == MAP_FAILED ? NULL : p;
 }
+
+void pkos_release(void *base, size_t n) { munmap(base, n); }
 
 int pkos_commit(void *base, size_t from, size_t to)
 {
@@ -143,6 +149,7 @@ void pkos_setenv(const char *name, const char *value)
         unsetenv(name);
 }
 
+#ifndef DKR_FIRST_LAUNCH        /* (a release starts no process) */
 intptr_t pkos_spawn(const char *exe, const char *const *argv)
 {
 #if (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__ANDROID__)
@@ -163,6 +170,7 @@ int pkos_wait(intptr_t proc)
         return -1;
     return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
+#endif
 #endif
 
 int pkos_is_dir(const char *path)

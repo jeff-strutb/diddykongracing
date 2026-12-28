@@ -14,7 +14,9 @@
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
 #   --icon FILE  the app's icon, a square .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
-#   env: VERSION=1.0  VERSION_CODE=1    the version the app says it is
+#   env: RELEASE=1      a release, without the data: the player's ROMs are asked for on the first launch, and it
+#                      is made in build/native/release-... (link.sh, ROMDATA=ask)
+#        VERSION=1.0  VERSION_CODE=1    the version the app says it is
 #        ANDROID_HOME      the SDK: build-tools and a platform, 35 or later
 #        ANDROID_NDK_HOME  the NDK (tools/androidcc.sh)
 #        ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   the key that signs it (default: one made
@@ -49,9 +51,11 @@ case $ARCH in
     x86_64) OUT=build/native/android-x86_64-vulkan ABI=x86_64 ;;
     *) echo "package_android: --arch is arm64 or x86_64 (got $ARCH)" >&2; exit 2 ;;
 esac
+ROMDATA=embed
+if [ -n "$RELEASE" ]; then ROMDATA=ask OUT=build/native/release-${OUT#build/native/}; fi     # (a release: no data in it, link.sh)
 APK=$OUT/DiddyKongRacing.apk
 if [ $BUILD = 1 ]; then
-    DKR_ARCH=$ARCH OUT=$OUT HOST=android RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
+    DKR_ARCH=$ARCH OUT=$OUT HOST=android RENDER=vulkan ROMDATA=$ROMDATA GFLAG=-g0 native/link.sh
 fi
 [ -f $OUT/libdiddykongracing.so ] || { echo "package_android: no build at $OUT/libdiddykongracing.so" >&2; exit 1; }
 
@@ -85,6 +89,7 @@ theme() {
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>$2
     </style>
+    <style name="Setup" parent="@android:style/Theme.Material.NoActionBar"/>
 </resources>
 EOF
 }
@@ -93,6 +98,21 @@ theme values-v28 '
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>'
 theme values-v30 '
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>'
+# a release (link.sh, ROMDATA=ask) begins with a look at its data, and with the setup when there is none
+ASK=0
+[ $ROMDATA != ask ] || ASK=1
+CONFIG="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale"
+ICONSTARTS='<intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>'
+SETUP= GAMESTARTS=$ICONSTARTS GAMEOUT=true
+if [ $ASK = 1 ]; then
+    GAMESTARTS= GAMEOUT=false
+    SETUP="<activity android:name=\".LaunchActivity\" android:exported=\"true\">$ICONSTARTS</activity>
+        <activity android:name=\".SetupActivity\" android:exported=\"false\" android:process=\":setup\" android:theme=\"@style/Setup\"
+            android:screenOrientation=\"fullUser\" android:resizeableActivity=\"true\" android:configChanges=\"$CONFIG\"/>"
+fi
 cat > "$D/AndroidManifest.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.strutb.diddykongracing"
@@ -124,25 +144,25 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application android:label="DKR" android:hasCode="true" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:theme="@style/Game" $ICONKEY>
-        <activity android:name=".GameActivity" android:exported="true" android:launchMode="singleTask"
+        $SETUP
+        <activity android:name=".GameActivity" android:exported="$GAMEOUT" android:launchMode="singleTask"
             android:screenOrientation="fullUser" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale">
+            android:configChanges="$CONFIG">
             <meta-data android:name="android.app.lib_name" android:value="diddykongracing"/>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
+            $GAMESTARTS
         </activity>
     </application>
 </manifest>
 EOF
 "$TOOLS/aapt2" compile --dir "$D/res" -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest "$D/AndroidManifest.xml" "$OUT/res.zip"
-if [ "$BUILD" = 1 ] && ! nm "$OUT/libdiddykongracing.so" 2>/dev/null | grep -q ' dkr_pack_blob$'; then
+if [ "$BUILD" = 1 ] && [ $ROMDATA != ask ] && ! nm "$OUT/libdiddykongracing.so" 2>/dev/null | grep -q ' dkr_pack_blob$'; then
     echo "package_android: the library has no data in it (ROMDATA=embed)" >&2; exit 1
 fi
 mkdir -p "$D/classes"
-javac --release 11 -Xlint:all,-options -Werror -cp "$JAR" -d "$D/classes" $(find native/platform/host/android/java -name '*.java')
+JAVA=$(find native/platform/host/android/java -name '*.java')
+[ $ASK = 1 ] || JAVA=$(echo "$JAVA" | grep -v -e LaunchActivity -e SetupActivity)
+javac --release 11 -Xlint:all,-options -Werror -cp "$JAR" -d "$D/classes" $JAVA
 find "$D/classes" -name '*.class' -exec "$TOOLS/d8" --release --min-api 26 --lib "$JAR" --output "$D" {} +
 (cd "$D" && zip -q -X ../unsigned.apk classes.dex)
 (cd "$D" && zip -q -0 -r ../unsigned.apk lib)          # (as it is: the system maps the library from the file)

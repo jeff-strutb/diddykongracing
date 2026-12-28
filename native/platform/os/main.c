@@ -3,7 +3,7 @@
  *                       built: the cartridge's data (romdata.bin, os/romdata.c) made
  *                       native and written as the pack
  *                       (--convert-pass2 TMP is its second run)
- *   play                the pack loaded, then the game (gameThread, src/system/game.c) on a thread
+ *   play                in a release, the pack made first if this is the first launch (setup/setup.c); the pack loaded, then the game (gameThread, src/system/game.c) on a thread
  *                       of its own; the host's own thread runs the window and the
  *                       keyboard until the window is closed, and then waits for the game
  *                       to come to its end. */
@@ -16,6 +16,9 @@
 #include "plat.h"
 #include "dkr_keys.h"
 #include "../render/rdr.h"
+#ifdef DKR_FIRST_LAUNCH
+#include "../../setup/setup.h"
+#endif
 
 #define END_MS 2000             /* how long the game may take to come to its end */
 
@@ -38,7 +41,12 @@ static void usage(void)
     fprintf(stderr,
             "usage: diddykongracing [--headless] [--frames N] [--script FILE]\n"
             "                     [--shots DIR --shot-at F1,F2,...]\n"
+#ifndef DKR_FIRST_LAUNCH
             "       diddykongracing --convert OUT   (the cartridge's data, DKR_ROMDATA or romdata.bin, into the game's data)\n"
+#else
+            "                     [--rom FILE --dsrom FILE [--go]]\n"
+            "  --go        sets up without a window, on the first launch\n"
+#endif
             "  --headless  no window, no sound out, as fast as it can\n"
             "  --frames    end after N retraces, 60 a second\n"
             "  --script    the controllers from a file (its form: os/si.c)\n"
@@ -106,7 +114,9 @@ int main(int argc, char **argv);
 int main(int argc, char **argv)
 {
     int i, keep;
+#ifndef DKR_FIRST_LAUNCH
     const char *convert = NULL;
+#endif
     int pass2 = 0;
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--headless")) dkr_config.headless = 1;
@@ -114,20 +124,38 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--script") && i + 1 < argc) dkr_config.script = argv[++i];
         else if (!strcmp(argv[i], "--shots") && i + 1 < argc) dkr_config.shot_dir = argv[++i];
         else if (!strcmp(argv[i], "--shot-at") && i + 1 < argc) dkr_config.shot_at = argv[++i];
+#ifndef DKR_FIRST_LAUNCH
         else if (!strcmp(argv[i], "--convert") && i + 1 < argc) convert = argv[++i];
         else if (!strcmp(argv[i], "--convert-pass2") && i + 1 < argc) { convert = argv[++i]; pass2 = 1; }
+#endif
+#ifdef DKR_FIRST_LAUNCH
+        else if (!strcmp(argv[i], "--rom") && i + 1 < argc) setup_given[SETUP_N64] = argv[++i];
+        else if (!strcmp(argv[i], "--dsrom") && i + 1 < argc) setup_given[SETUP_DS] = argv[++i];
+        else if (!strcmp(argv[i], "--go")) setup_go = 1;
+#endif
         else usage();
     }
+#ifndef DKR_FIRST_LAUNCH
     if (convert)                        /* no window, no host: the data only */
         return dkr_convert(convert, pass2);
+#endif
+#ifdef DKR_FIRST_LAUNCH                 /* a release: the data is made the first time, from the player's ROMs */
+    if (!getenv(DKR_PACK_ENV) && !setup_first_launch())
+        return 0;
+#endif
     dkr_os_init();
     host_init(argc, argv);
     if (dkr_config.script)
         dkr_script_load(dkr_config.script);
     if (!dkr_pack_load()) {
+#ifdef DKR_FIRST_LAUNCH
+        setup_forget();
+#define AGAIN "Start the game again: it will be made anew."
+#else
+#define AGAIN "Build the game again."
+#endif
         if (!dkr_config.headless)
-            host_message_box("The game's data (" DKR_PACK_NAME ") is missing or damaged. "
-                             "Build the game again.", "Diddy Kong Racing");
+            host_message_box("The game's data (" DKR_PACK_NAME ") is missing or damaged. " AGAIN, "Diddy Kong Racing");
         host_shutdown();
         return 1;
     }

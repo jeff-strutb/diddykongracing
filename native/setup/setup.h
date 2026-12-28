@@ -1,119 +1,109 @@
-/* rb.h: the release builder's core, shared by the macOS, Windows and Linux front ends.
+/* setup.h: a release's first launch: the game's data made from the player's own ROMs.
  *
- * The builder turns the player's own copies of Diddy Kong Racing and Diddy Kong Racing DS
- * into a build of the native game (native/). The code ships inside the builder, built with
- * none of the cartridges' data in it; the data comes from the player's two ROMs, both
- * needed and both checked by MD5. The builder has them converted once, as it builds, into
- * the game's data (dkrdata.bin), which the game loads as it is. The result needs no ROM.
+ * A release is the finished game with none of the cartridges' data in it. The first time it is started it asks for the
+ * player's ROMs of Diddy Kong Racing and Diddy Kong Racing DS, checks both by MD5, and makes its data folder:
  *
- * What it builds for:
- *   macOS     the Mac, the iPhone and iPad (an .ipa), Android (an .apk)
- *   Windows   Windows, Android
- *   Linux     Linux, Android
- * Linux and Android each on ARM or x86-64, whatever processor the builder itself runs on.
+ *   dkrdata.bin   the data as the game loads it (platform/os/pack.c), the same bytes on every system
+ *   romdata.bin   what is data on the N64 cartridge (none of its code, but for the sum of its bytes)
+ *   dsdata.bin    the DS cartridge without its empty end
+ *   setup.txt     which conversion made the first: written last, so a folder without it is not whole
  *
- * Paths are UTF-8 everywhere. Every long call reports progress through an
- * rb_progress and stops early (with an error) when *cancel becomes nonzero.
- */
-#ifndef RB_H
-#define RB_H
-
+ * The ROMs are not needed after that. A later version of the game that wants its data otherwise makes dkrdata.bin
+ * again from the two files kept for that, with nothing asked.
+ *
+ * Where the folder, "data", is:
+ *   Windows, Linux   beside the game; where that cannot be written, %LOCALAPPDATA%\Diddy Kong Racing or
+ *                    ~/.local/share/Diddy Kong Racing. A new version unpacked elsewhere copies the data of the one
+ *                    played last, whose place is noted in the player's own folder
+ *   macOS            ~/Library/Application Support/Diddy Kong Racing (inside the app it would break its signature)
+ *   iOS              the app's Application Support, left out of backups
+ *   Android          the app's own files that are left out of backups
+ *
+ * The work is here, in portable C. Each host has the screens (platform/host/.../setup_*) and asks for it. Paths are
+ * UTF-8. A long call says how far it is and stops early, with an error, when *cancel is not zero. */
+#ifndef DKR_SETUP_H
+#define DKR_SETUP_H
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
-#ifdef __cplusplus
-extern "C" {
+#define SETUP_PRODUCT "Diddy Kong Racing"
+
+/* ---- the ROMs ---------------------------------------------------------------------------- */
+enum { SETUP_N64, SETUP_DS, SETUP_ROMS };
+typedef struct setup_check {
+    int  ok;                                    /* it is the dump the game is made from */
+    char md5[33];                               /* the file's own, as it is */
+    char note[256];                             /* what it is */
+} setup_check;
+int setup_check_rom(int which, const char *path, setup_check *out);
+extern const char *const setup_rom_title[SETUP_ROMS], *const setup_rom_md5[SETUP_ROMS];
+
+/* ---- the first launch ---------------------------------------------------------------------- */
+/* before the game's window: 1 when the data is there, made now if need be, and dkr_pack_load finds it; 0 when the
+ * player has left. A start with everything in place shows nothing */
+int setup_first_launch(void);
+/* the data was damaged: the next start makes it again */
+void setup_forget(void);
+
+/* why the screens are shown: for the ROMs; for a new version, which converts the data it has again; or for a copy in a
+ * new place, which takes the other's. The last two ask for nothing */
+enum { SETUP_ASK, SETUP_UPDATE, SETUP_TAKE, SETUP_READY };
+int setup_look(void);                           /* finds the folder: which of them it is now, or that all is there */
+typedef void (*setup_progress)(void *ctx, double fraction, const char *status);
+/* the work, on a thread of the screens' own with a stack of SETUP_STACK: 1, or 0 with the reason in err and nothing
+ * left behind. rom: the two files, for SETUP_ASK */
+int setup_work(int why, const char *const rom[SETUP_ROMS], setup_progress cb, void *ctx, volatile int *cancel, char *err, size_t n);
+#define SETUP_STACK (16u << 20)
+const char *setup_data_dir(void);
+/* a scripted run: the ROMs named beforehand (--rom, --dsrom), and --go, which sets up without a window and goes on to
+ * play; what went wrong is then said on stderr, and the program ends */
+extern const char *setup_given[SETUP_ROMS];
+extern int setup_go;
+int setup_plain(int why);                       /* the work without a window */
+
+/* what the screens say, the same words everywhere */
+#define SETUP_ASK_TITLE   "Your copies of the game"
+#define SETUP_ASK_TEXT    "The game's data is copyrighted, so it is not included. The first time you play, it is made from your own " \
+                          "ROMs of both cartridges: " SETUP_N64_NAME " for the Nintendo 64 (.z64, .v64 or .n64), and " SETUP_DS_NAME \
+                          " for the Nintendo DS (.nds)."
+#define SETUP_WORK_TITLE  "Setting up " SETUP_PRODUCT
+#define SETUP_AGAIN_TITLE "Updating " SETUP_PRODUCT
+#define SETUP_DONE_TITLE  SETUP_PRODUCT " is ready"
+#define SETUP_DONE_TEXT   "Your ROM files are no longer needed to play. You can archive them or remove them from this device."
+#define SETUP_FAIL_TITLE  "The setup did not finish"
+#define SETUP_N64_NAME    "Diddy Kong Racing (USA) (En,Fr)"
+#define SETUP_DS_NAME     "Diddy Kong Racing DS (USA)"
+
+/* ---- supplied by each host's screens --------------------------------------------------------- */
+/* shows them and does the work, on the thread that keeps the windows: 1 to play, 0 when the player has left */
+int host_setup(int why);
+/* the folder of the game itself where data/ can be beside it, else NULL; and the player's own, where it is else */
+const char *setup_beside(void);
+const char *setup_home(void);
+
+/* ---- files (files.c), on every system ---------------------------------------------------------- */
+#ifdef _WIN32
+#define SETUP_SEP '\\'
+#else
+#define SETUP_SEP '/'
 #endif
+FILE    *setup_fopen(const char *path, const char *mode);
+uint64_t setup_file_size(const char *path);             /* 0 when there is none */
+int      setup_is_dir(const char *path);
+int      setup_exists(const char *path);
+int      setup_mkdirs(const char *path);                /* with those above it; 1 when it is there */
+int      setup_rmtree(const char *path);                /* with all in it; 1 when it is gone */
+int      setup_rename(const char *from, const char *to);
+int      setup_write_file(const char *path, const void *p, size_t n);
+void    *setup_read_file(const char *path, size_t *n);  /* malloc'd; NULL when it cannot be read */
+void     setup_join(char *out, size_t n, const char *a, const char *b);
+void     setup_dirname(char *out, size_t n, const char *path);
+void     setup_error(char *err, size_t n, const char *fmt, ...);
 
-/* what the build is for */
-enum { RB_MACOS, RB_IOS, RB_WINDOWS, RB_LINUX, RB_LINUX_ARM, RB_ANDROID, RB_ANDROID_X86,
-       RB_TARGETS };          /* RB_LINUX: on x86-64; RB_ANDROID: on ARM */
-
-typedef void (*rb_progress)(void *ctx, double fraction, const char *status);
-
-/* the two cartridges it takes the game from */
-enum { RB_N64, RB_DS, RB_ROMS };
-/* the dumps the builder accepts: No-Intro's of the N64 one, in .z64 byte order, */
-#define RB_ROM_MD5  "4f0e07f0eeac7e5d7ce3a75461888d03"
-#define RB_ROM_NAME "Diddy Kong Racing (USA) (En,Fr)"
-#define RB_ROM_SIZE 0xC00000u
-/* and the DS one, as a console reads it (rb_check_rom takes it in its other forms too) */
-#define RB_DS_MD5   "46dbee8efb7cb1b1bd7b62c83b5a9e06"
-#define RB_DS_NAME  "Diddy Kong Racing DS (USA)"
-#define RB_DS_SIZE  0x2000000u
-const char *rb_rom_title(int which);          /* what it is called where it is chosen */
-const char *rb_rom_md5(int which);            /* the MD5 it should have */
-const char *rb_rom_arg(int which);            /* the argument that names it: "--rom", "--dsrom" */
-/* the one of them an argument names, -1: none */
-int rb_rom_of_arg(const char *arg);
-
-#define RB_PRODUCT "Diddy Kong Racing"
-#define RB_BUILDER "Diddy Kong Racing Builder"
-const char *rb_target_name(int target);       /* "the Mac", "iPhone and iPad", "Android (ARM)" ...: after "for" */
-const char *rb_target_title(int target);      /* the same where it is chosen */
-const char *rb_target_what(int target);       /* and what it makes, in a sentence */
-/* what this system's builder builds for, the computer it runs on first; how many */
-int rb_targets(int out[RB_TARGETS]);
-/* the target --target names: "mac", "ios", "windows", "linux-x86_64", "linux-arm64", "android-arm64",
- * "android-x86_64"; "linux" is this computer's processor, "android" ARM. -1: none that this system builds for */
-int rb_target_arg(const char *s);
-int rb_is_android(int target);
-int rb_runs_here(int target);                 /* the build runs on this computer */
-/* what the build is called in the destination folder: "Diddy Kong Racing" with .app
- * (Mac), .ipa (iPhone), .apk (Android), or the folder of that name (Windows, Linux). Android's on x86-64 has
- * " (x86)" behind the name, and Linux's for another processor than this computer's " (ARM)" or " (x86-64)" */
-const char *rb_output_name(int target);
-
-/* ---- checking what the player provides ---------------------------------------- */
-typedef struct rb_check {
-    int  ok;                  /* the file is the dump the builder reads */
-    char md5[33];             /* the file's MD5, as it is */
-    char note[256];           /* why it is not, or how it was taken (another byte order) */
-} rb_check;
-
-/* one of the ROMs: the N64 one in any of the three byte orders dumps come in (.z64, .v64, .n64), the DS one
- * whole or without the empty end, its first 2 KB of program as the cartridge scrambles them or not */
-int rb_check_rom(int which, const char *path, rb_check *out);
-
-/* ---- building ---------------------------------------------------------------------- */
-typedef struct rb_job {
-    int         target;       /* RB_MACOS ... RB_ANDROID_X86 */
-    const char *rom[RB_ROMS]; /* the cartridges' ROMs */
-    const char *dest_dir;     /* the folder the build goes into */
-} rb_job;
-
-/* 1 when dest_dir already holds this target's output; *ours is 1 when this
- * builder made it (it then may be replaced) */
-int rb_output_exists(const rb_job *job, int *ours);
-/* the whole build; 1 on success, else 0 with the reason in err */
-int rb_build(const rb_job *job, rb_progress cb, void *ctx, volatile int *cancel, char *err, size_t errlen);
-/* where the build went (dest_dir/rb_output_name) */
-void rb_output_path(const rb_job *job, char *out, size_t n);
-
-/* the iPhone build's signing: the player's own Xcode signing when this Mac
- * has it (a certificate with a provisioning profile for it): 1 and its
- * description ("Apple Development: Name (ID)") in desc; 0 when the build will
- * be an unsigned .ipa. macOS only. */
-int rb_ios_signing(char *desc, size_t n);
-
-/* ---- supplied by each front end -------------------------------------------------- */
-/* where a piece shipped inside the builder is; 1 on success:
- *   "game"      the game for this system as it is packaged, without its data (a folder:
- *               the Mac's .app, else what goes into the game's folder); Linux has "linux-x86_64"
- *               and "linux-arm64" in its place
- *   "convert"   the program that converts the cartridges' data (the game, without a window)
- *   "android-arm64", "android-x86_64"   the Android app without its data (an .apk)
- *   "ios-app"   the iPhone app's folder without its data; "ios-sign" ios_sign.sh (macOS) */
-int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen);
-
-/* ---- utilities the core shares (md5.c) ------------------------------------------- */
-typedef struct rb_md5 { uint32_t a, b, c, d; uint64_t len; uint8_t buf[64]; } rb_md5;
-void rb_md5_init(rb_md5 *m);
-void rb_md5_update(rb_md5 *m, const void *p, size_t n);
-void rb_md5_final(rb_md5 *m, uint8_t out[16]);
-void rb_md5_hex(const uint8_t d[16], char out[33]);
-
-#ifdef __cplusplus
-}
-#endif
+typedef struct setup_md5 { uint32_t a, b, c, d; uint64_t len; uint8_t buf[64]; } setup_md5;      /* md5.c */
+void setup_md5_init(setup_md5 *m);
+void setup_md5_update(setup_md5 *m, const void *p, size_t n);
+void setup_md5_final(setup_md5 *m, uint8_t out[16]);
+void setup_md5_hex(const uint8_t d[16], char out[33]);
 #endif

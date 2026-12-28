@@ -1,6 +1,6 @@
-/* md5.c: MD5 (RFC 1321), for checking dumps and for FLAC's STREAMINFO. */
+/* md5.c: MD5 (RFC 1321), for checking the ROMs and the data. */
 #include <string.h>
-#include "rb.h"
+#include "setup.h"
 
 #define F(x, y, z) (((x) & (y)) | (~(x) & (z)))
 #define G(x, y, z) (((x) & (z)) | ((y) & ~(z)))
@@ -9,7 +9,7 @@
 #define ROTL(x, s) (((x) << (s)) | ((x) >> (32 - (s))))
 #define STEP(f, a, b, c, d, x, t, s) (a) += f((b), (c), (d)) + (x) + (t); (a) = ROTL((a), (s)) + (b)
 
-static void block(rb_md5 *m, const uint8_t *p)
+static void block(setup_md5 *m, const uint8_t *p)
 {
     uint32_t x[16], a = m->a, b = m->b, c = m->c, d = m->d;
     int i;
@@ -53,7 +53,7 @@ static void block(rb_md5 *m, const uint8_t *p)
     m->d += d;
 }
 
-void rb_md5_init(rb_md5 *m)
+void setup_md5_init(setup_md5 *m)
 {
     m->a = 0x67452301;
     m->b = 0xefcdab89;
@@ -62,7 +62,7 @@ void rb_md5_init(rb_md5 *m)
     m->len = 0;
 }
 
-void rb_md5_update(rb_md5 *m, const void *data, size_t n)
+void setup_md5_update(setup_md5 *m, const void *data, size_t n)
 {
     const uint8_t *p = (const uint8_t *)data;
     size_t have = (size_t)(m->len & 63);
@@ -84,7 +84,7 @@ void rb_md5_update(rb_md5 *m, const void *data, size_t n)
     memcpy(m->buf, p, n);
 }
 
-void rb_md5_final(rb_md5 *m, uint8_t out[16])
+void setup_md5_final(setup_md5 *m, uint8_t out[16])
 {
     static const uint8_t pad[64] = { 0x80 };
     uint8_t len[8];
@@ -93,8 +93,8 @@ void rb_md5_final(rb_md5 *m, uint8_t out[16])
     int i;
     for (i = 0; i < 8; i++)
         len[i] = (uint8_t)(bits >> (8 * i));
-    rb_md5_update(m, pad, have < 56 ? 56 - have : 120 - have);
-    rb_md5_update(m, len, 8);
+    setup_md5_update(m, pad, have < 56 ? 56 - have : 120 - have);
+    setup_md5_update(m, len, 8);
     for (i = 0; i < 4; i++) {
         uint32_t v = i == 0 ? m->a : i == 1 ? m->b : i == 2 ? m->c : m->d;
         out[4 * i] = (uint8_t)v;
@@ -104,7 +104,7 @@ void rb_md5_final(rb_md5 *m, uint8_t out[16])
     }
 }
 
-void rb_md5_hex(const uint8_t d[16], char out[33])
+void setup_md5_hex(const uint8_t d[16], char out[33])
 {
     static const char hx[] = "0123456789abcdef";
     int i;

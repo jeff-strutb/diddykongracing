@@ -1,63 +1,59 @@
 #!/bin/sh
-# builder/build.sh: build Diddy Kong Racing Builder for macOS, Windows and Linux, on a Mac.
+# release/build.sh: build the downloads: the finished game for each system, with none of the cartridges' data in it. The
+# player's ROMs are asked for on the first launch (native/setup). Runs on a Mac.
 #
-#   builder/build.sh [macos] [windows] [linux]      (none named: all three)
+#   release/build.sh [macos] [windows] [linux] [ios] [android]      (none named: all)
 #
-#   build/builder/dist/
-#     DiddyKongRacingBuilder-VERSION-macOS.zip              Diddy Kong Racing Builder.app, universal:
-#                                                           builds the game for the Mac, for iPhone
-#                                                           and iPad, or for Android
-#     DiddyKongRacingBuilder-VERSION-Windows.zip            a folder with DiddyKongRacingBuilder.exe
-#                                                           and payload\, x64: Windows or Android
-#     DiddyKongRacingBuilder-VERSION-Linux-x86_64.AppImage  the GTK builder with the payload in it, for a
-#     DiddyKongRacingBuilder-VERSION-Linux-arm64.AppImage   PC and for a computer with an ARM processor:
-#                                                           each builds for Linux on either, or Android
-# Every one of them builds for Android on ARM and on x86-64.
+#   build/release/dist/
+#     DiddyKongRacing-VERSION-macOS.zip             Diddy Kong Racing.app, universal, signed and notarized
+#     DiddyKongRacing-VERSION-Windows.zip           a folder with diddykongracing.exe, x64
+#     DiddyKongRacing-VERSION-Linux-x86_64.tar.gz   a folder with diddykongracing
+#     DiddyKongRacing-VERSION-Linux-arm64.tar.gz
+#     DiddyKongRacing-VERSION-iOS.ipa               for iPhone and iPad, unsigned: the player signs it
+#     DiddyKongRacing-VERSION-Android-arm64.apk     signed with the key given
+#     DiddyKongRacing-VERSION-Android-x86_64.apk
+#     REV                                           the commit they are all from (empty: not all, or not from one)
+#     NOT-READY                                     why they are not to be published; not there when they are
 #
-# The payload is the game as native/package_*.sh make it, without its data (ROMDATA=file), and the
-# converter: the game built without a window, which makes the data from the player's two ROMs.
-# check_payload.py proves that none of it holds either cartridge's data before anything is packaged.
-# All of it, the builder too, is built from a commit laid out in build/builder/tree, never from the
-# files being worked on: what is released is what is committed.
+# It is built from a commit laid out in build/release/tree, never from the files being worked on: what is released is
+# what is committed. Every program is looked through before it is packaged: check_payload.py finds none of either
+# cartridge's data in it, and check_starts.py nothing that starts another program.
 #
-#   env: REV        the commit (default HEAD)
-#        VERSION    default: the commit's builder/VERSION
+#   env: REV        the commit (default HEAD); "work": the files being worked on, to try them
+#        VERSION    default: the commit's release/VERSION
 #        CLEAN=1    compile everything again, not only what changed since the last run
-#        DKR_ROM    the ROM (default orig/us/dkr.z64): to lay out the data for native/link.sh's own
-#                   check, and for check_payload.py
-#        DKR_DSROM  the ROM of Diddy Kong Racing DS (default orig/ds/dkrds.nds), for the same: the builder needs
-#                   both, so the data its own is compared with is made from both
+#        DKR_ROM, DKR_DSROM   your ROMs (default orig/us/dkr.z64, orig/ds/dkrds.nds): to learn the data's MD5 and
+#                   where its pointers are, and for check_payload.py
+#        MAC_IDENTITY     what signs the Mac's app (default: the Developer ID Application certificate, by its
+#                         fingerprint); "-": nothing but the machine's own mark
+#        NOTARY_PROFILE   the name notarytool's sign-in is kept under in the keychain; without it the app is not notarized
+#        ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   the key of the Android releases. Always the same one: an
+#                         app is updated only by one with the same key. Without it a test key is used
+#        AT_ONCE    systems built at the same time (default 3)
 #        PYTHON, DKR_TOOLCHAINS, DKR_ARM_SYSROOT, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh,
 #                   tools/linuxcc.sh and package_android.sh
-#        ARM_RUNTIME   the AppImage runtime for ARM (default: ../remotecodec/app/third_party/appimage/runtime-aarch64)
 #
-# Needs what those builds need: Xcode with the iOS SDK, the Android SDK and NDK with a JDK for its
-# few classes and its signer, mingw-w64 and SDL 3 for Windows; for Linux the sysroot, SDL 3 and the AppImage runtime of
-# the toolchains' folder (its linux/setup.sh), the sysroot and runtime for ARM, cmake, ninja, lld and squashfs.
+# Needs what those builds need: Xcode with the iOS SDK, the Android SDK and NDK with a JDK, mingw-w64 and SDL 3 for
+# Windows; for Linux the sysroot and SDL 3 of the toolchains' folder (its linux/setup.sh) and the sysroot for ARM.
 set -e
-DO_MAC=1 DO_WIN=1 DO_LINUX=1
-if [ $# -gt 0 ]; then
-    DO_MAC= DO_WIN= DO_LINUX=
-    for a in "$@"; do
-        case $a in macos) DO_MAC=1;; windows) DO_WIN=1;; linux) DO_LINUX=1;;
-                   *) echo "build.sh: macos, windows or linux (got $a)" >&2; exit 2;; esac
-    done
-fi
+WANT=" $* "
+[ $# -gt 0 ] || WANT=" macos windows linux ios android "
+for a in "$@"; do
+    case $a in macos|windows|linux|ios|android) ;; *) echo "build.sh: macos, windows, linux, ios or android (got $a)" >&2; exit 2;; esac
+done
+want() { case $WANT in *" $1 "*) return 0;; *) return 1;; esac; }
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-B=$ROOT/build/builder
+B=$ROOT/build/release
 DIST=$B/dist
 TREE=$B/tree
-REV=$(git rev-parse "${REV:-HEAD}^{commit}")
-DKR_ROM=${DKR_ROM:-$ROOT/orig/us/dkr.z64}
-[ -f "$DKR_ROM" ] || { echo "build.sh: no ROM at $DKR_ROM (DKR_ROM)" >&2; exit 1; }
-DKR_ROM=$(cd "$(dirname "$DKR_ROM")" && pwd)/$(basename "$DKR_ROM")
-DKR_DSROM=${DKR_DSROM:-$ROOT/orig/ds/dkrds.nds}
-[ -f "$DKR_DSROM" ] || { echo "build.sh: no ROM of Diddy Kong Racing DS at $DKR_DSROM (DKR_DSROM)" >&2; exit 1; }
-DKR_DSROM=$(cd "$(dirname "$DKR_DSROM")" && pwd)/$(basename "$DKR_DSROM")
+LOG=$B/log
+MAC_IDENTITY=${MAC_IDENTITY:-E9985B2397FCF7554ACB8A8EC73B3F4F292C92B1}      # Developer ID Application: Strut B, LLC
+file() { [ -f "$1" ] || { echo "build.sh: no file at $1 ($2)" >&2; exit 1; }; echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
+DKR_ROM=$(file "${DKR_ROM:-orig/us/dkr.z64}" DKR_ROM)
+DKR_DSROM=$(file "${DKR_DSROM:-orig/ds/dkrds.nds}" DKR_DSROM)
+[ -z "$ANDROID_KEYSTORE" ] || ANDROID_KEYSTORE=$(file "$ANDROID_KEYSTORE" ANDROID_KEYSTORE)
 DKR_TOOLCHAINS=${DKR_TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
-ARM_RUNTIME=${ARM_RUNTIME:-$(cd .. && pwd)/remotecodec/app/third_party/appimage/runtime-aarch64}
-[ -z "$DO_LINUX" ] || [ -f "$ARM_RUNTIME" ] || { echo "build.sh: no AppImage runtime for ARM at $ARM_RUNTIME (ARM_RUNTIME)" >&2; exit 1; }
 if [ -z "$PYTHON" ]; then
     for PYTHON in "$(cd .. && pwd)/brally/.venv/bin/python" "$ROOT/.venv/bin/python" "$(command -v python3)"; do
         "$PYTHON" -c 'import clang.cindex' 2>/dev/null && break
@@ -65,217 +61,192 @@ if [ -z "$PYTHON" ]; then
 fi
 export DKR_ROM DKR_DSROM DKR_TOOLCHAINS PYTHON
 
-# ---- the source: the commit, as it is ----------------------------------------------------------
+# ---- the source ----------------------------------------------------------------------------------
 [ -z "$CLEAN" ] || rm -rf "${B:?}/tree"
-rm -rf "${B:?}/new"
-mkdir -p "$B/new" "$TREE" "$DIST"
-git archive "$REV" | tar -x -C "$B/new"
+rm -rf "${B:?}/new" "${LOG:?}"
+mkdir -p "$B/new" "$TREE" "$DIST" "$LOG"
+if [ "$REV" = work ]; then
+    git ls-files -co --exclude-standard | while IFS= read -r f; do [ ! -f "$f" ] || printf '%s\n' "$f"; done > "$B/files.txt"
+    rsync -lp --files-from="$B/files.txt" "$ROOT/" "$B/new/"
+else
+    REV=$(git rev-parse "${REV:-HEAD}^{commit}")
+    git archive "$REV" | tar -x -C "$B/new"
+fi
 rsync -rlp --checksum --delete --exclude /build "$B/new/" "$TREE/"      # (only what differs: the rest is not compiled again)
 rm -rf "${B:?}/new"
 cd "$TREE"
-VERSION=${VERSION:-$(cat builder/VERSION)}
+VERSION=${VERSION:-$(cat release/VERSION)}
 case $VERSION in [0-9]*.[0-9]*) ;; *) echo "build.sh: VERSION is like 1.2 (got $VERSION)" >&2; exit 2;; esac
-MAJOR=${VERSION%%.*} FRACTION=${VERSION#*.}
-VERSION_CODE=$((MAJOR * 1000 + 1$(printf '%s000' "$FRACTION" | cut -c1-3) - 1000))     # (0.9 is 900, 1.25 is 1250)
-export VERSION VERSION_CODE
-NAME=DiddyKongRacingBuilder
-echo "Diddy Kong Racing Builder $VERSION, from $REV"
+FRACTION=${VERSION#*.}
+VERSION_CODE=$((${VERSION%%.*} * 1000 + 1$(printf '%s000' "$FRACTION" | cut -c1-3) - 1000))     # (0.9 is 900, 1.25 is 1250)
+RELEASE=1 BUILD_NUMBER=$VERSION_CODE
+export VERSION VERSION_CODE RELEASE BUILD_NUMBER
+NAME=DiddyKongRacing-$VERSION
+echo "Diddy Kong Racing $VERSION, from $REV"
 
-# the game for one system: OUT HOST RENDER [CC [ARCH]]
+# ---- the game, for every system --------------------------------------------------------------------
 N=build/native
-WINCC=native/tools/wincc.sh
-LINUXCC=native/tools/linuxcc.sh
+CPUS=$(sysctl -n hw.ncpu)
+AT_ONCE=${AT_ONCE:-3}
+# game LOG VARIABLE=VALUE...: link.sh, all it says in a file
 game() {
-    log=$B/$(basename "$1").log
-    if ! env OUT="$1" HOST="$2" RENDER="$3" ${4:+CC="$4"} ${5:+DKR_ARCH="$5"} ROMDATA=file GFLAG=-g0 native/link.sh > "$log" 2>&1; then
-        grep -E 'error|link:|build:' "$log" | head -20
-        echo "build.sh: the game did not build ($log)" >&2
-        exit 1
+    name=$1; shift
+    if ! env GFLAG=-g0 "$@" native/link.sh > "$LOG/$name.log" 2>&1; then
+        grep -E 'error|link:|build:' "$LOG/$name.log" | head -20 >&2
+        echo "build.sh: $name did not build ($LOG/$name.log)" >&2
+        return 1
     fi
-    echo "built $(basename "$1")"
+    echo "built $name"
 }
+X64=$B/clang-x86_64                     # (link.sh takes one program as the compiler)
+printf '#!/bin/sh\nexec clang -arch x86_64 "$@"\n' > "$X64"
+chmod 755 "$X64"
+game data HOST=null RENDER=null ROMDATA=file OUT=$N/null-null      # the data, once for all of them
+LINES=$B/games.txt
+{
+    if want macos; then
+        echo "macos-arm64 HOST=macos RENDER=metal"
+        echo "macos-x86_64 HOST=macos RENDER=metal CC=$X64"
+    fi
+    ! want windows || echo "windows-d3d HOST=windows RENDER=d3d"
+    if want linux; then
+        echo "linux-vulkan HOST=linux RENDER=vulkan DKR_ARCH=x86_64"
+        echo "linux-arm64-vulkan HOST=linux RENDER=vulkan DKR_ARCH=arm64"
+    fi
+    ! want ios || echo "ios-device-metal HOST=ios RENDER=metal IOS_SDK=iphoneos"
+    if want android; then
+        echo "android-vulkan HOST=android RENDER=vulkan DKR_ARCH=arm64"
+        echo "android-x86_64-vulkan HOST=android RENDER=vulkan DKR_ARCH=x86_64"
+    fi
+} > "$LINES"
+# AT_ONCE of them side by side, each with its share of the processors
+rm -f "$B"/failed
+i=0
+while [ $i -lt "$AT_ONCE" ]; do
+    awk -v n="$AT_ONCE" -v i=$i 'NR % n == i' "$LINES" | while read -r name vars; do
+        # shellcheck disable=SC2086
+        game "$name" $vars OUT=$N/release-$name ROMDATA=ask DKR_DATA_MADE=1 JOBS=$(((CPUS + AT_ONCE - 1) / AT_ONCE)) < /dev/null || echo "$name" >> "$B/failed"
+    done &
+    i=$((i + 1))
+done
+wait
+[ ! -f "$B/failed" ] || exit 1
+
+# ---- packaged ----------------------------------------------------------------------------------------
 LLVM=$(ls -d "$(native/tools/androidcc.sh --ndk)"/toolchains/llvm/prebuilt/*/bin | head -1)
-thin() { x86_64-w64-mingw32-strip -o "$2" "$1"; }
-thin_linux() { "$LLVM/llvm-strip" -o "$2" "$1"; chmod 755 "$2"; }     # (of either processor)
-# SDL 3 names a file of the toolchains' folder in a message: the folder's name written over, as long as it was
-unname() {
-    python3 - "$1" "$DKR_TOOLCHAINS" <<'EOF'
-import sys
-path, name = sys.argv[1], sys.argv[2].encode()
-body = open(path, 'rb').read()
-open(path, 'wb').write(body.replace(name, b'.' + b'/' * (len(name) - 1)))
-EOF
-}
-P=$B/payload
-rm -rf "${B:?}/payload"
+R=$N/release
+P=$B/packed                             # what goes into the downloads, in the open: what is looked through
+rm -rf "${P:?}"
 mkdir -p "$P"
+WHY=                                    # why they are not to be published
+why() { WHY="$WHY$1
+"; echo "build.sh: $1" >&2; }
+[ $# = 0 ] && [ "$REV" != work ] || why "not all of them, or not from a commit"
 
-# ---- the payload: Android, in all three ----------------------------------------------------------
-game $N/android-vulkan android vulkan "" arm64
-game $N/android-x86_64-vulkan android vulkan "" x86_64
-native/package_android.sh --no-build --arch arm64
-native/package_android.sh --no-build --arch x86_64
-android() {                             # into a payload's folder (signed again, with the player's key, once they have the data)
-    cp $N/android-vulkan/DiddyKongRacing.apk "$1/android-arm64.apk"
-    cp $N/android-x86_64-vulkan/DiddyKongRacing.apk "$1/android-x86_64.apk"
-}
-
-# ---- the payload: the Mac, universal, and the iPhone ----------------------------------------------
-if [ -n "$DO_MAC" ]; then
-    X64=$B/clang-x86_64                 # (link.sh takes one program as the compiler)
-    printf '#!/bin/sh\nexec clang -arch x86_64 "$@"\n' > "$X64"
-    chmod 755 "$X64"
-    mkdir -p "$P/macos/mac" "$P/macos/ios" $N/macos-metal
-    game $N/macos-arm64 macos metal
-    game $N/macos-x86_64 macos metal "$X64"
-    game $N/null-macos-x86_64 null null "$X64"
-    game $N/null-null null null
-    lipo -create $N/macos-arm64/diddykongracing $N/macos-x86_64/diddykongracing -output $N/macos-metal/diddykongracing
-    strip -S $N/macos-metal/diddykongracing
-    cp $N/macos-arm64/dkrdata.bin $N/macos-metal/dkrdata.bin
+if want macos; then
+    mkdir -p $R-macos-metal
+    lipo -create $R-macos-arm64/diddykongracing $R-macos-x86_64/diddykongracing -output $R-macos-metal/diddykongracing
+    strip -S $R-macos-metal/diddykongracing
     native/package_app.sh --no-build
-    ditto "$N/macos-metal/Diddy Kong Racing.app" "$P/macos/mac/Diddy Kong Racing.app"
-    rm "${P:?}/macos/mac/Diddy Kong Racing.app/Contents/Resources/dkrdata.bin"
-    codesign --force --sign - "$P/macos/mac/Diddy Kong Racing.app"
-    lipo -create $N/null-null/diddykongracing $N/null-macos-x86_64/diddykongracing -output "$P/macos/convert"
-    strip -S "$P/macos/convert"
-    codesign --force --sign - "$P/macos/convert"
-    IOS_SDK=iphoneos; export IOS_SDK    # (a device's, not the Simulator's: tools/ioscc.sh)
-    game $N/ios-device-metal ios metal
-    xcrun vtool -show-build $N/ios-device-metal/diddykongracing | grep -q 'platform IOS$' ||
-        { echo "build.sh: the iPhone game is not built for a device" >&2; exit 1; }
-    strip -S $N/ios-device-metal/diddykongracing
-    env -u IOS_SIGN -u IOS_PROFILE native/package_ios.sh --device --no-build     # (unsigned: the builder signs it)
-    ditto "$N/ios-device-metal/Diddy Kong Racing.app" "$P/macos/ios/Diddy Kong Racing.app"
-    rm "${P:?}/macos/ios/Diddy Kong Racing.app/dkrdata.bin"
-    cp builder/src/mac/ios_sign.sh "$P/macos/ios_sign.sh"
-    android "$P/macos"
-fi
-
-# ---- the payload: Windows -------------------------------------------------------------------------
-if [ -n "$DO_WIN" ]; then
-    mkdir -p "$P/windows"
-    game $N/windows-d3d windows d3d
-    game $N/null-windows null null $WINCC
-    native/package_windows.sh --no-build
-    cp -R "$N/windows-d3d/Diddy Kong Racing" "$P/windows/windows"
-    rm "${P:?}/windows/windows/dkrdata.bin"
-    thin $N/windows-d3d/diddykongracing.exe "$P/windows/windows/diddykongracing.exe"
-    thin $N/null-windows/diddykongracing.exe "$P/windows/convert.exe"
-    android "$P/windows"
-fi
-
-# ---- the payload: Linux ---------------------------------------------------------------------------
-if [ -n "$DO_LINUX" ]; then
-    mkdir -p "$P/linux" "$P/convert"
-    for ARCH in x86_64 arm64; do
-        case $ARCH in x86_64) V=$N/linux-vulkan;; arm64) V=$N/linux-arm64-vulkan;; esac
-        game $V linux vulkan "" $ARCH
-        game $N/null-linux-$ARCH null null $LINUXCC $ARCH
-        native/package_linux.sh --no-build --arch $ARCH
-        cp -R "$V/Diddy Kong Racing" "$P/linux/linux-$ARCH"
-        rm "${P:?}/linux/linux-$ARCH/dkrdata.bin"
-        thin_linux $V/diddykongracing "$P/linux/linux-$ARCH/diddykongracing"
-        thin_linux $N/null-linux-$ARCH/diddykongracing "$P/convert/$ARCH"        # (runs in the builder: of its processor alone)
-        unname "$P/linux/linux-$ARCH/diddykongracing"
-    done
-    android "$P/linux"
-fi
-python3 builder/check_payload.py "$DKR_ROM" "$DKR_DSROM" $N/null-null/dkrdata.bin "$P"
-
-DATA_MD5=$(md5 -q $N/null-null/dkrdata.bin)          # (the builder checks what it converts against this one)
-DEFS="-DRB_DATA_MD5=\"$DATA_MD5\" -DRB_VERSION=\"$VERSION\" -Ibuilder/src/core"
-# ---- macOS: Diddy Kong Racing Builder.app -----------------------------------------------------------
-if [ -n "$DO_MAC" ]; then
-    APP="$B/mac/Diddy Kong Racing Builder.app"
-    rm -rf "${B:?}/mac"
-    mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-    clang -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -O2 -Wall -Wextra -fobjc-arc $DEFS \
-        builder/src/core/*.c builder/src/mac/main.m -framework Cocoa -o "$APP/Contents/MacOS/$NAME"
-    sed "s/@VERSION@/$VERSION/g" builder/src/mac/Info.plist > "$APP/Contents/Info.plist"
-    printf 'APPL????' > "$APP/Contents/PkgInfo"
-    cp native/icon/icon.icns "$APP/Contents/Resources/AppIcon.icns"
-    ditto "$P/macos" "$APP/Contents/Resources/payload"
-    codesign --force --sign - "$APP"
+    APP="$P/macos/Diddy Kong Racing.app"
+    ditto "$R-macos-metal/Diddy Kong Racing.app" "$APP"
+    if [ "$MAC_IDENTITY" = - ]; then
+        why "the Mac's app is not signed (MAC_IDENTITY)"
+    else
+        codesign --force --sign "$MAC_IDENTITY" --options runtime --timestamp "$APP"
+    fi
     codesign --verify --deep --strict "$APP"
-    rm -f "${DIST:?}"/DiddyKongRacingBuilder-*-macOS.zip
-    ditto -c -k --keepParent "$APP" "$DIST/$NAME-$VERSION-macOS.zip"
 fi
-
-# ---- Windows: DiddyKongRacingBuilder.exe --------------------------------------------------------------
-if [ -n "$DO_WIN" ]; then
-    W=$B/win
-    F="$W/Diddy Kong Racing Builder"
-    rm -rf "${B:?}/win"
-    mkdir -p "$F"
-    cat > "$W/payload.h" <<EOF
-#define RB_VER_MAJOR $MAJOR
-#define RB_VER_MINOR $(echo "$FRACTION" | sed 's/^0*\([0-9]\)/\1/')
-#define RB_VERSION_STR "$VERSION"
-EOF
-    cp native/icon/icon.ico "$W/builder.ico"
-    x86_64-w64-mingw32-windres -I"$W" -Ibuilder/src/win builder/src/win/builder.rc -O coff -o "$W/builder.res.o"
-    x86_64-w64-mingw32-gcc -municode -mwindows -static -s -O2 -Wall -Wextra -DUNICODE -D_UNICODE $DEFS \
-        builder/src/core/*.c builder/src/win/main.c "$W/builder.res.o" -lcomctl32 -lole32 -lshell32 -luuid -lbcrypt \
-        -o "$F/$NAME.exe"
-    # the payload beside it as plain files: the builder copies them, it carries no executable inside itself
-    cp -R "$P/windows" "$F/payload"
-    rm -f "${DIST:?}"/DiddyKongRacingBuilder-*-Windows.zip
-    (cd "$W" && zip -qrX "$DIST/$NAME-$VERSION-Windows.zip" "Diddy Kong Racing Builder")
+if want windows; then
+    native/package_windows.sh --no-build
+    mkdir -p "$P/windows"
+    cp -R "$R-windows-d3d/Diddy Kong Racing" "$P/windows/"
+    x86_64-w64-mingw32-strip "$P/windows/Diddy Kong Racing/diddykongracing.exe"
 fi
-
-# ---- Linux: the AppImages -------------------------------------------------------------------------------
-# the AppImage runtime with a squashfs of the AppDir after it: the builder (GTK 3, the system's), the
-# payload in usr/share, its launcher and icon at the top. GTK is the Steam Runtime's for both: its headers
-# are the same for either processor, and for ARM its libraries are turned into stubs, the names in them and
-# no code, which is all that is linked against
-if [ -n "$DO_LINUX" ]; then
-    ID=diddy-kong-racing-builder
-    rm -rf "${B:?}/linux"
-    mkdir -p "$B/linux/stubs"
-    SR=$DKR_TOOLCHAINS/linux/sysroot
-    SRL=$SR/usr/lib/x86_64-linux-gnu
-    GTK=$(PKG_CONFIG_SYSROOT_DIR=$SR PKG_CONFIG_LIBDIR=$SRL/pkgconfig:$SR/usr/share/pkgconfig \
-          pkg-config --cflags gtk+-3.0 | sed "s|-I$SR/usr/include ||")          # (the C library's are the sysroot's own)
-    GTKLIBS="gtk-3 gdk-3 pango-1.0 gdk_pixbuf-2.0 gio-2.0 gobject-2.0 glib-2.0"
-    for l in $GTKLIBS; do
-        "$LLVM/llvm-ifs" --input-format=ELF --strip-ifs-target --output-ifs="$B/linux/stubs/lib$l.ifs" "$SRL/lib$l.so"
-        "$LLVM/llvm-ifs" --input-format=IFS --arch=AArch64 --bitwidth=64 --endianness=little \
-            --output-elf="$B/linux/stubs/lib$l.so" "$B/linux/stubs/lib$l.ifs"
-    done
-    rm -f "${DIST:?}"/DiddyKongRacingBuilder-*-Linux-*.AppImage
+if want linux; then
     for ARCH in x86_64 arm64; do
-        case $ARCH in
-            x86_64) LIBS=$SRL RUNTIME=$DKR_TOOLCHAINS/linux/appimage/runtime-x86_64;;
-            arm64) LIBS=$B/linux/stubs RUNTIME=$ARM_RUNTIME;;
-        esac
-        AD=$B/linux/$ARCH/$NAME.AppDir
-        mkdir -p "$AD/usr/bin" "$AD/usr/share"
-        DKR_ARCH=$ARCH $LINUXCC -O2 -Wall -Wextra $DEFS $GTK builder/src/core/*.c builder/src/linux/main.c \
-            -L"$LIBS" -Wl,--as-needed $(printf ' -l%s' $GTKLIBS) -ldl -lpthread -o "$B/linux/$ARCH/$NAME"
-        thin_linux "$B/linux/$ARCH/$NAME" "$AD/usr/bin/$NAME"
-        cp -R "$P/linux" "$AD/usr/share/$ID"
-        cp "$P/convert/$ARCH" "$AD/usr/share/$ID/convert"
-        ln -s usr/bin/$NAME "$AD/AppRun"
-        cp native/icon/icon.png "$AD/$ID.png"
-        ln -s $ID.png "$AD/.DirIcon"
-        cat > "$AD/$ID.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Diddy Kong Racing Builder
-Comment=Builds Diddy Kong Racing from your own copy of it
-Exec=$NAME
-Icon=$ID
-Terminal=false
-Categories=Game;
-X-AppImage-Version=$VERSION
+        case $ARCH in x86_64) V=$R-linux-vulkan;; arm64) V=$R-linux-arm64-vulkan;; esac
+        native/package_linux.sh --no-build --arch $ARCH
+        mkdir -p "$P/linux-$ARCH"
+        cp -R "$V/Diddy Kong Racing" "$P/linux-$ARCH/"
+        "$LLVM/llvm-strip" "$P/linux-$ARCH/Diddy Kong Racing/diddykongracing"
+        # SDL 3 names a file of the toolchains' folder in a message: the folder's name written over, as long as it was
+        python3 - "$P/linux-$ARCH/Diddy Kong Racing/diddykongracing" "$DKR_TOOLCHAINS" "$ROOT" <<'EOF'
+import sys
+body = open(sys.argv[1], 'rb').read()
+for name in sys.argv[2:]:
+    body = body.replace(name.encode(), b'.' + b'/' * (len(name.encode()) - 1))
+open(sys.argv[1], 'r+b').write(body)
 EOF
-        mksquashfs "$AD" "$B/linux/$ARCH.squashfs" -root-owned -noappend -no-xattrs -comp zstd -quiet -no-progress
-        IMAGE=$DIST/$NAME-$VERSION-Linux-$ARCH.AppImage
-        cat "$RUNTIME" "$B/linux/$ARCH.squashfs" > "$IMAGE"
-        chmod 755 "$IMAGE"
     done
 fi
-# the source the files are from (release.sh --no-build): said only when all three were made from it at once
-if [ $# = 0 ]; then echo "$REV" > "$DIST/REV"; else : > "$DIST/REV"; fi
+if want ios; then
+    xcrun vtool -show-build $R-ios-device-metal/diddykongracing | grep -q 'platform IOS$' ||
+        { echo "build.sh: the iPhone game is not built for a device" >&2; exit 1; }
+    strip -S $R-ios-device-metal/diddykongracing
+    env -u IOS_SIGN -u IOS_PROFILE native/package_ios.sh --device --no-build
+    mkdir -p "$P/ios/Payload"
+    ditto "$R-ios-device-metal/Diddy Kong Racing.app" "$P/ios/Payload/Diddy Kong Racing.app"
+fi
+if want android; then
+    [ -n "$ANDROID_KEYSTORE" ] || why "the Android apps are signed with a test key (ANDROID_KEYSTORE)"
+    mkdir -p "$P/android"
+    for ARCH in arm64 x86_64; do
+        case $ARCH in arm64) V=$R-android-vulkan;; x86_64) V=$R-android-x86_64-vulkan;; esac
+        native/package_android.sh --no-build --arch $ARCH
+        cp $V/DiddyKongRacing.apk "$P/android/$ARCH.apk"
+    done
+fi
+
+# ---- looked through -------------------------------------------------------------------------------------
+rm -f "$B"/failed
+for d in "$P"/*; do
+    n=$(basename "$d")
+    { python3 release/check_payload.py "$DKR_ROM" "$DKR_DSROM" $N/null-null/dkrdata.bin "$d" > "$LOG/check-$n.log" 2>&1 &&
+          python3 release/check_starts.py "$LLVM" "$d" >> "$LOG/check-$n.log" 2>&1 || echo "$n" >> "$B/failed"
+      sed "s/^/$n: /" "$LOG/check-$n.log"; } &
+done
+wait
+[ ! -f "$B/failed" ] || { echo "build.sh: not packaged" >&2; exit 1; }
+
+# ---- the downloads ----------------------------------------------------------------------------------------
+drop() { rm -f "${DIST:?}"/DiddyKongRacing-*-"$1"; }      # (an earlier version's)
+if want macos; then
+    drop macOS.zip
+    Z=$DIST/$NAME-macOS.zip
+    ditto -c -k --keepParent "$APP" "$Z"
+    if [ -n "$NOTARY_PROFILE" ] && [ "$MAC_IDENTITY" != - ]; then
+        xcrun notarytool submit "$Z" --keychain-profile "$NOTARY_PROFILE" --wait > "$LOG/notary.log" 2>&1 || { cat "$LOG/notary.log" >&2; exit 1; }
+        xcrun stapler staple -q "$APP" || { cat "$LOG/notary.log" >&2; exit 1; }
+        xcrun stapler validate -q "$APP"
+        rm "$Z"
+        ditto -c -k --keepParent "$APP" "$Z"
+        echo "notarized"
+    else
+        why "the Mac's app is not notarized (NOTARY_PROFILE)"
+    fi
+fi
+if want windows; then
+    drop Windows.zip
+    (cd "$P/windows" && zip -qrX "$DIST/$NAME-Windows.zip" "Diddy Kong Racing")
+fi
+if want linux; then
+    for ARCH in x86_64 arm64; do
+        drop Linux-$ARCH.tar.gz
+        COPYFILE_DISABLE=1 tar --no-xattrs --uid 0 --gid 0 --uname root --gname root -czf "$DIST/$NAME-Linux-$ARCH.tar.gz" \
+            -C "$P/linux-$ARCH" "Diddy Kong Racing"
+    done
+fi
+if want ios; then
+    drop iOS.ipa
+    (cd "$P/ios" && zip -qrX "$DIST/$NAME-iOS.ipa" Payload)
+fi
+if want android; then
+    for ARCH in arm64 x86_64; do
+        drop Android-$ARCH.apk
+        cp "$P/android/$ARCH.apk" "$DIST/$NAME-Android-$ARCH.apk"
+    done
+fi
+if [ $# = 0 ] && [ "$REV" != work ]; then echo "$REV" > "$DIST/REV"; else : > "$DIST/REV"; fi
+if [ -n "$WHY" ]; then printf '%s' "$WHY" > "$DIST/NOT-READY"; else rm -f "$DIST/NOT-READY"; fi
 ls -la "$DIST"

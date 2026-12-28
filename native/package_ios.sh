@@ -18,7 +18,9 @@
 #   --rom FILE   the ROM to build from (default: $DKR_ROM, else orig/us/dkr.z64)
 #   --icon FILE  the app's icon, a square .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
-#   env: VERSION=1.0    the version the app says it is
+#   env: RELEASE=1      a release, without the data: the player's ROMs are asked for on the first launch, and it
+#                      is made in build/native/release-... (link.sh, ROMDATA=ask)
+#        VERSION=1.0    the version the app says it is
 #        BUILD_NUMBER=1 the build of that version: App Store Connect takes each number once
 #        IOS_SIGN       the signing identity (security find-identity -v -p codesigning)
 #        IOS_PROFILE    the provisioning profile for the bundle id; its entitlements sign the app
@@ -46,18 +48,20 @@ if [ $DEVICE = 1 ]; then
 else
     IOS_SDK=iphonesimulator; PLAT=iPhoneSimulator; OUT=build/native/ios-metal
 fi
+ROMDATA=embed
+if [ -n "$RELEASE" ]; then ROMDATA=ask OUT=build/native/release-${OUT#build/native/}; fi     # (a release: no data in it, link.sh)
 export IOS_SDK
 ID=${IOS_BUNDLE_ID:-com.strutb.diddykongracing}
 APP="$OUT/Diddy Kong Racing.app"
 if [ $BUILD = 1 ]; then
-    OUT=$OUT HOST=ios RENDER=metal ROMDATA=embed GFLAG=-g0 native/link.sh
+    OUT=$OUT HOST=ios RENDER=metal ROMDATA=$ROMDATA GFLAG=-g0 native/link.sh
 fi
 [ -x $OUT/diddykongracing ] || { echo "package_ios: no build at $OUT/diddykongracing" >&2; exit 1; }
 
 rm -rf "$APP"
 mkdir -p "$APP"
 cp $OUT/diddykongracing "$APP/diddykongracing"
-nm "$OUT/diddykongracing" 2>/dev/null | grep -q ' _dkr_pack_blob$' || cp $OUT/dkrdata.bin "$APP/dkrdata.bin"
+[ $ROMDATA = ask ] || nm "$OUT/diddykongracing" 2>/dev/null | grep -q ' _dkr_pack_blob$' || cp $OUT/dkrdata.bin "$APP/dkrdata.bin"
 printf 'APPL????' > "$APP/PkgInfo"
 # (what Xcode writes in every app it builds: App Store Connect reads the SDK from it)
 sdk() { xcrun -sdk $IOS_SDK "$1"; }
@@ -159,7 +163,7 @@ elif [ -n "$IOS_SIGN" ] && [ -f "$IOS_PROFILE" ]; then
     /usr/libexec/PlistBuddy -c "Set :application-identifier $TEAM.$ID" "$OUT/entitlements.plist"
     codesign --force --sign "$IOS_SIGN" --entitlements "$OUT/entitlements.plist" "$APP"
 elif [ $ARCHIVE = 1 ]; then
-    sh builder/src/mac/ios_sign.sh sign "$APP"
+    sh native/tools/ios_sign.sh sign "$APP"
 else
     echo "package_ios: not signed: a device takes it only once it is (IOS_SIGN, IOS_PROFILE)"
 fi

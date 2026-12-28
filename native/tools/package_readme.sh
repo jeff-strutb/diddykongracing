@@ -1,11 +1,19 @@
 #!/bin/sh
-# package_readme.sh SAVES FULLSCREEN NEEDS: README.txt of a packaged game
-# (package_windows.sh, package_linux.sh), to stdout.
+# package_readme.sh SAVES FULLSCREEN NEEDS [FIRST]: README.txt of a packaged game
+# (package_windows.sh, package_linux.sh), to stdout. FIRST: where a release keeps its data.
+FIRST=
+[ -z "$4" ] || FIRST="
+The first time you start it, it asks for your own ROMs of Diddy Kong Racing (USA) and Diddy
+Kong Racing DS (USA) and makes its data from them, in
+  $4
+The ROMs are not needed after that, and you can archive or remove them. For a new version
+unpack it over this folder, or anywhere else: it finds the data there is.
+"
 cat <<EOF
 DIDDY KONG RACING
 
 $3
-
+$FIRST
 Every game controller is a player, in the order they are connected; up to four. The
 keyboard is player 1 as well, and player 2 while there is no second game controller.
 

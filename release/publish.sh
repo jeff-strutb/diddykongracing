@@ -1,14 +1,15 @@
 #!/bin/sh
-# builder/release.sh: build Diddy Kong Racing Builder for macOS, Windows and Linux and publish it on
-# the repository's Releases page as vVERSION (builder/VERSION).
+# release/publish.sh: build the downloads (build.sh) and publish them on the repository's Releases page as vVERSION
+# (release/VERSION).
 #
 # The release is tagged at HEAD as it is when this starts, which must already be on GitHub. Running it
 # again at the same version replaces that release's files.
 #
-# Usage: builder/release.sh [--dry-run] [--no-build]
+# Usage: release/publish.sh [--dry-run] [--no-build]
 #   --dry-run   the notes and the files, nothing published
-#   --no-build  publish what is in build/builder/dist, which must have been built from HEAD
+#   --no-build  publish what is in build/release/dist, which must have been built from HEAD
 #               (build.sh writes the commit to dist/REV): for files checked before the release
+#   env: NOTARY_PROFILE, ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   as build.sh; needed to publish
 set -e
 cd "$(dirname "$0")/.."
 DRY=0 BUILD=1
@@ -16,49 +17,51 @@ for a in "$@"; do
     case $a in
         --dry-run) DRY=1 ;;
         --no-build) BUILD=0 ;;
-        *) echo "release: unknown argument $a" >&2; exit 2 ;;
+        *) echo "publish: unknown argument $a" >&2; exit 2 ;;
     esac
 done
-VERSION=$(cat builder/VERSION)
+VERSION=$(cat release/VERSION)
 TAG=v$VERSION
-DIST=build/builder/dist
-MAC=$DIST/DiddyKongRacingBuilder-$VERSION-macOS.zip
-WIN=$DIST/DiddyKongRacingBuilder-$VERSION-Windows.zip
-LINUX=$DIST/DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage
-LINUX_ARM=$DIST/DiddyKongRacingBuilder-$VERSION-Linux-arm64.AppImage
+DIST=build/release/dist
+NAME=DiddyKongRacing-$VERSION
+set -- "$DIST/$NAME-macOS.zip" "$DIST/$NAME-Windows.zip" "$DIST/$NAME-Linux-x86_64.tar.gz" "$DIST/$NAME-Linux-arm64.tar.gz" \
+    "$DIST/$NAME-iOS.ipa" "$DIST/$NAME-Android-arm64.apk" "$DIST/$NAME-Android-x86_64.apk"
 
-if [ $DRY = 0 ] && [ -n "$(git status --porcelain -- builder native)" ]; then
-    echo "release: builder/ or native/ has uncommitted changes; commit them first" >&2
+if [ $DRY = 0 ] && [ -n "$(git status --porcelain -- release native)" ]; then
+    echo "publish: release/ or native/ has uncommitted changes; commit them first" >&2
     exit 1
 fi
 REV=$(git rev-parse HEAD)          # the commit checked here is the one tagged, whatever lands meanwhile
 if [ $DRY = 0 ]; then
     git fetch -q origin
-    git merge-base --is-ancestor "$REV" origin/main || { echo "release: HEAD is not on origin/main; push it first" >&2; exit 1; }
+    git merge-base --is-ancestor "$REV" origin/main || { echo "publish: HEAD is not on origin/main; push it first" >&2; exit 1; }
 fi
 if [ $BUILD = 1 ]; then
-    CLEAN=1 REV=$REV VERSION=$VERSION builder/build.sh
-elif [ $DRY = 0 ] && { [ "$(cat $DIST/REV 2>/dev/null)" != "$REV" ] || [ ! -f "$MAC" ] || [ ! -f "$WIN" ] || [ ! -f "$LINUX" ] || [ ! -f "$LINUX_ARM" ]; }; then
-    echo "release: the files in $DIST are not built from HEAD ($REV); build them first" >&2
-    exit 1
+    CLEAN=1 REV=$REV VERSION=$VERSION release/build.sh
+fi
+if [ $DRY = 0 ]; then
+    [ "$(cat $DIST/REV 2>/dev/null)" = "$REV" ] || { echo "publish: the files in $DIST are not built from HEAD ($REV); build them first" >&2; exit 1; }
+    [ ! -f $DIST/NOT-READY ] || { echo "publish: not to be published:" >&2; cat $DIST/NOT-READY >&2; exit 1; }
+    for f in "$@"; do [ -f "$f" ] || { echo "publish: no $f" >&2; exit 1; }; done
 fi
 
 NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
-Diddy Kong Racing Builder makes a native build of **Diddy Kong Racing** (Nintendo 64, 1997) from your own copies of the cartridge and of **Diddy Kong Racing DS** (2007): the whole game as C, compiled for your device, with nothing emulated.
+A native build of **Diddy Kong Racing** (Nintendo 64, 1997): the whole game as C, compiled for your device, with nothing emulated, and with more from **Diddy Kong Racing DS** (2007).
 
-| The builder runs on | and builds the game for |
-|---|---|
-| macOS | the Mac, iPhone and iPad, Android |
-| Windows | Windows, Android |
-| Linux, x86-64 or ARM | Linux on either processor (the Steam Deck too), Android |
-
-The game's data is copyrighted, so the builder does not include it: you provide your two ROMs, the builder checks them by MD5, converts the data in them into the game's own form (the N64 ROM's code is not used), and makes a game that runs on its own. The ROMs are not needed once the build is done. No developer tools are needed for any of them.
+**New: no Builder.** The download is the finished game. The first time you start it, it asks for your own ROMs of both games, checks them by MD5 and makes its data from them in a few seconds. After that you can archive or remove the ROMs, and new versions do not ask for them again. The game's data is copyrighted, so it is not included.
 
 ### Download
-- **macOS** (12 or later, Apple silicon and Intel): \`DiddyKongRacingBuilder-$VERSION-macOS.zip\`. Unzip and open Diddy Kong Racing Builder. It is not notarized: if macOS refuses to open it, allow it in System Settings, Privacy & Security.
-- **Windows** (10 or later, 64-bit): \`DiddyKongRacingBuilder-$VERSION-Windows.zip\`. Unzip all of it and run \`DiddyKongRacingBuilder.exe\` from the unzipped folder (the \`payload\` folder beside it holds the game's code). It is not signed: if SmartScreen stops it, choose More info, then Run anyway.
-- **Linux** (GTK 3): \`DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage\` for PCs and the Steam Deck (glibc 2.31 or later), \`DiddyKongRacingBuilder-$VERSION-Linux-arm64.AppImage\` for 64-bit ARM (glibc 2.35 or later). Make it executable and run it. Without a desktop it builds from the terminal: \`./DiddyKongRacingBuilder-$VERSION-Linux-x86_64.AppImage --cli --rom YOUR_ROM.z64 --dsrom YOUR_DS_ROM.nds --dest FOLDER\` (with \`--target android-arm64\` or \`android-x86_64\` for the .apk, \`linux-x86_64\` or \`linux-arm64\` for a processor by name). Where the system cannot mount AppImages, add \`--appimage-extract-and-run\` first.
+- **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Diddy Kong Racing to Applications and open it. It is signed and notarized.
+- **Windows** (10 or later, 64-bit, Direct3D 12 or 11): \`$NAME-Windows.zip\`. Unzip all of it and open \`diddykongracing.exe\`. It is not signed: if SmartScreen stops it, choose More info, then Run anyway.
+- **Linux** (Vulkan; GTK 3 for the first launch): \`$NAME-Linux-x86_64.tar.gz\` for PCs and the Steam Deck (glibc 2.31 or later), \`$NAME-Linux-arm64.tar.gz\` for 64-bit ARM (glibc 2.35 or later). Unpack it and open \`diddykongracing\`. Add to Applications, at the end of the setup, puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it.
+- **Android** (8 or later, with Vulkan): \`$NAME-Android-arm64.apk\` for nearly every phone and tablet, \`$NAME-Android-x86_64.apk\` for a 64-bit Intel or AMD processor. Copy it and the two ROMs to the device and open it there. It is called DKR.
+- **iPhone and iPad** (iOS 15 or later): \`$NAME-iOS.ipa\`. It is unsigned: sign and install it with a tool such as AltStore or Sideloadly and your own Apple ID, and put the two ROMs in Files. It is called DKR. With a free Apple ID it has to be signed again every 7 days, which the tool does; the game's data and your saves stay as long as you use the same Apple ID and do not delete the app.
+
+### If you have a game made by the Builder
+- **Mac, Windows, Linux:** your saves are found where they are. The first launch asks for the ROMs once.
+- **Android:** a game from the Builder was signed with a key of your own, so this one cannot be installed over it. Remove the old one first. **That deletes its saves.** From this version on, updates install over it and keep them.
+- **iPhone and iPad:** signed with the same Apple ID and bundle identifier it installs over the old one and keeps the saves.
 
 ### What it needs
 Both of these:
@@ -70,13 +73,6 @@ Both of these:
 
 Other versions of the cartridges are not supported.
 
-### What it makes
-- **Mac** (macOS 12 or later): \`Diddy Kong Racing.app\`.
-- **iPhone and iPad** (iOS 15 or later): \`Diddy Kong Racing.ipa\`. When your Mac has Xcode signing (a development certificate with a provisioning profile for it), it is signed with it, ready to install from Xcode (Devices and Simulators) or Apple Configurator. Otherwise the builder says so and the .ipa is unsigned, for you to sign and install with a tool such as AltStore or Sideloadly. On the device it is called DKR.
-- **Android** (8 or later, with Vulkan), whatever the builder runs on: \`Diddy Kong Racing.apk\` for 64-bit ARM, which nearly every phone and tablet has, or \`Diddy Kong Racing (x86).apk\` for a 64-bit Intel or AMD processor. Copy it to the phone or tablet and open it there. It is signed with a key of your own, made the first time and kept on your computer, so a later build from the same computer installs over it and keeps your saves. On the device it is called DKR.
-- **Windows** (10 or later, 64-bit, Direct3D 12 or 11): a folder, \`Diddy Kong Racing\`, with \`diddykongracing.exe\` in it.
-- **Linux** (x86-64 with glibc 2.31 or later, or 64-bit ARM with glibc 2.35 or later; Vulkan): a folder, \`Diddy Kong Racing\`, with \`diddykongracing\` in it. The one for the other processor than the builder's has that in its name. Add to Applications puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it.
-
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
 - More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. Each of the four tracks is unlocked by completing a world of the adventure; in network games all characters and tracks are there from the start. How the karts drive, the camera and the menus are the N64 game's.
@@ -84,14 +80,15 @@ Other versions of the cartridges are not supported.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Nearby play: phones and tablets close to each other need no network. They play by direct Wi-Fi, Apple's with each other and Android (10 or later) with each other, and by Bluetooth in any mix.
 - In a network or nearby game everybody needs this same version.
-- Saves are kept apart from the build, so building again keeps them: \`~/Library/Application Support/Diddy Kong Racing\` on the Mac, \`%APPDATA%\\Diddy Kong Racing\` on Windows, \`~/.local/share/Diddy Kong Racing\` on Linux, and with the app on phones, where deleting the app deletes them.
+- Saves are kept apart from the game, so a new version keeps them: \`~/Library/Application Support/Diddy Kong Racing\` on the Mac, \`%APPDATA%\\Diddy Kong Racing\` on Windows, \`~/.local/share/Diddy Kong Racing\` on Linux, and with the app on phones, where deleting the app deletes them.
 
-Source: [builder/](https://github.com/jeff-strutb/diddykongracing/tree/$REV/builder), [native/](https://github.com/jeff-strutb/diddykongracing/tree/$REV/native).
+Source: [native/](https://github.com/jeff-strutb/diddykongracing/tree/$REV/native).
 EOF
 
 if [ $DRY = 1 ]; then
     cat "$NOTES"
-    ls -la "$MAC" "$WIN" "$LINUX" "$LINUX_ARM"
+    ls -la "$@" || true
+    [ ! -f $DIST/NOT-READY ] || { echo "not to be published yet:"; cat $DIST/NOT-READY; }
     rm -f "$NOTES"
     exit 0
 fi
@@ -99,10 +96,10 @@ if gh release view "$TAG" >/dev/null 2>&1; then
     # the same version again: its tag moves to the source these files are from
     git tag -f "$TAG" "$REV" >/dev/null
     git push -q -f origin "refs/tags/$TAG"
-    gh release upload "$TAG" "$MAC" "$WIN" "$LINUX" "$LINUX_ARM" --clobber
+    gh release upload "$TAG" "$@" --clobber
     gh release edit "$TAG" --notes-file "$NOTES"
 else
-    gh release create "$TAG" "$MAC" "$WIN" "$LINUX" "$LINUX_ARM" --target "$REV" --title "Diddy Kong Racing Builder $VERSION" --notes-file "$NOTES"
+    gh release create "$TAG" "$@" --target "$REV" --title "Diddy Kong Racing $VERSION" --notes-file "$NOTES"
 fi
 rm -f "$NOTES"
 gh release view "$TAG" --json url -q .url

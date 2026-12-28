@@ -20,6 +20,8 @@
 #                setup.sh puts it)
 #   --icon FILE  the icon, .png (default: $DKR_ICON, else native/icon/icon.png)
 #   --no-build   package what link.sh built last
+#   env: RELEASE=1    a release, without the data: the player's ROMs are asked for on the first launch, and it
+#                    is made in build/native/release-... (link.sh, ROMDATA=ask)
 set -e
 cd "$(dirname "$0")/.."
 BUILD=1
@@ -42,9 +44,11 @@ case $ARCH in
     arm64) OUT=build/native/linux-arm64-vulkan ;;
     *) echo "package_linux: --arch is x86_64 or arm64 (got $ARCH)" >&2; exit 2 ;;
 esac
+ROMDATA=embed
+if [ -n "$RELEASE" ]; then ROMDATA=ask OUT=build/native/release-${OUT#build/native/}; fi     # (a release: no data in it, link.sh)
 DIR="$OUT/Diddy Kong Racing"
 if [ $BUILD = 1 ]; then
-    DKR_ARCH=$ARCH OUT=$OUT HOST=linux RENDER=vulkan ROMDATA=embed GFLAG=-g0 native/link.sh
+    DKR_ARCH=$ARCH OUT=$OUT HOST=linux RENDER=vulkan ROMDATA=$ROMDATA GFLAG=-g0 native/link.sh
 fi
 [ -f $OUT/diddykongracing ] || { echo "package_linux: no build at $OUT/diddykongracing" >&2; exit 1; }
 
@@ -53,10 +57,11 @@ mkdir -p "$DIR"
 cp $OUT/diddykongracing "$DIR/diddykongracing"
 chmod 755 "$DIR/diddykongracing"
 # a game built with ROMDATA=file has its data beside it, not inside
-if ! nm $OUT/diddykongracing 2>/dev/null | grep -q ' dkr_pack_blob$'; then
+if [ $ROMDATA != ask ] && ! nm $OUT/diddykongracing 2>/dev/null | grep -q ' dkr_pack_blob$'; then
     cp $OUT/dkrdata.bin "$DIR/dkrdata.bin"
 fi
 [ -z "$ICON" ] || cp "$ICON" "$DIR/icon.png"
+if [ $ROMDATA != ask ]; then           # (a release puts itself in the menu: host/linux/setup_linux.c)
 cat > "$DIR/diddykongracing.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
@@ -86,6 +91,9 @@ done < "$D/diddykongracing.desktop" > "$A/diddykongracing.desktop"
 echo "installed $A/diddykongracing.desktop"
 EOF
 chmod 755 "$DIR/install.sh"
+fi
+FIRST=
+[ $ROMDATA != ask ] || FIRST='the folder data beside this file (or, where that cannot be written, in your own folder)'
 sh native/tools/package_readme.sh '~/.local/share/Diddy Kong Racing' 'F11 or Alt+Enter' \
-  'It needs a graphics driver with Vulkan (on a Steam Deck and most systems it is there).' > "$DIR/README.txt"
+  'It needs a graphics driver with Vulkan (on a Steam Deck and most systems it is there).' "$FIRST" > "$DIR/README.txt"
 echo "packaged $DIR"

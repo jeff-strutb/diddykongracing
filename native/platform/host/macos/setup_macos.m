@@ -1,185 +1,125 @@
-/* main.m: the release builder's macOS front end (AppKit).
+/* setup_macos.m: the first launch's window on the Mac (AppKit); the work is setup/setup.c.
  *
- *   1 what to build for: the Mac, the iPhone and iPad (signed with the player's own
- *     Xcode signing when this Mac has it, else an unsigned .ipa), or Android on ARM or x86-64
- *   2 the player's own two ROMs, the N64 game's and the DS game's, checked by MD5, and the folder to build into
- *   3 the build (core/build.c), with progress
- *   4 the result: the app, the .ipa or the .apk, or what went wrong
+ *   1 the player's two ROMs, each checked by MD5 as it is chosen
+ *   2 the data made from them, with progress
+ *   3 ready: the ROMs can be put away; Play
  *
- * Arguments fill in the choices for a scripted run, and --build starts it:
- *   --target mac|ios|android-arm64|android-x86_64  --dest DIR
- *   --rom FILE  --dsrom FILE  --build
- * RB_SNAPSHOT=DIR writes each page the window shows to DIR as a PNG.
- */
+ * After an update, or in a copy of the game in a new place, there is only 2, and the game starts by itself. The game's
+ * own window comes after this one, in the same run of the program: as the host does (host_macos.m), this drains Cocoa's
+ * queue itself and never runs [NSApp run]. DKR_SNAPSHOT=DIR writes each page to DIR as a PNG, and starts
+ * by itself with two good ROMs. */
 #import <Cocoa/Cocoa.h>
-#include <stdatomic.h>
-#include <stdlib.h>
-#include <string.h>
-#include "rb.h"
+#include <pthread.h>
+#include "host.h"
+#include "setup.h"
 
-/* the pieces in Resources/payload */
-int rb_host_payload(const char *name, char *path, size_t n, char *err, size_t errlen)
-{
-    @autoreleasepool {
-        static NSDictionary<NSString *, NSString *> *map;
-        if (!map)
-            map = @{ @"game": @"mac/" RB_PRODUCT ".app", @"convert": @"convert", @"ios-app": @"ios/" RB_PRODUCT ".app",
-                     @"ios-sign": @"ios_sign.sh", @"android-arm64": @"android-arm64.apk",
-                     @"android-x86_64": @"android-x86_64.apk" };
-        NSString *rel = map[@(name)];
-        NSString *src = rel ? [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:
-                                  [@"payload" stringByAppendingPathComponent:rel]] : nil;
-        if (!src || ![NSFileManager.defaultManager fileExistsAtPath:src]) {
-            snprintf(err, errlen, "the builder is missing its copy of the game (%s); download it again", name);
-            return 0;
-        }
-        snprintf(path, n, "%s", src.fileSystemRepresentation);
-        return 1;
-    }
-}
+const char *setup_beside(void) { return NULL; }     /* (in the app it would break its signature) */
+const char *setup_home(void) { return host_save_dir(); }
 
-@interface Builder : NSObject <NSApplicationDelegate, NSWindowDelegate>
-@property (strong) NSWindow *window;
-@property int target;
-@property (copy) NSString *signing;          /* the iPhone build's signing, nil: unsigned */
-@property BOOL destChosen;                    /* else the target's own: Applications, or the Desktop for a phone's */
-@property BOOL buildNow;                      /* --build: a scripted run */
-@property (copy) NSString *dest;
-@property (strong) NSTextField *destLabel;
-@property (strong) NSButton *buildButton;
-@property (strong) NSMutableArray<NSButton *> *targets;
-@property (strong) NSProgressIndicator *bar;
-@property (strong) NSTextField *status;
-@end
+#define WIDTH 620
+#define PAGE_WIDTH (WIDTH - 56)
 
-/* the ROMs, by rb.h's numbers: the file chosen, whether it is the right one, its lines in the window */
-static NSString *g_rom[RB_ROMS];
-static BOOL g_romOK[RB_ROMS];
-static NSTextField *g_romRow[RB_ROMS];
-
+static NSString *g_rom[SETUP_ROMS];
+static int g_ok[SETUP_ROMS], g_checking[SETUP_ROMS];
 static volatile int g_cancel;
-static atomic_int g_checks;      /* hashes still running */
-
-#define PAGE_WIDTH 564           /* the window's 620 without its margins */
 
 static NSTextField *label(NSString *s, CGFloat size, BOOL bold)
 {
     NSTextField *t = [NSTextField wrappingLabelWithString:s];
     t.font = bold ? [NSFont boldSystemFontOfSize:size] : [NSFont systemFontOfSize:size];
     t.selectable = YES;
+    t.preferredMaxLayoutWidth = PAGE_WIDTH;
     return t;
 }
 
 static NSTextField *mono(NSString *s)
 {
-    NSTextField *t = [NSTextField labelWithString:s];
+    NSTextField *t = [NSTextField wrappingLabelWithString:s];
     t.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
     t.textColor = NSColor.secondaryLabelColor;
     t.selectable = YES;
+    t.preferredMaxLayoutWidth = PAGE_WIDTH;
     return t;
 }
 
-static NSStackView *vstack(NSArray<NSView *> *views, CGFloat spacing)
+static NSStackView *stack(NSUserInterfaceLayoutOrientation way, NSArray<NSView *> *views, CGFloat spacing)
 {
     NSStackView *s = [NSStackView stackViewWithViews:views];
-    s.orientation = NSUserInterfaceLayoutOrientationVertical;
-    s.alignment = NSLayoutAttributeLeading;
+    s.orientation = way;
+    if (way == NSUserInterfaceLayoutOrientationVertical)
+        s.alignment = NSLayoutAttributeLeading;
     s.spacing = spacing;
     return s;
 }
+#define COLUMN NSUserInterfaceLayoutOrientationVertical
+#define ROW NSUserInterfaceLayoutOrientationHorizontal
 
-static NSStackView *hstack(NSArray<NSView *> *views)
-{
-    NSStackView *s = [NSStackView stackViewWithViews:views];
-    s.orientation = NSUserInterfaceLayoutOrientationHorizontal;
-    s.spacing = 8;
-    return s;
-}
+@interface DkrSetup : NSObject <NSApplicationDelegate, NSWindowDelegate>
+@property (strong) NSWindow *window;
+@property (strong) NSMutableArray<NSTextField *> *lines;
+@property (strong) NSButton *go;
+@property (strong) NSProgressIndicator *bar;
+@property (strong) NSTextField *status;
+@property int why, result;                      /* result: -1 while it is open */
+@property BOOL working, leaving;
+- (void)done:(int)ok error:(NSString *)err;
+@end
 
-/* where a build goes unless the player says otherwise */
-static NSString *usual_dest(int target)
+static void progress(void *ctx, double f, const char *s)
 {
-    return [NSSearchPathForDirectoriesInDomains(target == RB_MACOS ? NSApplicationDirectory : NSDesktopDirectory,
-                                                NSUserDomainMask, YES) firstObject];
-}
-
-static void progress_cb(void *ctx, double f, const char *s)
-{
-    Builder *b = (__bridge Builder *)ctx;
-    NSString *str = s ? @(s) : nil;
+    DkrSetup *me = (__bridge DkrSetup *)ctx;
+    NSString *said = s ? @(s) : nil;
     dispatch_async(dispatch_get_main_queue(), ^{
-        b.bar.doubleValue = f * 100;
-        if (str)
-            b.status.stringValue = str;
+        me.bar.doubleValue = f;
+        if (said && !g_cancel)
+            me.status.stringValue = said;
     });
 }
 
-@implementation Builder
-
-- (void)applicationDidFinishLaunching:(NSNotification *)n
+static void *work_main(void *arg)
 {
-    NSMenu *bar = [NSMenu new], *app = [NSMenu new];
-    NSMenuItem *item = [NSMenuItem new];
-    [app addItemWithTitle:@"Quit " RB_BUILDER action:@selector(terminate:) keyEquivalent:@"q"];
-    item.submenu = app;
-    [bar addItem:item];
-    NSApp.mainMenu = bar;
-
-    self.target = RB_MACOS;
-    {
-        NSArray<NSString *> *a = NSProcessInfo.processInfo.arguments;
-        NSUInteger i;
-        for (i = 1; i < a.count; i++) {
-            NSString *k = a[i], *v = i + 1 < a.count ? a[i + 1] : @"";
-            int which = rb_rom_of_arg(k.UTF8String);
-            if ([k isEqualToString:@"--build"]) { self.buildNow = YES; continue; }
-            if ([k isEqualToString:@"--target"]) self.target = rb_target_arg(v.UTF8String);
-            else if ([k isEqualToString:@"--dest"]) { self.dest = v; self.destChosen = YES; }
-            else if (which >= 0) g_rom[which] = v;
-            else continue;
-            i++;
-        }
+    DkrSetup *me = (__bridge_transfer DkrSetup *)arg;
+    char err[1024] = "", *rom[SETUP_ROMS] = { NULL };
+    int i, ok;
+    @autoreleasepool {
+        for (i = 0; i < SETUP_ROMS; i++)
+            if (g_rom[i])
+                rom[i] = strdup(g_rom[i].fileSystemRepresentation);
+        ok = setup_work(me.why, (const char *const *)rom, progress, (__bridge void *)me, &g_cancel, err, sizeof err);
+        for (i = 0; i < SETUP_ROMS; i++)
+            free(rom[i]);
+        NSString *said = @(err);
+        dispatch_async(dispatch_get_main_queue(), ^{ [me done:ok error:said]; });
     }
-    if (self.target < 0) {
-        fprintf(stderr, RB_BUILDER ": --target is mac, ios, android-arm64 or android-x86_64\n");
-        exit(2);
-    }
-    if (!self.destChosen)
-        self.dest = usual_dest(self.target);
-    {
-        char d[512];
-        self.signing = rb_ios_signing(d, sizeof d) ? @(d) : nil;
-    }
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 620, 600)
-                                              styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
-                                                backing:NSBackingStoreBuffered defer:NO];
-    self.window.title = @RB_BUILDER;
-    self.window.delegate = self;
-    [self.window center];
-    if (self.buildNow) {
-        for (int i = 0; i < RB_ROMS; i++) {
-            rb_check c;
-            g_romOK[i] = g_rom[i] && rb_check_rom(i, g_rom[i].fileSystemRepresentation, &c);
-            if (!g_romOK[i]) {          /* a scripted run: its result on stdout, its status the exit code */
-                printf("failed: %s: %s\n", rb_rom_arg(i), g_rom[i] ? c.note : "not given; both ROMs are needed");
-                exit(1);
-            }
-        }
-        [self toRom:nil];
-        [self startBuild];
-    } else {
-        [self showTarget];
-    }
-    [self.window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
+    return NULL;
 }
 
-- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)a { return YES; }
+@implementation DkrSetup
 
-- (void)setPage:(NSView *)content buttons:(NSArray<NSButton *> *)buttons
+/* Quit, or the window closed: a setup under way is stopped first, and cleans up after itself */
+- (void)leave
 {
-    NSView *root = [NSView new];
-    NSStackView *bb = hstack(buttons);
+    if (self.working) {
+        self.leaving = YES;
+        [self stop:nil];
+    } else {
+        self.result = 0;
+    }
+}
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app { [self leave]; return NSTerminateCancel; }
+- (BOOL)windowShouldClose:(NSWindow *)w { [self leave]; return NO; }
+
+- (NSButton *)button:(NSString *)t action:(SEL)a first:(BOOL)first
+{
+    NSButton *b = [NSButton buttonWithTitle:t target:self action:a];
+    if (first)
+        b.keyEquivalent = @"\r";
+    return b;
+}
+
+- (void)page:(NSArray<NSView *> *)rows buttons:(NSArray<NSButton *> *)buttons
+{
+    NSView *root = [NSView new], *content = stack(COLUMN, rows, 14), *bb = stack(ROW, buttons, 8);
     content.translatesAutoresizingMaskIntoConstraints = NO;
     bb.translatesAutoresizingMaskIntoConstraints = NO;
     [root addSubview:content];
@@ -199,157 +139,56 @@ static void progress_cb(void *ctx, double f, const char *s)
 - (void)snapshot
 {
     static int n;
-    NSString *dir = NSProcessInfo.processInfo.environment[@"RB_SNAPSHOT"];
+    NSString *dir = NSProcessInfo.processInfo.environment[@"DKR_SNAPSHOT"];
+    int k = ++n;
     if (!dir)
         return;
-    int k = ++n;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 200 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         NSView *v = self.window.contentView;
-        NSRect r = v.bounds;
-        NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:r];
+        NSBitmapImageRep *rep = [v bitmapImageRepForCachingDisplayInRect:v.bounds];
         [v.effectiveAppearance performAsCurrentDrawingAppearance:^{
             [NSGraphicsContext saveGraphicsState];
             NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
             [NSColor.windowBackgroundColor setFill];
-            NSRectFill(r);
+            NSRectFill(v.bounds);
             [NSGraphicsContext restoreGraphicsState];
         }];
-        [v cacheDisplayInRect:r toBitmapImageRep:rep];
+        [v cacheDisplayInRect:v.bounds toBitmapImageRep:rep];
         [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}]
             writeToFile:[dir stringByAppendingPathComponent:[NSString stringWithFormat:@"page%02d.png", k]] atomically:YES];
     });
 }
 
-- (NSButton *)button:(NSString *)t action:(SEL)a
+/* ---- 1: the ROMs ---- */
+- (void)ask
 {
-    NSButton *b = [NSButton buttonWithTitle:t target:self action:a];
-    return b;
-}
-
-/* ---- 1: what to build for ------------------------------------------------------------------------ */
-- (void)showTarget
-{
-    int k[RB_TARGETS], n = rb_targets(k), i;
-    NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[
-        label(@RB_BUILDER, 20, YES),
-        label(@RB_BUILDER " makes a native build of Diddy Kong Racing (Nintendo 64, 1997) from your own copy of it: "
-              @"the game as C, compiled for your device, with nothing emulated, and with the racers, tracks and scenery of Diddy Kong "
-              @"Racing DS (2007) from your copy of that. Choose what to build it for.", 13, NO),
-    ]];
-    self.targets = [NSMutableArray array];
-    for (i = 0; i < n; i++) {
-        NSButton *b = [NSButton radioButtonWithTitle:@(rb_target_title(k[i])) target:self action:@selector(pickTarget:)];
-        NSTextField *what = label(@(rb_target_what(k[i])), 12, NO);
-        NSMutableArray<NSView *> *row = [NSMutableArray arrayWithArray:@[ b, what ]];
-        b.tag = k[i];
-        [self.targets addObject:b];
-        b.state = self.target == k[i] ? NSControlStateValueOn : NSControlStateValueOff;
-        what.textColor = NSColor.secondaryLabelColor;
-        [what.widthAnchor constraintEqualToConstant:520].active = YES;
-        if (k[i] == RB_IOS) {
-            NSTextField *sign;
-            if (self.signing) {
-                sign = label([NSString stringWithFormat:@"It is signed with your Xcode signing (%@), ready to install on your iPhone or iPad.",
-                                                        self.signing], 12, NO);
-                sign.textColor = NSColor.secondaryLabelColor;
-            } else {
-                sign = label(@"No Xcode signing certificate with a provisioning profile was found on this Mac, so it will be an unsigned "
-                             @".ipa: you sign and install it yourself (for example with AltStore or Sideloadly).", 12, NO);
-                sign.textColor = NSColor.systemRedColor;
-            }
-            [sign.widthAnchor constraintEqualToConstant:520].active = YES;
-            [row addObject:sign];
-        }
-        [rows addObject:vstack(row, 2)];
-    }
-    NSButton *next = [self button:@"Continue" action:@selector(toRom:)];
-    next.keyEquivalent = @"\r";
-    [self setPage:vstack(rows, 14) buttons:@[ next ]];
-}
-
-- (void)pickTargetValue:(int)t
-{
-    self.target = t;
-    if (!self.destChosen)
-        self.dest = usual_dest(t);
-}
-
-/* (AppKit clears the others only of buttons in one view, and each is in a row of its own) */
-- (void)pickTarget:(NSButton *)b
-{
-    for (NSButton *o in self.targets)
-        o.state = o == b ? NSControlStateValueOn : NSControlStateValueOff;
-    [self pickTargetValue:(int)b.tag];
-}
-
-- (void)chooseDest:(id)s
-{
-    NSOpenPanel *p = [NSOpenPanel openPanel];
-    p.canChooseDirectories = YES;
-    p.canChooseFiles = NO;
-    p.canCreateDirectories = YES;
-    p.prompt = @"Choose";
-    p.directoryURL = [NSURL fileURLWithPath:self.dest];
-    [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
-        if (r == NSModalResponseOK) {
-            self.dest = p.URL.path;
-            self.destChosen = YES;
-            self.destLabel.stringValue = self.dest;
-        }
-    }];
-}
-
-/* ---- 2: the player's ROMs ------------------------------------------------------------------- */
-- (void)toRom:(id)s
-{
-    NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[
-        label(@"Your copies of the game", 20, YES),
-        label(@"The game's data is copyrighted, so the builder cannot include it. Provide a ROM of each of the two cartridges; "
-              @"both are needed. For the Nintendo 64 that is the No-Intro dump of " RB_ROM_NAME " (.z64; the same dump as .v64 or "
-              @".n64 is accepted), for the Nintendo DS the American cartridge, " RB_DS_NAME " (.nds).", 13, NO),
-    ]];
-    for (int i = 0; i < RB_ROMS; i++) {
-        NSButton *b = [self button:@"Choose..." action:@selector(chooseFile:)];
+    NSMutableArray<NSView *> *rows = [NSMutableArray arrayWithArray:@[ label(@SETUP_ASK_TITLE, 20, YES), label(@SETUP_ASK_TEXT, 13, NO) ]];
+    int i;
+    self.lines = [NSMutableArray array];
+    for (i = 0; i < SETUP_ROMS; i++) {
+        NSButton *b = [self button:@"Choose..." action:@selector(choose:) first:NO];
+        NSTextField *line = mono(@"No file chosen"), *title = [NSTextField labelWithString:@(setup_rom_title[i])];
+        title.font = [NSFont boldSystemFontOfSize:13];
         b.tag = i;
-        g_romRow[i] = mono(@"No file chosen");
-        g_romRow[i].lineBreakMode = NSLineBreakByWordWrapping;      /* what is wrong with a file may take two lines, */
-        g_romRow[i].maximumNumberOfLines = 0;
-        g_romRow[i].preferredMaxLayoutWidth = PAGE_WIDTH;           /* and must not widen the window */
-        [g_romRow[i] setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-        [rows addObject:vstack(@[ hstack(@[ label(@(rb_rom_title(i)), 13, YES), b ]),
-                                  mono([NSString stringWithFormat:@"Expected MD5  %s", rb_rom_md5(i)]), g_romRow[i] ], 4)];
+        [self.lines addObject:line];
+        [rows addObject:stack(COLUMN, @[ stack(ROW, @[ title, b ], 8),
+                                         mono([NSString stringWithFormat:@"Expected MD5  %s", setup_rom_md5[i]]), line ], 4)];
     }
-    self.destLabel = mono(self.dest);
-    self.destLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    [self.destLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
-    NSButton *back = [self button:@"Back" action:@selector(backToTarget:)];
-    self.buildButton = [self button:@"Build" action:@selector(build:)];
-    self.buildButton.keyEquivalent = @"\r";
-    [rows addObject:vstack(@[ label(@"Build into:", 13, YES),
-                              hstack(@[ self.destLabel, [self button:@"Choose..." action:@selector(chooseDest:)] ]) ], 4)];
-    [self setPage:vstack(rows, 14) buttons:@[ back, self.buildButton ]];
-    for (int i = 0; i < RB_ROMS; i++)
+    self.go = [self button:@"Set Up" action:@selector(setUp:) first:YES];
+    [self page:rows buttons:@[ [self button:@"Quit" action:@selector(quit:) first:NO], self.go ]];
+    for (i = 0; i < SETUP_ROMS; i++)
         if (g_rom[i])
             [self check:g_rom[i] as:i];
-    [self updateBuildButton];
+    [self ready];
 }
 
-- (void)backToTarget:(id)s { [self showTarget]; }
+- (void)ready { self.go.enabled = g_ok[0] && g_ok[1] && !g_checking[0] && !g_checking[1]; }
 
-- (void)updateBuildButton
-{
-    BOOL all = YES;
-    for (int i = 0; i < RB_ROMS; i++)
-        all = all && g_romOK[i];
-    self.buildButton.enabled = all && atomic_load(&g_checks) == 0;
-}
-
-- (void)chooseFile:(NSButton *)b
+- (void)choose:(NSButton *)b
 {
     NSOpenPanel *p = [NSOpenPanel openPanel];
     int which = (int)b.tag;
-    p.canChooseFiles = YES;
-    p.canChooseDirectories = NO;
+    p.message = @(setup_rom_title[which]);
     [p beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
         if (r == NSModalResponseOK)
             [self check:p.URL.path as:which];
@@ -358,179 +197,148 @@ static void progress_cb(void *ctx, double f, const char *s)
 
 - (void)check:(NSString *)path as:(int)which
 {
-    NSTextField *row = g_romRow[which];
     NSString *name = path.lastPathComponent;
     g_rom[which] = path;
-    g_romOK[which] = NO;
-    row.stringValue = [NSString stringWithFormat:@"%@: checking...", name];
-    row.textColor = NSColor.secondaryLabelColor;
-    atomic_fetch_add(&g_checks, 1);
-    [self updateBuildButton];
+    g_ok[which] = 0;
+    g_checking[which]++;
+    self.lines[which].stringValue = [NSString stringWithFormat:@"%@: checking...", name];
+    self.lines[which].textColor = NSColor.secondaryLabelColor;
+    [self ready];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        rb_check cc;
-        rb_check_rom(which, path.fileSystemRepresentation, &cc);
+        setup_check c;
+        setup_check_rom(which, path.fileSystemRepresentation, &c);
+        NSString *said = [NSString stringWithFormat:@"%@\nYour file's MD5  %s  %@\n%s", name, c.md5, c.ok ? @"✓ matches" : @"✗ does not match", c.note];
+        int ok = c.ok;
         dispatch_async(dispatch_get_main_queue(), ^{
-            atomic_fetch_sub(&g_checks, 1);
-            if ([g_rom[which] isEqualToString:path]) {
-                NSString *verdict = cc.ok ? @"✓ matches" : @"✗ does not match";
-                NSString *note = cc.note[0] ? [NSString stringWithFormat:@"\n%s", cc.note] : @"";
-                row.stringValue = [NSString stringWithFormat:@"%@\nYour file's MD5  %s  %@%@", name, cc.md5, verdict, note];
-                row.textColor = cc.ok ? NSColor.systemGreenColor : NSColor.systemRedColor;
-                g_romOK[which] = cc.ok;
+            g_checking[which]--;
+            if ([g_rom[which] isEqualToString:path]) {      /* (else another was chosen since) */
+                NSTextField *line = self.lines[which];
+                line.stringValue = said;
+                line.textColor = ok ? NSColor.systemGreenColor : NSColor.systemRedColor;
+                g_ok[which] = ok;
             }
-            [self updateBuildButton];
+            [self ready];
             [self snapshot];
+            if (getenv("DKR_SNAPSHOT") && self.go.enabled)
+                [self setUp:nil];
         });
     });
 }
 
-/* ---- 3: the build ------------------------------------------------------------------------------ */
-- (void)build:(id)s
-{
-    rb_job job = { 0 };
-    int ours = 0;
-    job.target = self.target;
-    job.dest_dir = self.dest.fileSystemRepresentation;
-    if (rb_output_exists(&job, &ours)) {
-        char out[2048];
-        rb_output_path(&job, out, sizeof out);
-        NSAlert *a = [NSAlert new];
-        if (!ours) {
-            a.messageText = [NSString stringWithFormat:@"%s already exists", rb_output_name(self.target)];
-            a.informativeText = [NSString stringWithFormat:@"%s was not made by " RB_BUILDER ", so it will not be replaced. "
-                                                           @"Move it away or choose another folder.", out];
-            [a beginSheetModalForWindow:self.window completionHandler:nil];
-            return;
-        }
-        a.messageText = [NSString stringWithFormat:@"Replace %s?", rb_output_name(self.target)];
-        a.informativeText = [NSString stringWithFormat:@"An earlier build is at %s. Your saves and settings are kept: they are %s, "
-                                                       @"not in the build.", out,
-                                                       self.target == RB_MACOS ? "in your Library" : "with the app on your device"];
-        [a addButtonWithTitle:@"Replace"];
-        [a addButtonWithTitle:@"Cancel"];
-        [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
-            if (r == NSAlertFirstButtonReturn)
-                [self startBuild];
-        }];
-        return;
-    }
-    [self startBuild];
-}
+/* ---- 2: the data ---- */
+- (void)setUp:(id)s { self.why = SETUP_ASK; [self work]; }
 
-- (void)startBuild
+- (void)work
 {
-    NSButton *cancel = [self button:@"Cancel" action:@selector(cancelBuild:)];
+    NSButton *stop = [self button:@"Cancel" action:@selector(stop:) first:NO];
+    pthread_attr_t a;
+    pthread_t t;
     self.bar = [NSProgressIndicator new];
     self.bar.indeterminate = NO;
     self.bar.minValue = 0;
-    self.bar.maxValue = 100;
-    [self.bar.widthAnchor constraintEqualToConstant:540].active = YES;
+    self.bar.maxValue = 1;
+    [self.bar.widthAnchor constraintEqualToConstant:PAGE_WIDTH].active = YES;
     self.status = label(@"Starting", 13, NO);
-    [self setPage:vstack(@[ label([NSString stringWithFormat:@"Building " RB_PRODUCT " for %s", rb_target_name(self.target)], 20, YES),
-                            self.bar, self.status ], 14) buttons:@[ cancel ]];
+    [self page:@[ label(self.why == SETUP_ASK ? @SETUP_WORK_TITLE : @SETUP_AGAIN_TITLE, 20, YES), self.bar, self.status ]
+       buttons:self.why == SETUP_ASK ? @[ stop ] : @[]];
     g_cancel = 0;
-    int target = self.target;
-    NSString *dest = self.dest, *n64 = g_rom[RB_N64], *ds = g_rom[RB_DS];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        rb_job job = { 0 };
-        char err[1024] = "", out[2048];
-        /* the paths copied: fileSystemRepresentation's are autoreleased, and a
-           build can wait minutes (a keychain prompt when signing) */
-        char *d = strdup(dest.fileSystemRepresentation), *r = strdup(n64.fileSystemRepresentation), *r2 = strdup(ds.fileSystemRepresentation);
-        job.target = target;
-        job.dest_dir = d;
-        job.rom[RB_N64] = r;
-        job.rom[RB_DS] = r2;
-        int ok = d && r && r2 && rb_build(&job, progress_cb, (__bridge void *)self, &g_cancel, err, sizeof err);
-        if (d)
-            rb_output_path(&job, out, sizeof out);
-        free(d);
-        free(r);
-        free(r2);
-        NSString *e = @(err), *o = @(out);
-        dispatch_async(dispatch_get_main_queue(), ^{ [self showResult:ok error:e output:o]; });
-    });
+    self.working = YES;
+    pthread_attr_init(&a);
+    pthread_attr_setstacksize(&a, SETUP_STACK);
+    pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
+    pthread_create(&t, &a, work_main, (__bridge_retained void *)self);
+    pthread_attr_destroy(&a);
 }
 
-- (void)cancelBuild:(NSButton *)b
+- (void)stop:(NSButton *)b
 {
     g_cancel = 1;
     b.enabled = NO;
     self.status.stringValue = @"Stopping...";
 }
 
-/* ---- 4: the result ------------------------------------------------------------------------------ */
-- (void)showResult:(int)ok error:(NSString *)err output:(NSString *)out
+/* ---- 3: the result ---- */
+- (void)done:(int)ok error:(NSString *)err
 {
-    if (self.buildNow)                  /* a scripted run: its result on stdout, its status the exit code */
-        printf("%s: %s\n", ok ? "built" : "failed", (ok ? out : err).UTF8String);
-    if (ok) {
-        NSButton *show = [self button:@"Show in Finder" action:@selector(reveal:)];
-        NSButton *done = [self button:@"Done" action:@selector(terminate:)];
-        NSString *how;
-        NSArray<NSButton *> *buttons;
-        show.identifier = out;
-        if (self.target != RB_MACOS) {
-            if (rb_is_android(self.target))
-                how = @"Copy the .apk to your phone or tablet and open it there; Android asks once whether to allow installing from "
-                      @"where you opened it. There it is called DKR. It is signed with a key of your own, made the first time and kept in your Library "
-                      @"(Application Support, " RB_BUILDER "): builds from this Mac install over each other and keep your saves. "
-                      @"To go on from another computer, copy that folder there. Removing the app deletes its saves.";
-            else
-                how = [self.signing ? @"It is signed with your Xcode signing. Install it on your iPhone or iPad from Xcode (Window, Devices and Simulators: "
-                                      @"drag it onto the device's installed apps) or Apple Configurator. There it is called DKR."
-                                    : @"It is not signed: sign and install it yourself, for example with AltStore or Sideloadly. On the device it is called DKR."
-                    stringByAppendingString:@" Your saves and settings stay with the app on the device: installing a new build over it "
-                                            @"keeps them, deleting the app deletes them."];
-            show.keyEquivalent = @"\r";
-            buttons = @[ done, show ];
-        } else {
-            NSButton *play = [self button:@"Open the Game" action:@selector(play:)];
-            play.identifier = out;
-            play.keyEquivalent = @"\r";
-            how = @"View, Enter Full Screen (Control-Command-F) fills the screen. Game controllers work as they are connected, up to four; on "
-                  @"the keyboard, the arrows steer, X drives, Z brakes, C uses the item, Space hops and Return pauses. Escape opens the "
-                  @"menu that changes them, for each player. Your saves and settings are in your Library (Application Support, " RB_PRODUCT "); building again keeps them.";
-            buttons = @[ done, show, play ];
-        }
-        [self setPage:vstack(@[ label(@RB_PRODUCT " is ready", 20, YES),
-                                label([NSString stringWithFormat:@"The build is complete. It carries everything it needs, so your "
-                                                                 @"ROMs are no longer required to play. %@", how], 13, NO),
-                                mono(out) ], 14) buttons:buttons];
+    self.working = NO;
+    if (self.leaving) {
+        self.result = 0;
+    } else if (ok && self.why != SETUP_ASK) {
+        self.result = 1;
+    } else if (ok) {
+        [self page:@[ label(@SETUP_DONE_TITLE, 20, YES), label(@SETUP_DONE_TEXT, 13, YES),
+                      label(@"Updates of the game do not need them either. The game's data is in your Library, with your saves and settings:", 13, NO),
+                      mono(@(setup_data_dir())),
+                      label(@"Game controllers work as they are connected, up to four. On the keyboard the arrows steer, X drives, Z brakes, "
+                            @"C uses the item, Space hops and Return pauses. Escape opens the menu that changes them.", 13, NO) ]
+           buttons:@[ [self button:@"Quit" action:@selector(quit:) first:NO], [self button:@"Play" action:@selector(play:) first:YES] ]];
+    } else if (g_cancel) {
+        [self ask];
     } else {
-        NSButton *back = [self button:@"Back" action:@selector(toRom:)];
-        NSButton *quit = [self button:@"Quit" action:@selector(terminate:)];
-        NSTextField *msg = label(err.length ? err : @"The build failed.", 13, NO);
-        msg.textColor = NSColor.systemRedColor;
-        [self setPage:vstack(@[ label(@"The build did not finish", 20, YES), msg ], 14) buttons:@[ quit, back ]];
+        NSTextField *t = label(err, 13, NO);
+        t.textColor = NSColor.systemRedColor;
+        [self page:@[ label(@SETUP_FAIL_TITLE, 20, YES), t ]
+           buttons:@[ [self button:@"Quit" action:@selector(quit:) first:NO],
+                      [self button:self.why == SETUP_ASK ? @"Back" : @"Choose ROMs" action:@selector(back:) first:YES] ]];
     }
-    if (self.buildNow)
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ exit(ok ? 0 : 1); });
 }
 
-- (void)reveal:(NSButton *)b { [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ [NSURL fileURLWithPath:b.identifier] ]]; }
-
-- (void)play:(NSButton *)b
-{
-    [NSWorkspace.sharedWorkspace openApplicationAtURL:[NSURL fileURLWithPath:b.identifier]
-                                        configuration:[NSWorkspaceOpenConfiguration configuration]
-                                    completionHandler:nil];
-}
-
-- (void)terminate:(id)s { [NSApp terminate:nil]; }
-
+- (void)back:(id)s { [self ask]; }
+- (void)play:(id)s { self.result = 1; }
+- (void)quit:(id)s { [self leave]; }
 @end
 
-int main(int argc, const char **argv)
+int host_setup(int why)
 {
-    (void)argc;
-    (void)argv;
+    int result, i;
     @autoreleasepool {
-        NSApplication *app = [NSApplication sharedApplication];
-        Builder *b = [Builder new];
-        app.activationPolicy = NSApplicationActivationPolicyRegular;
-        app.delegate = b;
-        [app run];
+        DkrSetup *me = [DkrSetup new];
+        NSMenu *bar = [NSMenu new], *app = [NSMenu new];
+        NSMenuItem *item = [NSMenuItem new];
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+        NSApp.delegate = me;
+        [app addItemWithTitle:@"Quit " SETUP_PRODUCT action:@selector(terminate:) keyEquivalent:@"q"];
+        item.submenu = app;
+        [bar addItem:item];
+        NSApp.mainMenu = bar;
+        [NSApp finishLaunching];
+        me.result = -1;
+        me.why = why;
+        me.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, WIDTH, 460)
+                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
+                                                  backing:NSBackingStoreBuffered defer:NO];
+        me.window.releasedWhenClosed = NO;
+        me.window.title = @SETUP_PRODUCT;
+        me.window.delegate = me;
+        for (i = 0; i < SETUP_ROMS; i++)
+            if (setup_given[i])
+                g_rom[i] = @(setup_given[i]);
+        if (why != SETUP_ASK)
+            [me work];
+        else
+            [me ask];
+        [me.window center];
+        if (getenv("DKR_NOACTIVATE")) {
+            [me.window orderBack:nil];
+        } else {
+            [me.window makeKeyAndOrderFront:nil];
+            [NSApp activateIgnoringOtherApps:YES];
+        }
+        while (me.result < 0) {
+            @autoreleasepool {
+                NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.25]
+                                                   inMode:NSDefaultRunLoopMode dequeue:YES];
+                if (e)
+                    [NSApp sendEvent:e];
+                [NSApp updateWindows];
+            }
+        }
+        result = me.result;
+        me.window.delegate = nil;
+        [me.window orderOut:nil];
+        [me.window close];
+        NSApp.delegate = nil;                   /* (host_init sets the game's own, and its menu) */
     }
-    return 0;
+    return result;
 }

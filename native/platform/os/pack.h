@@ -15,4 +15,6 @@ void *dkr_pack_alloc(size_t n);
  * packCopy copies what is the file's own, and leaves the pointers to anything else as they are */
 void dkr_pack_begin(uint32_t id);
 void dkr_pack_end(void *root);
+/* the conversion cannot go on, for a reason already said on stderr (os/pack.c) */
+void dkr_convert_stop(void) __attribute__((noreturn));
 #endif

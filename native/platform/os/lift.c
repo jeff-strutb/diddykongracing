@@ -143,6 +143,6 @@ void dkr_lift(void)
     }
     if (s_bad) {
         fprintf(stderr, "diddykongracing: convert: %d pointers of the program's data lead nowhere\n", s_bad);
-        exit(1);
+        dkr_convert_stop();
     }
 }

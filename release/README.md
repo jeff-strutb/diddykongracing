@@ -1,83 +1,77 @@
-# Diddy Kong Racing Builder
+# The downloads
 
-A native app for macOS, Windows and Linux that builds the native game (`native/`) from the player's own
-copies of Diddy Kong Racing and Diddy Kong Racing DS. It needs both. Players download it from the repository's Releases page; nothing here ships
-game data.
+What is on the repository's Releases page: the finished game for each system, with none of the cartridges' data in it.
+The first time it is started it asks for the player's own ROMs of both games, and makes its data from them. No program
+is made on the player's machine, and the game starts no other program.
 
-| The builder on | builds for |
+| download | for |
 |---|---|
-| macOS | the Mac (`.app`), iPhone and iPad (`.ipa`), Android (`.apk`) |
-| Windows | Windows (a folder), Android |
-| Linux, x86-64 or ARM | Linux on either processor (a folder), Android |
+| `…-macOS.zip` | `Diddy Kong Racing.app`, Apple silicon and Intel, macOS 12 or later; signed with a Developer ID and notarized |
+| `…-Windows.zip` | a folder with `diddykongracing.exe`, x64, Windows 10 or later |
+| `…-Linux-x86_64.tar.gz` | a folder with `diddykongracing`, glibc 2.31 or later, and the Steam Deck |
+| `…-Linux-arm64.tar.gz` | the same for 64-bit ARM, glibc 2.35 or later |
+| `…-iOS.ipa` | iPhone and iPad, iOS 15 or later; unsigned, for the player to sign |
+| `…-Android-arm64.apk` | nearly every phone and tablet, Android 8 or later with Vulkan |
+| `…-Android-x86_64.apk` | the same for a 64-bit Intel or AMD processor |
 
-Android is for 64-bit ARM or for x86-64, whatever the builder runs on.
+## The first launch
 
-1. What to build for.
-2. The two ROMs and the folder to build into. The builder shows the MD5 it expects of each and the file's own, and
-   builds only when both are right:
+1. The two ROMs. The MD5 expected of each is shown beside the file's own, and it goes on only when both are right:
    - the No-Intro dump of Diddy Kong Racing (USA) (En,Fr), `.z64` (the same dump as `.v64` or `.n64` is taken too),
      MD5 `4f0e07f0eeac7e5d7ce3a75461888d03`;
    - the dump of Diddy Kong Racing DS (USA), `.nds`, MD5 `46dbee8efb7cb1b1bd7b62c83b5a9e06` (one cut off after its
-     last file, or with its secure area as the console sees it, is taken too: the builder compares the rest).
-3. The build: the code ships inside the builder; the data comes from the ROMs. It takes seconds.
-4. The result, or the reason the build stopped.
+     last file, or with its secure area as the console sees it, is taken too: the rest is compared).
+2. The data is made, in a few seconds.
+3. It says that the ROMs can be archived or removed, and Play starts the game.
 
-## How it works
+Every later start only looks whether the data is there. A new version that wants the data in another form makes it again
+from what the data folder keeps, and asks for nothing.
 
-- **The payload** is the game as `native/package_*.sh` make it, built with `ROMDATA=file` and with
-  `dkrdata.bin` left out: the plists, the manifest and the README files have one source.
-- **The data** (`dkrdata.bin`) is made by the converter, the game itself built without a window, from the
-  part of the N64 ROM that is data and from the DS ROM's files. The data does not depend on the system it is for (`native/link.sh` checks
-  that), so the one converter for the builder's own system serves a phone as well. The N64 ROM's code is not
-  used, but for the sum of its bytes, which one of the game's screens counts in.
-- **Android** needs no SDK and no Java on the player's machine: `apk.c` puts the data into the ready-made
-  package (`assets/dkrdata.bin`, stored and aligned, so the game reads it where it lies) and `sign.c` signs
-  it (APK Signature Scheme v2, ECDSA P-256). The key is the player's own. It is made the first time and
-  kept as `android-signing.key` in the builder's folder: `~/Library/Application Support/Diddy Kong Racing
-  Builder`, `%APPDATA%\Diddy Kong Racing Builder` or `~/.local/share/Diddy Kong Racing Builder`. Android
-  installs an update over an app only when both have the same key, so losing it means removing the app, and
-  its saves, before the next install.
-- **iPhone and iPad:** `ios_sign.sh` looks for the player's Xcode signing (a certificate with a profile for
-  it) and signs with it. Without one the `.ipa` is unsigned, for a tool that signs it, and the builder says so.
-- **The build** is made in a hidden folder beside its destination and moved into place when it is complete.
-  An earlier build is replaced only when it has this builder's marker, `.dkr-builder` (`assets/dkr-builder.txt`
-  in an `.apk`), and comes back when the new one cannot take its place. Saves are never in the build.
+| | the data | saves and settings |
+|---|---|---|
+| Windows | `data` beside the game | `%APPDATA%\Diddy Kong Racing` |
+| Linux | `data` beside the game | `~/.local/share/Diddy Kong Racing` |
+| macOS | `~/Library/Application Support/Diddy Kong Racing/data` (inside the app it would break its signature) | `~/Library/Application Support/Diddy Kong Racing` |
+| iPhone, iPad | in the app's own storage, not in backups | in the app's own storage |
+| Android | in the app's own storage, not in backups | in the app's own storage |
 
-## Layout
+Where the folder beside the game cannot be written, the data goes to `%LOCALAPPDATA%\Diddy Kong Racing` or
+`~/.local/share/Diddy Kong Racing`. A new version unpacked in another place copies the data of the one played last.
+How it works: `native/setup/setup.h`.
+
+## Making them
 
 | path | what |
 |---|---|
-| `VERSION` | the version of the builder and of the games it makes |
-| `src/core/` | portable C: MD5, files and programs (`util.c`), the build (`build.c`), the Android package (`apk.c`) and its signature (`sign.c`) |
-| `src/mac/` | the AppKit front end, its Info.plist, and `ios_sign.sh` |
-| `src/win/` | the Win32 front end, its manifest and resources |
-| `src/linux/` | the GTK 3 front end |
-| `build.sh` | builds the four downloads into `build/builder/dist/` |
-| `release.sh` | builds and publishes them as a GitHub release |
-| `check_payload.py` | proves that the payload holds none of either cartridge's data |
-
-## Building
+| `VERSION` | the version of the game |
+| `build.sh` | builds the downloads into `build/release/dist/` |
+| `publish.sh` | builds and publishes them as a GitHub release |
+| `check_payload.py` | proves that they hold none of either cartridge's data |
+| `check_starts.py` | proves that nothing in them can start another program |
 
 ```sh
-builder/build.sh                 # all three, from HEAD; or name some: macos windows linux
-builder/release.sh --dry-run     # the release notes and the files, nothing published
-builder/release.sh               # tag vVERSION at HEAD (already pushed) and publish
+release/build.sh                 # all, from HEAD; or name some: macos windows linux ios android
+release/publish.sh --dry-run     # the release notes and the files, nothing published
+release/publish.sh               # tag vVERSION at HEAD (already pushed) and publish
 ```
 
-It runs on a Mac, and builds from a commit (`REV`, default HEAD) and not from the files being worked on. The
-head of `build.sh` says what it needs, your own ROM of the DS game among it (`DKR_DSROM`). The icon is `native/icon/`'s.
+It runs on a Mac, and builds from a commit (`REV`, default HEAD) and not from the files being worked on (`REV=work`
+tries those). The head of `build.sh` says what it needs, your own two ROMs among it.
 
-The macOS builder and game are universal (macOS 12 or later). Windows is x64 (10 or later). Linux is x86-64
-with glibc 2.31 or later, or 64-bit ARM with glibc 2.35 or later.
+Two things are asked of whoever publishes:
+- **Notarization.** Once: `xcrun notarytool store-credentials NAME --apple-id … --team-id …`, which asks for an
+  app-specific password and keeps it in the keychain. Then `NOTARY_PROFILE=NAME`.
+- **The Android key.** Once: `keytool -genkeypair -keystore FILE -alias NAME -keyalg RSA -keysize 4096 -validity 10000`.
+  Then `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS`. Keep the file and its password: an app is updated
+  only by one with the same key. Neither belongs in the repository.
+
+Without them the files are made all the same, `dist/NOT-READY` says what is missing, and `publish.sh` does not publish them.
+
+The iPhone's app is not signed because a signature for other people's devices is the App Store's to give: a development
+or ad hoc one names each device, and at most 100 of a kind in a year.
 
 ## Without a hand on it
 
-Every front end takes `--target`, `--dest DIR`, `--rom FILE`, `--dsrom FILE` and `--build`, which starts the build:
-
-| | `--target` | when the build is done |
-|---|---|---|
-| macOS | `mac`, `ios`, `android-arm64`, `android-x86_64` | it quits, 0 on success |
-| Windows | `windows`, `android-arm64`, `android-x86_64` | it quits, 0 on success, its result in `builder-result.txt` beside it |
-| Linux | `linux-x86_64`, `linux-arm64`, `android-arm64`, `android-x86_64` | with `--cli` in place of `--build` there is no window: it prints what it does and exits, 0 on success |
-
-`android` is `android-arm64`, and `linux` the processor the builder runs on. `RB_SNAPSHOT=DIR` makes the macOS app write each page it shows to DIR as a PNG.
+`--rom FILE --dsrom FILE` names the ROMs beforehand, and `--go` sets up without a window and goes on to play.
+`DKR_DATADIR` is another place for the data and `DKR_SAVEDIR` for the saves. `DKR_SNAPSHOT=1` makes the first launch's window go on by
+itself with two good ROMs; on the Mac a folder's name there gets a picture of each page.

@@ -93,17 +93,33 @@ const u8 *ds_card_file(const char *path, u32 *size) {
     return Card(le32(entry), *size);
 }
 
+static s32 sAsked;
+
+static void Take(const u8 *bytes, size_t size) {
+    if (size < CARD_HEAD || memcmp(bytes + CARD_CODE, GAME_CODE, 4) != 0) {
+        conv_stop("the DS ROM is not Diddy Kong Racing DS (USA)");
+    }
+    sCard = bytes;
+    sCardSize = (u32) size;
+    sAssets = ds_card_file(ASSETS_PATH, &sAssetsSize);
+}
+
+/* a release has read it already (os/packrt.h) */
+void ds_use(const u8 *bytes, size_t size) {
+    sAsked = TRUE;
+    Take(bytes, size);
+}
+
 s32 ds_present(void) {
-    static s32 asked;
     const char *path;
     FILE *file;
     u8 *bytes;
     long size;
 
-    if (asked) {
+    if (sAsked) {
         return sCard != NULL;
     }
-    asked = TRUE;
+    sAsked = TRUE;
     path = getenv("DKR_DSROM");
     if (path == NULL || path[0] == 0) {
         return FALSE;
@@ -118,12 +134,7 @@ s32 ds_present(void) {
         conv_stop("%s cannot be read", path);
     }
     fclose(file);
-    if (memcmp(bytes + CARD_CODE, GAME_CODE, 4) != 0) {
-        conv_stop("%s is not Diddy Kong Racing DS (USA)", path);
-    }
-    sCard = bytes;
-    sCardSize = (u32) size;
-    sAssets = ds_card_file(ASSETS_PATH, &sAssetsSize);
+    Take(bytes, (size_t) size);
     return TRUE;
 }
 
