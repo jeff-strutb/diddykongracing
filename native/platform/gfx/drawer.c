@@ -49,6 +49,7 @@
 #include "plat.h"
 #include "host.h"
 #include "drawer.h"
+#include "dkr_keys.h"
 #include "dkr_image.h"
 #include "../render/rdr.h"
 #include "../render/png.h"
@@ -383,6 +384,7 @@ static struct {
     int loaded;                                       /* vertices of the last load from slot 0 on */
     float vp[4];                                      /* the viewport: half its size, its middle; as given */
     int vp_wide;
+    int left_out;                                     /* vertices and triangles are passed over (gxKarts) */
     int anchor;
     int key;                                          /* in the tick's keys */
     int cut;
@@ -1120,9 +1122,13 @@ static void run(const Gfx *g)
         switch (c->op) {
         /* what is drawn */
         case GX_VTX:
+            if (S.left_out)
+                continue;
             load_vertices((const Vertex *)c->p, c->x, c->y);
             continue;
         case GX_TRIS:
+            if (S.left_out)
+                continue;
             triangles((const Triangle *)c->p, c->x, c->y != 0, c->z != 0);
             continue;
         case GX_TEXRECT:                              /* its coordinates follow */
@@ -1203,6 +1209,9 @@ static void run(const Gfx *g)
         case GX_KEY: key_now(c->p, c->a, c->b); continue;
         case GX_CUT: S.cut = c->x != 0; continue;
         case GX_ANCHOR: S.anchor = c->x; continue;
+        case GX_KARTS:
+            S.left_out = c->x == (dkr_karts_original() ? GX_KARTS_RESTORED : GX_KARTS_ORIGINAL);
+            continue;
         case GX_SCISSOR:                              /* (each run and rectangle keeps it) */
             s_scissor[0] = corner(c->a);
             s_scissor[1] = corner(c->a >> 16);

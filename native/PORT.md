@@ -216,6 +216,11 @@ upgrades of Taj's shop.
 
 **The bodywork.** The parts that game sells for a car, a hovercraft and a plane are on every racer's, in the yellow and red
 they have there before anybody paints them. They are only seen: speed, handling and weight stay what they are.
+"Karts" in the pause menu says whether they are there: Restored, or Original for the N64 game's own vehicles, and for Tiny and
+Dixie those the DS game has before anything is bought. A vehicle's model has both: the converter marks the batches that only one
+of the two has (`MODEL_BATCH_RESTORED`, `MODEL_BATCH_ORIGINAL`), and `gxKarts` in the list has the drawer leave them out as it
+runs it. So a change is seen at once, in the paused picture too, no tick knows of it, and each player of a network game has his
+own.
 
 **Its own tracks** (`convert/dstrack.c`): Thunder Cove, Meandering Mount, Splashdown Pass and Strangled Shrine.
 - Each is made an ordinary level: the shape, the pictures, the ground, and an object map with the checkpoints, the
@@ -483,8 +488,8 @@ the lobby (`netGameEndRace`); the others have "Leave Game" in its place, and the
 Title" closes whatever runs as it would close itself: a race in `raceUpdate`, a menu in `menuCloseOpen`, where a new menu
 needs its line. The keys and buttons are `platform/os/si.c`'s, named by what they do; each of the four players has buttons
 of his own, players 1 and 2 keys. A new one takes the place of the old, and what had it before gets the old one if it
-would be left with none. ESCAPE and VIEW are the menu's and cannot be given away. They are in `keys.cfg`, full screen and
-the counter in `display.cfg` (`settings.c`); a `keys.cfg` from before, with the console's names, is read and written anew.
+would be left with none. ESCAPE and VIEW are the menu's and cannot be given away. They are in `keys.cfg`, full screen,
+the counter and the karts in `display.cfg` (`settings.c`); a `keys.cfg` from before, with the console's names, is read and written anew.
 
 `DKR_KEYS="RETRACE:WHAT[:LENGTH],..."` presses keys in a run that is not scripted, headless too: a key by its name in
 `keys.cfg` or `ESCAPE`, a button of a player's made-up controller (`P2.LT`), or the pointer in the menus' 320 by 240

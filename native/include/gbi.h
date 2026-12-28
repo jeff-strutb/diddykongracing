@@ -81,6 +81,8 @@ enum {
     GX_CUT,             /* x: 1: what follows is not blended with the tick before; 0: it is again */
     GX_ANCHOR,          /* x: GX_LEFT, GX_CENTRE, GX_RIGHT: what follows is moved out to that side of a
                            window wider than 4:3 */
+    GX_KARTS,           /* x: GX_KARTS_RESTORED or GX_KARTS_ORIGINAL: the vertices and triangles that follow are
+                           left out while the player has the other karts; GX_KARTS_ALL: no longer */
     GX_NOPS
 };
 
@@ -227,6 +229,8 @@ typedef union Vp {
 #define gxCut(pkt, on)              GX_CMD(pkt, GX_CUT, on, 0, 0, 0, 0, NULL)
 #define gxAnchor(pkt, side)         GX_CMD(pkt, GX_ANCHOR, side, 0, 0, 0, 0, NULL)
 enum { GX_CENTRE, GX_LEFT, GX_RIGHT };
+#define gxKarts(pkt, which)         GX_CMD(pkt, GX_KARTS, which, 0, 0, 0, 0, NULL)
+enum { GX_KARTS_ALL, GX_KARTS_RESTORED, GX_KARTS_ORIGINAL };
 #define gSPDisplayList(pkt, dl)     GX_CMD(pkt, GX_CALL, 0, 0, 0, 0, 0, GX_LIST(dl))
 #define gSPEndDisplayList(pkt)      GX_CMD(pkt, GX_END, 0, 0, 0, 0, 0, NULL)
 #define gSPPerspNormalize(pkt, s)   GX_CMD(pkt, GX_NOP, 0, 0, 0, 0, 0, NULL)
