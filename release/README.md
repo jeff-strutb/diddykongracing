@@ -45,6 +45,7 @@ How it works: `native/setup/setup.h`.
 |---|---|
 | `VERSION` | the version of the game |
 | `build.sh` | builds the downloads into `build/release/dist/` |
+| `android_key.sh` | makes the key of the Android releases, once |
 | `publish.sh` | builds and publishes them as a GitHub release |
 | `check_payload.py` | proves that they hold none of either cartridge's data |
 | `check_starts.py` | proves that nothing in them can start another program |
@@ -59,11 +60,11 @@ It runs on a Mac, and builds from a commit (`REV`, default HEAD) and not from th
 tries those). The head of `build.sh` says what it needs, your own two ROMs among it.
 
 Two things are asked of whoever publishes:
-- **Notarization.** Once: `xcrun notarytool store-credentials NAME --apple-id … --team-id …`, which asks for an
-  app-specific password and keeps it in the keychain. Then `NOTARY_PROFILE=NAME`.
-- **The Android key.** Once: `keytool -genkeypair -keystore FILE -alias NAME -keyalg RSA -keysize 4096 -validity 10000`.
-  Then `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASS`. Keep the file and its password: an app is updated
-  only by one with the same key. Neither belongs in the repository.
+- **Notarization.** Xcode signed in to the team's account (Settings, Accounts), and `NOTARIZE=1`, which `publish.sh` sets by
+  itself. `build.sh` sends the app through Xcode, so no password is kept for it.
+- **The Android key.** Once: `release/android_key.sh`, which asks for a password, makes `~/dkr-android.keystore` and keeps
+  the password in the keychain. Keep a copy of both somewhere else: an app is updated only by one with the same key.
+  Neither belongs in the repository. (Another key: `ANDROID_KEYSTORE`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.)
 
 Without them the files are made all the same, `dist/NOT-READY` says what is missing, and `publish.sh` does not publish them.
 

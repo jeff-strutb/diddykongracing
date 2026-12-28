@@ -9,7 +9,7 @@
 #   --dry-run   the notes and the files, nothing published
 #   --no-build  publish what is in build/release/dist, which must have been built from HEAD
 #               (build.sh writes the commit to dist/REV): for files checked before the release
-#   env: NOTARY_PROFILE, ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   as build.sh; needed to publish
+# It needs the Android key (android_key.sh, once), and Xcode signed in to the team's account, which notarizes the Mac's app.
 set -e
 cd "$(dirname "$0")/.."
 DRY=0 BUILD=1
@@ -37,7 +37,7 @@ if [ $DRY = 0 ]; then
     git merge-base --is-ancestor "$REV" origin/main || { echo "publish: HEAD is not on origin/main; push it first" >&2; exit 1; }
 fi
 if [ $BUILD = 1 ]; then
-    CLEAN=1 REV=$REV VERSION=$VERSION release/build.sh
+    CLEAN=1 NOTARIZE=1 REV=$REV VERSION=$VERSION release/build.sh
 fi
 if [ $DRY = 0 ]; then
     [ "$(cat $DIST/REV 2>/dev/null)" = "$REV" ] || { echo "publish: the files in $DIST are not built from HEAD ($REV); build them first" >&2; exit 1; }
@@ -76,6 +76,7 @@ Other versions of the cartridges are not supported.
 ### The game
 - Races at a true 60 Hz, pictures at your display's refresh rate and in your window's own pixels, in a window of any shape.
 - More from the DS game: Tiny Kong, Dixie Kong, Taj and Wizpig as racers, its four own tracks with their music, its richer shapes of the other tracks, of all boss courses but one and of the island, and its opening film. Each of the four tracks is unlocked by completing a world of the adventure; in network games all characters and tracks are there from the start. How the karts drive, the camera and the menus are the N64 game's.
+- **New:** Karts in the pause menu, at any time: Restored, with the bodywork from the DS game, or Original, as on the N64.
 - One to four players with game controllers, or two with one at the keyboard; the pause menu changes the keys and buttons of each player. On phones and tablets, touch controls.
 - Network games for two to four players on one local network, on any mix of the five systems.
 - Nearby play: phones and tablets close to each other need no network. They play by direct Wi-Fi, Apple's with each other and Android (10 or later) with each other, and by Bluetooth in any mix.

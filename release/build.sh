@@ -26,9 +26,11 @@
 #                   where its pointers are, and for check_payload.py
 #        MAC_IDENTITY     what signs the Mac's app (default: the Developer ID Application certificate, by its
 #                         fingerprint); "-": nothing but the machine's own mark
-#        NOTARY_PROFILE   the name notarytool's sign-in is kept under in the keychain; without it the app is not notarized
+#        NOTARIZE=1       the Mac's app is notarized, sent to Apple with the account Xcode is signed in to (Xcode, Settings,
+#                         Accounts); without it it is not, and macOS stops the player
 #        ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   the key of the Android releases. Always the same one: an
-#                         app is updated only by one with the same key. Without it a test key is used
+#                         app is updated only by one with the same key. Default: the one release/android_key.sh made, its
+#                         password from the keychain; without that a test key is used
 #        AT_ONCE    systems built at the same time (default 3)
 #        PYTHON, DKR_TOOLCHAINS, DKR_ARM_SYSROOT, ANDROID_HOME, ANDROID_NDK_HOME   as native/link.sh,
 #                   tools/linuxcc.sh and package_android.sh
@@ -52,7 +54,13 @@ MAC_IDENTITY=${MAC_IDENTITY:-E9985B2397FCF7554ACB8A8EC73B3F4F292C92B1}      # De
 file() { [ -f "$1" ] || { echo "build.sh: no file at $1 ($2)" >&2; exit 1; }; echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
 DKR_ROM=$(file "${DKR_ROM:-orig/us/dkr.z64}" DKR_ROM)
 DKR_DSROM=$(file "${DKR_DSROM:-orig/ds/dkrds.nds}" DKR_DSROM)
-[ -z "$ANDROID_KEYSTORE" ] || ANDROID_KEYSTORE=$(file "$ANDROID_KEYSTORE" ANDROID_KEYSTORE)
+[ -n "$ANDROID_KEYSTORE" ] || [ ! -f "$HOME/dkr-android.keystore" ] || ANDROID_KEYSTORE=$HOME/dkr-android.keystore
+if [ -n "$ANDROID_KEYSTORE" ]; then
+    ANDROID_KEYSTORE=$(file "$ANDROID_KEYSTORE" ANDROID_KEYSTORE)
+    ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS:-release}
+    ANDROID_KEY_PASS=${ANDROID_KEY_PASS:-$(security find-generic-password -a release -s "${ANDROID_KEY_ITEM:-dkr-android-key}" -w)}
+    export ANDROID_KEYSTORE ANDROID_KEY_ALIAS ANDROID_KEY_PASS
+fi
 DKR_TOOLCHAINS=${DKR_TOOLCHAINS:-$(cd .. && pwd)/brally/tools/toolchains}
 if [ -z "$PYTHON" ]; then
     for PYTHON in "$(cd .. && pwd)/brally/.venv/bin/python" "$ROOT/.venv/bin/python" "$(command -v python3)"; do
@@ -209,21 +217,66 @@ done
 wait
 [ ! -f "$B/failed" ] || { echo "build.sh: not packaged" >&2; exit 1; }
 
+# the Mac's app sent to Apple's notary service and fetched back with its ticket, into notary/done: as an archive Xcode
+# would make, which it sends with the Apple account it is signed in to, so no password or key is kept for this
+notarize() {
+    W=$B/notary
+    AR="$W/dkr.xcarchive"
+    rm -rf "${W:?}"
+    mkdir -p "$AR/Products/Applications"
+    ditto "$APP" "$AR/Products/Applications/Diddy Kong Racing.app"
+    TEAM=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+    HEAD='<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>'
+    cat > "$AR/Info.plist" <<EOF
+$HEAD
+<key>ApplicationProperties</key><dict>
+<key>ApplicationPath</key><string>Applications/Diddy Kong Racing.app</string>
+<key>CFBundleIdentifier</key><string>com.strutb.diddykongracing</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
+<key>Team</key><string>$TEAM</string>
+</dict>
+<key>ArchiveVersion</key><integer>2</integer>
+<key>CreationDate</key><date>$(date -u +%Y-%m-%dT%H:%M:%SZ)</date>
+<key>Name</key><string>Diddy Kong Racing</string>
+<key>SchemeName</key><string>Diddy Kong Racing</string>
+</dict></plist>
+EOF
+    cat > "$W/options.plist" <<EOF
+$HEAD
+<key>method</key><string>developer-id</string>
+<key>destination</key><string>upload</string>
+<key>teamID</key><string>$TEAM</string>
+<key>signingStyle</key><string>manual</string>
+<key>signingCertificate</key><string>$MAC_IDENTITY</string>
+</dict></plist>
+EOF
+    xcodebuild -exportArchive -archivePath "$AR" -exportOptionsPlist "$W/options.plist" -exportPath "$W/sent" || return 1
+    for n in $(seq 1 60); do            # (usually a minute; it fails until Apple has answered)
+        xcodebuild -exportNotarizedApp -archivePath "$AR" -exportPath "$W/done" && return 0
+        sleep 10
+    done
+    return 1
+}
+
 # ---- the downloads ----------------------------------------------------------------------------------------
 drop() { rm -f "${DIST:?}"/DiddyKongRacing-*-"$1"; }      # (an earlier version's)
 if want macos; then
     drop macOS.zip
     Z=$DIST/$NAME-macOS.zip
     ditto -c -k --keepParent "$APP" "$Z"
-    if [ -n "$NOTARY_PROFILE" ] && [ "$MAC_IDENTITY" != - ]; then
-        xcrun notarytool submit "$Z" --keychain-profile "$NOTARY_PROFILE" --wait > "$LOG/notary.log" 2>&1 || { cat "$LOG/notary.log" >&2; exit 1; }
-        xcrun stapler staple -q "$APP" || { cat "$LOG/notary.log" >&2; exit 1; }
+    if [ -n "$NOTARIZE" ] && [ "$MAC_IDENTITY" != - ]; then
+        notarize > "$LOG/notary.log" 2>&1 || { tail -30 "$LOG/notary.log" >&2; echo "build.sh: not notarized ($LOG/notary.log)" >&2; exit 1; }
+        APP="$B/notary/done/Diddy Kong Racing.app"
+        codesign --verify --deep --strict "$APP"
         xcrun stapler validate -q "$APP"
         rm "$Z"
         ditto -c -k --keepParent "$APP" "$Z"
         echo "notarized"
     else
-        why "the Mac's app is not notarized (NOTARY_PROFILE)"
+        why "the Mac's app is not notarized (NOTARIZE=1)"
     fi
 fi
 if want windows; then
