@@ -1346,6 +1346,7 @@ s32 conv_dslevel(s32 number) {
     SignsKeep(&sShape, &old);
     FacesCover(&sShape, &old);
     GroundsMake(&sShape, &old, skins);
+    dsshape_passed(&sShape);
     FacesKeep(&sShape, &old);
     RoomsMake(number, &sShape, &old);
 

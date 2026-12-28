@@ -39,6 +39,9 @@ typedef struct Picture {
 #define BATCH_WALL 0x00004000           /* no shadow falls on it */
 #define BATCH_SHADE_SHIFT 19            /* three bits: how dark a racer is on it (tracks/shadows.c) */
 #define BATCH_STILL_WATER (BATCH_WATER | BATCH_NO_WALLS | 5)
+/* kinds of ground of walls that are not seen (tracks/collision.c) */
+#define SURFACE_NOT_PLANES 17           /* a plane flies through it */
+#define SURFACE_CARS_ONLY 18            /* and a hovercraft */
 #define TRIANGLE_BOTH_SIDES 0x40
 #define BATCH_VERTICES 24               /* what one batch may have: the drawer's room is 32 */
 #define COORDINATE_ONE 32               /* of a texture: one texel */
@@ -51,6 +54,7 @@ typedef struct Face {
     s32 second;                         /* drawn after all that is solid to the eye */
     s32 solid;
     s32 ground;                         /* it can be stood or floated on */
+    s32 passed;                         /* the kind of a wall some vehicles go through, 0: it stops all */
     u8 look;                            /* Triangle.vi.s.flags */
     u8 frame;                           /* its texture's first picture */
     s32 cell;                           /* of the grid of the moving water, -1: it has none */
@@ -93,6 +97,8 @@ void dsshape_free(Shape *shape);
 void dsshape_borders(Shape *shape);
 /* the sheets that cartridge draws its own waves on (dswater.c) count as water, but are not seen */
 void dsshape_sheets(Shape *shape);
+/* the walls that are not seen and stop only some vehicles get a texture of that kind */
+void dsshape_passed(Shape *shape);
 /* the part of a level's model that is of faces, in the pack's file that is open */
 void dsshape_make(Shape *shape, LevelModel *level);
 /* adds the faces one can stand or float on; free corners when done */

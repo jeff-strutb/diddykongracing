@@ -252,6 +252,8 @@ they have there before anybody paints them. They are only seen: speed, handling 
 - A picture there is the kind of ground this game has under most of it, so a car is as slow on grass and sand as before.
   Pictures that lie on fast and slow ground are chosen face by face (`KindUnder`), but for those that game calls road or
   grass: they are one kind everywhere. That game's own slowness is not used: there only grass slows a car, not sand.
+- Some walls that are not seen stop only some vehicles: on the island the way behind the waterfall is shut to cars alone, and
+  planes fly through others (Star City). The DS game marks them as the N64 game does, and they keep it (`dsshape_passed`).
 - A foot of a walking dinosaur flattens a car, as in the DS game (`racerTrodden`), and there a hovercraft too, so also
   Tiny's and Dixie's. Everything else is pushed, as the N64 game does with all of them.
 - That console reads the nearest point of a picture, this machine a mean of four, so at the end of a picture the other end

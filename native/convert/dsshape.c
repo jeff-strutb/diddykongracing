@@ -358,6 +358,8 @@ Picture *dsshape_pictures(const DsFile *file, u32 at, s32 *count) {
 #define DS_BOTH_SIDES 0x00000200
 #define DS_WHEELS 0x00000400            /* ground: a wheel can stand on it */
 #define DS_WATER 0x00020000
+#define DS_NOT_PLANES 0x00040000        /* a plane flies through it */
+#define DS_CARS_ONLY 0x00080000         /* and a hovercraft: the way behind a waterfall */
 
 #define BACK_TO_BACK -0.99f             /* the cosine between two such faces */
 
@@ -495,6 +497,7 @@ static void FaceRead(const DsFile *file, const u8 *triangle, u32 block, u32 flag
     face->cell = -1;
     face->look = flags & DS_BOTH_SIDES ? TRIANGLE_BOTH_SIDES : 0;
     face->solid = FALSE;
+    face->passed = 0;
     face->ground = (flags & (DS_WHEELS | DS_WATER)) != 0 && (s16) le16(triangle + 4) > 0;
     face->second = picture != NULL && picture->clear;
     if (flags & DS_WATER) {
@@ -505,6 +508,9 @@ static void FaceRead(const DsFile *file, const u8 *triangle, u32 block, u32 flag
         face->flags = BATCH_HIDDEN | (face->solid ? 0 : BATCH_NO_WALLS) | (flags & DS_WHEELS ? 0 : BATCH_WALL);
         face->texture = -1;
         face->second = TRUE;
+        if (face->solid && (flags & (DS_NOT_PLANES | DS_CARS_ONLY))) {
+            face->passed = flags & DS_CARS_ONLY ? SURFACE_CARS_ONLY : SURFACE_NOT_PLANES;
+        }
     } else {
         face->solid = !(flags & DS_NOT_SOLID);
         face->flags = (face->solid ? 0 : BATCH_NO_WALLS) | (flags & DS_WHEELS ? 0 : BATCH_WALL)
@@ -1257,6 +1263,34 @@ void dsshape_free(Shape *shape) {
         free(shape->blocks[i].faces);
     }
     free(shape->pictures);
+}
+
+/* The kind of ground is a texture's, also of what is not drawn. Any picture will do */
+void dsshape_passed(Shape *shape) {
+    s32 made[2] = { -1, -1 };
+    Face *face;
+    s32 which;
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < shape->count; i++) {
+        for (j = 0; j < shape->blocks[i].count; j++) {
+            face = &shape->blocks[i].faces[j];
+            if (face->passed == 0 || face->texture >= 0) {
+                continue;
+            }
+            which = face->passed == SURFACE_CARS_ONLY;
+            if (made[which] < 0) {
+                if (shape->skinCount == 0 || shape->skinCount >= BATCH_NO_TEXTURE) {
+                    conv_stop("file %d of the DS cartridge has no room for the kind of its walls", shape->file.number);
+                }
+                made[which] = shape->skinCount++;
+                shape->skins[made[which]] = shape->skins[0];
+                shape->skins[made[which]].surface = face->passed;
+            }
+            face->texture = made[which];
+        }
+    }
 }
 
 /* a hidden sheet that is not solid: that cartridge draws waves of its own there */
