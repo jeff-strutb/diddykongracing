@@ -113,8 +113,16 @@ the pack holds. No file is read, unpacked, byte-swapped or relocated in play.
 
 **Where the pack is.** Inside the program (`ROMDATA=embed`, what `package_*.sh` make), or beside it as `dkrdata.bin`
 (`ROMDATA=file`): in a macOS or iOS app's resources, in the folder of the Windows and Linux programs, in the assets of an
-Android package, read where it lies. That is how [Diddy Kong Racing Builder](../builder/README.md) puts it into a
-ready-made game: it runs the converter, a build without a window, on the player's two ROMs, and makes nothing without the DS game's.
+Android package, read where it lies.
+
+**A release** (`ROMDATA=ask`, `RELEASE=1 package_*.sh`, [release/](../release/README.md)) has no data. The first time it is started it
+asks for the player's two ROMs, before the game's window opens, and makes a data folder (`setup/setup.h` says where and what is in it;
+each host has the screens, `setup_*`). It converts in its own process, once (`dkr_convert_here`): the converter normally learns which words of
+the pack are pointers by running twice at two places in memory, and here it is told. `tools/sites.py` puts their places, the
+pack's size and its MD5 into the program, and none of its data. The result must have that MD5, so every player has the same pack, byte for byte.
+The MD5 also stands in the folder's `setup.txt`: a version whose pack is another converts again from the parts of the two ROMs that the folder keeps.
+A release starts no other program: `--convert` and what it needs are left out of it (`DKR_FIRST_LAUNCH`), and SDL's calls for it are
+answered in `setup_windows.c` and `setup_linux.c`.
 
 **Memory.** `memAlloc(size_t, colour)` and its kind give zeroed host memory aligned to 16. Sizes are
 `sizeof`, never the console's numbers. What trails a record (`(u8 *) obj + sizeof(Object)`) is laid out

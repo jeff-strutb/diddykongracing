@@ -127,21 +127,15 @@ to the same code.*
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it), Linux and Android (Vulkan), iPhone and iPad
   (Metal)** from one source.
 
-### Getting it: Diddy Kong Racing Builder
+### Getting it
 
-[Diddy Kong Racing Builder](builder/README.md) makes the game from your own ROMs of Diddy Kong Racing (USA) and Diddy
-Kong Racing DS (USA) in a few seconds, with nothing else to install. It needs both. Download it from the
-[Releases page](https://github.com/jeff-strutb/diddykongracing/releases):
+Download the game for your system from the [Releases page](https://github.com/jeff-strutb/diddykongracing/releases) and
+open it: macOS, Windows, Linux (x86-64 or ARM), Android (ARM or x86-64), iPhone and iPad.
 
-| The Builder on | makes the game for |
-|---|---|
-| macOS | the Mac, iPhone and iPad, Android |
-| Windows | Windows, Android |
-| Linux, x86-64 or ARM | Linux on either processor, Android |
-
-Android is for 64-bit ARM, which nearly every phone and tablet has, or for x86-64; every Builder makes both.
-
-It has none of the game's data in it. It takes the data from your ROMs, and they are not needed after that.
+It has none of the game's data in it. The first time you start it, it asks for your own ROMs of Diddy Kong Racing (USA)
+and Diddy Kong Racing DS (USA), and makes its data from them in a few seconds. It needs both. After that you can archive
+or remove the ROMs, and new versions do not ask for them again. The app for iPhone and iPad is unsigned: you sign it with
+your own Apple ID, with a tool such as AltStore or Sideloadly. [More about the downloads](release/README.md).
 
 ### Building it from source
 
@@ -157,7 +151,7 @@ native/package_android.sh --rom "your ROM.z64"    # build/native/android-vulkan/
 ```
 
 For what is taken from the DS game, set `DKR_DSROM` to your ROM of Diddy Kong Racing DS (USA) before any of these.
-Without it the game is made without that; the Builder always asks for it.
+Without it the game is made without that; the downloads always ask for it.
 
 It needs `clang` and a Python 3 with `libclang` (set `PYTHON` to it). Windows is built with mingw-w64. Windows and Linux
 also need SDL 3, and Linux built on another system a sysroot: both are looked for in
