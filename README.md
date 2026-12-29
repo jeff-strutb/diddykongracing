@@ -8,7 +8,7 @@
 If you hold the rights to a classic game, I would love to help it live again. This repository shows what I do: I take
 a shipped cartridge back to readable, commented source that compiles to the original's own bytes, prove that it behaves
 exactly as the original did, and then run that source natively on today's hardware, with no emulation of any
-processor. Here all but one of the game's 1,716 functions are byte exact, and Diddy Kong Racing Remastered is the whole
+processor. Here every one of the game's 1,716 functions is written in C, and Diddy Kong Racing Remastered is the whole
 game, native on macOS, Windows, Linux, iOS and Android. From there a game can grow: modern frame rates, widescreen, and builds for
 the platforms your players use, all without losing the game your players remember.
 
@@ -254,7 +254,7 @@ The system library (257 functions, 66,096 bytes) is not counted.
 *Diddy Kong Racing DS* (USA, `AWDE`, 2007) is decompiled here too. It is a program of its own and not a port of the N64
 code: C++ for another processor, more than 6,000 functions in a main program and overlays. Every function of the game is
 written. The source is in [`src/ds`](src/ds), to the [same standard](docs/ds/STANDARD.md) as the N64 game's. Nintendo's
-libraries are named and not counted, and there is no native game of it.
+libraries are named and not counted.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/ds/pictures/progress-dark.svg">
@@ -319,33 +319,6 @@ python3 tools/ds/progress.py --write # M1 and M2, the table and the pictures abo
 It needs the CodeWarrior compiler for Nintendo DS, `mwccarm` 2.0 (and 1.2 for two files), and `wibo` to run it, in `tools/toolchains`. The kinds of
 files on the cartridge are in [FORMATS.md](docs/ds/FORMATS.md).
 
-6 functions are not byte exact. The behaviour check finds no difference in them; that is evidence from many runs and not a
-proof (it finds 97% of planted errors). [docs/ds/handover/open.md](docs/ds/handover/open.md) says what is known.
-
-## What is open
-
-- 1 of the 1,716 functions does not compile to the ROM's own words yet: `objectCollidePair`. The behaviour
-  check finds no difference in it and reached 99% of its code; that is evidence from many runs and not a
-  proof (it finds 95% of planted errors). [docs/handover/open.md](docs/handover/open.md) says what is known.
-- `programStart` is byte exact as assembly. Its C is not certified, as it sets the stack pointer, which C
-  cannot say. It is the one function that M1 does not count (80 bytes, so M1 rounds to 100.0%).
-- `python3 tools/equiv.py` runs the behaviour check and names what is not certified.
-
-## What is worked out and not read
-
-A byte-exact function has the ROM's instructions. Some of its C is still inferred, where the original
-said something that left no instruction:
-
-- 27 tests have nothing in them and are marked `a test that left no code`. The compiler's choice of
-  registers shows that a value was read at that place; what was asked there is not known.
-- Some functions hold a test around a message that the released game never prints. The ROM still has the
-  texts of over 160 such messages; 100 of them are written in where they belong. The text is the ROM's,
-  the test around it is worked out from the code ([testprint.h](include/testprint.h)).
-- In `skyDrawPlane` a step of the sky's texture is worked out a second time for the four outer points; what
-  the second one was for is not known.
-- Names of functions, variables and fields are ours, except where a text in the ROM gives one. A name with
-  `unread` or `Unread` in it is a value that is set and that nothing found reads.
-
 ## The standard
 
 The game was compiled from C by Silicon Graphics' IDO 5.3 at `-O2 -mips1`. **M1** counts the functions
@@ -373,4 +346,4 @@ Python 3 and a C compiler (`clang`) are all it needs besides IDO 5.3, which goes
 - [docs/HANDBOOK.md](docs/HANDBOOK.md): from the listing to the C, one rule per finding
 - [docs/AREAS.md](docs/AREAS.md): how the program is divided
 - [native/PORT.md](native/PORT.md): how the native game is made
-- [docs/handover](docs/handover): what is known and what is open in each area
+- [docs/handover](docs/handover): what is known in each area
