@@ -105,6 +105,13 @@ static inline f32 racerFollow(f32 speed, f32 measured, f32 level) {
     return speed - (racerOff(speed, measured) + racerOff(speed, level)) * 0.5;
 }
 
+/* The limit of a push that is given each frame to a speed below it. The push that reaches the limit goes past
+ * it, by anything up to the whole of itself; half pushes go past by half as much. A quarter of the push
+ * more brings them to the console's speed on the average */
+static inline f64 racerLimit(f64 limit, f64 push) {
+    return gTickRate == 2 ? limit : limit + push * 0.25;
+}
+
 /* A time in ticks that something runs for in whole frames: an odd one lasted to its last frame's end */
 static inline s32 racerTicks(s32 ticks) {
     return gTickRate == 2 ? ticks : (ticks + 1) & ~1;

@@ -11,7 +11,7 @@
 #define RACE_BATTLE 64
 
 /* a boost of a time in sixtieths of a second and a kind */
-#define BOOST(racer, ticks, kind) { (racer)->boostTime = (ticks); (racer)->boostKind = (kind); }
+#define BOOST(racer, ticks, kind) { (racer)->boostTime = racerTicks(ticks); (racer)->boostKind = (kind); }
 
 extern s16 gStartBoostMark;
 extern s8 gPlayerStartBoost;

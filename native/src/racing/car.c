@@ -1229,6 +1229,7 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     s32 stick;
     s32 turn;
     s8 floating;
+    s8 boosting;
     f32 gravity;
     f32 before;                 /* the speed ahead; what follows changes it by a whole frame's amounts */
     f32 keep;                   /* what a frame leaves of its way to its end value */
@@ -1286,8 +1287,11 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     if (racer->playerIndex == COMPUTER) {
         racer->steeringY = racer->steering;
     }
+    /* the console's odd times ran past 0 in their last frame, which was boosted too */
+    boosting = FALSE;
     if (racer->boostTime > 0) {
         racer->boostTime -= updateRate;
+        boosting = gTickRate != 2 || racer->boostTime != 0;
     } else {
         racer->boostTime = 0;
     }
@@ -1297,7 +1301,7 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
     }
     racer->heading -= (u16) tickSplit(turn);
     gRacerTurnYaw = racer->lastTurnYaw;
-    if (racer->boostTime != 0 && racer->forwardSpeed > -20.0) {
+    if (boosting && racer->forwardSpeed > -racerLimit(20.0, 1.6)) {
         racer->forwardSpeed -= 1.6;
     }
     stick = gRacerStickY;
@@ -1339,7 +1343,7 @@ void carFly(Object *obj, Racer *racer, s32 updateRate, f32 updateRateF) {
         }
     }
     stick = -stick;
-    if (racer->boostTime != 0) {
+    if (boosting) {
         gravity *= 0.5;
     }
     stick = (stick << 6) & 0xFFFF;

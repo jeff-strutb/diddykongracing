@@ -49,7 +49,9 @@ NOTES=$(mktemp)
 cat > "$NOTES" <<EOF
 A native build of **Diddy Kong Racing** (Nintendo 64, 1997): the whole game as C, compiled for your device, with nothing emulated, and with more from **Diddy Kong Racing DS** (2007).
 
-**New: your saves are in the game's own folder,** no longer in a folder of the system. The first start copies the saves you have; the old ones stay where they were.
+**New: boosts in the air and from balloons are as strong and as long as on the N64.** At 60 Hz a car's boost in the air stopped a little below the original's speed, and a balloon's boost ended a sixtieth of a second early.
+
+**Since 1.5 your saves are in the game's own folder,** no longer in a folder of the system. The first start copies the saves you have; the old ones stay where they were.
 
 The download is the finished game. The first time you start it, it asks for your own ROMs of both games, checks them by MD5 and makes its data from them in a few seconds. After that you can archive or remove the ROMs, and new versions do not ask for them again. The game's data is copyrighted, so it is not included.
 
