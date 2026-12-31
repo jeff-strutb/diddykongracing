@@ -498,3 +498,20 @@ the counter and the karts in `display.cfg` (`settings.c`); a `keys.cfg` from bef
 Extras, on top of the original: "Controls" in the options, which opens the pause menu, "Exit Game" and "Network Game" on
 the title; a scripted run (`--script`) has none of them, nor the pause menu or the controllers' names. A button or a tap
 ends the makers' names at the start (`logosSkip`), and another the title's first scene; not in a scripted run either.
+
+### CRT display on macOS (Metal)
+
+CRT is off by default. In the pause menu, choose **CRT Settings** with A.
+Use the D-pad or left stick up/down to select a row and left/right to adjust
+it. A toggles the effect on the first row. Adjusting a slider enables the live
+preview. B returns to the pause menu. Changes persist between launches.
+
+You can also open **View → CRT Settings…** (⌘,) to adjust curvature, scanlines, RGB mask and
+vignette while playing. **Restore Default** disables the effect and sets those
+sliders to 12%, 18%, 8% and 14%. Use **View → CRT Effect** (⌘K) to compare
+with the original picture. macOS saves these preferences separately from game saves.
+
+The single Metal pass takes inspiration from RetroArch's
+[FakeLottes](https://github.com/libretro/slang-shaders/blob/master/crt/shaders/fakelottes.slang).
+It applies a 240-line pattern to the full-resolution picture and fades it out at
+small window sizes. The game's PNG captures and headless output stay unfiltered.

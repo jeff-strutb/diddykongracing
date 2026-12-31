@@ -21,6 +21,8 @@
 #include <string.h>
 #include "../rdr_batch.h"
 #include "host.h"
+#include "crt.h"
+#include <stdatomic.h>
 
 extern volatile int dkr_frames_shown;   /* os/thread.c (DKR_STATS) */
 
@@ -94,8 +96,39 @@ static const char *k_shader =
 "/* a whole picture as it is, for one that was kept */\n"
 "vertex float4 bvs(uint vid [[vertex_id]]) {\n"
 "  return float4((vid & 1) ? 3.0 : -1.0, (vid & 2) ? 3.0 : -1.0, 0.0, 1.0); }\n"
-"fragment float4 bfs(float4 pos [[position]], texture2d<float> t [[texture(0)]]) {\n"
-"  return t.read(uint2(pos.xy)); }\n";
+"// Single-pass CRT inspired by RetroArch's FakeLottes. Keep native detail.\n"
+"fragment float4 bfs(float4 pos [[position]], texture2d<float> t [[texture(0)]],\n"
+"                    constant float4 &crt [[buffer(0)]]) {\n"
+"  if (all(crt == 0.0)) return t.read(uint2(pos.xy));\n"
+"  constexpr sampler linearClamp(coord::normalized, address::clamp_to_edge, filter::linear);\n"
+"  float2 size = float2(t.get_width(), t.get_height());\n"
+"  float2 p = 2.0 * pos.xy / size - 1.0;\n"
+"  float2 q = p * (1.0 + crt.x * 0.075 * p.yx * p.yx);\n"
+"  float2 uv = q * 0.5 + 0.5;\n"
+"  float3 rgb = t.sample(linearClamp, uv).rgb;\n"
+"  // Fade the 240-line beam pattern before it aliases in small windows.\n"
+"  float rows = uv.y * 240.0;\n"
+"  float strength = 1.0 - smoothstep(0.28, 0.5, fwidth(rows));\n"
+"  float beam = cos(rows * 6.2831853);\n"
+"  float light = dot(rgb, float3(0.299, 0.587, 0.114));\n"
+"  rgb *= 1.0 - crt.y * strength * (0.09 + 0.30 * beam) * (1.0 - 0.5 * light);\n"
+"  // Screen-aligned RGB grille with a neutral average.\n"
+"  float3 grille = float3(-0.12);\n"
+"  grille[uint(pos.x) % 3] = 0.24;\n"
+"  rgb *= 1.0 + crt.z * grille;\n"
+"  float radius2 = dot(p,p) * 0.5;\n"
+"  rgb *= 1.0 - crt.w * 0.42 * radius2 * radius2;\n"
+"  float2 edge = (1.0 - abs(q)) * size * 0.5;\n"
+"  return float4(rgb * saturate(min(edge.x, edge.y) + 0.5), 1.0);\n"
+"}\n";
+
+static _Atomic unsigned s_settings;
+static simd_float4 s_crt;
+
+void metal_crt(unsigned char curve, unsigned char lines, unsigned char mask, unsigned char vignette)
+{
+    atomic_store(&s_settings, curve | (lines << 8) | (mask << 16) | ((unsigned)vignette << 24));
+}
 
 typedef struct { simd_float4 org; simd_int4 size; simd_int4 wrap; simd_int4 cl; } TileU;
 typedef struct {
@@ -117,6 +150,7 @@ static id<MTLRenderPipelineState> s_pipe[5], s_blit;   /* opaque, alpha, add, me
 static id<MTLDepthStencilState> s_ds[2][2][2];       /* [test][write][decal] */
 static id<MTLTexture> s_ms, s_depth;                  /* the picture's samples */
 static id<MTLTexture> s_kept;                         /* a picture that is to be read, resolved */
+static id<MTLTexture> s_screen;                       /* CRT source, separate from a retained picture */
 static id<MTLTexture> s_into;                         /* what this one is resolved into */
 static id<MTLTexture> s_dummy;
 static id<MTLCommandBuffer> s_cb;
@@ -354,11 +388,23 @@ void rdr_frame_begin(float fb_w, float fb_h, int keep)
                              [s_dev supportsFamily:MTLGPUFamilyApple1] ? MTLStorageModeMemoryless : MTLStorageModePrivate,
                              MTLTextureUsageRenderTarget);
             s_kept = nil;
+            s_screen = nil;
         }
         if ((keep || !s_next) && !s_kept)
             s_kept = target(MTLPixelFormatBGRA8Unorm, 1, MTLStorageModePrivate,
                             MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
         s_into = keep || !s_next ? s_kept : s_next.texture;
+        unsigned v = s_next ? atomic_load(&s_settings) : 0;
+        s_crt = (simd_float4){v & 255, (v >> 8) & 255, (v >> 16) & 255, v >> 24} / 100.0f;
+        if (v && !keep) {
+            if (!s_screen)
+                s_screen = target(MTLPixelFormatBGRA8Unorm, 1, MTLStorageModePrivate,
+                                  MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead);
+            if (s_screen)
+                s_into = s_screen;
+        } else if (!v) {
+            s_screen = nil;
+        }
         s_fb_w = fb_w;
         s_fb_h = fb_h;
         s_sx = (float)tw / fb_w;
@@ -561,7 +607,7 @@ void rdr_frame_end(void)
         flush();
         end_pass(1);
         if (s_next) {
-            if (s_into != s_next.texture) {           /* one that was kept: shown too */
+            if (s_into != s_next.texture) {           /* retained picture or CRT */
                 MTLRenderPassDescriptor *p = [MTLRenderPassDescriptor renderPassDescriptor];
                 id<MTLRenderCommandEncoder> e;
                 p.colorAttachments[0].texture = s_next.texture;
@@ -569,6 +615,7 @@ void rdr_frame_end(void)
                 p.colorAttachments[0].storeAction = MTLStoreActionStore;
                 e = [s_cb renderCommandEncoderWithDescriptor:p];
                 [e setRenderPipelineState:s_blit];
+                [e setFragmentBytes:&s_crt length:sizeof s_crt atIndex:0];
                 [e setFragmentTexture:s_into atIndex:0];
                 [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
                 [e endEncoding];
