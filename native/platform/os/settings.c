@@ -2,6 +2,7 @@
  * the counter of the pictures shown, and the karts with the DS game's bodywork or without. All are kept in
  * the save folder, in display.cfg. */
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include "host.h"
@@ -116,4 +117,28 @@ void dkr_fps_picture(int drawn)
     since = now;
     pictures = still = 0;
     shown = at;
+}
+
+/* The host installs its callback before the game thread starts. */
+static CrtEdit s_edit;
+static _Atomic int s_crt[CRT_RESET];
+
+void dkr_crt_publish(CrtEdit edit, int enabled, const int levels[4])
+{
+    if (!s_edit)
+        s_edit = edit;
+    atomic_store(&s_crt[CRT_ENABLED], enabled);
+    for (int i = CRT_CURVE; i <= CRT_VIGNETTE; i++)
+        atomic_store(&s_crt[i], levels[i - CRT_CURVE]);
+}
+
+int dkr_crt_value(int row)
+{
+    return s_edit && row >= 0 && row < CRT_RESET ? atomic_load(&s_crt[row]) : -1;
+}
+
+void dkr_crt_edit(int row, int delta)
+{
+    if (s_edit)
+        s_edit(row, delta);
 }

@@ -25,11 +25,11 @@
 #define ITEM_ROWS 20
 #define ITEM_NONE -1
 
-#define BUTTONS 9
+#define BUTTONS 10
 #define ROWS 12
 
 /* what a button does */
-enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_LEAVE_GAME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_KARTS, DO_TITLE, DO_QUIT };
+enum { DO_RESUME, DO_RESTART, DO_LEAVE, DO_LEAVE_GAME, DO_DEFAULTS, DO_WINDOW, DO_FPS, DO_CRT, DO_KARTS, DO_TITLE, DO_QUIT };
 
 /* where all is, in the 320 by 240 of the menus' picture */
 #define TITLE_Y 17
@@ -122,6 +122,7 @@ static MenuTexture sSigns[DKR_PADS][2];     /* the players' signs, as the menus 
 
 static s32 sWanted;                     /* it is to open: the player who wants it, from 1 */
 static s32 sOpen;
+static s32 sCrtRow = ITEM_NONE;
 static s32 sHolds;                      /* and the game stands still for it */
 static s32 sToTitle;                    /* the title was chosen, and the game is not there yet */
 static s32 sItem;                       /* the one that is chosen */
@@ -240,6 +241,9 @@ static void menuOverOpen(void) {
         buttonAdd(DO_WINDOW);
     }
     buttonAdd(DO_FPS);
+    if (dkr_crt_value(CRT_ENABLED) >= 0) {
+        buttonAdd(DO_CRT);
+    }
     if (packCount(PACK_DS_DRIVE) != 0) {
         buttonAdd(DO_KARTS);            /* (without the DS cartridge they are the original ones) */
     }
@@ -394,6 +398,9 @@ static void buttonPress(s32 button) {
         case DO_WINDOW:
             dkr_set_full_screen(!dkr_full_screen());
             break;
+        case DO_CRT:
+            sCrtRow = CRT_ENABLED;
+            break;
         case DO_FPS:
             dkr_set_fps_shown(!dkr_fps_shown());
             break;
@@ -424,6 +431,43 @@ static void itemPress(void) {
     }
 }
 
+#define CRT_X 8
+#define CRT_Y 40
+#define CRT_W 132
+#define CRT_STEP 24
+
+static void crtTick(DkrMenuInput in) {
+    s32 row;
+    s32 delta;
+
+    if (in.clicked && in.px >= CRT_X && in.px < CRT_X + CRT_W &&
+        in.py >= CRT_Y && in.py < CRT_Y + CRT_ROWS * CRT_STEP) {
+        sCrtRow = (s32)(in.py - CRT_Y) / CRT_STEP;
+        in.choose = TRUE;
+        if (sCrtRow >= CRT_CURVE && sCrtRow <= CRT_VIGNETTE) {
+            delta = (s32)((in.px - CRT_X - 6) * 100 / (CRT_W - 12));
+            dkr_crt_edit(sCrtRow, MAX(0, MIN(100, delta)) - dkr_crt_value(sCrtRow));
+            return;
+        }
+    }
+    row = sCrtRow;
+    if (in.back || (in.choose && row == CRT_BACK)) {
+        sCrtRow = ITEM_NONE;
+        soundPlay(SOUND_BACK, NULL);
+    } else if (in.y) {
+        sCrtRow = (row + CRT_ROWS + in.y) % CRT_ROWS;
+        soundPlay(SOUND_MOVE, NULL);
+    } else if (row == CRT_ENABLED && (in.choose || in.x)) {
+        dkr_crt_edit(row, in.choose ? 0 : in.x);
+        soundPlay(SOUND_SELECT, NULL);
+    } else if (row >= CRT_CURVE && row <= CRT_VIGNETTE && in.x) {
+        dkr_crt_edit(row, 2 * in.x);
+    } else if (row == CRT_RESET && in.choose) {
+        dkr_crt_edit(row, 0);
+        soundPlay(SOUND_SELECT, NULL);
+    }
+}
+
 /* menuOverTick: its controls, once a tick */
 static void menuOverTick(void) {
     static s32 waited;
@@ -433,6 +477,10 @@ static void menuOverTick(void) {
 
     sBlink = (sBlink + 1) & 0x3F;
     dkr_menu_read(&in);
+    if (sCrtRow != ITEM_NONE) {
+        crtTick(in);
+        return;
+    }
     waits = dkr_keys_capturing() >= 0;
     if (waited && !waits) {
         soundPlay(SOUND_SELECT, NULL);  /* it has its new one, or keeps the old */
@@ -527,6 +575,7 @@ static const char *buttonText(s32 button) {
         case DO_LEAVE_GAME: return "LEAVE GAME";
         case DO_DEFAULTS: return "DEFAULT CONTROLS";
         case DO_WINDOW: return dkr_full_screen() ? "WINDOWED" : "FULL SCREEN";
+        case DO_CRT: return "CRT SETTINGS";
         case DO_FPS: return dkr_fps_shown() ? "FPS COUNTER: ON" : "FPS COUNTER: OFF";
         case DO_KARTS: return dkr_karts_original() ? "KARTS: ORIGINAL" : "KARTS: RESTORED";
         case DO_TITLE: return "QUIT TO TITLE";
@@ -605,6 +654,40 @@ static void drawTable(Gfx **dlist, s32 glow) {
     wordsWithin(dlist, TABLE_X + TABLE_W / 2, PAD_NAME_Y, hasPad ? name : "NO GAME CONTROLLER", TABLE_W - 12, ALIGN_CENTRE);
 }
 
+/* Leave the rest of the paused frame at normal brightness for comparison. */
+static void drawCrt(Gfx **dlist, s32 glow) {
+    static const char *labels[] = {"CRT EFFECT", "CURVATURE", "SCANLINES", "RGB MASK", "VIGNETTE",
+                                   "RESTORE DEFAULT", "BACK"};
+    char text[32];
+    s32 i, y, level;
+
+    fillBox(dlist, CRT_X - 3, CRT_Y - 23, CRT_W + 6, CRT_ROWS * CRT_STEP + 44, 12, 22, 72, 226);
+    fontSelect(FONT_PLAIN);
+    fontSetBackColour(0, 0, 0, 0);
+    wordsShaded(dlist, CRT_X + CRT_W / 2, CRT_Y - 12, "CRT SETTINGS", 0);
+    fontSelect(FONT_SMALL);
+    for (i = 0; i < CRT_ROWS; i++) {
+        y = CRT_Y + CRT_STEP * i;
+        if (i == sCrtRow) {
+            fillBox(dlist, CRT_X, y, CRT_W, CRT_STEP - 1, 255, 150 + glow / 4, 48, 176);
+        }
+        if (i >= CRT_CURVE && i <= CRT_VIGNETTE) {
+            level = dkr_crt_value(i);
+            fillBox(dlist, CRT_X + 6, y + 16, CRT_W - 12, 3, 0, 0, 40, 200);
+            if (level > 0) {
+                fillBox(dlist, CRT_X + 6, y + 16, (CRT_W - 12) * level / 100, 3, 255, 226, 88, 255);
+            }
+            snprintf(text, sizeof(text), "%s  %d%%", labels[i], level);
+            wordsShaded(dlist, CRT_X + CRT_W / 2, y + 8, text, 0);
+        } else {
+            snprintf(text, sizeof(text), "%s%s", labels[i],
+                     i == CRT_ENABLED ? (dkr_crt_value(i) ? ": ON" : ": OFF") : "");
+            wordsShaded(dlist, CRT_X + CRT_W / 2, y + 12, text, 0);
+        }
+    }
+    wordsShaded(dlist, CRT_X + CRT_W / 2, CRT_Y + CRT_STEP * CRT_ROWS + 9, "LEFT / RIGHT TO ADJUST", 0);
+}
+
 /* menuOverDraw: the menu over all that was drawn before
    entry: the display list; exit: it extended, the text's font and colours as they were */
 static void menuOverDraw(Gfx **dlist) {
@@ -635,6 +718,15 @@ static void menuOverDraw(Gfx **dlist) {
     menuKey((*dlist)++, MENU_KEY_REST);
     /* (the race may have drawn one player's part of the screen last) */
     gDPSetScissor((*dlist)++, G_SC_NON_INTERLACE, 0, 0, 320, 240);
+    if (sCrtRow != ITEM_NONE) {
+        menuKey((*dlist)++, MENU_KEY_OWN);
+        drawCrt(dlist, glow);
+        menuKey((*dlist)++, MENU_KEY_REST);
+        memcpy(gFonts[FONT_LARGE].textures, letters, sizeof(letters));
+        gMenuKeySerial = serial;
+        *gTextWindows = kept;
+        return;
+    }
     videoGetEdges(&left, &top, &right, &bottom);
     fillBox(dlist, left, top, right - left, bottom - top, 0, 0, 0, 140);
     drawPanels(dlist);

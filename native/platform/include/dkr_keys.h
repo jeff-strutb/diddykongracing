@@ -81,6 +81,13 @@ void dkr_menu_read(DkrMenuInput *in);       /* once a tick while it is open; rea
 int  dkr_pad_name(int player, char *name, int n);   /* his game controller's name; 0 when he has none */
 
 /* ---- the picture (os/settings.c) ------------------------------------------------------------- */
+/* Optional CRT controls. The host publishes a snapshot and handles edits on its UI thread. */
+enum { CRT_ENABLED, CRT_CURVE, CRT_LINES, CRT_MASK, CRT_VIGNETTE, CRT_RESET, CRT_BACK, CRT_ROWS };
+typedef void (*CrtEdit)(int row, int delta);
+void dkr_crt_publish(CrtEdit edit, int enabled, const int levels[4]);
+int dkr_crt_value(int row);  /* -1 when unavailable */
+void dkr_crt_edit(int row, int delta);
+
 /* kept in the save folder, in display.cfg */
 int  dkr_full_screen(void);                 /* 1 full screen, 0 a window, -1: there is no choice here */
 void dkr_set_full_screen(int on);

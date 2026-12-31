@@ -23,6 +23,10 @@
 #include "keep.h"
 #include "pads_gc.h"
 
+#ifdef DKR_MAC_CRT
+void crt_menu(NSMenu *menu);
+#endif
+
 #define APP_NAME "Diddy Kong Racing"
 
 
@@ -108,6 +112,9 @@ void host_init(int argc, char **argv)
         m = menu_add(bar, @"View");
         item = [m addItemWithTitle:@"Enter Full Screen" action:@selector(toggleFullScreen:) keyEquivalent:@"f"];
         [item setKeyEquivalentModifierMask:NSEventModifierFlagControl | NSEventModifierFlagCommand];
+#ifdef DKR_MAC_CRT
+        crt_menu(m);
+#endif
         m = menu_add(bar, @"Window");
         [m addItemWithTitle:@"Minimize" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
         [m addItemWithTitle:@"Close" action:@selector(performClose:) keyEquivalent:@"w"];
